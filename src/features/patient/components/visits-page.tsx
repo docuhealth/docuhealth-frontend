@@ -12,6 +12,7 @@ import { PatientEmpty } from "@/features/patient/components/patient-empty";
 import { VisitGroup } from "@/features/patient/components/visit-group";
 import { VisitTypeChips } from "@/features/patient/components/visit-type-chips";
 import { type VisitView, VisitViewSwitch } from "@/features/patient/components/visit-view-switch";
+import { useOwnQuery } from "@/features/patient/lib/use-own-query";
 import { useVisits } from "@/features/patient/lib/use-visits";
 import {
   filterVisits,
@@ -39,9 +40,10 @@ function savedView(): VisitView {
  */
 export function VisitsPage() {
   const visits = useVisits();
-  const appointments = useQuery(appointmentsQuery());
+  // Only the signed-in patient's own: none while viewing a dependant (useOwnQuery).
+  const appointments = useOwnQuery(appointmentsQuery(), []);
   const details = useQuery(visitDetailsQuery());
-  const checkIns = useQuery(checkInsQuery());
+  const checkIns = useOwnQuery(checkInsQuery(), []);
   const [filter, setFilter] = useState<VisitFilter>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [facility, setFacility] = useState<string | null>(null);

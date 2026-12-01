@@ -1,19 +1,11 @@
-import { BellIcon, UserIcon, UserMinusIcon } from "@phosphor-icons/react";
+import { BellIcon, UserIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
 import { Button } from "@/components/ui/button";
-import { DialogDescription } from "@/components/ui/dialog";
-import {
-  POWERS,
-  type Power,
-  type ProxyGrant,
-  proxiesQuery,
-  useProxyAction,
-} from "@/features/patient/api/family";
+import { POWERS, type Power, type ProxyGrant, proxiesQuery } from "@/features/patient/api/family";
 import { useUpdateProxyPowers } from "@/features/patient/api/pending-family";
 import { FamilyDetailsDialog } from "@/features/patient/components/family-details-dialog";
 import { FamilyProfileCard } from "@/features/patient/components/family-profile-card";
@@ -21,6 +13,7 @@ import { PageHeading } from "@/features/patient/components/page-heading";
 import { PatientEmpty } from "@/features/patient/components/patient-empty";
 import { SectionLabel } from "@/features/patient/components/patient-ui";
 import { ProxyPowerSwitches } from "@/features/patient/components/proxy-power-switches";
+import { ProxyRemoveDialog } from "@/features/patient/components/proxy-remove-dialog";
 import { accessLine, liveGrants } from "@/features/patient/lib/family";
 import { getErrorMessage } from "@/lib/api";
 import { formatDay } from "@/lib/format";
@@ -29,40 +22,64 @@ const back = { to: "/patient/family" as const, label: "Back to Family & proxy" }
 
 /** A proxy's access: what they may do (switches), saving changes, and removing their access. */
 export function ProxyAccessPage({ proxyId }: { proxyId: string }) {
+  const navigate = useNavigate();
   const { data, isError } = useQuery(proxiesQuery());
   const [now] = useState(() => new Date());
+  // Held here, not in the access view: once removed the grant leaves the list, and the
+  // "Proxy removed!" step must outlive it.
+  const [removing, setRemoving] = useState<ProxyGrant | null>(null);
   const grant = data && liveGrants(data, now).find((candidate) => candidate.id === proxyId);
+  const removeDialog = removing && (
+    <ProxyRemoveDialog
+      grant={removing}
+      onClose={() => setRemoving(null)}
+      onRemoved={() => void navigate({ to: "/patient/family" })}
+    />
+  );
 
-  if (!data && !isError) {
-    return (
-      <div className="flex flex-col gap-6">
-        <PageHeading title="Proxy access" back={back} />
-        <ListSkeleton />
-      </div>
-    );
-  }
-  if (!grant) {
-    return (
-      <div className="flex flex-col gap-6">
-        <PageHeading title="Proxy access" back={back} />
-        <PatientEmpty
-          icon={<UserIcon />}
-          title="Proxy not found"
-          description="Their access may have ended, or the request expired."
+  // The dialog keeps its place whatever the page shows, so it isn't remounted (and reset) when
+  // the removed grant leaves the list.
+  return (
+    <>
+      {!data && !isError ? (
+        <div className="flex flex-col gap-6">
+          <PageHeading title="Proxy access" back={back} />
+          <ListSkeleton />
+        </div>
+      ) : !grant ? (
+        <div className="flex flex-col gap-6">
+          <PageHeading title="Proxy access" back={back} />
+          <PatientEmpty
+            icon={<UserIcon />}
+            title="Proxy not found"
+            description="Their access may have ended, or the request expired."
+          />
+        </div>
+      ) : (
+        // Remounts when the saved powers change, so the switches start from them.
+        <ProxyAccess
+          key={grant.powers.join()}
+          grant={grant}
+          now={now}
+          onRemove={() => setRemoving(grant)}
         />
-      </div>
-    );
-  }
-  // Remounts when the saved powers change, so the switches start from them.
-  return <ProxyAccess key={grant.powers.join()} grant={grant} now={now} />;
+      )}
+      {removeDialog}
+    </>
+  );
 }
 
-function ProxyAccess({ grant, now }: { grant: ProxyGrant; now: Date }) {
-  const navigate = useNavigate();
+function ProxyAccess({
+  grant,
+  now,
+  onRemove,
+}: {
+  grant: ProxyGrant;
+  now: Date;
+  onRemove: () => void;
+}) {
   const save = useUpdateProxyPowers();
-  const end = useProxyAction();
   const [powers, setPowers] = useState<Power[]>(grant.powers);
-  const [removing, setRemoving] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const first = grant.proxy.firstName;
   const changed =
@@ -118,40 +135,13 @@ function ProxyAccess({ grant, now }: { grant: ProxyGrant; now: Date }) {
             type="button"
             variant="outline"
             className="h-11 w-full border-error-500 type-heading-sm text-error-500 hover:bg-error-100 hover:text-error-500"
-            onClick={() => setRemoving(true)}
+            onClick={onRemove}
           >
             Remove access
           </Button>
         </div>
       </div>
 
-      {removing && (
-        <ConfirmDialog
-          tone="danger"
-          icon={<UserMinusIcon />}
-          title={`Remove ${first}’s access?`}
-          confirmLabel="Remove access"
-          pending={end.isPending}
-          onClose={() => setRemoving(false)}
-          onConfirm={() =>
-            end.mutate(
-              { id: grant.id, action: "end" },
-              {
-                onSuccess: () => {
-                  toast.success(`${first} no longer has access`);
-                  void navigate({ to: "/patient/family" });
-                },
-                onError: (error) => toast.error(getErrorMessage(error)),
-              },
-            )
-          }
-        >
-          <DialogDescription className="type-body-sm-regular text-fg-body">
-            {first} loses access to your account straight away. To let them help again, you’ll need
-            to send a new request.
-          </DialogDescription>
-        </ConfirmDialog>
-      )}
       {showDetails && (
         <FamilyDetailsDialog
           title={grant.proxy.name}

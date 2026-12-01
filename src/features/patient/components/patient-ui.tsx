@@ -1,7 +1,8 @@
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { Link, type LinkProps } from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import { toast } from "sonner";
+import { type ReactNode, useState } from "react";
+import type { ReportPrefill } from "@/features/patient/components/support-report-form";
+import { SupportReportDialog } from "@/features/patient/components/support-report-dialog";
 import { cn } from "@/lib/utils";
 
 // Pieces the patient's record pages share: a list card of rows, segmented tabs, a small
@@ -83,7 +84,7 @@ export function Segments<T extends string>({
     <div
       role="tablist"
       aria-label={label}
-      className="inline-flex w-full max-w-md rounded-lg bg-line p-1 sm:w-auto sm:min-w-80"
+      className="inline-flex w-full max-w-md min-w-max rounded-lg bg-line p-1 sm:w-fit sm:max-w-none sm:min-w-80"
     >
       {options.map((option) => (
         <button
@@ -125,18 +126,23 @@ export function DetailRows({ rows }: { rows: [string, ReactNode][] }) {
   );
 }
 
-/** "Something not right? Report a change". TODO(api): nowhere to send a correction yet. */
-export function ReportChange() {
+/**
+ * "Something not right? Report a change": opens "Report incorrect health information", with the
+ * record (and its facility) filled in when given.
+ */
+export function ReportChange({ prefill }: { prefill?: ReportPrefill }) {
+  const [open, setOpen] = useState(false);
   return (
     <p className="text-center type-caption text-fg-caption">
       Something not right?{" "}
       <button
         type="button"
-        onClick={() => toast.info("Reporting a change isn’t available yet.")}
+        onClick={() => setOpen(true)}
         className="type-caption-medium text-primary hover:underline"
       >
         Report a change
       </button>
+      <SupportReportDialog kind="incorrect" prefill={prefill} open={open} onOpenChange={setOpen} />
     </p>
   );
 }

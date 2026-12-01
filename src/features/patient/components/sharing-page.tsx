@@ -21,11 +21,13 @@ export function SharingPage({ tab, onTab }: { tab: SharingTab; onTab: (tab: Shar
       <PageHeading
         title="Sharing & privacy"
         subtitle={
-          !sorted
-            ? null
-            : sorted.running.length === 0
-              ? "Not sharing your record"
-              : `${plural(sorted.running.length, "active share")}`
+          tab !== "share"
+            ? "Control who can see your record"
+            : !sorted
+              ? null
+              : sorted.running.length === 0
+                ? "Not sharing your record"
+                : `${plural(sorted.running.length, "active share")}`
         }
       />
       <Segments
@@ -39,7 +41,7 @@ export function SharingPage({ tab, onTab }: { tab: SharingTab; onTab: (tab: Shar
         ]}
       />
       {tab === "share" && <ShareRecordTab running={sorted?.running} ended={sorted?.ended} />}
-      {tab === "history" && <AccessHistoryTab />}
+      {tab === "history" && <AccessHistoryTab running={sorted?.running ?? []} />}
       {tab === "privacy" && <PrivacyConsentTab />}
     </div>
   );

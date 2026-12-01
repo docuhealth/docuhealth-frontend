@@ -1,90 +1,80 @@
-import { InfoIcon } from "@phosphor-icons/react";
+import { BuildingsIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { useState } from "react";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
-import { Switch } from "@/components/ui/switch";
+import { proxiesQuery } from "@/features/patient/api/family";
 import {
-  type PrivacySettings,
-  privacySettingsQuery,
-  useSavePrivacySettings,
+  accessHistoryQuery,
+  facilityAccessQuery,
+  revokedFacilitiesQuery,
+  sharesQuery,
 } from "@/features/patient/api/pending-sharing";
+import { FacilityAccessList } from "@/features/patient/components/facility-access-list";
+import { PatientEmpty } from "@/features/patient/components/patient-empty";
 import { SectionLabel } from "@/features/patient/components/patient-ui";
-import { getErrorMessage } from "@/lib/api";
+import { SharingPermissions } from "@/features/patient/components/sharing-permissions";
+import {
+  actingProxies,
+  lastViewedLine,
+  proxiesLine,
+  revokedPermissions,
+  sharesSummary,
+} from "@/features/patient/lib/sharing";
 
-// TODO(design): no design for this tab yet; it follows the record lists' style.
-// TODO(api): no consent settings for patients yet; see `pending-sharing.ts`.
+/** The data once it loads, an empty list if it failed, `undefined` while it loads. */
+function loaded<T>(query: { data?: T[]; isError: boolean }) {
+  return query.data ?? (query.isError ? [] : undefined);
+}
 
-const choices: { key: keyof PrivacySettings; title: string; text: string }[] = [
-  {
-    key: "emergencyAccess",
-    title: "Allow emergency access",
-    text: "Doctors treating you in an emergency can see your allergies, medications and conditions without a code. Every view shows in your access history.",
-  },
-  {
-    key: "careTeams",
-    title: "Share with my care teams automatically",
-    text: "Doctors at facilities where you’re being treated can see your record while your care continues.",
-  },
-  {
-    key: "research",
-    title: "Use my data for research",
-    text: "Your record may be used, with your name and details removed, to help improve care.",
-  },
-];
-
-/** "Privacy & consent": switches for who may see the record without a share. */
+/**
+ * "Privacy & consent": the facilities that can see the record (switch one off to revoke it), and
+ * the way to the patient's shares, proxies, access history and revoked permissions. The proxies
+ * are the real `GET /api/patients/proxies`; TODO(api): the rest comes from `pending-sharing.ts`.
+ */
 export function PrivacyConsentTab() {
-  const { data: settings, isError } = useQuery(privacySettingsQuery());
-  const save = useSavePrivacySettings();
-
-  if (!settings && !isError) return <ListSkeleton />;
-  // Shown off until the saved choices load; a failed load leaves them off.
-  const current = settings ?? { emergencyAccess: false, careTeams: false, research: false };
+  const facilities = loaded(useQuery(facilityAccessQuery()));
+  const shares = loaded(useQuery(sharesQuery()));
+  const history = loaded(useQuery(accessHistoryQuery()));
+  const revoked = loaded(useQuery(revokedFacilitiesQuery()));
+  const proxies = loaded(useQuery(proxiesQuery()));
+  // Counts as of when the tab opened.
+  const [now] = useState(() => new Date());
 
   return (
-    <section aria-label="Privacy and consent" className="flex flex-col gap-2">
-      <SectionLabel>Consent</SectionLabel>
-      <ul className="flex flex-col divide-y rounded-xl border bg-card">
-        {choices.map((choice) => {
-          const id = `privacy-${choice.key}`;
-          // While a change saves, show where it's going.
-          const on =
-            save.isPending && save.variables ? save.variables[choice.key] : current[choice.key];
-          return (
-            <li key={choice.key} className="flex items-start gap-4 px-4 py-4">
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <label htmlFor={id} className="type-body-sm-medium text-fg-heading">
-                  {choice.title}
-                </label>
-                <p id={`${id}-text`} className="type-caption text-fg-caption">
-                  {choice.text}
-                </p>
-              </div>
-              <Switch
-                id={id}
-                aria-describedby={`${id}-text`}
-                checked={on}
-                disabled={save.isPending}
-                onCheckedChange={(checked) =>
-                  save.mutate(
-                    { ...current, [choice.key]: checked },
-                    {
-                      onSuccess: () => toast.success("Your privacy settings are saved."),
-                      onError: (error) => toast.error(getErrorMessage(error)),
-                    },
-                  )
-                }
-                className="mt-0.5"
-              />
-            </li>
-          );
-        })}
-      </ul>
-      <p className="flex items-start gap-2 type-caption text-fg-caption">
-        <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-        These choices never stop the facility treating you from seeing what it recorded itself. You
-        can change them at any time.
+    <div className="flex flex-col gap-6">
+      <p className="type-body-sm-regular text-fg-body">
+        You decide who can see your record. Revoking stops future access. It never deletes records
+        hospitals must keep by law.
       </p>
-    </section>
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <section aria-label="Facilities with access" className="flex flex-col gap-2">
+          <SectionLabel>Facilities with access</SectionLabel>
+          {!facilities ? (
+            <ListSkeleton />
+          ) : facilities.length ? (
+            <FacilityAccessList facilities={facilities} />
+          ) : (
+            <div className="rounded-xl border bg-card">
+              <PatientEmpty
+                icon={<BuildingsIcon />}
+                title="No facilities yet"
+                description="Facilities that treat you will show here, and you can choose whether each can see your record."
+              />
+            </div>
+          )}
+        </section>
+        <section aria-label="Sharing and permissions" className="flex flex-col gap-2">
+          <SectionLabel>Sharing & permissions</SectionLabel>
+          <SharingPermissions
+            shares={shares ? sharesSummary(shares, now) : null}
+            proxies={proxies ? proxiesLine(actingProxies(proxies, now)) : null}
+            history={history ? lastViewedLine(history) : null}
+            revoked={
+              revoked && proxies ? `${revokedPermissions(revoked, proxies).length} revoked` : null
+            }
+          />
+        </section>
+      </div>
+    </div>
   );
 }

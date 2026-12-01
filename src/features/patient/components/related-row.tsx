@@ -9,11 +9,13 @@ const tiles = {
   purple: "bg-purple-500/10 text-purple-500",
   warning: "bg-warning-100 text-warning-500",
   neutral: "bg-surface text-fg-body",
+  error: "bg-error-100 text-error-500",
 };
 
 /**
  * A row in a "From this visit", "Next steps" or "Related" list: an icon on a tinted tile, a title
- * and a line, an optional tag, and a chevron when it opens `to`. Goes inside a `RecordList`.
+ * and a line, an optional tag, and a chevron when it opens `to` (or runs `onClick`). With `href`
+ * it's a plain link (e.g. `tel:`, `mailto:`). Goes inside a `RecordList`.
  */
 export function RelatedRow({
   icon,
@@ -23,6 +25,9 @@ export function RelatedRow({
   status,
   to,
   params,
+  onClick,
+  href,
+  wrap = false,
 }: {
   icon?: ReactNode;
   tone?: keyof typeof tiles;
@@ -31,6 +36,10 @@ export function RelatedRow({
   status?: ReactNode;
   to?: LinkProps["to"];
   params?: LinkProps["params"];
+  onClick?: () => void;
+  href?: string;
+  /** Let a long title (an address) wrap instead of being cut off. */
+  wrap?: boolean;
 }) {
   const body = (
     <>
@@ -45,21 +54,32 @@ export function RelatedRow({
         </span>
       )}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate type-body-sm-medium text-fg-heading">{title}</span>
+        <span
+          className={cn("type-body-sm-medium text-fg-heading", wrap ? "break-words" : "truncate")}
+        >
+          {title}
+        </span>
         {detail && <span className="truncate type-caption text-fg-caption">{detail}</span>}
       </span>
       {status}
-      {to && <CaretRightIcon className="size-4 shrink-0 text-fg-caption" aria-hidden />}
+      {(to || onClick) && (
+        <CaretRightIcon className="size-4 shrink-0 text-fg-caption" aria-hidden />
+      )}
     </>
   );
+  const rowClass = "flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface";
   return (
     <li>
-      {to ? (
-        <Link
-          to={to}
-          params={params}
-          className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface"
-        >
+      {onClick ? (
+        <button type="button" onClick={onClick} className={cn("w-full text-left", rowClass)}>
+          {body}
+        </button>
+      ) : href ? (
+        <a href={href} className={rowClass}>
+          {body}
+        </a>
+      ) : to ? (
+        <Link to={to} params={params} className={rowClass}>
           {body}
         </Link>
       ) : (

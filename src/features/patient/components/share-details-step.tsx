@@ -42,7 +42,7 @@ export function ShareDetailsStep({
   pending,
   onSubmit,
 }: {
-  defaultValues: ShareRequest | null;
+  defaultValues: Partial<ShareRequest> | null;
   pending: boolean;
   onSubmit: (share: ShareRequest) => void;
 }) {
@@ -51,7 +51,7 @@ export function ShareDetailsStep({
   const { data: people = [] } = useQuery(sharingPeopleQuery());
   const form = useForm<ShareValues>({
     resolver: zodResolver(shareSchema),
-    defaultValues: defaultValues ?? { facility: "", personId: "", items: [], reason: null },
+    defaultValues: { facility: "", personId: "", items: [], reason: null, ...defaultValues },
   });
   const facility = useWatch({ control: form.control, name: "facility" });
   const facilities = sharingFacilities(facilitiesOf(visits, appointments), people);

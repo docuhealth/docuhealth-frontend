@@ -14,6 +14,7 @@ import { VisitNextSteps } from "@/features/patient/components/visit-next-steps";
 import { VisitNoSummaryCard } from "@/features/patient/components/visit-no-summary-card";
 import { VisitNoteCard } from "@/features/patient/components/visit-note-card";
 import { nextAppointment } from "@/features/patient/lib/records";
+import { useOwnQuery } from "@/features/patient/lib/use-own-query";
 import { useVisits } from "@/features/patient/lib/use-visits";
 import { detailFor, hasSummary, visitTitle } from "@/features/patient/lib/visits";
 
@@ -22,8 +23,9 @@ export function VisitSummaryPage({ visitId }: { visitId: string }) {
   const { data, isError } = useVisits();
   const details = useQuery(visitDetailsQuery());
   const results = useQuery(labResultsQuery());
-  const drugs = useQuery(drugsQuery());
-  const appointments = useQuery(appointmentsQuery());
+  // The signed-in patient's own: none while viewing a dependant (useOwnQuery).
+  const drugs = useOwnQuery(drugsQuery(), []);
+  const appointments = useOwnQuery(appointmentsQuery(), []);
   const [now] = useState(() => new Date());
   const visit = data?.find((candidate) => candidate.id === visitId);
   const detail = visit ? detailFor(details.data ?? [], visit.id) : null;

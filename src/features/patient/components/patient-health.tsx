@@ -24,7 +24,6 @@ import { type RecordKind, RecordTile } from "@/features/patient/components/recor
 import { attentionItems } from "@/features/patient/lib/attention";
 import { dated } from "@/features/patient/lib/dated";
 import { splitVaccines } from "@/features/patient/lib/immunizations";
-import { notYet } from "@/features/patient/lib/not-yet";
 import { conditionsOf, facilitiesOf, latestVitals, scansOf } from "@/features/patient/lib/records";
 import { usePatient } from "@/features/patient/lib/use-patient";
 import { useVisits } from "@/features/patient/lib/use-visits";
@@ -150,15 +149,17 @@ export function PatientHealth() {
           icon={<img src={documentsIconUrl} alt="" className="size-5.5" />}
           iconClass="bg-info-100"
           title="Documents"
-          // TODO(api): patients can't upload or list documents yet; the count is pending.
+          // TODO(api): documents are pending (api/pending-documents.ts), and so is this count.
           detail={
             profile?.documents
               ? `${plural(profile.documents, "file")} · reports, prescriptions and scans`
               : "No files yet · upload reports, prescriptions or scans"
           }
           action={
-            <Button variant="outline" className="h-10 px-5" onClick={notYet("Uploading documents")}>
-              Upload
+            <Button variant="outline" className="h-10 px-5" asChild>
+              <Link to="/patient/health/documents" search={{ upload: true }}>
+                Upload
+              </Link>
             </Button>
           }
         />

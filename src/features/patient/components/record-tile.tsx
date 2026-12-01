@@ -15,6 +15,8 @@ export type RecordKind = {
   badge?: { label: string; tone: "success" | "warning" } | null;
   /** Its page; without one the tile says the page isn't available yet. */
   to?: LinkProps["to"];
+  /** Greyed out and inert, e.g. a record a proxy's patient hasn't shared ("detail" says so). */
+  locked?: boolean;
 };
 
 /** A tile in "Your Records": icon, label and count, opening that record's page. */
@@ -34,6 +36,17 @@ export function RecordTile({ record }: { record: RecordKind }) {
   );
   const className =
     "flex h-full items-center gap-3 rounded-xl border bg-card px-4 py-5 transition-colors";
+  if (record.locked) {
+    return (
+      <div aria-disabled className={cn(className, "bg-surface opacity-60 grayscale")}>
+        <img src={record.icon} alt="" className="size-7 shrink-0" />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="type-body-sm-medium text-fg-heading">{record.label}</span>
+          <span className="truncate type-caption text-fg-caption">{record.detail}</span>
+        </span>
+      </div>
+    );
+  }
   return record.to ? (
     <Link to={record.to} className={cn(className, "hover:border-primary/40")}>
       {body}

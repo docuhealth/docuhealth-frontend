@@ -17,23 +17,27 @@ import { getErrorMessage } from "@/lib/api";
 
 /**
  * "Share my record": who and what, then the one-time code, then the access code to pass on.
- * `onStop` takes the share back from the last step (the dialog closes first).
+ * `onStop` takes the share back from the last step (the dialog closes first). `prefill` starts
+ * step 1 from an earlier share ("Share again").
  * TODO(api): nothing here is in the API yet; see `pending-sharing.ts`.
  */
 export function ShareDialog({
   open,
   onOpenChange,
   onStop,
+  prefill,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onStop: (share: Share) => void;
+  prefill?: Partial<ShareRequest>;
 }) {
   return (
     <FormDialog open={open} onOpenChange={onOpenChange}>
       {/* Remounts on each open, so it starts fresh. */}
       {open && (
         <ShareSteps
+          prefill={prefill ?? null}
           onStop={(share) => {
             onOpenChange(false);
             onStop(share);
@@ -44,11 +48,17 @@ export function ShareDialog({
   );
 }
 
-function ShareSteps({ onStop }: { onStop: (share: Share) => void }) {
+function ShareSteps({
+  prefill,
+  onStop,
+}: {
+  prefill: Partial<ShareRequest> | null;
+  onStop: (share: Share) => void;
+}) {
   const start = useStartShare();
   const resend = useResendShareCode();
   const verify = useVerifyShare();
-  const [details, setDetails] = useState<ShareRequest | null>(null);
+  const [details, setDetails] = useState<Partial<ShareRequest> | null>(prefill);
   const [started, setStarted] = useState<StartedShare | null>(null);
   const [ready, setReady] = useState<ReadyShare | null>(null);
   const [codeError, setCodeError] = useState<string | null>(null);

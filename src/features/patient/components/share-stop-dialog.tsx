@@ -6,8 +6,19 @@ import { type Share, useStopShare } from "@/features/patient/api/pending-sharing
 import { sharedItems } from "@/features/patient/lib/sharing";
 import { getErrorMessage } from "@/lib/api";
 
-/** "Stop sharing?": once confirmed the share ends and its access code stops working. */
-export function ShareStopDialog({ share, onClose }: { share: Share; onClose: () => void }) {
+/**
+ * "Stop sharing?": once confirmed the share ends and its access code stops working. With
+ * `onStopped` (e.g. to show "Sharing stopped") that's called instead of a toast.
+ */
+export function ShareStopDialog({
+  share,
+  onClose,
+  onStopped,
+}: {
+  share: Share;
+  onClose: () => void;
+  onStopped?: () => void;
+}) {
   const stop = useStopShare();
   return (
     <ConfirmDialog
@@ -20,8 +31,9 @@ export function ShareStopDialog({ share, onClose }: { share: Share; onClose: () 
       onConfirm={() =>
         stop.mutate(share.id, {
           onSuccess: () => {
-            toast.success(`You’ve stopped sharing with ${share.recipient.name}.`);
             onClose();
+            if (onStopped) onStopped();
+            else toast.success(`You’ve stopped sharing with ${share.recipient.name}.`);
           },
           onError: (error) => toast.error(getErrorMessage(error)),
         })

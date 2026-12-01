@@ -1,35 +1,54 @@
 import {
   BellIcon,
+  CaretDownIcon,
   CaretLeftIcon,
-  GearSixIcon,
   ListIcon,
   MagnifyingGlassIcon,
-  SignOutIcon,
 } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { PersonAvatar } from "@/components/dashboard/person-avatar";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import { useSidebar } from "@/components/ui/sidebar";
+import { notificationsQuery } from "@/features/patient/api/pending-notifications";
+import { NotificationsPopover } from "@/features/patient/components/notifications-popover";
 import type { PageHeadingValue } from "@/features/patient/components/page-heading";
+import { WhoseRecordMenu } from "@/features/patient/components/whose-record-menu";
 import { notYet } from "@/features/patient/lib/not-yet";
+import { unreadCount } from "@/features/patient/lib/notifications";
+import { isOther, type ViewedState } from "@/features/patient/lib/profiles";
 import { useLogOut } from "@/hooks/use-log-out";
+import type { ActiveProfile } from "@/stores/active-profile-store";
 
 /**
  * The patient's top bar: a back arrow on record pages, the page's title over a line (their HIN,
- * counts, or where back goes); search; notifications; and the account menu.
+ * counts, or where back goes); search; notifications; and the avatar (theirs, or the initials of
+ * whoever's record is showing), which opens "Whose record?" with Settings and Log out under it.
  */
-export function PatientTopBar({ heading, name }: { heading: PageHeadingValue; name: string }) {
+export function PatientTopBar({
+  heading,
+  name,
+  hin,
+  viewed,
+  current,
+  menuOpen,
+  onMenuOpenChange,
+  onSwitch,
+}: {
+  heading: PageHeadingValue;
+  name: string;
+  hin: string;
+  viewed: ViewedState;
+  current: ActiveProfile;
+  menuOpen: boolean;
+  onMenuOpenChange: (open: boolean) => void;
+  onSwitch: (profile: ActiveProfile) => void;
+}) {
   const logOut = useLogOut();
   const { toggleSidebar } = useSidebar();
+  const unread = unreadCount(useQuery(notificationsQuery()).data ?? []);
 
   return (
     <header className="sticky top-0 z-10 flex h-20 items-center gap-3 bg-card px-4 sm:px-8">
@@ -69,34 +88,38 @@ export function PatientTopBar({ heading, name }: { heading: PageHeadingValue; na
           <MagnifyingGlassIcon className="size-4" />
           Search DocuHealth
         </button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-9 rounded-full ring-1 ring-line"
-          aria-label="Notifications"
-          onClick={notYet("Notifications")}
-        >
-          <BellIcon className="size-5" />
-        </Button>
+        <NotificationsPopover>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="relative size-9 rounded-full ring-1 ring-line"
+            aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+          >
+            <BellIcon className="size-5" />
+            {unread > 0 && (
+              <span
+                aria-hidden
+                className="absolute top-1.5 right-2 size-2 rounded-full bg-error-500 ring-2 ring-card"
+              />
+            )}
+          </Button>
+        </NotificationsPopover>
         <Separator orientation="vertical" className="h-5! bg-divider" />
-        <DropdownMenu>
-          <DropdownMenuTrigger className="rounded-full" aria-label="Account menu">
-            <PersonAvatar name={name} src={null} size="sm" online />
+        <DropdownMenu open={menuOpen} onOpenChange={onMenuOpenChange}>
+          <DropdownMenuTrigger
+            className="flex items-center gap-1 rounded-full"
+            aria-label="Whose record? Account menu"
+          >
+            <PersonAvatar name={isOther(viewed) ? viewed.name : name} src={null} size="sm" online />
+            <CaretDownIcon className="size-4 text-fg-caption" aria-hidden />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-60">
-            <DropdownMenuLabel className="type-body-sm text-fg-heading">{name}</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
-              <Link to="/patient/settings">
-                <GearSixIcon />
-                Settings
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void logOut()}>
-              <SignOutIcon />
-              Log out
-            </DropdownMenuItem>
-          </DropdownMenuContent>
+          <WhoseRecordMenu
+            name={name}
+            hin={hin}
+            current={current}
+            onSwitch={onSwitch}
+            onLogOut={() => void logOut()}
+          />
         </DropdownMenu>
       </div>
     </header>
