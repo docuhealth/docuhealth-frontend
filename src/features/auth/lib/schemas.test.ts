@@ -3,6 +3,7 @@ import {
   accountDetailsSchema,
   facilityDocumentsSchema,
   hospitalDetailsSchema,
+  individualInfoSchema,
   patientLoginSchema,
   resetPasswordSchema,
   staffLoginSchema,
@@ -14,6 +15,42 @@ const validAddress = {
   city: "Ikeja",
   street: "12 Allen Avenue",
 };
+
+/** Sign-up step 1 with just these contacts; the rest is valid. */
+function contactIssues(contact: { method: "phone" | "email"; phone: string; email: string }) {
+  const result = individualInfoSchema.safeParse({
+    firstName: "Ada",
+    lastName: "Obi",
+    otherName: "",
+    gender: "female",
+    dob: "1990-04-12",
+    contact,
+    acceptTerms: true,
+  });
+  return (result.error?.issues ?? []).map(({ path, message }) => [path.join("."), message]);
+}
+
+describe("sign-up contact", () => {
+  it("requires only the contact the code goes to", () => {
+    expect(contactIssues({ method: "phone", phone: "0803 123 4567", email: "" })).toEqual([]);
+    expect(contactIssues({ method: "email", phone: "", email: "ada@example.com" })).toEqual([]);
+    expect(contactIssues({ method: "phone", phone: "", email: "ada@example.com" })).toEqual([
+      ["contact.phone", "Enter your phone number"],
+    ]);
+    expect(contactIssues({ method: "email", phone: "0803 123 4567", email: "" })).toEqual([
+      ["contact.email", "Enter your email address"],
+    ]);
+  });
+
+  it("still checks the other contact when it's given", () => {
+    expect(contactIssues({ method: "phone", phone: "0803 123 4567", email: "ada@" })).toEqual([
+      ["contact.email", "Enter a valid email address"],
+    ]);
+    expect(contactIssues({ method: "email", phone: "12345", email: "ada@example.com" })).toEqual([
+      ["contact.phone", "Enter a Nigerian phone number, e.g. 0803 123 4567"],
+    ]);
+  });
+});
 
 describe("auth form schemas", () => {
   it("accepts email, phone, or HIN on patient login and rejects invalid identifiers", () => {

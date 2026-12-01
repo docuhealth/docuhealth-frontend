@@ -92,9 +92,10 @@ export const genderLabels = {
 const genders = ["male", "female"] as const;
 
 /**
- * How a patient signing up is reached: both a Nigerian phone number and an email, both sent.
- * `method` only says which one gets the code (`verify_by`) and becomes the login: the phone by
- * default. Nested, so it's checked even while other fields are still wrong.
+ * How a patient signing up is reached: a Nigerian phone number, an email, or both. `method` says
+ * which one gets the code (`verify_by`) and becomes the login (the phone by default); that one is
+ * required, the other is optional but checked when given. Nested, so it's checked even while
+ * other fields are still wrong.
  */
 const signupContactSchema = z
   .object({
@@ -103,14 +104,14 @@ const signupContactSchema = z
     email: z.string().trim(),
   })
   .superRefine((contact, context) => {
-    if (!isNigerianMobile(contact.phone)) {
+    if (contact.phone ? !isNigerianMobile(contact.phone) : contact.method === "phone") {
       context.addIssue({
         code: "custom",
         path: ["phone"],
         message: contact.phone ? NIGERIAN_MOBILE_MESSAGE : "Enter your phone number",
       });
     }
-    if (!email.safeParse(contact.email).success) {
+    if (contact.email ? !email.safeParse(contact.email).success : contact.method === "email") {
       context.addIssue({
         code: "custom",
         path: ["email"],

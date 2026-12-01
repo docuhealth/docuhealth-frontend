@@ -3,6 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { DateInput } from "@/components/date-input";
 import { CodeGoesHere } from "@/components/code-goes-here";
+import { OptionalHint } from "@/components/optional-hint";
 import { RequiredMark } from "@/components/required-mark";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -182,10 +183,10 @@ export function IndividualInfoForm({
             )}
           />
 
-          {/* Both are required and sent; the code goes to the chosen one (the phone first). */}
+          {/* The code goes to the chosen one (the phone first), which is required; the other is optional. */}
           <Field data-invalid={!!errors.contact?.phone}>
             <FieldLabel htmlFor="phone" className="gap-1">
-              Phone Number <RequiredMark />
+              Phone Number {method === "phone" ? <RequiredMark /> : <OptionalHint />}
             </FieldLabel>
             <InputGroup className="bg-card">
               <InputGroupInput
@@ -194,7 +195,7 @@ export function IndividualInfoForm({
                 inputMode="tel"
                 autoComplete="tel-national"
                 placeholder={NIGERIAN_MOBILE_PLACEHOLDER}
-                aria-required
+                aria-required={method === "phone"}
                 aria-invalid={!!errors.contact?.phone}
                 {...form.register("contact.phone")}
               />
@@ -212,7 +213,7 @@ export function IndividualInfoForm({
 
           <Field data-invalid={!!errors.contact?.email}>
             <FieldLabel htmlFor="email" className="gap-1">
-              Email <RequiredMark />
+              Email {method === "email" ? <RequiredMark /> : <OptionalHint />}
             </FieldLabel>
             <InputGroup className="bg-card">
               <InputGroupInput
@@ -220,7 +221,7 @@ export function IndividualInfoForm({
                 type="email"
                 autoComplete="email"
                 placeholder="you@email.com"
-                aria-required
+                aria-required={method === "email"}
                 aria-invalid={!!errors.contact?.email}
                 {...form.register("contact.email")}
               />

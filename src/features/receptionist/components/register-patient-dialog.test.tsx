@@ -139,6 +139,41 @@ describe("RegisterPatientDialog", () => {
     expect(screen.getByText(/Didn’t receive the email\?/)).toBeInTheDocument();
   });
 
+  it("asks only for the contact the code goes to", async () => {
+    const { user } = renderWithProviders(<Harness />);
+
+    await user.click(screen.getByRole("radio", { name: /Adult/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await screen.findByRole("dialog", { name: "Patient Information" });
+    await fill(user, /First name/, "Ada");
+    await fill(user, /Last name/, "Obi");
+    await choose(user, /Gender/, "Female");
+    await fill(user, /Date of birth/, "12/04/1990");
+    await user.clear(screen.getByLabelText(/Phone Number/));
+    await user.clear(screen.getByLabelText(/Email/));
+
+    // The phone gets the code: it's required, the email isn't.
+    expect(screen.getByLabelText(/Phone Number/)).toBeRequired();
+    expect(screen.getByLabelText(/Email/)).not.toBeRequired();
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(
+      await screen.findByText("Enter the phone number the code should go to"),
+    ).toBeInTheDocument();
+
+    // Switched to email: now the email is required and the phone can stay empty.
+    await user.click(screen.getByRole("button", { name: "Use email instead" }));
+    expect(screen.getByLabelText(/Email/)).toBeRequired();
+    expect(screen.getByLabelText(/Phone Number/)).not.toBeRequired();
+    expect(
+      screen.queryByText("Enter the phone number the code should go to"),
+    ).not.toBeInTheDocument();
+    await fill(user, /Email/, "ada.obi@email.com");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(
+      await screen.findByText("Enter the 6-digit code sent by email to a***@email.com."),
+    ).toBeInTheDocument();
+  });
+
   it("refuses a NIN another patient holds, and says to find them instead", async () => {
     const { user } = renderWithProviders(<Harness />);
 

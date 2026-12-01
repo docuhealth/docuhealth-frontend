@@ -14,8 +14,6 @@ import {
 } from "@/features/receptionist/api/schemas";
 
 const required = (message: string) => z.string().trim().min(1, message);
-/** A number the API will text a code to: Nigerian only. */
-const nigerianPhone = z.string().trim().refine(isNigerianMobile, NIGERIAN_MOBILE_MESSAGE);
 
 /** How many digits the emailed verification code has. */
 export const CODE_LENGTH = 6;
@@ -35,8 +33,9 @@ const patientFields = {
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a date as DD/MM/YYYY")
     .refine((date) => date <= toIsoDate(new Date()), "That date hasn’t come yet"),
-  email: z.email("Enter a valid email address"),
-  phone: nigerianPhone,
+  // Checked together with `verifyBy` (`contactRule`): the chosen one is required.
+  email: z.string().trim(),
+  phone: z.string().trim(),
   /** Which contact gets the code and becomes the login: the phone unless switched. */
   verifyBy: z.enum(["phone", "email"]),
   code: z
@@ -50,6 +49,31 @@ const patientFields = {
   confirmPassword: z.string(),
 };
 
+/**
+ * The contact the code goes to (`verifyBy`) is required; the other is optional, but checked when
+ * given. Runs on step 1, while the later steps' fields are still empty.
+ */
+function contactRule(
+  values: { email: string; phone: string; verifyBy: "phone" | "email" },
+  context: z.RefinementCtx,
+) {
+  const { email, phone, verifyBy } = values;
+  if (phone ? !isNigerianMobile(phone) : verifyBy === "phone") {
+    context.addIssue({
+      code: "custom",
+      path: ["phone"],
+      message: phone ? NIGERIAN_MOBILE_MESSAGE : "Enter the phone number the code should go to",
+    });
+  }
+  if (email ? !z.email().safeParse(email).success : verifyBy === "email") {
+    context.addIssue({
+      code: "custom",
+      path: ["email"],
+      message: email ? "Enter a valid email address" : "Enter the email the code should go to",
+    });
+  }
+}
+
 const passwordsMatch = {
   check: (values: { password: string; confirmPassword: string }) =>
     values.password === values.confirmPassword,
@@ -58,28 +82,20 @@ const passwordsMatch = {
 
 export const registerPatientSchema = z
   .object(patientFields)
-  .refine(passwordsMatch.check, passwordsMatch.issue);
+  .refine(passwordsMatch.check, passwordsMatch.issue)
+  .superRefine(contactRule, { when: () => true });
 export type RegisterPatientInput = z.input<typeof registerPatientSchema>;
 export type RegisterPatientValues = z.output<typeof registerPatientSchema>;
 
-/**
- * A guardian registered while bringing a child in: the same steps, but an email is optional,
- * unless the code is to go to it.
- */
+/** A guardian registered while bringing a child in: the same steps and contact rule. */
 export const registerGuardianSchema = z
   .object({
     ...patientFields,
     firstName: required("Enter the guardian's first name"),
     lastName: required("Enter the guardian's last name"),
-    email: z.union([z.literal(""), z.email("Enter a valid email address")]),
   })
   .refine(passwordsMatch.check, passwordsMatch.issue)
-  // Checked on step 1, while the later steps' fields are still empty.
-  .refine((values) => values.verifyBy !== "email" || values.email !== "", {
-    path: ["email"],
-    message: "Enter the email the code should go to",
-    when: () => true,
-  });
+  .superRefine(contactRule, { when: () => true });
 
 /** The fields on each step, checked before it moves on. */
 export const registerPatientSteps = {

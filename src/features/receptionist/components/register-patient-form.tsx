@@ -19,6 +19,7 @@ import {
   FormDialogHeader,
 } from "@/components/dashboard/form-dialog";
 import { NinHint } from "@/components/nin-hint";
+import { OptionalHint } from "@/components/optional-hint";
 import { RequiredMark } from "@/components/required-mark";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -177,13 +178,11 @@ export function RegisterPatientForm({
   const codeSentTo = sentTo || (verifyBy === "phone" ? phone : email);
 
   const whose = guardian ? "guardian’s" : "patient’s";
-  // A guardian's email is optional unless the code goes to it.
-  const emailRequired = !guardian || verifyBy === "email";
 
   function switchContact() {
     form.setValue("verifyBy", verifyBy === "phone" ? "email" : "phone");
-    // A guardian's email is only required while the code goes to it.
-    if (guardian) form.clearErrors("email");
+    // Only the chosen contact is required: an "enter it" error on the other one no longer holds.
+    form.clearErrors(["phone", "email"]);
   }
 
   // The code is the only thing to do on step 2, so start typing straight away.
@@ -434,7 +433,7 @@ export function RegisterPatientForm({
           {/* Both are taken; the code goes to the chosen one (the phone first), as at sign-up. */}
           <Field data-invalid={!!errors.phone}>
             <FieldLabel htmlFor="patientPhone" className="gap-1">
-              Phone Number <RequiredMark />
+              Phone Number {verifyBy === "phone" ? <RequiredMark /> : <OptionalHint />}
             </FieldLabel>
             <InputGroup className="bg-card">
               <InputGroupAddon>
@@ -445,7 +444,7 @@ export function RegisterPatientForm({
                 type="tel"
                 autoComplete="off"
                 placeholder={NIGERIAN_MOBILE_PLACEHOLDER}
-                aria-required
+                aria-required={verifyBy === "phone"}
                 aria-invalid={!!errors.phone}
                 {...form.register("phone")}
               />
@@ -460,7 +459,7 @@ export function RegisterPatientForm({
 
           <Field data-invalid={!!errors.email}>
             <FieldLabel htmlFor="patientEmail" className="gap-1">
-              Email {emailRequired && <RequiredMark />}
+              Email {verifyBy === "email" ? <RequiredMark /> : <OptionalHint />}
             </FieldLabel>
             <InputGroup className="bg-card">
               <InputGroupAddon>
@@ -471,7 +470,7 @@ export function RegisterPatientForm({
                 type="email"
                 autoComplete="off"
                 placeholder="you@email.com"
-                aria-required={emailRequired}
+                aria-required={verifyBy === "email"}
                 aria-invalid={!!errors.email}
                 {...form.register("email")}
               />

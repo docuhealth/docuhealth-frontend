@@ -36,10 +36,13 @@ export function IndividualSignUp() {
   const verifyCodeMutation = useVerifyPatientSignupCode();
   const completeSignupMutation = useCompletePatientSignup();
 
-  /** Both contacts are sent; `verify_by` names the one that gets the code and becomes the login. */
+  /**
+   * The contacts given (the other one is optional); `verify_by` names the one that gets the code
+   * and becomes the login.
+   */
   const contactOf = ({ contact }: IndividualInfoValues) => ({
-    phone: contact.phone.trim(),
-    email: contact.email.trim(),
+    phone: contact.phone.trim() || undefined,
+    email: contact.email.trim() || undefined,
     verify_by: contact.method,
   });
   const typedContact = ({ contact }: IndividualInfoValues) =>
