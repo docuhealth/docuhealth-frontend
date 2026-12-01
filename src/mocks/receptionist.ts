@@ -858,9 +858,16 @@ export const receptionistHandlers = [
     return HttpResponse.json({ signup_token: signup.token });
   }),
   http.post(api("/api/auth/signup/desk/complete"), async ({ request }) => {
-    const { signup_token } = (await request.json()) as { signup_token: string };
+    const { signup_token, nin } = (await request.json()) as { signup_token: string; nin?: string };
     const signup = [...signups.values()].find(({ token }) => token === signup_token);
     if (!signup) return HttpResponse.json({ detail: "Invalid signup token." }, { status: 400 });
+    // As the API does, a NIN another patient holds is refused (`11111111111` here).
+    if (nin === "11111111111") {
+      return HttpResponse.json(
+        { nin: ["A patient with this NIN already exists."] },
+        { status: 400 },
+      );
+    }
     const hin = String(40_000_000_000 + registered.length);
     const sex =
       signup.gender === "male" || signup.gender === "female" ? signup.gender : "prefer_not_to_say";

@@ -99,6 +99,8 @@ export function RegisterChildFlow({
         onExit={() => setStep("guardian")}
         progress={(formStep) => progressAt(2 + formStep)}
         onRegistered={({ id, name, hin, phone }) => chooseGuardian({ id, name, hin, phone })}
+        // Already on DocuHealth: link them from the guardian search instead.
+        findExisting={{ label: "Search for the guardian", onClick: () => setStep("guardian") }}
       />
     );
   }

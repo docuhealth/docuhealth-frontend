@@ -10,6 +10,7 @@ import {
 import { CopyHinButton } from "@/components/copy-hin-button";
 import { SuccessDialog } from "@/components/success-dialog";
 import { Button } from "@/components/ui/button";
+import type { VerifyBy } from "@/features/receptionist/api/mutations";
 import type { DependentLinked } from "@/features/receptionist/api/schemas";
 import { RegisterChildFlow } from "@/features/receptionist/components/register-child-flow";
 import { RegisterPatientForm } from "@/features/receptionist/components/register-patient-form";
@@ -41,12 +42,15 @@ const kinds = {
 export function RegisterPatientDialog({
   open,
   onOpenChange,
+  onFindPatient,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Look a patient up by HIN instead: they turned out to be registered already. */
+  onFindPatient?: () => void;
 }) {
   const navigate = useNavigate();
-  const [adultHin, setAdultHin] = useState<string>();
+  const [adult, setAdult] = useState<{ hin: string; loginWith: VerifyBy }>();
   const [linked, setLinked] = useState<{ link: DependentLinked; kind: "new" | "existing" }>();
   // A child just registered, getting a second adult linked to them.
   const [secondAdultFor, setSecondAdultFor] = useState<DependentLinked["child"]>();
@@ -67,9 +71,16 @@ export function RegisterPatientDialog({
             // Starts over for a second adult, even if the dialog never closed in between.
             key={secondAdultFor?.id ?? "new"}
             secondAdultFor={secondAdultFor}
-            onAdultRegistered={(hin) => {
+            onFindPatient={
+              onFindPatient &&
+              (() => {
+                onOpenChange(false);
+                onFindPatient();
+              })
+            }
+            onAdultRegistered={(registered) => {
               onOpenChange(false);
-              setAdultHin(hin);
+              setAdult(registered);
             }}
             onChildLinked={(link, kind) => {
               onOpenChange(false);
@@ -82,15 +93,15 @@ export function RegisterPatientDialog({
 
       {/* Only "Done" closes it, so the HIN can't be lost to a stray click. */}
       <SuccessDialog
-        open={adultHin !== undefined}
+        open={adult !== undefined}
         dismissible={false}
         title="Account Created!"
-        description="Account created successfully. The patient can log in anytime using their email and password."
-        primaryAction={{ label: "Done", onClick: () => setAdultHin(undefined) }}
+        description={`Account created successfully. The patient can log in anytime using their ${adult?.loginWith === "email" ? "email" : "phone number"} and password.`}
+        primaryAction={{ label: "Done", onClick: () => setAdult(undefined) }}
       >
         <HinBox
           label="Patient’s HIN"
-          hin={adultHin ?? ""}
+          hin={adult?.hin ?? ""}
           note="Ask the patient to write down their HIN and keep it confidential."
         />
       </SuccessDialog>
@@ -137,11 +148,13 @@ export function RegisterPatientDialog({
 
 function RegisterSteps({
   secondAdultFor,
+  onFindPatient,
   onAdultRegistered,
   onChildLinked,
 }: {
   secondAdultFor?: DependentLinked["child"];
-  onAdultRegistered: (hin: string) => void;
+  onFindPatient?: () => void;
+  onAdultRegistered: (adult: { hin: string; loginWith: VerifyBy }) => void;
   onChildLinked: (link: DependentLinked, kind: "new" | "existing") => void;
 }) {
   const [kind, setKind] = useState<Kind | null>(
@@ -153,7 +166,8 @@ function RegisterSteps({
     return (
       <RegisterPatientForm
         onExit={() => setChosen(false)}
-        onRegistered={({ hin }) => onAdultRegistered(hin)}
+        onRegistered={({ hin, loginWith }) => onAdultRegistered({ hin, loginWith })}
+        findExisting={onFindPatient && { label: "Find patient by HIN", onClick: onFindPatient }}
       />
     );
   }

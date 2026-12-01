@@ -50,6 +50,9 @@ export function useAnswerAppointmentRequest() {
   });
 }
 
+/** Which of the patient's contacts gets the signup code and becomes their login. */
+export type VerifyBy = "phone" | "email";
+
 /** Step 1 of registering someone at the desk: who they are and how to reach them. */
 type SignupDetails = {
   firstName: string;
@@ -63,42 +66,52 @@ type SignupDetails = {
 };
 
 /**
- * Start a desk signup: the API takes every detail now and sends the code to the email (or, for
- * a guardian, the phone), and says where (masked) in `destination`. It answers the same whether
- * or not the contact already has an account; the code step tells (409 `account_exists`).
+ * Start a desk signup: the API takes every detail now and sends the code to the patient's phone
+ * or email (`verifyBy`, which becomes their login), and says where (masked) in `destination`. It
+ * answers the same whether or not the contact already has an account; the code step tells
+ * (409 `account_exists`). Sending again sends a fresh code (for "Resend Code").
  */
-function startSignup(details: SignupDetails, verifyBy: "email" | "phone") {
-  return request(codeSentResponseSchema, {
-    method: "POST",
-    url: "/api/auth/signup/desk",
-    data: {
-      firstname: details.firstName,
-      lastname: details.lastName,
-      middlename: details.otherName || undefined,
-      gender: genderOf(details.sex),
-      dob: details.dateOfBirth,
-      email: details.email || undefined,
-      phone: details.phone || undefined,
-      verify_by: verifyBy,
-    },
+export function useSendSignupCode() {
+  return useMutation({
+    mutationFn: ({ details, verifyBy }: { details: SignupDetails; verifyBy: VerifyBy }) =>
+      request(codeSentResponseSchema, {
+        method: "POST",
+        url: "/api/auth/signup/desk",
+        data: {
+          firstname: details.firstName,
+          lastname: details.lastName,
+          middlename: details.otherName || undefined,
+          gender: genderOf(details.sex),
+          dob: details.dateOfBirth,
+          email: details.email || undefined,
+          phone: details.phone || undefined,
+          verify_by: verifyBy,
+        },
+      }),
   });
 }
 
-/** Email a verification code to a patient being registered (again, for "Resend Code"). */
-export function useSendPatientCode() {
+/**
+ * Check the code the patient received, with the same contacts as when it was sent; the token it
+ * returns goes with their registration.
+ */
+export function useVerifySignupCode() {
   return useMutation({
-    mutationFn: (details: SignupDetails) => startSignup(details, "email"),
-  });
-}
-
-/** Check the code the patient received; the token it returns goes with their registration. */
-export function useVerifyPatientEmail() {
-  return useMutation({
-    mutationFn: ({ email, code }: { email: string; code: string }) =>
+    mutationFn: ({
+      email,
+      phone,
+      verifyBy,
+      code,
+    }: {
+      email: string;
+      phone: string;
+      verifyBy: VerifyBy;
+      code: string;
+    }) =>
       request(signupTokenSchema, {
         method: "POST",
         url: "/api/auth/signup/verify-code",
-        data: { email, verify_by: "email", code },
+        data: { email: email || undefined, phone: phone || undefined, verify_by: verifyBy, code },
       }),
   });
 }
@@ -236,25 +249,6 @@ export function useCancelAppointment() {
         },
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: receptionistKeys.all }),
-  });
-}
-
-/** Text a verification code to a new guardian's phone (again, for "Resend Code"). */
-export function useSendPhoneCode() {
-  return useMutation({
-    mutationFn: (details: SignupDetails) => startSignup(details, "phone"),
-  });
-}
-
-/** Check the code texted to a guardian; the token it returns goes with their registration. */
-export function useVerifyPhone() {
-  return useMutation({
-    mutationFn: ({ phone, code }: { phone: string; code: string }) =>
-      request(signupTokenSchema, {
-        method: "POST",
-        url: "/api/auth/signup/verify-code",
-        data: { phone, verify_by: "phone", code },
-      }),
   });
 }
 

@@ -2,6 +2,7 @@ import { CaretRightIcon, EnvelopeSimpleIcon, PhoneIcon } from "@phosphor-icons/r
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { DateInput } from "@/components/date-input";
+import { CodeGoesHere } from "@/components/code-goes-here";
 import { RequiredMark } from "@/components/required-mark";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -286,29 +287,5 @@ export function IndividualInfoForm({
         </FieldGroup>
       </form>
     </div>
-  );
-}
-
-/** Says the code goes to this field, with a link to send it to the other one instead. */
-function CodeGoesHere({
-  children,
-  switchLabel,
-  onSwitch,
-}: {
-  children: string;
-  switchLabel: string;
-  onSwitch: () => void;
-}) {
-  return (
-    <p className="type-caption text-fg-caption">
-      {children}{" "}
-      <button
-        type="button"
-        onClick={onSwitch}
-        className="text-primary underline underline-offset-2"
-      >
-        {switchLabel}
-      </button>
-    </p>
   );
 }

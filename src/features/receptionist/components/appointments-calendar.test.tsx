@@ -262,9 +262,9 @@ describe("AppointmentsCalendar", () => {
     await fill(/Date of birth/, "12/04/1990");
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
-    // Step 2: the code, sent where the API says (masked).
+    // Step 2: the code, texted (the phone unless switched) where the API says (masked).
     expect(
-      await screen.findByText("Enter the 6 digit code sent to a***@email.com"),
+      await screen.findByText("Enter the 6-digit code sent by SMS to +234••••••2233."),
     ).toBeInTheDocument();
     const code = screen.getByLabelText("Verification code");
     await user.clear(code);
@@ -298,17 +298,26 @@ describe("AppointmentsCalendar", () => {
     await fill(/Date of birth/, "12/04/1990");
     await fill(/Email/, "exists@email.com");
     await fill(/Phone Number/, "+2348031112233");
+    // As at patient sign-up, the code can go to the email instead (which becomes the login).
+    await user.click(screen.getByRole("button", { name: "Use email instead" }));
+    expect(screen.getByText(/The code is emailed here/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
-    const code = await screen.findByLabelText("Verification code");
+    expect(
+      await screen.findByText("Enter the 6-digit code sent by email to e***@email.com."),
+    ).toBeInTheDocument();
+    const code = screen.getByLabelText("Verification code");
     await user.clear(code);
     await user.type(code, "123456");
     await user.click(screen.getByRole("button", { name: "Continue" }));
+
+    // Not registered again: find them by HIN instead.
     expect(
-      await screen.findByText(
-        "e***@email.com already has a DocuHealth account. Find the patient by their HIN instead.",
-      ),
+      await screen.findByText("e***@email.com already has a DocuHealth account"),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Register and Continue" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Find patient by HIN" }));
+    expect(await screen.findByLabelText(/Enter HIN/)).toBeInTheDocument();
   });
 
   it("lists each patient's age, sex and HIN, and copies the HIN without opening the appointment", async () => {

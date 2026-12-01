@@ -21,8 +21,9 @@ const nigerianPhone = z.string().trim().refine(isNigerianMobile, NIGERIAN_MOBILE
 export const CODE_LENGTH = 6;
 
 /**
- * The Register Patient dialog, all three steps: who the patient is, the code sent to their
- * email, then their NIN and the password for their account. The API needs a date of birth.
+ * The Register Patient dialog, all three steps: who the patient is, the code sent to their phone
+ * or email (`verifyBy`, which also becomes their login), then their NIN and the password for
+ * their account. The API needs a date of birth. As at patient sign-up, a phone must be Nigerian.
  */
 const patientFields = {
   firstName: required("Enter the patient's first name"),
@@ -35,10 +36,9 @@ const patientFields = {
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a date as DD/MM/YYYY")
     .refine((date) => date <= toIsoDate(new Date()), "That date hasn’t come yet"),
   email: z.email("Enter a valid email address"),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^\+?\d[\d\s-]{6,}$/, "Enter a valid phone number"),
+  phone: nigerianPhone,
+  /** Which contact gets the code and becomes the login: the phone unless switched. */
+  verifyBy: z.enum(["phone", "email"]),
   code: z
     .string()
     .regex(new RegExp(`^\\d{${CODE_LENGTH}}$`), `Enter the ${CODE_LENGTH}-digit code`),
@@ -63,8 +63,8 @@ export type RegisterPatientInput = z.input<typeof registerPatientSchema>;
 export type RegisterPatientValues = z.output<typeof registerPatientSchema>;
 
 /**
- * A guardian registered while bringing a child in: the same steps, but the code goes to their
- * phone, so an email is optional.
+ * A guardian registered while bringing a child in: the same steps, but an email is optional,
+ * unless the code is to go to it.
  */
 export const registerGuardianSchema = z
   .object({
@@ -72,13 +72,18 @@ export const registerGuardianSchema = z
     firstName: required("Enter the guardian's first name"),
     lastName: required("Enter the guardian's last name"),
     email: z.union([z.literal(""), z.email("Enter a valid email address")]),
-    phone: nigerianPhone,
   })
-  .refine(passwordsMatch.check, passwordsMatch.issue);
+  .refine(passwordsMatch.check, passwordsMatch.issue)
+  // Checked on step 1, while the later steps' fields are still empty.
+  .refine((values) => values.verifyBy !== "email" || values.email !== "", {
+    path: ["email"],
+    message: "Enter the email the code should go to",
+    when: () => true,
+  });
 
 /** The fields on each step, checked before it moves on. */
 export const registerPatientSteps = {
-  1: ["firstName", "lastName", "otherName", "gender", "dateOfBirth", "email", "phone"],
+  1: ["firstName", "lastName", "otherName", "gender", "dateOfBirth", "email", "phone", "verifyBy"],
   2: ["code"],
 } as const;
 

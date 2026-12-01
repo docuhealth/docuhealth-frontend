@@ -54,6 +54,10 @@ Code" counts down. `old@test.com` also has an account, from an old (v1) sign-up 
 finished: sign-up offers "Finish an earlier sign-up", and on `/verify-account` (also linked from
 the patient login) code `123456` finishes it; any other code is refused.
 
+At the desk, as at sign-up, the code goes to the phone unless "Use email instead" is picked (so
+for `exists@…`, switch to email first). The NIN `11111111111` is refused as already held by
+another patient.
+
 ## What's different in demo mode
 
 - Each dashboard has its own sample data, so the QA guide's patient journey doesn't join up: a

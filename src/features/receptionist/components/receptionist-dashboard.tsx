@@ -119,7 +119,11 @@ export function ReceptionistDashboard({
         onOpenChange={setCheckingIn}
         onRegisterPatient={registerPatient}
       />
-      <RegisterPatientDialog open={registering} onOpenChange={setRegistering} />
+      <RegisterPatientDialog
+        open={registering}
+        onOpenChange={setRegistering}
+        onFindPatient={() => setCheckingIn(true)}
+      />
     </div>
   );
 }

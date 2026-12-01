@@ -55,6 +55,15 @@ export function errorCode(error: unknown): string | undefined {
   return typeof code === "string" ? code : undefined;
 }
 
+/** The API's message for one field of a refused form (`{ "nin": ["…"] }`), if it sent one. */
+export function fieldErrorMessage(error: unknown, field: string): string | undefined {
+  if (!isAxiosError(error)) return undefined;
+  const body = error.response?.data as Record<string, unknown> | undefined;
+  const value = body?.[field];
+  const message = Array.isArray(value) ? value.find((item) => typeof item === "string") : value;
+  return typeof message === "string" && message.trim() ? message.trim() : undefined;
+}
+
 /** The API refused because of too many requests (429), e.g. a code resent too soon. */
 export function isThrottled(error: unknown): boolean {
   return isAxiosError(error) && error.response?.status === 429;

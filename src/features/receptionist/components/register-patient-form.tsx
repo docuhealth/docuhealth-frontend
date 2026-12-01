@@ -1,6 +1,7 @@
 import {
   CaretRightIcon,
   EnvelopeSimpleIcon,
+  UserCircleCheckIcon,
   IdentificationCardIcon,
   LockIcon,
   PhoneIcon,
@@ -10,6 +11,7 @@ import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { useEffect, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
+import { CodeGoesHere } from "@/components/code-goes-here";
 import { DateInput } from "@/components/date-input";
 import {
   FormDialogBody,
@@ -34,10 +36,9 @@ import {
 import {
   useRegisterGuardian,
   useRegisterPatient,
-  useSendPatientCode,
-  useSendPhoneCode,
-  useVerifyPatientEmail,
-  useVerifyPhone,
+  useSendSignupCode,
+  useVerifySignupCode,
+  type VerifyBy,
 } from "@/features/receptionist/api/mutations";
 import { type Sex, sexLabels } from "@/features/receptionist/api/schemas";
 import { devPrefill } from "@/features/receptionist/lib/dev-prefill";
@@ -50,7 +51,8 @@ import {
   registerPatientSteps,
 } from "@/features/receptionist/lib/schemas";
 import { formatWait, useResendCooldown } from "@/hooks/use-resend-cooldown";
-import { errorCode, getErrorMessage } from "@/lib/api";
+import { errorCode, fieldErrorMessage, getErrorMessage } from "@/lib/api";
+import { NIGERIAN_MOBILE_PLACEHOLDER } from "@/lib/phone";
 import { DraftNotice } from "@/components/draft-notice";
 import { useFormDraft } from "@/hooks/use-form-draft";
 
@@ -69,7 +71,7 @@ const steps = {
   },
   guardian: {
     1: { title: "Guardian Information", description: "Tell us a little about the guardian." },
-    2: { title: "Verify phone number", description: "" },
+    2: { title: "Verify contact", description: "" },
     3: {
       title: "Contact & account details",
       description: "Verify the guardian’s NIN and set their password.",
@@ -83,15 +85,34 @@ const TODAY = new Date();
 const bodyMinHeight = "28rem";
 
 /** Who was just registered, for whatever comes next (e.g. booking them in). */
-export type NewPatient = { id: string; hin: string; name: string; phone: string; email: string };
+export type NewPatient = {
+  id: string;
+  hin: string;
+  name: string;
+  phone: string;
+  email: string;
+  /** The contact they log in with: the one the code went to. */
+  loginWith: VerifyBy;
+};
+
+const channels = {
+  phone: { by: "SMS", missing: "Didn’t get the SMS?", verify: "Verify phone number" },
+  email: { by: "email", missing: "Didn’t receive the email?", verify: "Verify email" },
+} as const satisfies Record<VerifyBy, { by: string; missing: string; verify: string }>;
 
 /**
- * The three Register Patient steps, for a `FormDialog`: the patient's details, the emailed code,
- * then NIN and password. `submitLabel` names the last button ("Register" by default).
+ * The three Register Patient steps, for a `FormDialog`: the patient's details, the code sent to
+ * their phone or email, then NIN and password. As at patient sign-up, the code goes to the phone
+ * unless "Use email instead" is picked, and that contact becomes their login. `submitLabel` names
+ * the last button ("Register" by default).
  *
- * The `guardian` variant registers an adult bringing a child in: the code goes to their phone,
- * so their email is optional. `onExit` puts a "Go back" on the first step (to wherever the flow
- * came from), and `progress` shows how far through a longer flow each step is, along the footer.
+ * The `guardian` variant registers an adult bringing a child in; their email is optional unless
+ * the code goes to it. `onExit` puts a "Go back" on the first step (to wherever the flow came
+ * from), and `progress` shows how far through a longer flow each step is, along the footer.
+ *
+ * Nobody is registered twice: if the contact already has an account, the code step says so and
+ * offers `findExisting` (find them by HIN) instead of going on; a NIN another patient holds is
+ * refused on the last step, with the same advice.
  */
 export function RegisterPatientForm({
   onRegistered,
@@ -99,20 +120,19 @@ export function RegisterPatientForm({
   variant = "patient",
   onExit,
   progress,
+  findExisting,
 }: {
   onRegistered: (patient: NewPatient) => void;
   submitLabel?: string;
   variant?: Variant;
   onExit?: () => void;
   progress?: (step: Step) => number;
+  /** Where to go when they turn out to have an account already, e.g. "Find patient". */
+  findExisting?: { label: string; onClick: () => void };
 }) {
   const guardian = variant === "guardian";
-  const sendEmailCode = useSendPatientCode();
-  const sendPhoneCode = useSendPhoneCode();
-  const sendCode = guardian ? sendPhoneCode : sendEmailCode;
-  const verifyEmail = useVerifyPatientEmail();
-  const verifyPhone = useVerifyPhone();
-  const verifyCode = guardian ? verifyPhone : verifyEmail;
+  const sendCode = useSendSignupCode();
+  const verifyCode = useVerifySignupCode();
   const registerPatient = useRegisterPatient();
   const registerGuardian = useRegisterGuardian();
   const pending = guardian ? registerGuardian.isPending : registerPatient.isPending;
@@ -120,6 +140,10 @@ export function RegisterPatientForm({
   const [verificationToken, setVerificationToken] = useState<string>();
   // Where the code went, masked, as the API reports it.
   const [sentTo, setSentTo] = useState("");
+  // The contact turned out to have an account already: don't register them again.
+  const [alreadyRegistered, setAlreadyRegistered] = useState(false);
+  // The API refused the NIN (e.g. another patient holds it).
+  const [ninRefused, setNinRefused] = useState(false);
   const cooldown = useResendCooldown();
 
   const form = useForm<RegisterPatientInput, unknown, RegisterPatientValues>({
@@ -132,6 +156,7 @@ export function RegisterPatientForm({
       dateOfBirth: "",
       email: "",
       phone: "",
+      verifyBy: "phone",
       code: "",
       nin: "",
       password: "",
@@ -146,8 +171,20 @@ export function RegisterPatientForm({
   });
   const email = useWatch({ control: form.control, name: "email" });
   const phone = useWatch({ control: form.control, name: "phone" });
-  // Where the code goes (the guardian's phone, or the patient's email) until the API says.
-  const codeSentTo = sentTo || (guardian ? phone : email);
+  const verifyBy = useWatch({ control: form.control, name: "verifyBy" });
+  const channel = channels[verifyBy];
+  // Where the code goes until the API says (masked).
+  const codeSentTo = sentTo || (verifyBy === "phone" ? phone : email);
+
+  const whose = guardian ? "guardian’s" : "patient’s";
+  // A guardian's email is optional unless the code goes to it.
+  const emailRequired = !guardian || verifyBy === "email";
+
+  function switchContact() {
+    form.setValue("verifyBy", verifyBy === "phone" ? "email" : "phone");
+    // A guardian's email is only required while the code goes to it.
+    if (guardian) form.clearErrors("email");
+  }
 
   // The code is the only thing to do on step 2, so start typing straight away.
   useEffect(() => {
@@ -162,47 +199,52 @@ export function RegisterPatientForm({
 
   async function continueToVerify() {
     if (!(await form.trigger([...registerPatientSteps[1]]))) return;
-    sendCode.mutate(signupDetails(), {
-      onSuccess: ({ destination }) => {
-        setSentTo(destination ?? "");
-        form.resetField("code", { defaultValue: devPrefill?.registerPatient.code ?? "" });
-        setStep(2);
+    sendCode.mutate(
+      { details: signupDetails(), verifyBy },
+      {
+        onSuccess: ({ destination }) => {
+          setSentTo(destination ?? "");
+          setAlreadyRegistered(false);
+          form.resetField("code", { defaultValue: devPrefill?.registerPatient.code ?? "" });
+          setStep(2);
+        },
+        onError: (error) => toast.error(getErrorMessage(error)),
       },
-      onError: (error) => toast.error(getErrorMessage(error)),
-    });
+    );
   }
 
   async function continueToAccount() {
     if (!(await form.trigger([...registerPatientSteps[2]]))) return;
     const { email, phone, code } = form.getValues();
-    const onVerified = {
-      onSuccess: ({ verificationToken }: { verificationToken: string }) => {
-        setVerificationToken(verificationToken);
-        setStep(3);
+    verifyCode.mutate(
+      { email, phone, verifyBy, code },
+      {
+        onSuccess: ({ verificationToken }) => {
+          setVerificationToken(verificationToken);
+          setStep(3);
+        },
+        onError: (error) => {
+          if (errorCode(error) === "account_exists") setAlreadyRegistered(true);
+          else form.setError("code", { message: getErrorMessage(error) });
+        },
       },
-      onError: (error: Error) =>
-        form.setError("code", {
-          message:
-            errorCode(error) === "account_exists"
-              ? `${codeSentTo} already has a DocuHealth account. Find the patient by their HIN instead.`
-              : getErrorMessage(error),
-        }),
-    };
-    if (guardian) verifyPhone.mutate({ phone, code }, onVerified);
-    else verifyEmail.mutate({ email, code }, onVerified);
+    );
   }
 
   function resendCode() {
-    sendCode.mutate(signupDetails(), {
-      onSuccess: ({ destination }) => {
-        if (destination) setSentTo(destination);
-        cooldown.started();
-        toast.success(`We sent a new code to ${destination ?? codeSentTo}.`);
+    sendCode.mutate(
+      { details: signupDetails(), verifyBy },
+      {
+        onSuccess: ({ destination }) => {
+          if (destination) setSentTo(destination);
+          cooldown.started();
+          toast.success(`We sent a new code to ${destination ?? codeSentTo}.`);
+        },
+        onError: (error) => {
+          if (!cooldown.refused(error)) toast.error(getErrorMessage(error));
+        },
       },
-      onError: (error) => {
-        if (!cooldown.refused(error)) toast.error(getErrorMessage(error));
-      },
-    });
+    );
   }
 
   function onSubmit(values: RegisterPatientValues) {
@@ -222,9 +264,25 @@ export function RegisterPatientForm({
     const callbacks = {
       onSuccess: ({ id, hin }: { id: string; hin: string }) => {
         draft.clear();
-        onRegistered({ id, hin, name: `${firstName} ${lastName}`, phone, email });
+        onRegistered({
+          id,
+          hin,
+          name: `${firstName} ${lastName}`,
+          phone,
+          email,
+          loginWith: values.verifyBy,
+        });
       },
-      onError: (error: Error) => toast.error(getErrorMessage(error)),
+      onError: (error: Error) => {
+        // A NIN another patient holds: they may be registered already.
+        const ninMessage = fieldErrorMessage(error, "nin");
+        if (ninMessage) {
+          setNinRefused(true);
+          form.setError("nin", { message: ninMessage });
+        } else {
+          toast.error(getErrorMessage(error));
+        }
+      },
     };
     if (guardian) {
       registerGuardian.mutate({ ...details, email: email || null, verificationToken }, callbacks);
@@ -248,12 +306,18 @@ export function RegisterPatientForm({
       className="flex min-h-0 flex-1 flex-col"
     >
       <FormDialogHeader
-        title={steps[variant][step].title}
+        title={
+          step === 2 && alreadyRegistered
+            ? "Already registered"
+            : step === 2 && guardian
+              ? channel.verify
+              : steps[variant][step].title
+        }
         description={
           step === 2
-            ? guardian
-              ? `Enter the ${CODE_LENGTH}-digit code we sent to ${codeSentTo}.`
-              : `Enter the ${CODE_LENGTH} digit code sent to ${codeSentTo}`
+            ? alreadyRegistered
+              ? ""
+              : `Enter the ${CODE_LENGTH}-digit code sent by ${channel.by} to ${codeSentTo}.`
             : steps[variant][step].description
         }
         // A longer flow shows its own progress along the footer instead.
@@ -367,27 +431,7 @@ export function RegisterPatientForm({
             )}
           />
 
-          <Field data-invalid={!!errors.email}>
-            <FieldLabel htmlFor="patientEmail" className="gap-1">
-              Email {!guardian && <RequiredMark />}
-            </FieldLabel>
-            <InputGroup className="bg-card">
-              <InputGroupAddon>
-                <EnvelopeSimpleIcon className="size-5" />
-              </InputGroupAddon>
-              <InputGroupInput
-                id="patientEmail"
-                type="email"
-                autoComplete="off"
-                placeholder="you@email.com"
-                aria-required={!guardian}
-                aria-invalid={!!errors.email}
-                {...form.register("email")}
-              />
-            </InputGroup>
-            <FieldError errors={[errors.email]} />
-          </Field>
-
+          {/* Both are taken; the code goes to the chosen one (the phone first), as at sign-up. */}
           <Field data-invalid={!!errors.phone}>
             <FieldLabel htmlFor="patientPhone" className="gap-1">
               Phone Number <RequiredMark />
@@ -400,18 +444,70 @@ export function RegisterPatientForm({
                 id="patientPhone"
                 type="tel"
                 autoComplete="off"
-                placeholder="+234-000-000-0000"
+                placeholder={NIGERIAN_MOBILE_PLACEHOLDER}
                 aria-required
                 aria-invalid={!!errors.phone}
                 {...form.register("phone")}
               />
             </InputGroup>
             <FieldError errors={[errors.phone]} />
+            {verifyBy === "phone" && (
+              <CodeGoesHere onSwitch={switchContact} switchLabel="Use email instead">
+                {`The code is texted to this number, and it becomes the ${whose} login.`}
+              </CodeGoesHere>
+            )}
+          </Field>
+
+          <Field data-invalid={!!errors.email}>
+            <FieldLabel htmlFor="patientEmail" className="gap-1">
+              Email {emailRequired && <RequiredMark />}
+            </FieldLabel>
+            <InputGroup className="bg-card">
+              <InputGroupAddon>
+                <EnvelopeSimpleIcon className="size-5" />
+              </InputGroupAddon>
+              <InputGroupInput
+                id="patientEmail"
+                type="email"
+                autoComplete="off"
+                placeholder="you@email.com"
+                aria-required={emailRequired}
+                aria-invalid={!!errors.email}
+                {...form.register("email")}
+              />
+            </InputGroup>
+            <FieldError errors={[errors.email]} />
+            {verifyBy === "email" && (
+              <CodeGoesHere onSwitch={switchContact} switchLabel="Use phone number instead">
+                {`The code is emailed here, and it becomes the ${whose} login.`}
+              </CodeGoesHere>
+            )}
           </Field>
         </FormDialogBody>
       )}
 
-      {step === 2 && (
+      {step === 2 && alreadyRegistered && (
+        <FormDialogBody
+          minHeight={bodyMinHeight}
+          className="items-center justify-center text-center"
+        >
+          <span className="grid size-14 place-content-center rounded-full bg-info-100 text-info-600">
+            <UserCircleCheckIcon className="size-7" />
+          </span>
+          <div className="flex max-w-sm flex-col gap-2">
+            <p className="type-title-sm text-fg-heading">
+              {codeSentTo} already has a DocuHealth account
+            </p>
+            <p className="type-body-sm-regular text-fg-caption">
+              Don’t register {guardian ? "the guardian" : "them"} again. Ask for their HIN (it’s in
+              their DocuHealth app, or they can reset their password to get back in) and find them
+              by it.
+            </p>
+          </div>
+        </FormDialogBody>
+      )}
+
+      {step === 2 && !alreadyRegistered && (
         <FormDialogBody minHeight={bodyMinHeight}>
           <Controller
             name="code"
@@ -449,7 +545,7 @@ export function RegisterPatientForm({
           />
 
           <p className="text-center type-body-sm-regular text-muted-foreground">
-            {guardian ? "Didn’t get the SMS?" : "Didn’t receive the email?"}{" "}
+            {channel.missing}{" "}
             <button
               type="button"
               onClick={resendCode}
@@ -488,6 +584,12 @@ export function RegisterPatientForm({
               />
             </InputGroup>
             <FieldError errors={[errors.nin]} />
+            {ninRefused && (
+              <p className="type-caption text-fg-caption">
+                If this NIN belongs to someone already on DocuHealth, don’t register them again:
+                find them by their HIN.
+              </p>
+            )}
           </Field>
 
           <Field data-invalid={!!errors.password}>
@@ -533,7 +635,16 @@ export function RegisterPatientForm({
       )}
 
       <FormDialogFooter
-        onBack={step === 1 ? onExit : step === 2 || guardian ? () => setStep(1) : undefined}
+        onBack={
+          step === 1
+            ? onExit
+            : step === 2 || guardian
+              ? () => {
+                  setAlreadyRegistered(false);
+                  setStep(1);
+                }
+              : undefined
+        }
         backLabel={onExit ? "Go Back" : undefined}
         progress={progress?.(step)}
       >
@@ -549,7 +660,18 @@ export function RegisterPatientForm({
             <CaretRightIcon data-icon="inline-end" />
           </Button>
         )}
-        {step === 2 && (
+        {step === 2 && alreadyRegistered && findExisting && (
+          <Button
+            key="find"
+            type="button"
+            onClick={findExisting.onClick}
+            className="h-11 px-5 type-heading-sm"
+          >
+            {findExisting.label}
+            <CaretRightIcon data-icon="inline-end" />
+          </Button>
+        )}
+        {step === 2 && !alreadyRegistered && (
           <Button
             key="verify"
             type="button"

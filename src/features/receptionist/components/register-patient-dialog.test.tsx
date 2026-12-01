@@ -106,7 +106,65 @@ describe("RegisterPatientDialog", () => {
 
     // The code goes to the phone, masked as the API reports it.
     expect(
-      await screen.findByText("Enter the 6-digit code we sent to +234••••••7781."),
+      await screen.findByText("Enter the 6-digit code sent by SMS to +234••••••7781."),
     ).toBeInTheDocument();
+  });
+
+  it("sends a guardian's code to their email instead, which they must then give", async () => {
+    const { user } = renderWithProviders(<Harness />);
+
+    await user.click(screen.getByRole("radio", { name: /Kid \(Dependent\)/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await screen.findByRole("dialog", { name: "Who is bringing the child?" });
+    await fill(user, /Enter HIN/, "99999999999");
+    await user.click(await screen.findByRole("button", { name: "Create new guardian" }));
+    await screen.findByRole("dialog", { name: "Guardian Information" });
+    await fill(user, /First name/, "Adaeze");
+    await fill(user, /Last name/, "Okafor");
+    await choose(user, /Gender/, "Female");
+    await fill(user, /Date of birth/, "30/09/1988");
+    await fill(user, /Phone Number/, "+234 803 412 7781");
+    await user.clear(screen.getByLabelText(/Email/));
+
+    await user.click(screen.getByRole("button", { name: "Use email instead" }));
+    expect(screen.getByLabelText(/Email/)).toBeRequired();
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByText("Enter the email the code should go to")).toBeInTheDocument();
+
+    await fill(user, /Email/, "adaeze@email.com");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(
+      await screen.findByText("Enter the 6-digit code sent by email to a***@email.com."),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Didn’t receive the email\?/)).toBeInTheDocument();
+  });
+
+  it("refuses a NIN another patient holds, and says to find them instead", async () => {
+    const { user } = renderWithProviders(<Harness />);
+
+    await user.click(screen.getByRole("radio", { name: /Adult/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await screen.findByRole("dialog", { name: "Patient Information" });
+    await fill(user, /First name/, "Ada");
+    await fill(user, /Last name/, "Obi");
+    await choose(user, /Gender/, "Female");
+    await fill(user, /Date of birth/, "12/04/1990");
+    await fill(user, /Phone Number/, "0803 111 2233");
+    await fill(user, /Email/, "ada.obi@email.com");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+
+    const code = await screen.findByLabelText("Verification code");
+    await user.clear(code);
+    await user.type(code, "123456");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+
+    await screen.findByRole("dialog", { name: "Contact & account details" });
+    await fill(user, /^NIN/, "11111111111");
+    await fill(user, /^Password/, "Welcome123!");
+    await fill(user, /Confirm Password/, "Welcome123!");
+    await user.click(screen.getByRole("button", { name: "Register" }));
+
+    expect(await screen.findByText("A patient with this NIN already exists.")).toBeInTheDocument();
+    expect(screen.getByText(/don’t register them again/)).toBeInTheDocument();
   });
 });

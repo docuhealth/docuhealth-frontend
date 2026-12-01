@@ -92,6 +92,7 @@ function BookAppointmentSteps({
           setStep("details");
           toast.success(`${name} is registered. Their HIN is ${formatHin(hin)}.`);
         }}
+        findExisting={{ label: "Find patient by HIN", onClick: () => setStep("find") }}
       />
     );
   }
