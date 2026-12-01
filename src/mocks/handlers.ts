@@ -3,10 +3,16 @@ import { admissionHandlers } from "@/mocks/admissions";
 import { patientHandlers } from "@/mocks/patient";
 import { patientAppointmentHandlers } from "@/mocks/patient-appointments";
 import { patientPendingHandlers } from "@/mocks/patient-pending";
+import { patientDocumentHandlers } from "@/mocks/patient-documents";
+import { patientSettingsHandlers } from "@/mocks/patient-settings";
+import { patientNotificationHandlers } from "@/mocks/patient-notifications";
+import { patientSupportHandlers } from "@/mocks/patient-support";
 import { patientFamilyHandlers } from "@/mocks/patient-family";
+import { patientProfileHandlers } from "@/mocks/patient-profiles";
 import { patientBillHandlers } from "@/mocks/patient-bills";
 import { patientSharingHandlers } from "@/mocks/patient-sharing";
 import { patientHealthHandlers } from "@/mocks/patient-health";
+import { patientFacilityHandlers } from "@/mocks/patient-facilities";
 import { patientResultHandlers } from "@/mocks/patient-results";
 import { patientMessageHandlers } from "@/mocks/patient-messages";
 import { patientRecordHandlers } from "@/mocks/patient-records";
@@ -32,6 +38,8 @@ export const handlers: RequestHandler[] = [
   ...authHandlers,
   // Before the front desk's and records' `/api/patients/:hin/...` handlers.
   ...patientFamilyHandlers,
+  // Before the demo patient's visit summaries: a dependant's come from here.
+  ...patientProfileHandlers,
   ...admissionHandlers,
   ...auditLogHandlers,
   ...careTaskHandlers,
@@ -49,9 +57,14 @@ export const handlers: RequestHandler[] = [
   ...patientHandlers,
   ...patientAppointmentHandlers,
   ...patientPendingHandlers,
+  ...patientDocumentHandlers,
+  ...patientSettingsHandlers,
+  ...patientNotificationHandlers,
+  ...patientSupportHandlers,
   ...patientBillHandlers,
   ...patientSharingHandlers,
   ...patientHealthHandlers,
+  ...patientFacilityHandlers,
   ...patientResultHandlers,
   ...patientMessageHandlers,
   ...patientRecordHandlers,

@@ -406,6 +406,51 @@ states on staging and live (the mock dev server fills them with demo data).
     percentiles) have no source. `GET /api/patients/guardianship` (25 Nov handoff) isn't in the
     published schema yet.
 
+Added 1 Dec, from the profile switching, settings, help, sharing, facilities and documents
+designs:
+
+16. **Viewing someone else's record.** A patient can switch to a dependant's or, as a proxy,
+    someone else's record. Only `GET /api/records/summaries/{hin}` accepts a dependant's HIN; it
+    refuses the HIN of someone you're a proxy for, and every other patient read (`…/mine`,
+    `drug-records`, `visits`, `visit-metrics`) is the signed-in patient's only. So a proxy can read
+    nothing of the other person's record, and a dependant shows diagnoses, results and visits only.
+    Please add a way to act for a dependant or a grant (a `patient=<hin>` parameter, or an acting-as
+    header) that checks the grant's powers (`view`, `book`, `pay`, `message`, `share`), and serve a
+    dependant's appointments, medicines, vitals, immunizations, allergies and growth (with head
+    circumference and the WHO ranges).
+17. **Account and security.**
+    - **Delete account must check the password.** `DELETE /api/patients/delete` takes no password,
+      so anyone holding the session can delete the account. The app asks for the password, but
+      nothing checks it. Please require it, as `PATCH /api/auth/password` does.
+    - **A new phone number is saved unchecked.** `PATCH /api/patients/profile` changes the phone
+      with no code (email change sends one). Please verify the new number by SMS.
+    - **The patient's own details.** No `GET` returns the patient's NIN (masked), date of birth,
+      sex, address or photo; the Account tab shows what the last save returned. Also: uploading and
+      removing a profile photo.
+    - **Devices and sign-ins.** Signed-in devices, signing out one or all others, recent sign-in
+      activity, and confirming or rejecting a new sign-in ("Not you? Secure your account").
+18. **Notifications.** A list (category, title, text, time, read), mark one or all as read, the
+    unread count for the bell, preferences per channel (push, SMS, email) and per kind (appointments,
+    billing, account and security, medical record), and the language preference.
+19. **Help and support.** Sending a support message or a report (app issue with where and device
+    details; wrong information with the record and what's wrong; unexpected access with which access
+    and what to do), with attachments; listing them with a reference (SP-/RP-), status and progress
+    (sent, forwarded to the facility or the privacy team, checking, resolved, with times); adding
+    information to an open one.
+20. **Sharing, beyond item 14.** Facilities with access to the record and turning one off, revoked
+    permissions, a share's details (shared by, last viewed), editing a share (parts, view only or
+    view and download, duration), the count per record part, and access events that say where, what
+    was done (viewed, dispensing, shared) and whether it was the patient.
+21. **Healthcare facilities.** A facility's address, phone and opening hours; documents a facility
+    shares that aren't visit summaries (referral letters, discharge summaries, reports); the
+    hospital's sqid on visit summaries and check-ins (only the name comes through, so the app keys a
+    facility by its name unless a booking gives the sqid); a lab test's discipline ("Haematology");
+    and drug records tied to their visit or facility (today matched to visits by name).
+22. **Documents.** A list of the patient's documents (lab results, prescriptions, reports, imaging,
+    bills and receipts, vaccination records, their own uploads) with title, kind, facility, who
+    ordered and verified it, dates, file size and a new flag; downloading each as a file or PDF (the
+    app draws a PDF from the page for now); and uploading their own (PDF, JPG or PNG up to 10 MB).
+
 ### Cookie sessions (26 Nov handoff, wired in the app)
 
 Wired: no token is stored or sent; every call sends credentials and every write sends

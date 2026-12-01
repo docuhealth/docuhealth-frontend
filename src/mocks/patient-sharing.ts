@@ -5,10 +5,12 @@ const api = (path: string) => `${env.VITE_API_URL}/api/pending/patient/sharing${
 
 // TODO(api): demo data and actions for the patient's Sharing & privacy screens
 // (src/features/patient/api/pending-sharing.ts). Only the mock dev server asks for these.
-// Two running shares (Dr. Adaeze Okafor at ABC Hospital, and Dr. Kemi Bello at Reddington
-// Hospital, which ends soon), one the patient stopped, a few views, and the people at each demo
-// facility. The one-time code is always 123456. Sharing, stopping and the privacy switches change
-// this in memory until the page reloads.
+// As in the designs: one running share (Dr. John Doe at Garki Hospital), one that expired
+// (Dr. Bisi Adeyemi at LUTH), a dispensing share with Reddington Lab and one the patient stopped
+// (Dr. Emeka Obi); a few views; three facilities that treated the patient (LUTH switched off);
+// St. Nicholas Hospital's access revoked; and the people at each demo facility. The one-time code
+// is always 123456. Sharing, changing and stopping shares and the facility switches change this
+// in memory until the page reloads.
 
 const CODE = "123456";
 
@@ -18,16 +20,23 @@ const daysFrom = (days: number, hour = 10) => {
   date.setHours(hour, 0, 0, 0);
   return date.toISOString();
 };
-const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+const at = (days: number, hour: number, minute = 0) => {
+  const date = new Date(daysFrom(days, hour));
+  date.setMinutes(minute);
+  return date.toISOString();
+};
 
 type Share = {
   id: string;
-  recipient: { name: string; role: string | null };
+  recipient: { id: string | null; name: string; role: string | null; photoUrl: string | null };
   facility: { name: string; area: string | null };
   items: string[];
+  access: "view" | "download" | "dispensing";
   createdAt: string;
   expiresAt: string;
   stoppedAt: string | null;
+  sharedBy: string | null;
+  lastViewedAt: string | null;
 };
 
 const people = [
@@ -49,6 +58,20 @@ const people = [
     id: "doc-doe",
     name: "Dr. John Doe",
     role: "Cardiologist",
+    facility: "Garki Hospital",
+    facilityArea: "Abuja",
+  },
+  {
+    id: "doc-bisi",
+    name: "Dr. Bisi Adeyemi",
+    role: "Consultant Physician",
+    facility: "LUTH",
+    facilityArea: "Idi-Araba",
+  },
+  {
+    id: "doc-obi",
+    name: "Dr. Emeka Obi",
+    role: "General Practitioner",
     facility: "ABC Hospital",
     facilityArea: "Ikeja",
   },
@@ -85,72 +108,155 @@ const people = [
 const shares: Share[] = [
   {
     id: "share-1",
-    recipient: { name: "Dr. Adaeze Okafor", role: "Consultant Physician" },
-    facility: { name: "ABC Hospital", area: "Ikeja" },
-    items: ["health_summary", "medications"],
-    createdAt: daysFrom(-20),
-    expiresAt: daysFrom(36),
+    recipient: { id: "doc-doe", name: "Dr. John Doe", role: "Cardiologist", photoUrl: null },
+    facility: { name: "Garki Hospital", area: "Abuja" },
+    items: ["lab_results", "medications", "allergies", "visit_summaries"],
+    access: "view",
+    createdAt: at(-3, 18, 12),
+    expiresAt: daysFrom(20),
     stoppedAt: null,
+    sharedBy: null,
+    lastViewedAt: at(-2, 8, 40),
   },
   {
     id: "share-2",
-    recipient: { name: "Dr. Kemi Bello", role: "Endocrinologist" },
-    facility: { name: "Reddington Hospital", area: null },
-    items: ["lab_results", "allergies"],
-    createdAt: daysFrom(-5),
-    expiresAt: daysFrom(2),
+    recipient: {
+      id: "doc-bisi",
+      name: "Dr. Bisi Adeyemi",
+      role: "Consultant Physician",
+      photoUrl: null,
+    },
+    facility: { name: "LUTH", area: "Idi-Araba" },
+    items: ["lab_results", "medications"],
+    access: "view",
+    createdAt: at(-183, 10, 20),
+    expiresAt: daysFrom(-154),
     stoppedAt: null,
+    sharedBy: null,
+    lastViewedAt: at(-170, 15, 5),
   },
   {
     id: "share-3",
-    recipient: { name: "Dr. Tunde Balogun", role: "Consultant Surgeon" },
-    facility: { name: "LUTH", area: "Idi-Araba" },
-    items: ["radiology", "visit_summaries"],
-    createdAt: daysFrom(-60),
-    expiresAt: daysFrom(30),
-    stoppedAt: daysFrom(-40),
+    recipient: { id: null, name: "Reddington Lab", role: null, photoUrl: null },
+    facility: { name: "Victoria Island", area: "Lagos" },
+    items: ["lab_results"],
+    access: "dispensing",
+    createdAt: at(-210, 9, 30),
+    expiresAt: daysFrom(-203),
+    stoppedAt: null,
+    sharedBy: null,
+    lastViewedAt: at(-205, 11, 0),
+  },
+  {
+    id: "share-4",
+    recipient: {
+      id: "doc-obi",
+      name: "Dr. Emeka Obi",
+      role: "General Practitioner",
+      photoUrl: null,
+    },
+    facility: { name: "ABC Hospital", area: "Ikeja" },
+    items: ["health_summary", "medications"],
+    access: "view",
+    createdAt: at(-280, 14, 0),
+    expiresAt: daysFrom(-190),
+    stoppedAt: at(-274, 16, 45),
+    sharedBy: null,
+    lastViewedAt: null,
   },
 ];
 
 const history = [
   {
     id: "view-1",
-    viewer: { name: "Dr. Kemi Bello", role: "Endocrinologist" },
-    facility: "Reddington Hospital",
-    item: "lab_results",
-    at: hoursAgo(3),
+    viewer: { name: "Dr. John Doe", role: "Cardiologist" },
+    facility: "Garki Hospital",
+    place: "Garki Hospital, Abuja",
+    action: "viewed",
+    byPatient: false,
+    at: at(-2, 8, 40),
   },
   {
     id: "view-2",
-    viewer: { name: "Dr. Kemi Bello", role: "Endocrinologist" },
-    facility: "Reddington Hospital",
-    item: "allergies",
-    at: hoursAgo(4),
+    viewer: { name: "Dr. Adaeze Okafor", role: "Consultant Physician" },
+    facility: "ABC Hospital",
+    place: "ABC Hospital, Ikeja",
+    action: "viewed",
+    byPatient: false,
+    at: at(-6, 10, 5),
   },
   {
     id: "view-3",
-    viewer: { name: "Dr. Adaeze Okafor", role: "Consultant Physician" },
+    viewer: { name: "Pharmacist on duty", role: "Pharmacist" },
     facility: "ABC Hospital",
-    item: "health_summary",
-    at: hoursAgo(50),
+    place: "Pharmacy · ABC Hospital",
+    action: "dispensing",
+    byPatient: false,
+    at: at(-6, 11, 40),
   },
   {
     id: "view-4",
-    viewer: { name: "Dr. Adaeze Okafor", role: "Consultant Physician" },
-    facility: "ABC Hospital",
-    item: "medications",
-    at: hoursAgo(52),
+    viewer: { name: "Chinonso Okafor", role: null },
+    facility: "Garki Hospital",
+    place: "Shared with Dr. John Doe",
+    action: "shared",
+    byPatient: true,
+    at: at(-3, 18, 12),
   },
   {
     id: "view-5",
-    viewer: { name: "Dr. Tunde Balogun", role: "Consultant Surgeon" },
+    viewer: { name: "Dr. Bisi Adeyemi", role: "Consultant Physician" },
     facility: "LUTH",
-    item: "radiology",
-    at: hoursAgo(24 * 45),
+    place: "LUTH, Idi-Araba",
+    action: "viewed",
+    byPatient: false,
+    at: at(-170, 15, 5),
   },
 ];
 
-let privacy = { emergencyAccess: true, careTeams: true, research: false };
+const partCounts = [
+  { part: "lab_results", count: 12 },
+  { part: "medications", count: 3 },
+  { part: "allergies", count: 1 },
+  { part: "radiology", count: 2 },
+  { part: "visit_summaries", count: 4 },
+  { part: "immunizations", count: 6 },
+  { part: "documents", count: 2 },
+];
+
+const facilities = [
+  {
+    id: "abc",
+    name: "ABC Hospital",
+    area: "Ikeja",
+    photoUrl: null,
+    treatingSince: "2019-03-12",
+    lastVisitAt: daysFrom(-12),
+    hasAccess: true,
+  },
+  {
+    id: "reddington",
+    name: "Reddington Hospital",
+    area: null,
+    photoUrl: null,
+    treatingSince: "2026-01-20",
+    lastVisitAt: daysFrom(-30),
+    hasAccess: true,
+  },
+  {
+    id: "luth",
+    name: "LUTH",
+    area: "Idi-Araba",
+    photoUrl: null,
+    treatingSince: null,
+    lastVisitAt: daysFrom(-170),
+    hasAccess: false,
+  },
+];
+
+const revoked = [
+  { id: "st-nicholas", name: "St. Nicholas Hospital", photoUrl: null, revokedAt: daysFrom(-109) },
+];
 
 const durationDays: Record<string, number> = { "24h": 1, "7d": 7, "30d": 30, "90d": 90 };
 
@@ -175,7 +281,12 @@ const accessCode = () => {
 export const patientSharingHandlers = [
   http.get(api("/shares"), () => HttpResponse.json(shares)),
   http.get(api("/history"), () => HttpResponse.json(history)),
-  http.get(api("/privacy"), () => HttpResponse.json(privacy)),
+  http.get(api("/facilities"), () => HttpResponse.json(facilities)),
+  http.get(api("/parts"), () => HttpResponse.json(partCounts)),
+  http.get(api("/revoked"), () => HttpResponse.json(revoked)),
+  http.get(api("/shares/:id"), ({ params }) =>
+    HttpResponse.json(shares.find((each) => each.id === params.id) ?? null),
+  ),
   http.get(api("/people"), () => HttpResponse.json(people)),
 
   http.post(api("/shares"), async ({ request }) => {
@@ -207,12 +318,15 @@ export const patientSharingHandlers = [
     const expiresAt = new Date(Date.now() + (durationDays[asked.duration] ?? 7) * 86_400_000);
     const share: Share = {
       id: `share-${Date.now()}`,
-      recipient: { name: person.name, role: person.role },
+      recipient: { id: person.id, name: person.name, role: person.role, photoUrl: null },
       facility: { name: person.facility, area: person.facilityArea },
       items: asked.items,
+      access: "view",
       createdAt: new Date().toISOString(),
       expiresAt: expiresAt.toISOString(),
       stoppedAt: null,
+      sharedBy: null,
+      lastViewedAt: null,
     };
     shares.unshift(share);
     const issued = accessCode();
@@ -229,8 +343,38 @@ export const patientSharingHandlers = [
     return HttpResponse.json(share);
   }),
 
-  http.post(api("/privacy"), async ({ request }) => {
-    privacy = (await request.json()) as typeof privacy;
-    return HttpResponse.json(privacy);
+  http.post(api("/shares/:id/update"), async ({ params, request }) => {
+    const share = shares.find((each) => each.id === params.id);
+    if (!share) return HttpResponse.json({ message: "That share has ended." }, { status: 404 });
+    const change = (await request.json()) as {
+      items: string[];
+      access: "view" | "download";
+      duration: string;
+    };
+    share.items = change.items;
+    share.access = change.access;
+    // "No end" lasts ten years here.
+    const days = { "30d": 30, "60d": 60, "90d": 90, "1y": 365, none: 3650 }[change.duration] ?? 30;
+    share.expiresAt = new Date(Date.now() + days * 86_400_000).toISOString();
+    return HttpResponse.json(share);
+  }),
+
+  http.post(api("/facilities/:id"), async ({ params, request }) => {
+    const facility = facilities.find((each) => each.id === params.id);
+    if (!facility) return HttpResponse.json({ message: "Facility not found." }, { status: 404 });
+    const { hasAccess } = (await request.json()) as { hasAccess: boolean };
+    facility.hasAccess = hasAccess;
+    const index = revoked.findIndex((each) => each.id === facility.id);
+    if (index >= 0) revoked.splice(index, 1);
+    if (!hasAccess) {
+      const name = [facility.name, facility.area].filter(Boolean).join(", ");
+      revoked.unshift({
+        id: facility.id,
+        name,
+        photoUrl: null,
+        revokedAt: new Date().toISOString(),
+      });
+    }
+    return HttpResponse.json(facility);
   }),
 ];

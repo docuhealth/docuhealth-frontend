@@ -5,13 +5,14 @@ import { request } from "@/lib/api";
 import { NotAvailableYetError } from "@/lib/not-available";
 
 // TODO(api): the patient's Sharing & privacy screens have no API yet. docs/api/openapi.json has
-// no record sharing, access codes, access logs or consent settings for patients (only the
-// clinicians' SOAP-note sharing and staff audit logs). Everything here is waiting on it:
-// shares and their access codes, who viewed what, privacy settings, and the people a patient
-// can share with at a facility. On the mock dev server (`npm run dev`) it comes from
-// src/mocks/patient-sharing.ts and the actions work there; on staging and live the lists are
-// empty and the actions fail with "… isn't available yet". When the endpoints land, point
-// these at the real paths.
+// no record sharing, access codes, access logs, facility access or consent for patients (only the
+// clinicians' SOAP-note sharing, staff audit logs and the proxies in `family.ts`, which these
+// screens read as they are). Everything here is waiting on it: shares, their details and access
+// codes, who viewed what, the facilities that can see the record (and switching that off), the
+// facility access the patient revoked, and the people a patient can share with at a facility.
+// On the mock dev server (`npm run dev`) it comes from src/mocks/patient-sharing.ts and the
+// actions work there; on staging and live the lists are empty and the actions fail with
+// "… isn't available yet". When the endpoints land, point these at the real paths.
 
 const PENDING = "/api/pending/patient/sharing";
 
@@ -32,6 +33,7 @@ function pendingAction<T extends z.ZodType>(schema: T, what: string, path: strin
 const sharingKeys = {
   all: ["patient", "pending", "sharing"] as const,
   of: (what: string) => [...sharingKeys.all, what] as const,
+  share: (id: string) => [...sharingKeys.of("shares"), id] as const,
 };
 
 /** The parts of a record a patient can share. */
@@ -62,11 +64,22 @@ export const shareReasons = [
 ] as const;
 export type ShareReason = (typeof shareReasons)[number];
 
+/** What the recipient may do: look, look and download, or dispense from it (a pharmacy). */
+const shareAccessSchema = z.enum(["view", "download", "dispensing"]);
+export type ShareAccess = z.output<typeof shareAccessSchema>;
+
 const shareSchema = z.object({
   id: z.string(),
-  recipient: z.object({ name: z.string(), role: z.string().nullable() }),
+  recipient: z.object({
+    /** The person picked when sharing, to share with them again; `null` for a facility. */
+    id: z.string().nullable().default(null),
+    name: z.string(),
+    role: z.string().nullable(),
+    photoUrl: z.string().nullable().default(null),
+  }),
   facility: z.object({ name: z.string(), area: z.string().nullable() }),
   items: z.array(recordPartSchema),
+  access: shareAccessSchema.default("view"),
   createdAt: z.string(),
   expiresAt: z.string(),
   /** When the patient stopped it; `null` while it runs (until it expires). */
@@ -85,7 +98,12 @@ const accessEventSchema = z.object({
   id: z.string(),
   viewer: z.object({ name: z.string(), role: z.string().nullable() }),
   facility: z.string().nullable(),
-  item: recordPartSchema,
+  /** The line under their name, e.g. "Garki Hospital, Abuja" or "Shared with Dr. John Doe". */
+  place: z.string().nullable(),
+  /** What they did: opened the record, dispensed from it, or (the patient) shared it. */
+  action: z.enum(["viewed", "dispensing", "shared"]),
+  /** The patient themselves, e.g. sharing it. */
+  byPatient: z.boolean(),
   at: z.string(),
 });
 export type AccessEvent = z.output<typeof accessEventSchema>;
@@ -97,23 +115,66 @@ export const accessHistoryQuery = () =>
     queryFn: () => pendingRequest(z.array(accessEventSchema), "/history", []),
   });
 
-const privacySettingsSchema = z.object({
-  /** Clinicians may open the record in an emergency, without a code. */
-  emergencyAccess: z.boolean(),
-  /** The care teams the patient is seen by get access without a code each time. */
-  careTeams: z.boolean(),
-  /** Anonymised data may be used for research. */
-  research: z.boolean(),
+const shareDetailsSchema = shareSchema.extend({
+  /** Who made the share: `null` for the patient, else e.g. the proxy who shared for them. */
+  sharedBy: z.string().nullable(),
+  /** When the recipient last opened the record; `null` if they never did. */
+  lastViewedAt: z.string().nullable(),
 });
-export type PrivacySettings = z.output<typeof privacySettingsSchema>;
+export type ShareDetails = z.output<typeof shareDetailsSchema>;
 
-const noSettings: PrivacySettings = { emergencyAccess: false, careTeams: false, research: false };
-
-/** The patient's consent choices. */
-export const privacySettingsQuery = () =>
+/** One share with who made it and when it was last opened; `null` when there's no such share. */
+export const shareDetailsQuery = (id: string) =>
   queryOptions({
-    queryKey: sharingKeys.of("privacy"),
-    queryFn: () => pendingRequest(privacySettingsSchema, "/privacy", noSettings),
+    queryKey: sharingKeys.share(id),
+    queryFn: () =>
+      pendingRequest(shareDetailsSchema.nullable(), `/shares/${encodeURIComponent(id)}`, null),
+  });
+
+const partCountSchema = z.object({ part: recordPartSchema, count: z.number() });
+export type PartCount = z.output<typeof partCountSchema>;
+
+/** How many of each part the record holds ("12 results"), for "Edit access". */
+export const partCountsQuery = () =>
+  queryOptions({
+    queryKey: sharingKeys.of("parts"),
+    queryFn: () => pendingRequest(z.array(partCountSchema), "/parts", []),
+    staleTime: 5 * 60_000,
+  });
+
+const facilityAccessSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  area: z.string().nullable(),
+  photoUrl: z.string().nullable(),
+  /** When it started treating the patient; `null` when it isn't treating them now. */
+  treatingSince: z.string().nullable(),
+  lastVisitAt: z.string().nullable(),
+  /** Whether it can see the record now. */
+  hasAccess: z.boolean(),
+});
+export type FacilityAccess = z.output<typeof facilityAccessSchema>;
+
+/** The facilities that have treated the patient, and whether each can see the record. */
+export const facilityAccessQuery = () =>
+  queryOptions({
+    queryKey: sharingKeys.of("facilities"),
+    queryFn: () => pendingRequest(z.array(facilityAccessSchema), "/facilities", []),
+  });
+
+const revokedFacilitySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  photoUrl: z.string().nullable(),
+  revokedAt: z.string(),
+});
+export type RevokedFacility = z.output<typeof revokedFacilitySchema>;
+
+/** The facilities whose access the patient switched off. (Ended proxies come from `family.ts`.) */
+export const revokedFacilitiesQuery = () =>
+  queryOptions({
+    queryKey: sharingKeys.of("revoked"),
+    queryFn: () => pendingRequest(z.array(revokedFacilitySchema), "/revoked", []),
   });
 
 const sharingPersonSchema = z.object({
@@ -200,12 +261,47 @@ export function useStopShare() {
   });
 }
 
-/** Save the patient's consent choices. */
-export function useSavePrivacySettings() {
+/** How long a changed share lasts from now ("Edit access"). */
+export const editDurations = ["30d", "60d", "90d", "1y", "none"] as const;
+export type EditDuration = (typeof editDurations)[number];
+
+export type ShareChange = {
+  id: string;
+  items: RecordPart[];
+  access: Exclude<ShareAccess, "dispensing">;
+  duration: EditDuration;
+};
+
+/** Change what a running share holds, how, and how long it lasts (from now). */
+export function useUpdateShare() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (settings: PrivacySettings) =>
-      pendingAction(privacySettingsSchema, "Changing privacy settings", "/privacy", settings),
-    onSuccess: (saved) => queryClient.setQueryData(sharingKeys.of("privacy"), saved),
+    mutationFn: ({ id, ...change }: ShareChange) =>
+      pendingAction(
+        shareSchema,
+        "Changing a share",
+        `/shares/${encodeURIComponent(id)}/update`,
+        change,
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: sharingKeys.of("shares") }),
+  });
+}
+
+/** Let a facility see the record again, or stop it (which lists it under revoked). */
+export function useSetFacilityAccess() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, hasAccess }: { id: string; hasAccess: boolean }) =>
+      pendingAction(
+        facilityAccessSchema,
+        hasAccess ? "Giving a facility access" : "Revoking a facility’s access",
+        `/facilities/${encodeURIComponent(id)}`,
+        { hasAccess },
+      ),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: sharingKeys.of("facilities") }),
+        queryClient.invalidateQueries({ queryKey: sharingKeys.of("revoked") }),
+      ]),
   });
 }

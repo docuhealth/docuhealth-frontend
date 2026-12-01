@@ -186,16 +186,22 @@ export function ageShort(dob: string, now = new Date()) {
   return years >= 1 ? `Age ${years}` : ageWords(dob, now);
 }
 
-/** The page's subtitle: "1 dependent · 1 proxy pending", or "No one added yet". */
+/**
+ * The page's subtitle: "1 dependent · 1 proxy pending", "2 dependents · no proxy", or "No one
+ * added yet".
+ */
 export function familySubtitle(dependants: number, proxies: ProxyGrant[]) {
+  if (!dependants && !proxies.length) return "No one added yet";
   const pending = proxies.filter((grant) => grant.status === "pending").length;
   const active = proxies.length - pending;
-  const parts = [
+  return [
     dependants ? plural(dependants, "dependent") : null,
     active ? plural(active, "proxy", "proxies") : null,
     pending ? `${plural(pending, "proxy", "proxies")} pending` : null,
-  ].filter(Boolean);
-  return parts.length ? parts.join(" · ") : "No one added yet";
+    proxies.length ? null : "no proxy",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /** "50th percentile". */

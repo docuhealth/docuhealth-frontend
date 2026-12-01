@@ -105,8 +105,12 @@ appointments (read only), medicines, vitals and check-ins; the rest (lab details
 allergies, care plans, immunizations, documents, bills, booking, messages…) shows demo data in
 `npm run dev` and empty states on live, until the endpoints in the gaps doc's "Patient dashboard
 (25 Nov)" section exist. Family & proxy is wired on the real API (dependants, proxies, requests).
-Bills & payments and Sharing & privacy are built on pending data. Health personnel, Settings and
-Help have no design yet.
+Bills & payments and Sharing & privacy are built on pending data. Added 1 Dec: switching to a
+dependant's or proxy's record, Settings (account, security and devices, notifications, language),
+Help & support with reports, Your shares, Access history, Revoked permissions, each facility's page
+and records, Documents, and the notifications pop-up. Settings' password, email, phone, details,
+delete and log out are real; the rest is pending (gaps doc items 16 to 22). Health personnel has no
+design yet.
 
 ## Before launch
 

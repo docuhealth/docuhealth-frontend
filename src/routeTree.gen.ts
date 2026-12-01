@@ -41,11 +41,9 @@ import { Route as HospitalPharmacyRouteImport } from './routes/hospital/pharmacy
 import { Route as HospitalRadiologistRouteImport } from './routes/hospital/radiologist'
 import { Route as HospitalReceptionistRouteImport } from './routes/hospital/receptionist'
 import { Route as PatientIndexRouteImport } from './routes/patient/index'
-import { Route as PatientHelpRouteImport } from './routes/patient/help'
 import { Route as PatientMessagesRouteImport } from './routes/patient/messages'
 import { Route as PatientPersonnelRouteImport } from './routes/patient/personnel'
 import { Route as PatientSettingsRouteImport } from './routes/patient/settings'
-import { Route as PatientSharingRouteImport } from './routes/patient/sharing'
 import { Route as AdminAuthForgotPasswordRouteImport } from './routes/admin/_auth/forgot-password'
 import { Route as AdminAuthLoginRouteImport } from './routes/admin/_auth/login'
 import { Route as AdminDashboardIndexRouteImport } from './routes/admin/_dashboard/index'
@@ -122,10 +120,16 @@ import { Route as PatientBillsBillIdRouteImport } from './routes/patient/bills/$
 import { Route as PatientBillsHistoryRouteImport } from './routes/patient/bills/history'
 import { Route as PatientFamilyIndexRouteImport } from './routes/patient/family/index'
 import { Route as PatientHealthIndexRouteImport } from './routes/patient/health/index'
-import { Route as PatientHealthFacilitiesRouteImport } from './routes/patient/health/facilities'
+import { Route as PatientHealthGrowthRouteImport } from './routes/patient/health/growth'
 import { Route as PatientHealthMedicationsRouteImport } from './routes/patient/health/medications'
 import { Route as PatientHealthTimelineRouteImport } from './routes/patient/health/timeline'
 import { Route as PatientHealthTrendsRouteImport } from './routes/patient/health/trends'
+import { Route as PatientHelpIndexRouteImport } from './routes/patient/help/index'
+import { Route as PatientHelpFaqsRouteImport } from './routes/patient/help/faqs'
+import { Route as PatientHelpReportRouteImport } from './routes/patient/help/report'
+import { Route as PatientSharingIndexRouteImport } from './routes/patient/sharing/index'
+import { Route as PatientSharingTabRouteImport } from './routes/patient/sharing/$tab'
+import { Route as PatientSharingRevokedRouteImport } from './routes/patient/sharing/revoked'
 import { Route as HospitalAdminPatientsIndexRouteImport } from './routes/hospital/admin/patients/index'
 import { Route as HospitalAdminPatientsPatientIdRouteImport } from './routes/hospital/admin/patients/$patientId'
 import { Route as HospitalAdminStaffIndexRouteImport } from './routes/hospital/admin/staff/index'
@@ -150,6 +154,9 @@ import { Route as PatientHealthCarePlansIndexRouteImport } from './routes/patien
 import { Route as PatientHealthCarePlansPlanIdRouteImport } from './routes/patient/health/care-plans/$planId'
 import { Route as PatientHealthConditionsIndexRouteImport } from './routes/patient/health/conditions/index'
 import { Route as PatientHealthConditionsConditionIdRouteImport } from './routes/patient/health/conditions/$conditionId'
+import { Route as PatientHealthDocumentsIndexRouteImport } from './routes/patient/health/documents/index'
+import { Route as PatientHealthDocumentsDocumentIdRouteImport } from './routes/patient/health/documents/$documentId'
+import { Route as PatientHealthFacilitiesIndexRouteImport } from './routes/patient/health/facilities/index'
 import { Route as PatientHealthImmunizationsIndexRouteImport } from './routes/patient/health/immunizations/index'
 import { Route as PatientHealthImmunizationsVaccineIdRouteImport } from './routes/patient/health/immunizations/$vaccineId'
 import { Route as PatientHealthResultsIndexRouteImport } from './routes/patient/health/results/index'
@@ -158,6 +165,11 @@ import { Route as PatientHealthVisitsIndexRouteImport } from './routes/patient/h
 import { Route as PatientHealthVisitsVisitIdRouteImport } from './routes/patient/health/visits/$visitId'
 import { Route as PatientHealthVitalsIndexRouteImport } from './routes/patient/health/vitals/index'
 import { Route as PatientHealthVitalsTrendsRouteImport } from './routes/patient/health/vitals/trends'
+import { Route as PatientHelpReportsReportIdRouteImport } from './routes/patient/help/reports/$reportId'
+import { Route as PatientSharingSharesIndexRouteImport } from './routes/patient/sharing/shares/index'
+import { Route as PatientSharingSharesShareIdRouteImport } from './routes/patient/sharing/shares/$shareId'
+import { Route as PatientHealthFacilitiesFacilityIdIndexRouteImport } from './routes/patient/health/facilities/$facilityId/index'
+import { Route as PatientHealthFacilitiesFacilityIdKindRouteImport } from './routes/patient/health/facilities/$facilityId/$kind'
 import { Route as PatientHealthResultsResultIdIndexRouteImport } from './routes/patient/health/results/$resultId/index'
 import { Route as PatientHealthResultsResultIdValueIdRouteImport } from './routes/patient/health/results/$resultId/$valueId'
 import { Route as PatientHealthScansScanIdIndexRouteImport } from './routes/patient/health/scans/$scanId/index'
@@ -322,11 +334,6 @@ const PatientIndexRoute = PatientIndexRouteImport.update({
   path: '/',
   getParentRoute: () => PatientRoute,
 } as any)
-const PatientHelpRoute = PatientHelpRouteImport.update({
-  id: '/help',
-  path: '/help',
-  getParentRoute: () => PatientRoute,
-} as any)
 const PatientMessagesRoute = PatientMessagesRouteImport.update({
   id: '/messages',
   path: '/messages',
@@ -340,11 +347,6 @@ const PatientPersonnelRoute = PatientPersonnelRouteImport.update({
 const PatientSettingsRoute = PatientSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
-  getParentRoute: () => PatientRoute,
-} as any)
-const PatientSharingRoute = PatientSharingRouteImport.update({
-  id: '/sharing',
-  path: '/sharing',
   getParentRoute: () => PatientRoute,
 } as any)
 const AdminAuthForgotPasswordRoute = AdminAuthForgotPasswordRouteImport.update({
@@ -761,9 +763,9 @@ const PatientHealthIndexRoute = PatientHealthIndexRouteImport.update({
   path: '/health/',
   getParentRoute: () => PatientRoute,
 } as any)
-const PatientHealthFacilitiesRoute = PatientHealthFacilitiesRouteImport.update({
-  id: '/health/facilities',
-  path: '/health/facilities',
+const PatientHealthGrowthRoute = PatientHealthGrowthRouteImport.update({
+  id: '/health/growth',
+  path: '/health/growth',
   getParentRoute: () => PatientRoute,
 } as any)
 const PatientHealthMedicationsRoute =
@@ -780,6 +782,36 @@ const PatientHealthTimelineRoute = PatientHealthTimelineRouteImport.update({
 const PatientHealthTrendsRoute = PatientHealthTrendsRouteImport.update({
   id: '/health/trends',
   path: '/health/trends',
+  getParentRoute: () => PatientRoute,
+} as any)
+const PatientHelpIndexRoute = PatientHelpIndexRouteImport.update({
+  id: '/help/',
+  path: '/help/',
+  getParentRoute: () => PatientRoute,
+} as any)
+const PatientHelpFaqsRoute = PatientHelpFaqsRouteImport.update({
+  id: '/help/faqs',
+  path: '/help/faqs',
+  getParentRoute: () => PatientRoute,
+} as any)
+const PatientHelpReportRoute = PatientHelpReportRouteImport.update({
+  id: '/help/report',
+  path: '/help/report',
+  getParentRoute: () => PatientRoute,
+} as any)
+const PatientSharingIndexRoute = PatientSharingIndexRouteImport.update({
+  id: '/sharing/',
+  path: '/sharing/',
+  getParentRoute: () => PatientRoute,
+} as any)
+const PatientSharingTabRoute = PatientSharingTabRouteImport.update({
+  id: '/sharing/$tab',
+  path: '/sharing/$tab',
+  getParentRoute: () => PatientRoute,
+} as any)
+const PatientSharingRevokedRoute = PatientSharingRevokedRouteImport.update({
+  id: '/sharing/revoked',
+  path: '/sharing/revoked',
   getParentRoute: () => PatientRoute,
 } as any)
 const HospitalAdminPatientsIndexRoute =
@@ -925,6 +957,24 @@ const PatientHealthConditionsConditionIdRoute =
     path: '/health/conditions/$conditionId',
     getParentRoute: () => PatientRoute,
   } as any)
+const PatientHealthDocumentsIndexRoute =
+  PatientHealthDocumentsIndexRouteImport.update({
+    id: '/health/documents/',
+    path: '/health/documents/',
+    getParentRoute: () => PatientRoute,
+  } as any)
+const PatientHealthDocumentsDocumentIdRoute =
+  PatientHealthDocumentsDocumentIdRouteImport.update({
+    id: '/health/documents/$documentId',
+    path: '/health/documents/$documentId',
+    getParentRoute: () => PatientRoute,
+  } as any)
+const PatientHealthFacilitiesIndexRoute =
+  PatientHealthFacilitiesIndexRouteImport.update({
+    id: '/health/facilities/',
+    path: '/health/facilities/',
+    getParentRoute: () => PatientRoute,
+  } as any)
 const PatientHealthImmunizationsIndexRoute =
   PatientHealthImmunizationsIndexRouteImport.update({
     id: '/health/immunizations/',
@@ -970,6 +1020,36 @@ const PatientHealthVitalsTrendsRoute =
   PatientHealthVitalsTrendsRouteImport.update({
     id: '/health/vitals/trends',
     path: '/health/vitals/trends',
+    getParentRoute: () => PatientRoute,
+  } as any)
+const PatientHelpReportsReportIdRoute =
+  PatientHelpReportsReportIdRouteImport.update({
+    id: '/help/reports/$reportId',
+    path: '/help/reports/$reportId',
+    getParentRoute: () => PatientRoute,
+  } as any)
+const PatientSharingSharesIndexRoute =
+  PatientSharingSharesIndexRouteImport.update({
+    id: '/sharing/shares/',
+    path: '/sharing/shares/',
+    getParentRoute: () => PatientRoute,
+  } as any)
+const PatientSharingSharesShareIdRoute =
+  PatientSharingSharesShareIdRouteImport.update({
+    id: '/sharing/shares/$shareId',
+    path: '/sharing/shares/$shareId',
+    getParentRoute: () => PatientRoute,
+  } as any)
+const PatientHealthFacilitiesFacilityIdIndexRoute =
+  PatientHealthFacilitiesFacilityIdIndexRouteImport.update({
+    id: '/health/facilities/$facilityId/',
+    path: '/health/facilities/$facilityId/',
+    getParentRoute: () => PatientRoute,
+  } as any)
+const PatientHealthFacilitiesFacilityIdKindRoute =
+  PatientHealthFacilitiesFacilityIdKindRouteImport.update({
+    id: '/health/facilities/$facilityId/$kind',
+    path: '/health/facilities/$facilityId/$kind',
     getParentRoute: () => PatientRoute,
   } as any)
 const PatientHealthResultsResultIdIndexRoute =
@@ -1025,11 +1105,9 @@ export interface FileRoutesByFullPath {
   '/hospital/pharmacy': typeof HospitalPharmacyRouteWithChildren
   '/hospital/radiologist': typeof HospitalRadiologistRouteWithChildren
   '/hospital/receptionist': typeof HospitalReceptionistRouteWithChildren
-  '/patient/help': typeof PatientHelpRoute
   '/patient/messages': typeof PatientMessagesRoute
   '/patient/personnel': typeof PatientPersonnelRoute
   '/patient/settings': typeof PatientSettingsRoute
-  '/patient/sharing': typeof PatientSharingRoute
   '/agent/': typeof AgentIndexRoute
   '/hospital/': typeof HospitalIndexRoute
   '/patient/': typeof PatientIndexRoute
@@ -1097,10 +1175,14 @@ export interface FileRoutesByFullPath {
   '/patient/appointments/$appointmentId': typeof PatientAppointmentsAppointmentIdRoute
   '/patient/bills/$billId': typeof PatientBillsBillIdRoute
   '/patient/bills/history': typeof PatientBillsHistoryRoute
-  '/patient/health/facilities': typeof PatientHealthFacilitiesRoute
+  '/patient/health/growth': typeof PatientHealthGrowthRoute
   '/patient/health/medications': typeof PatientHealthMedicationsRoute
   '/patient/health/timeline': typeof PatientHealthTimelineRoute
   '/patient/health/trends': typeof PatientHealthTrendsRoute
+  '/patient/help/faqs': typeof PatientHelpFaqsRoute
+  '/patient/help/report': typeof PatientHelpReportRoute
+  '/patient/sharing/$tab': typeof PatientSharingTabRoute
+  '/patient/sharing/revoked': typeof PatientSharingRevokedRoute
   '/admin/': typeof AdminDashboardIndexRoute
   '/hospital/admin/': typeof HospitalAdminIndexRoute
   '/hospital/doctor/': typeof HospitalDoctorIndexRoute
@@ -1113,6 +1195,8 @@ export interface FileRoutesByFullPath {
   '/patient/bills/': typeof PatientBillsIndexRoute
   '/patient/family/': typeof PatientFamilyIndexRoute
   '/patient/health/': typeof PatientHealthIndexRoute
+  '/patient/help/': typeof PatientHelpIndexRoute
+  '/patient/sharing/': typeof PatientSharingIndexRoute
   '/hospital/admin/patients/$patientId': typeof HospitalAdminPatientsPatientIdRoute
   '/hospital/admin/staff/$staffId': typeof HospitalAdminStaffStaffIdRoute
   '/hospital/doctor/patients/$visitId': typeof HospitalDoctorPatientsVisitIdRoute
@@ -1126,9 +1210,12 @@ export interface FileRoutesByFullPath {
   '/patient/health/allergies/$allergyId': typeof PatientHealthAllergiesAllergyIdRoute
   '/patient/health/care-plans/$planId': typeof PatientHealthCarePlansPlanIdRoute
   '/patient/health/conditions/$conditionId': typeof PatientHealthConditionsConditionIdRoute
+  '/patient/health/documents/$documentId': typeof PatientHealthDocumentsDocumentIdRoute
   '/patient/health/immunizations/$vaccineId': typeof PatientHealthImmunizationsVaccineIdRoute
   '/patient/health/visits/$visitId': typeof PatientHealthVisitsVisitIdRoute
   '/patient/health/vitals/trends': typeof PatientHealthVitalsTrendsRoute
+  '/patient/help/reports/$reportId': typeof PatientHelpReportsReportIdRoute
+  '/patient/sharing/shares/$shareId': typeof PatientSharingSharesShareIdRoute
   '/hospital/admin/patients/': typeof HospitalAdminPatientsIndexRoute
   '/hospital/admin/staff/': typeof HospitalAdminStaffIndexRoute
   '/hospital/doctor/patients/': typeof HospitalDoctorPatientsIndexRoute
@@ -1140,13 +1227,18 @@ export interface FileRoutesByFullPath {
   '/patient/health/allergies/': typeof PatientHealthAllergiesIndexRoute
   '/patient/health/care-plans/': typeof PatientHealthCarePlansIndexRoute
   '/patient/health/conditions/': typeof PatientHealthConditionsIndexRoute
+  '/patient/health/documents/': typeof PatientHealthDocumentsIndexRoute
+  '/patient/health/facilities/': typeof PatientHealthFacilitiesIndexRoute
   '/patient/health/immunizations/': typeof PatientHealthImmunizationsIndexRoute
   '/patient/health/results/': typeof PatientHealthResultsIndexRoute
   '/patient/health/scans/': typeof PatientHealthScansIndexRoute
   '/patient/health/visits/': typeof PatientHealthVisitsIndexRoute
   '/patient/health/vitals/': typeof PatientHealthVitalsIndexRoute
+  '/patient/sharing/shares/': typeof PatientSharingSharesIndexRoute
+  '/patient/health/facilities/$facilityId/$kind': typeof PatientHealthFacilitiesFacilityIdKindRoute
   '/patient/health/results/$resultId/$valueId': typeof PatientHealthResultsResultIdValueIdRoute
   '/patient/health/scans/$scanId/viewer': typeof PatientHealthScansScanIdViewerRoute
+  '/patient/health/facilities/$facilityId/': typeof PatientHealthFacilitiesFacilityIdIndexRoute
   '/patient/health/results/$resultId/': typeof PatientHealthResultsResultIdIndexRoute
   '/patient/health/scans/$scanId/': typeof PatientHealthScansScanIdIndexRoute
 }
@@ -1170,11 +1262,9 @@ export interface FileRoutesByTo {
   '/agent/$': typeof AgentSplatRoute
   '/hospital': typeof HospitalIndexRoute
   '/hospital/no-dashboard': typeof HospitalNoDashboardRoute
-  '/patient/help': typeof PatientHelpRoute
   '/patient/messages': typeof PatientMessagesRoute
   '/patient/personnel': typeof PatientPersonnelRoute
   '/patient/settings': typeof PatientSettingsRoute
-  '/patient/sharing': typeof PatientSharingRoute
   '/agent': typeof AgentIndexRoute
   '/patient': typeof PatientIndexRoute
   '/admin/forgot-password': typeof AdminAuthForgotPasswordRoute
@@ -1241,10 +1331,14 @@ export interface FileRoutesByTo {
   '/patient/appointments/$appointmentId': typeof PatientAppointmentsAppointmentIdRoute
   '/patient/bills/$billId': typeof PatientBillsBillIdRoute
   '/patient/bills/history': typeof PatientBillsHistoryRoute
-  '/patient/health/facilities': typeof PatientHealthFacilitiesRoute
+  '/patient/health/growth': typeof PatientHealthGrowthRoute
   '/patient/health/medications': typeof PatientHealthMedicationsRoute
   '/patient/health/timeline': typeof PatientHealthTimelineRoute
   '/patient/health/trends': typeof PatientHealthTrendsRoute
+  '/patient/help/faqs': typeof PatientHelpFaqsRoute
+  '/patient/help/report': typeof PatientHelpReportRoute
+  '/patient/sharing/$tab': typeof PatientSharingTabRoute
+  '/patient/sharing/revoked': typeof PatientSharingRevokedRoute
   '/hospital/admin': typeof HospitalAdminIndexRoute
   '/hospital/doctor': typeof HospitalDoctorIndexRoute
   '/hospital/lab-scientist': typeof HospitalLabScientistIndexRoute
@@ -1256,6 +1350,8 @@ export interface FileRoutesByTo {
   '/patient/bills': typeof PatientBillsIndexRoute
   '/patient/family': typeof PatientFamilyIndexRoute
   '/patient/health': typeof PatientHealthIndexRoute
+  '/patient/help': typeof PatientHelpIndexRoute
+  '/patient/sharing': typeof PatientSharingIndexRoute
   '/hospital/admin/patients/$patientId': typeof HospitalAdminPatientsPatientIdRoute
   '/hospital/admin/staff/$staffId': typeof HospitalAdminStaffStaffIdRoute
   '/hospital/doctor/patients/$visitId': typeof HospitalDoctorPatientsVisitIdRoute
@@ -1269,9 +1365,12 @@ export interface FileRoutesByTo {
   '/patient/health/allergies/$allergyId': typeof PatientHealthAllergiesAllergyIdRoute
   '/patient/health/care-plans/$planId': typeof PatientHealthCarePlansPlanIdRoute
   '/patient/health/conditions/$conditionId': typeof PatientHealthConditionsConditionIdRoute
+  '/patient/health/documents/$documentId': typeof PatientHealthDocumentsDocumentIdRoute
   '/patient/health/immunizations/$vaccineId': typeof PatientHealthImmunizationsVaccineIdRoute
   '/patient/health/visits/$visitId': typeof PatientHealthVisitsVisitIdRoute
   '/patient/health/vitals/trends': typeof PatientHealthVitalsTrendsRoute
+  '/patient/help/reports/$reportId': typeof PatientHelpReportsReportIdRoute
+  '/patient/sharing/shares/$shareId': typeof PatientSharingSharesShareIdRoute
   '/hospital/admin/patients': typeof HospitalAdminPatientsIndexRoute
   '/hospital/admin/staff': typeof HospitalAdminStaffIndexRoute
   '/hospital/doctor/patients': typeof HospitalDoctorPatientsIndexRoute
@@ -1283,13 +1382,18 @@ export interface FileRoutesByTo {
   '/patient/health/allergies': typeof PatientHealthAllergiesIndexRoute
   '/patient/health/care-plans': typeof PatientHealthCarePlansIndexRoute
   '/patient/health/conditions': typeof PatientHealthConditionsIndexRoute
+  '/patient/health/documents': typeof PatientHealthDocumentsIndexRoute
+  '/patient/health/facilities': typeof PatientHealthFacilitiesIndexRoute
   '/patient/health/immunizations': typeof PatientHealthImmunizationsIndexRoute
   '/patient/health/results': typeof PatientHealthResultsIndexRoute
   '/patient/health/scans': typeof PatientHealthScansIndexRoute
   '/patient/health/visits': typeof PatientHealthVisitsIndexRoute
   '/patient/health/vitals': typeof PatientHealthVitalsIndexRoute
+  '/patient/sharing/shares': typeof PatientSharingSharesIndexRoute
+  '/patient/health/facilities/$facilityId/$kind': typeof PatientHealthFacilitiesFacilityIdKindRoute
   '/patient/health/results/$resultId/$valueId': typeof PatientHealthResultsResultIdValueIdRoute
   '/patient/health/scans/$scanId/viewer': typeof PatientHealthScansScanIdViewerRoute
+  '/patient/health/facilities/$facilityId': typeof PatientHealthFacilitiesFacilityIdIndexRoute
   '/patient/health/results/$resultId': typeof PatientHealthResultsResultIdIndexRoute
   '/patient/health/scans/$scanId': typeof PatientHealthScansScanIdIndexRoute
 }
@@ -1324,11 +1428,9 @@ export interface FileRoutesById {
   '/hospital/pharmacy': typeof HospitalPharmacyRouteWithChildren
   '/hospital/radiologist': typeof HospitalRadiologistRouteWithChildren
   '/hospital/receptionist': typeof HospitalReceptionistRouteWithChildren
-  '/patient/help': typeof PatientHelpRoute
   '/patient/messages': typeof PatientMessagesRoute
   '/patient/personnel': typeof PatientPersonnelRoute
   '/patient/settings': typeof PatientSettingsRoute
-  '/patient/sharing': typeof PatientSharingRoute
   '/agent/': typeof AgentIndexRoute
   '/hospital/': typeof HospitalIndexRoute
   '/patient/': typeof PatientIndexRoute
@@ -1396,10 +1498,14 @@ export interface FileRoutesById {
   '/patient/appointments/$appointmentId': typeof PatientAppointmentsAppointmentIdRoute
   '/patient/bills/$billId': typeof PatientBillsBillIdRoute
   '/patient/bills/history': typeof PatientBillsHistoryRoute
-  '/patient/health/facilities': typeof PatientHealthFacilitiesRoute
+  '/patient/health/growth': typeof PatientHealthGrowthRoute
   '/patient/health/medications': typeof PatientHealthMedicationsRoute
   '/patient/health/timeline': typeof PatientHealthTimelineRoute
   '/patient/health/trends': typeof PatientHealthTrendsRoute
+  '/patient/help/faqs': typeof PatientHelpFaqsRoute
+  '/patient/help/report': typeof PatientHelpReportRoute
+  '/patient/sharing/$tab': typeof PatientSharingTabRoute
+  '/patient/sharing/revoked': typeof PatientSharingRevokedRoute
   '/admin/_dashboard/': typeof AdminDashboardIndexRoute
   '/hospital/admin/': typeof HospitalAdminIndexRoute
   '/hospital/doctor/': typeof HospitalDoctorIndexRoute
@@ -1412,6 +1518,8 @@ export interface FileRoutesById {
   '/patient/bills/': typeof PatientBillsIndexRoute
   '/patient/family/': typeof PatientFamilyIndexRoute
   '/patient/health/': typeof PatientHealthIndexRoute
+  '/patient/help/': typeof PatientHelpIndexRoute
+  '/patient/sharing/': typeof PatientSharingIndexRoute
   '/hospital/admin/patients/$patientId': typeof HospitalAdminPatientsPatientIdRoute
   '/hospital/admin/staff/$staffId': typeof HospitalAdminStaffStaffIdRoute
   '/hospital/doctor/patients/$visitId': typeof HospitalDoctorPatientsVisitIdRoute
@@ -1425,9 +1533,12 @@ export interface FileRoutesById {
   '/patient/health/allergies/$allergyId': typeof PatientHealthAllergiesAllergyIdRoute
   '/patient/health/care-plans/$planId': typeof PatientHealthCarePlansPlanIdRoute
   '/patient/health/conditions/$conditionId': typeof PatientHealthConditionsConditionIdRoute
+  '/patient/health/documents/$documentId': typeof PatientHealthDocumentsDocumentIdRoute
   '/patient/health/immunizations/$vaccineId': typeof PatientHealthImmunizationsVaccineIdRoute
   '/patient/health/visits/$visitId': typeof PatientHealthVisitsVisitIdRoute
   '/patient/health/vitals/trends': typeof PatientHealthVitalsTrendsRoute
+  '/patient/help/reports/$reportId': typeof PatientHelpReportsReportIdRoute
+  '/patient/sharing/shares/$shareId': typeof PatientSharingSharesShareIdRoute
   '/hospital/admin/patients/': typeof HospitalAdminPatientsIndexRoute
   '/hospital/admin/staff/': typeof HospitalAdminStaffIndexRoute
   '/hospital/doctor/patients/': typeof HospitalDoctorPatientsIndexRoute
@@ -1439,13 +1550,18 @@ export interface FileRoutesById {
   '/patient/health/allergies/': typeof PatientHealthAllergiesIndexRoute
   '/patient/health/care-plans/': typeof PatientHealthCarePlansIndexRoute
   '/patient/health/conditions/': typeof PatientHealthConditionsIndexRoute
+  '/patient/health/documents/': typeof PatientHealthDocumentsIndexRoute
+  '/patient/health/facilities/': typeof PatientHealthFacilitiesIndexRoute
   '/patient/health/immunizations/': typeof PatientHealthImmunizationsIndexRoute
   '/patient/health/results/': typeof PatientHealthResultsIndexRoute
   '/patient/health/scans/': typeof PatientHealthScansIndexRoute
   '/patient/health/visits/': typeof PatientHealthVisitsIndexRoute
   '/patient/health/vitals/': typeof PatientHealthVitalsIndexRoute
+  '/patient/sharing/shares/': typeof PatientSharingSharesIndexRoute
+  '/patient/health/facilities/$facilityId/$kind': typeof PatientHealthFacilitiesFacilityIdKindRoute
   '/patient/health/results/$resultId/$valueId': typeof PatientHealthResultsResultIdValueIdRoute
   '/patient/health/scans/$scanId/viewer': typeof PatientHealthScansScanIdViewerRoute
+  '/patient/health/facilities/$facilityId/': typeof PatientHealthFacilitiesFacilityIdIndexRoute
   '/patient/health/results/$resultId/': typeof PatientHealthResultsResultIdIndexRoute
   '/patient/health/scans/$scanId/': typeof PatientHealthScansScanIdIndexRoute
 }
@@ -1479,11 +1595,9 @@ export interface FileRouteTypes {
     | '/hospital/pharmacy'
     | '/hospital/radiologist'
     | '/hospital/receptionist'
-    | '/patient/help'
     | '/patient/messages'
     | '/patient/personnel'
     | '/patient/settings'
-    | '/patient/sharing'
     | '/agent/'
     | '/hospital/'
     | '/patient/'
@@ -1551,10 +1665,14 @@ export interface FileRouteTypes {
     | '/patient/appointments/$appointmentId'
     | '/patient/bills/$billId'
     | '/patient/bills/history'
-    | '/patient/health/facilities'
+    | '/patient/health/growth'
     | '/patient/health/medications'
     | '/patient/health/timeline'
     | '/patient/health/trends'
+    | '/patient/help/faqs'
+    | '/patient/help/report'
+    | '/patient/sharing/$tab'
+    | '/patient/sharing/revoked'
     | '/admin/'
     | '/hospital/admin/'
     | '/hospital/doctor/'
@@ -1567,6 +1685,8 @@ export interface FileRouteTypes {
     | '/patient/bills/'
     | '/patient/family/'
     | '/patient/health/'
+    | '/patient/help/'
+    | '/patient/sharing/'
     | '/hospital/admin/patients/$patientId'
     | '/hospital/admin/staff/$staffId'
     | '/hospital/doctor/patients/$visitId'
@@ -1580,9 +1700,12 @@ export interface FileRouteTypes {
     | '/patient/health/allergies/$allergyId'
     | '/patient/health/care-plans/$planId'
     | '/patient/health/conditions/$conditionId'
+    | '/patient/health/documents/$documentId'
     | '/patient/health/immunizations/$vaccineId'
     | '/patient/health/visits/$visitId'
     | '/patient/health/vitals/trends'
+    | '/patient/help/reports/$reportId'
+    | '/patient/sharing/shares/$shareId'
     | '/hospital/admin/patients/'
     | '/hospital/admin/staff/'
     | '/hospital/doctor/patients/'
@@ -1594,13 +1717,18 @@ export interface FileRouteTypes {
     | '/patient/health/allergies/'
     | '/patient/health/care-plans/'
     | '/patient/health/conditions/'
+    | '/patient/health/documents/'
+    | '/patient/health/facilities/'
     | '/patient/health/immunizations/'
     | '/patient/health/results/'
     | '/patient/health/scans/'
     | '/patient/health/visits/'
     | '/patient/health/vitals/'
+    | '/patient/sharing/shares/'
+    | '/patient/health/facilities/$facilityId/$kind'
     | '/patient/health/results/$resultId/$valueId'
     | '/patient/health/scans/$scanId/viewer'
+    | '/patient/health/facilities/$facilityId/'
     | '/patient/health/results/$resultId/'
     | '/patient/health/scans/$scanId/'
   fileRoutesByTo: FileRoutesByTo
@@ -1624,11 +1752,9 @@ export interface FileRouteTypes {
     | '/agent/$'
     | '/hospital'
     | '/hospital/no-dashboard'
-    | '/patient/help'
     | '/patient/messages'
     | '/patient/personnel'
     | '/patient/settings'
-    | '/patient/sharing'
     | '/agent'
     | '/patient'
     | '/admin/forgot-password'
@@ -1695,10 +1821,14 @@ export interface FileRouteTypes {
     | '/patient/appointments/$appointmentId'
     | '/patient/bills/$billId'
     | '/patient/bills/history'
-    | '/patient/health/facilities'
+    | '/patient/health/growth'
     | '/patient/health/medications'
     | '/patient/health/timeline'
     | '/patient/health/trends'
+    | '/patient/help/faqs'
+    | '/patient/help/report'
+    | '/patient/sharing/$tab'
+    | '/patient/sharing/revoked'
     | '/hospital/admin'
     | '/hospital/doctor'
     | '/hospital/lab-scientist'
@@ -1710,6 +1840,8 @@ export interface FileRouteTypes {
     | '/patient/bills'
     | '/patient/family'
     | '/patient/health'
+    | '/patient/help'
+    | '/patient/sharing'
     | '/hospital/admin/patients/$patientId'
     | '/hospital/admin/staff/$staffId'
     | '/hospital/doctor/patients/$visitId'
@@ -1723,9 +1855,12 @@ export interface FileRouteTypes {
     | '/patient/health/allergies/$allergyId'
     | '/patient/health/care-plans/$planId'
     | '/patient/health/conditions/$conditionId'
+    | '/patient/health/documents/$documentId'
     | '/patient/health/immunizations/$vaccineId'
     | '/patient/health/visits/$visitId'
     | '/patient/health/vitals/trends'
+    | '/patient/help/reports/$reportId'
+    | '/patient/sharing/shares/$shareId'
     | '/hospital/admin/patients'
     | '/hospital/admin/staff'
     | '/hospital/doctor/patients'
@@ -1737,13 +1872,18 @@ export interface FileRouteTypes {
     | '/patient/health/allergies'
     | '/patient/health/care-plans'
     | '/patient/health/conditions'
+    | '/patient/health/documents'
+    | '/patient/health/facilities'
     | '/patient/health/immunizations'
     | '/patient/health/results'
     | '/patient/health/scans'
     | '/patient/health/visits'
     | '/patient/health/vitals'
+    | '/patient/sharing/shares'
+    | '/patient/health/facilities/$facilityId/$kind'
     | '/patient/health/results/$resultId/$valueId'
     | '/patient/health/scans/$scanId/viewer'
+    | '/patient/health/facilities/$facilityId'
     | '/patient/health/results/$resultId'
     | '/patient/health/scans/$scanId'
   id:
@@ -1777,11 +1917,9 @@ export interface FileRouteTypes {
     | '/hospital/pharmacy'
     | '/hospital/radiologist'
     | '/hospital/receptionist'
-    | '/patient/help'
     | '/patient/messages'
     | '/patient/personnel'
     | '/patient/settings'
-    | '/patient/sharing'
     | '/agent/'
     | '/hospital/'
     | '/patient/'
@@ -1849,10 +1987,14 @@ export interface FileRouteTypes {
     | '/patient/appointments/$appointmentId'
     | '/patient/bills/$billId'
     | '/patient/bills/history'
-    | '/patient/health/facilities'
+    | '/patient/health/growth'
     | '/patient/health/medications'
     | '/patient/health/timeline'
     | '/patient/health/trends'
+    | '/patient/help/faqs'
+    | '/patient/help/report'
+    | '/patient/sharing/$tab'
+    | '/patient/sharing/revoked'
     | '/admin/_dashboard/'
     | '/hospital/admin/'
     | '/hospital/doctor/'
@@ -1865,6 +2007,8 @@ export interface FileRouteTypes {
     | '/patient/bills/'
     | '/patient/family/'
     | '/patient/health/'
+    | '/patient/help/'
+    | '/patient/sharing/'
     | '/hospital/admin/patients/$patientId'
     | '/hospital/admin/staff/$staffId'
     | '/hospital/doctor/patients/$visitId'
@@ -1878,9 +2022,12 @@ export interface FileRouteTypes {
     | '/patient/health/allergies/$allergyId'
     | '/patient/health/care-plans/$planId'
     | '/patient/health/conditions/$conditionId'
+    | '/patient/health/documents/$documentId'
     | '/patient/health/immunizations/$vaccineId'
     | '/patient/health/visits/$visitId'
     | '/patient/health/vitals/trends'
+    | '/patient/help/reports/$reportId'
+    | '/patient/sharing/shares/$shareId'
     | '/hospital/admin/patients/'
     | '/hospital/admin/staff/'
     | '/hospital/doctor/patients/'
@@ -1892,13 +2039,18 @@ export interface FileRouteTypes {
     | '/patient/health/allergies/'
     | '/patient/health/care-plans/'
     | '/patient/health/conditions/'
+    | '/patient/health/documents/'
+    | '/patient/health/facilities/'
     | '/patient/health/immunizations/'
     | '/patient/health/results/'
     | '/patient/health/scans/'
     | '/patient/health/visits/'
     | '/patient/health/vitals/'
+    | '/patient/sharing/shares/'
+    | '/patient/health/facilities/$facilityId/$kind'
     | '/patient/health/results/$resultId/$valueId'
     | '/patient/health/scans/$scanId/viewer'
+    | '/patient/health/facilities/$facilityId/'
     | '/patient/health/results/$resultId/'
     | '/patient/health/scans/$scanId/'
   fileRoutesById: FileRoutesById
@@ -2158,13 +2310,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PatientIndexRouteImport
       parentRoute: typeof PatientRoute
     }
-    '/patient/help': {
-      id: '/patient/help'
-      path: '/help'
-      fullPath: '/patient/help'
-      preLoaderRoute: typeof PatientHelpRouteImport
-      parentRoute: typeof PatientRoute
-    }
     '/patient/messages': {
       id: '/patient/messages'
       path: '/messages'
@@ -2184,13 +2329,6 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/patient/settings'
       preLoaderRoute: typeof PatientSettingsRouteImport
-      parentRoute: typeof PatientRoute
-    }
-    '/patient/sharing': {
-      id: '/patient/sharing'
-      path: '/sharing'
-      fullPath: '/patient/sharing'
-      preLoaderRoute: typeof PatientSharingRouteImport
       parentRoute: typeof PatientRoute
     }
     '/admin/_auth/forgot-password': {
@@ -2725,11 +2863,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PatientHealthIndexRouteImport
       parentRoute: typeof PatientRoute
     }
-    '/patient/health/facilities': {
-      id: '/patient/health/facilities'
-      path: '/health/facilities'
-      fullPath: '/patient/health/facilities'
-      preLoaderRoute: typeof PatientHealthFacilitiesRouteImport
+    '/patient/health/growth': {
+      id: '/patient/health/growth'
+      path: '/health/growth'
+      fullPath: '/patient/health/growth'
+      preLoaderRoute: typeof PatientHealthGrowthRouteImport
       parentRoute: typeof PatientRoute
     }
     '/patient/health/medications': {
@@ -2751,6 +2889,48 @@ declare module '@tanstack/react-router' {
       path: '/health/trends'
       fullPath: '/patient/health/trends'
       preLoaderRoute: typeof PatientHealthTrendsRouteImport
+      parentRoute: typeof PatientRoute
+    }
+    '/patient/help/': {
+      id: '/patient/help/'
+      path: '/help'
+      fullPath: '/patient/help/'
+      preLoaderRoute: typeof PatientHelpIndexRouteImport
+      parentRoute: typeof PatientRoute
+    }
+    '/patient/help/faqs': {
+      id: '/patient/help/faqs'
+      path: '/help/faqs'
+      fullPath: '/patient/help/faqs'
+      preLoaderRoute: typeof PatientHelpFaqsRouteImport
+      parentRoute: typeof PatientRoute
+    }
+    '/patient/help/report': {
+      id: '/patient/help/report'
+      path: '/help/report'
+      fullPath: '/patient/help/report'
+      preLoaderRoute: typeof PatientHelpReportRouteImport
+      parentRoute: typeof PatientRoute
+    }
+    '/patient/sharing/': {
+      id: '/patient/sharing/'
+      path: '/sharing'
+      fullPath: '/patient/sharing/'
+      preLoaderRoute: typeof PatientSharingIndexRouteImport
+      parentRoute: typeof PatientRoute
+    }
+    '/patient/sharing/$tab': {
+      id: '/patient/sharing/$tab'
+      path: '/sharing/$tab'
+      fullPath: '/patient/sharing/$tab'
+      preLoaderRoute: typeof PatientSharingTabRouteImport
+      parentRoute: typeof PatientRoute
+    }
+    '/patient/sharing/revoked': {
+      id: '/patient/sharing/revoked'
+      path: '/sharing/revoked'
+      fullPath: '/patient/sharing/revoked'
+      preLoaderRoute: typeof PatientSharingRevokedRouteImport
       parentRoute: typeof PatientRoute
     }
     '/hospital/admin/patients/': {
@@ -2921,6 +3101,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PatientHealthConditionsConditionIdRouteImport
       parentRoute: typeof PatientRoute
     }
+    '/patient/health/documents/': {
+      id: '/patient/health/documents/'
+      path: '/health/documents'
+      fullPath: '/patient/health/documents/'
+      preLoaderRoute: typeof PatientHealthDocumentsIndexRouteImport
+      parentRoute: typeof PatientRoute
+    }
+    '/patient/health/documents/$documentId': {
+      id: '/patient/health/documents/$documentId'
+      path: '/health/documents/$documentId'
+      fullPath: '/patient/health/documents/$documentId'
+      preLoaderRoute: typeof PatientHealthDocumentsDocumentIdRouteImport
+      parentRoute: typeof PatientRoute
+    }
+    '/patient/health/facilities/': {
+      id: '/patient/health/facilities/'
+      path: '/health/facilities'
+      fullPath: '/patient/health/facilities/'
+      preLoaderRoute: typeof PatientHealthFacilitiesIndexRouteImport
+      parentRoute: typeof PatientRoute
+    }
     '/patient/health/immunizations/': {
       id: '/patient/health/immunizations/'
       path: '/health/immunizations'
@@ -2977,6 +3178,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PatientHealthVitalsTrendsRouteImport
       parentRoute: typeof PatientRoute
     }
+    '/patient/help/reports/$reportId': {
+      id: '/patient/help/reports/$reportId'
+      path: '/help/reports/$reportId'
+      fullPath: '/patient/help/reports/$reportId'
+      preLoaderRoute: typeof PatientHelpReportsReportIdRouteImport
+      parentRoute: typeof PatientRoute
+    }
+    '/patient/sharing/shares/': {
+      id: '/patient/sharing/shares/'
+      path: '/sharing/shares'
+      fullPath: '/patient/sharing/shares/'
+      preLoaderRoute: typeof PatientSharingSharesIndexRouteImport
+      parentRoute: typeof PatientRoute
+    }
+    '/patient/sharing/shares/$shareId': {
+      id: '/patient/sharing/shares/$shareId'
+      path: '/sharing/shares/$shareId'
+      fullPath: '/patient/sharing/shares/$shareId'
+      preLoaderRoute: typeof PatientSharingSharesShareIdRouteImport
+      parentRoute: typeof PatientRoute
+    }
+    '/patient/health/facilities/$facilityId/': {
+      id: '/patient/health/facilities/$facilityId/'
+      path: '/health/facilities/$facilityId'
+      fullPath: '/patient/health/facilities/$facilityId/'
+      preLoaderRoute: typeof PatientHealthFacilitiesFacilityIdIndexRouteImport
+      parentRoute: typeof PatientRoute
+    }
+    '/patient/health/facilities/$facilityId/$kind': {
+      id: '/patient/health/facilities/$facilityId/$kind'
+      path: '/health/facilities/$facilityId/$kind'
+      fullPath: '/patient/health/facilities/$facilityId/$kind'
+      preLoaderRoute: typeof PatientHealthFacilitiesFacilityIdKindRouteImport
+      parentRoute: typeof PatientRoute
+    }
     '/patient/health/results/$resultId/': {
       id: '/patient/health/results/$resultId/'
       path: '/health/results/$resultId'
@@ -3027,84 +3263,110 @@ const AuthRouteChildren: AuthRouteChildren = {
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
 interface PatientRouteChildren {
-  PatientHelpRoute: typeof PatientHelpRoute
   PatientMessagesRoute: typeof PatientMessagesRoute
   PatientPersonnelRoute: typeof PatientPersonnelRoute
   PatientSettingsRoute: typeof PatientSettingsRoute
-  PatientSharingRoute: typeof PatientSharingRoute
   PatientIndexRoute: typeof PatientIndexRoute
   PatientAppointmentsAppointmentIdRoute: typeof PatientAppointmentsAppointmentIdRoute
   PatientBillsBillIdRoute: typeof PatientBillsBillIdRoute
   PatientBillsHistoryRoute: typeof PatientBillsHistoryRoute
-  PatientHealthFacilitiesRoute: typeof PatientHealthFacilitiesRoute
+  PatientHealthGrowthRoute: typeof PatientHealthGrowthRoute
   PatientHealthMedicationsRoute: typeof PatientHealthMedicationsRoute
   PatientHealthTimelineRoute: typeof PatientHealthTimelineRoute
   PatientHealthTrendsRoute: typeof PatientHealthTrendsRoute
+  PatientHelpFaqsRoute: typeof PatientHelpFaqsRoute
+  PatientHelpReportRoute: typeof PatientHelpReportRoute
+  PatientSharingTabRoute: typeof PatientSharingTabRoute
+  PatientSharingRevokedRoute: typeof PatientSharingRevokedRoute
   PatientAppointmentsIndexRoute: typeof PatientAppointmentsIndexRoute
   PatientBillsIndexRoute: typeof PatientBillsIndexRoute
   PatientFamilyIndexRoute: typeof PatientFamilyIndexRoute
   PatientHealthIndexRoute: typeof PatientHealthIndexRoute
+  PatientHelpIndexRoute: typeof PatientHelpIndexRoute
+  PatientSharingIndexRoute: typeof PatientSharingIndexRoute
   PatientFamilyDependantsHinRoute: typeof PatientFamilyDependantsHinRoute
   PatientFamilyProxiesProxyIdRoute: typeof PatientFamilyProxiesProxyIdRoute
   PatientHealthAllergiesAllergyIdRoute: typeof PatientHealthAllergiesAllergyIdRoute
   PatientHealthCarePlansPlanIdRoute: typeof PatientHealthCarePlansPlanIdRoute
   PatientHealthConditionsConditionIdRoute: typeof PatientHealthConditionsConditionIdRoute
+  PatientHealthDocumentsDocumentIdRoute: typeof PatientHealthDocumentsDocumentIdRoute
   PatientHealthImmunizationsVaccineIdRoute: typeof PatientHealthImmunizationsVaccineIdRoute
   PatientHealthVisitsVisitIdRoute: typeof PatientHealthVisitsVisitIdRoute
   PatientHealthVitalsTrendsRoute: typeof PatientHealthVitalsTrendsRoute
+  PatientHelpReportsReportIdRoute: typeof PatientHelpReportsReportIdRoute
+  PatientSharingSharesShareIdRoute: typeof PatientSharingSharesShareIdRoute
   PatientHealthAllergiesIndexRoute: typeof PatientHealthAllergiesIndexRoute
   PatientHealthCarePlansIndexRoute: typeof PatientHealthCarePlansIndexRoute
   PatientHealthConditionsIndexRoute: typeof PatientHealthConditionsIndexRoute
+  PatientHealthDocumentsIndexRoute: typeof PatientHealthDocumentsIndexRoute
+  PatientHealthFacilitiesIndexRoute: typeof PatientHealthFacilitiesIndexRoute
   PatientHealthImmunizationsIndexRoute: typeof PatientHealthImmunizationsIndexRoute
   PatientHealthResultsIndexRoute: typeof PatientHealthResultsIndexRoute
   PatientHealthScansIndexRoute: typeof PatientHealthScansIndexRoute
   PatientHealthVisitsIndexRoute: typeof PatientHealthVisitsIndexRoute
   PatientHealthVitalsIndexRoute: typeof PatientHealthVitalsIndexRoute
+  PatientSharingSharesIndexRoute: typeof PatientSharingSharesIndexRoute
+  PatientHealthFacilitiesFacilityIdKindRoute: typeof PatientHealthFacilitiesFacilityIdKindRoute
   PatientHealthResultsResultIdValueIdRoute: typeof PatientHealthResultsResultIdValueIdRoute
   PatientHealthScansScanIdViewerRoute: typeof PatientHealthScansScanIdViewerRoute
+  PatientHealthFacilitiesFacilityIdIndexRoute: typeof PatientHealthFacilitiesFacilityIdIndexRoute
   PatientHealthResultsResultIdIndexRoute: typeof PatientHealthResultsResultIdIndexRoute
   PatientHealthScansScanIdIndexRoute: typeof PatientHealthScansScanIdIndexRoute
 }
 
 const PatientRouteChildren: PatientRouteChildren = {
-  PatientHelpRoute: PatientHelpRoute,
   PatientMessagesRoute: PatientMessagesRoute,
   PatientPersonnelRoute: PatientPersonnelRoute,
   PatientSettingsRoute: PatientSettingsRoute,
-  PatientSharingRoute: PatientSharingRoute,
   PatientIndexRoute: PatientIndexRoute,
   PatientAppointmentsAppointmentIdRoute: PatientAppointmentsAppointmentIdRoute,
   PatientBillsBillIdRoute: PatientBillsBillIdRoute,
   PatientBillsHistoryRoute: PatientBillsHistoryRoute,
-  PatientHealthFacilitiesRoute: PatientHealthFacilitiesRoute,
+  PatientHealthGrowthRoute: PatientHealthGrowthRoute,
   PatientHealthMedicationsRoute: PatientHealthMedicationsRoute,
   PatientHealthTimelineRoute: PatientHealthTimelineRoute,
   PatientHealthTrendsRoute: PatientHealthTrendsRoute,
+  PatientHelpFaqsRoute: PatientHelpFaqsRoute,
+  PatientHelpReportRoute: PatientHelpReportRoute,
+  PatientSharingTabRoute: PatientSharingTabRoute,
+  PatientSharingRevokedRoute: PatientSharingRevokedRoute,
   PatientAppointmentsIndexRoute: PatientAppointmentsIndexRoute,
   PatientBillsIndexRoute: PatientBillsIndexRoute,
   PatientFamilyIndexRoute: PatientFamilyIndexRoute,
   PatientHealthIndexRoute: PatientHealthIndexRoute,
+  PatientHelpIndexRoute: PatientHelpIndexRoute,
+  PatientSharingIndexRoute: PatientSharingIndexRoute,
   PatientFamilyDependantsHinRoute: PatientFamilyDependantsHinRoute,
   PatientFamilyProxiesProxyIdRoute: PatientFamilyProxiesProxyIdRoute,
   PatientHealthAllergiesAllergyIdRoute: PatientHealthAllergiesAllergyIdRoute,
   PatientHealthCarePlansPlanIdRoute: PatientHealthCarePlansPlanIdRoute,
   PatientHealthConditionsConditionIdRoute:
     PatientHealthConditionsConditionIdRoute,
+  PatientHealthDocumentsDocumentIdRoute: PatientHealthDocumentsDocumentIdRoute,
   PatientHealthImmunizationsVaccineIdRoute:
     PatientHealthImmunizationsVaccineIdRoute,
   PatientHealthVisitsVisitIdRoute: PatientHealthVisitsVisitIdRoute,
   PatientHealthVitalsTrendsRoute: PatientHealthVitalsTrendsRoute,
+  PatientHelpReportsReportIdRoute: PatientHelpReportsReportIdRoute,
+  PatientSharingSharesShareIdRoute: PatientSharingSharesShareIdRoute,
   PatientHealthAllergiesIndexRoute: PatientHealthAllergiesIndexRoute,
   PatientHealthCarePlansIndexRoute: PatientHealthCarePlansIndexRoute,
   PatientHealthConditionsIndexRoute: PatientHealthConditionsIndexRoute,
+  PatientHealthDocumentsIndexRoute: PatientHealthDocumentsIndexRoute,
+  PatientHealthFacilitiesIndexRoute: PatientHealthFacilitiesIndexRoute,
   PatientHealthImmunizationsIndexRoute: PatientHealthImmunizationsIndexRoute,
   PatientHealthResultsIndexRoute: PatientHealthResultsIndexRoute,
   PatientHealthScansIndexRoute: PatientHealthScansIndexRoute,
   PatientHealthVisitsIndexRoute: PatientHealthVisitsIndexRoute,
   PatientHealthVitalsIndexRoute: PatientHealthVitalsIndexRoute,
+  PatientSharingSharesIndexRoute: PatientSharingSharesIndexRoute,
+  PatientHealthFacilitiesFacilityIdKindRoute:
+    PatientHealthFacilitiesFacilityIdKindRoute,
   PatientHealthResultsResultIdValueIdRoute:
     PatientHealthResultsResultIdValueIdRoute,
   PatientHealthScansScanIdViewerRoute: PatientHealthScansScanIdViewerRoute,
+  PatientHealthFacilitiesFacilityIdIndexRoute:
+    PatientHealthFacilitiesFacilityIdIndexRoute,
   PatientHealthResultsResultIdIndexRoute:
     PatientHealthResultsResultIdIndexRoute,
   PatientHealthScansScanIdIndexRoute: PatientHealthScansScanIdIndexRoute,

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { SharingPage } from "@/features/patient/components/sharing-page";
 import { sharingTabs } from "@/features/patient/lib/sharing";
 
-export const Route = createFileRoute("/patient/sharing")({
+export const Route = createFileRoute("/patient/sharing/")({
   // The open tab; "Share my record" when absent.
   validateSearch: z.object({ tab: z.enum(sharingTabs).optional().catch(undefined) }),
   component: Page,

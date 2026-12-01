@@ -1,10 +1,15 @@
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { cn } from "@/lib/utils";
 
 /**
  * Search box for a dashboard table (32px, 12px text); `size="lg"` is the 48px, 14px one a page
- * header uses. `label` names it for screen readers.
+ * header uses. `label` names it for screen readers. `clearable` adds an X that empties it.
  */
 export function SearchField({
   label,
@@ -12,6 +17,7 @@ export function SearchField({
   value,
   onChange,
   size = "sm",
+  clearable = false,
   className,
 }: {
   label: string;
@@ -19,6 +25,7 @@ export function SearchField({
   value: string;
   onChange: (value: string) => void;
   size?: "sm" | "lg";
+  clearable?: boolean;
   className?: string;
 }) {
   return (
@@ -38,8 +45,18 @@ export function SearchField({
         placeholder={placeholder}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={size === "lg" ? "type-body-sm-regular" : "type-caption"}
+        className={cn(
+          size === "lg" ? "type-body-sm-regular" : "type-caption",
+          clearable && "[&::-webkit-search-cancel-button]:appearance-none",
+        )}
       />
+      {clearable && value && (
+        <InputGroupAddon align="inline-end">
+          <InputGroupButton size="icon-xs" aria-label="Clear search" onClick={() => onChange("")}>
+            <XIcon />
+          </InputGroupButton>
+        </InputGroupAddon>
+      )}
     </InputGroup>
   );
 }

@@ -78,7 +78,7 @@ describe("family", () => {
 
   it("counts dependents and proxies for the subtitle", () => {
     expect(familySubtitle(0, [])).toBe("No one added yet");
-    expect(familySubtitle(1, [])).toBe("1 dependent");
+    expect(familySubtitle(1, [])).toBe("1 dependent · no proxy");
     expect(familySubtitle(1, [grant({})])).toBe("1 dependent · 1 proxy pending");
     expect(familySubtitle(2, [grant({ status: "accepted" })])).toBe("2 dependents · 1 proxy");
   });
