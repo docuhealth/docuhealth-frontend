@@ -16,9 +16,9 @@ const tones = {
   },
 };
 
-// Grows into the row's spare room, but never narrower than its label, so a pair that can't fit
-// wraps instead of squeezing; just its own width once the dialog is wide enough.
-const buttonClass = "h-11 grow px-5 whitespace-nowrap @sm:grow-0 @sm:px-8";
+// The pair shares the row equally (from a zero basis), but neither gets narrower than its
+// label, so a pair that can't fit wraps instead of squeezing.
+const buttonClass = "h-11 basis-0 grow px-5 whitespace-nowrap";
 
 /**
  * "Are you sure?" before a change that matters, e.g. to someone's access or sharing a result:
@@ -73,12 +73,12 @@ export function ConfirmDialog({
         </div>
 
         {/*
-          Wide dialogs: the buttons at their own width, on the right. Narrow ones: side by side,
-          sharing the row, and only when both labels can't fit on one line does the action wrap
-          above Cancel (wrap-reverse), each then full width.
+          Cancel and the action side by side, the same width, filling the row; only when the
+          labels can't both fit does the action wrap above Cancel (wrap-reverse), each then full
+          width.
         */}
-        <footer className="@container px-6 pb-6 short:pb-3">
-          <div className="flex flex-wrap-reverse gap-3 @sm:justify-end">
+        <footer className="px-6 pb-6 short:pb-3">
+          <div className="flex flex-wrap-reverse gap-3">
             <Button variant="outline" className={buttonClass} onClick={onClose}>
               Cancel
             </Button>
