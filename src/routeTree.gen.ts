@@ -42,7 +42,6 @@ import { Route as HospitalRadiologistRouteImport } from './routes/hospital/radio
 import { Route as HospitalReceptionistRouteImport } from './routes/hospital/receptionist'
 import { Route as PatientIndexRouteImport } from './routes/patient/index'
 import { Route as PatientMessagesRouteImport } from './routes/patient/messages'
-import { Route as PatientPersonnelRouteImport } from './routes/patient/personnel'
 import { Route as PatientSettingsRouteImport } from './routes/patient/settings'
 import { Route as AdminAuthForgotPasswordRouteImport } from './routes/admin/_auth/forgot-password'
 import { Route as AdminAuthLoginRouteImport } from './routes/admin/_auth/login'
@@ -337,11 +336,6 @@ const PatientIndexRoute = PatientIndexRouteImport.update({
 const PatientMessagesRoute = PatientMessagesRouteImport.update({
   id: '/messages',
   path: '/messages',
-  getParentRoute: () => PatientRoute,
-} as any)
-const PatientPersonnelRoute = PatientPersonnelRouteImport.update({
-  id: '/personnel',
-  path: '/personnel',
   getParentRoute: () => PatientRoute,
 } as any)
 const PatientSettingsRoute = PatientSettingsRouteImport.update({
@@ -1106,7 +1100,6 @@ export interface FileRoutesByFullPath {
   '/hospital/radiologist': typeof HospitalRadiologistRouteWithChildren
   '/hospital/receptionist': typeof HospitalReceptionistRouteWithChildren
   '/patient/messages': typeof PatientMessagesRoute
-  '/patient/personnel': typeof PatientPersonnelRoute
   '/patient/settings': typeof PatientSettingsRoute
   '/agent/': typeof AgentIndexRoute
   '/hospital/': typeof HospitalIndexRoute
@@ -1263,7 +1256,6 @@ export interface FileRoutesByTo {
   '/hospital': typeof HospitalIndexRoute
   '/hospital/no-dashboard': typeof HospitalNoDashboardRoute
   '/patient/messages': typeof PatientMessagesRoute
-  '/patient/personnel': typeof PatientPersonnelRoute
   '/patient/settings': typeof PatientSettingsRoute
   '/agent': typeof AgentIndexRoute
   '/patient': typeof PatientIndexRoute
@@ -1429,7 +1421,6 @@ export interface FileRoutesById {
   '/hospital/radiologist': typeof HospitalRadiologistRouteWithChildren
   '/hospital/receptionist': typeof HospitalReceptionistRouteWithChildren
   '/patient/messages': typeof PatientMessagesRoute
-  '/patient/personnel': typeof PatientPersonnelRoute
   '/patient/settings': typeof PatientSettingsRoute
   '/agent/': typeof AgentIndexRoute
   '/hospital/': typeof HospitalIndexRoute
@@ -1596,7 +1587,6 @@ export interface FileRouteTypes {
     | '/hospital/radiologist'
     | '/hospital/receptionist'
     | '/patient/messages'
-    | '/patient/personnel'
     | '/patient/settings'
     | '/agent/'
     | '/hospital/'
@@ -1753,7 +1743,6 @@ export interface FileRouteTypes {
     | '/hospital'
     | '/hospital/no-dashboard'
     | '/patient/messages'
-    | '/patient/personnel'
     | '/patient/settings'
     | '/agent'
     | '/patient'
@@ -1918,7 +1907,6 @@ export interface FileRouteTypes {
     | '/hospital/radiologist'
     | '/hospital/receptionist'
     | '/patient/messages'
-    | '/patient/personnel'
     | '/patient/settings'
     | '/agent/'
     | '/hospital/'
@@ -2315,13 +2303,6 @@ declare module '@tanstack/react-router' {
       path: '/messages'
       fullPath: '/patient/messages'
       preLoaderRoute: typeof PatientMessagesRouteImport
-      parentRoute: typeof PatientRoute
-    }
-    '/patient/personnel': {
-      id: '/patient/personnel'
-      path: '/personnel'
-      fullPath: '/patient/personnel'
-      preLoaderRoute: typeof PatientPersonnelRouteImport
       parentRoute: typeof PatientRoute
     }
     '/patient/settings': {
@@ -3264,7 +3245,6 @@ const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
 interface PatientRouteChildren {
   PatientMessagesRoute: typeof PatientMessagesRoute
-  PatientPersonnelRoute: typeof PatientPersonnelRoute
   PatientSettingsRoute: typeof PatientSettingsRoute
   PatientIndexRoute: typeof PatientIndexRoute
   PatientAppointmentsAppointmentIdRoute: typeof PatientAppointmentsAppointmentIdRoute
@@ -3316,7 +3296,6 @@ interface PatientRouteChildren {
 
 const PatientRouteChildren: PatientRouteChildren = {
   PatientMessagesRoute: PatientMessagesRoute,
-  PatientPersonnelRoute: PatientPersonnelRoute,
   PatientSettingsRoute: PatientSettingsRoute,
   PatientIndexRoute: PatientIndexRoute,
   PatientAppointmentsAppointmentIdRoute: PatientAppointmentsAppointmentIdRoute,

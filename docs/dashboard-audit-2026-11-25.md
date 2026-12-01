@@ -109,8 +109,8 @@ Bills & payments and Sharing & privacy are built on pending data. Added 1 Dec: s
 dependant's or proxy's record, Settings (account, security and devices, notifications, language),
 Help & support with reports, Your shares, Access history, Revoked permissions, each facility's page
 and records, Documents, and the notifications pop-up. Settings' password, email, phone, details,
-delete and log out are real; the rest is pending (gaps doc items 16 to 22). Health personnel has no
-design yet.
+delete and log out are real; the rest is pending (gaps doc items 16 to 22). Health personnel was
+removed from the patient dashboard (1 Dec).
 
 ## Before launch
 

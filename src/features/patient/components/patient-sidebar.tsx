@@ -1,7 +1,6 @@
 import appointmentIconUrl from "@/assets/svgs/appointment.svg";
 import billsIconUrl from "@/assets/svgs/bills.svg";
 import healthPatientIconUrl from "@/assets/svgs/health-patient.svg";
-import healthIconUrl from "@/assets/svgs/health.svg";
 import homeIconUrl from "@/assets/svgs/home.svg";
 import messagesIconUrl from "@/assets/svgs/messages.svg";
 import proxyIconUrl from "@/assets/svgs/proxy.svg";
@@ -37,7 +36,6 @@ export function PatientSidebar() {
       items: [
         { to: "/patient/family", label: "Family & proxy", icon: proxyIconUrl },
         { to: "/patient/sharing", label: "Sharing & privacy", icon: sharingIconUrl },
-        { to: "/patient/personnel", label: "Health personnel", icon: healthIconUrl },
       ],
     },
   ];
