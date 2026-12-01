@@ -1,13 +1,15 @@
 import { ClipboardTextIcon, FlagIcon } from "@phosphor-icons/react";
+import { useState } from "react";
 import { DetailRows, SectionLabel } from "@/features/patient/components/patient-ui";
 import { Tag } from "@/features/patient/components/tag";
 import { VisitNoteCard } from "@/features/patient/components/visit-note-card";
-import { notYet } from "@/features/patient/lib/not-yet";
+import { SupportReportDialog } from "@/features/patient/components/support-report-dialog";
 import { type LabTest, specimenLine } from "@/features/patient/lib/results";
 
 /** A result that's a word ("Negative"), what it means, and how the test was done. */
 export function LabTestQualitative({ test }: { test: LabTest }) {
   const result = test.report?.qualitative;
+  const [reporting, setReporting] = useState(false);
   if (!result) return null;
   return (
     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr]">
@@ -30,15 +32,28 @@ export function LabTestQualitative({ test }: { test: LabTest }) {
             ["Visit", test.visit ?? "—"],
           ]}
         />
-        {/* TODO(api): nowhere to send a correction yet. */}
         <button
           type="button"
-          onClick={notYet("Reporting a problem with a result")}
+          onClick={() => setReporting(true)}
           className="mt-2 flex items-center justify-center gap-1.5 self-center type-body-sm-medium text-error-500 hover:underline"
         >
           <FlagIcon aria-hidden className="size-4" />
           Something not right? Report it
         </button>
+        <SupportReportDialog
+          kind="incorrect"
+          prefill={{
+            record: {
+              id: `lab-${test.id}`,
+              name: test.name,
+              kind: "Lab result",
+              facility: test.facility,
+              at: test.at,
+            },
+          }}
+          open={reporting}
+          onOpenChange={setReporting}
+        />
       </div>
     </div>
   );

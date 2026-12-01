@@ -10,6 +10,7 @@ import { DetailRows, ReportChange, SectionLabel } from "@/features/patient/compo
 import { Tag } from "@/features/patient/components/tag";
 import { carePlanFor } from "@/features/patient/lib/conditions";
 import { conditionsOf } from "@/features/patient/lib/records";
+import { useOwnQuery } from "@/features/patient/lib/use-own-query";
 import { useVisits } from "@/features/patient/lib/use-visits";
 import { formatDay } from "@/lib/format";
 
@@ -17,8 +18,9 @@ import { formatDay } from "@/lib/format";
 export function ConditionDetails({ conditionId }: { conditionId: string }) {
   const { data, isError } = useVisits();
   const plans = useQuery(carePlansQuery());
-  const drugs = useQuery(drugsQuery());
-  const vitals = useQuery(vitalsQuery());
+  // The signed-in patient's own: none while viewing a dependant (useOwnQuery).
+  const drugs = useOwnQuery(drugsQuery(), []);
+  const vitals = useOwnQuery(vitalsQuery(), []);
   const visit = data?.find((candidate) => candidate.id === conditionId);
   const condition = data ? conditionsOf(data).find((c) => c.id === conditionId) : undefined;
   const plan = carePlanFor(plans.data ?? [], conditionId);

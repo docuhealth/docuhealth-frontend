@@ -1,18 +1,17 @@
 import { CalendarBlankIcon, CaretRightIcon, FileTextIcon, MapPinIcon } from "@phosphor-icons/react";
+import { Link } from "@tanstack/react-router";
 import { FacilityTile } from "@/features/patient/components/facility-tile";
 import type { FacilityView } from "@/features/patient/lib/facilities";
-import { notYet } from "@/features/patient/lib/not-yet";
 import { formatDayMonth, plural } from "@/lib/format";
 
 /** One facility: photo or initials, name, where it is, the last visit and how many records. */
 export function FacilityRow({ facility }: { facility: FacilityView }) {
   return (
     <li>
-      {/* TODO(design): no page for one facility yet. */}
-      <button
-        type="button"
-        onClick={notYet("A facility’s page")}
-        className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface"
+      <Link
+        to="/patient/health/facilities/$facilityId"
+        params={{ facilityId: facility.id }}
+        className="flex w-full items-start gap-3 px-4 py-3 transition-colors hover:bg-surface"
       >
         <FacilityTile name={facility.name} photoUrl={facility.photoUrl} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -38,7 +37,7 @@ export function FacilityRow({ facility }: { facility: FacilityView }) {
           </span>
         </span>
         <CaretRightIcon aria-hidden className="mt-1 size-4 shrink-0 text-fg-caption" />
-      </button>
+      </Link>
     </li>
   );
 }

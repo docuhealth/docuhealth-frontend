@@ -56,7 +56,7 @@ export function FamilyPage() {
       />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="type-body-sm-regular text-fg-body">
-          Manage care for your dependents, or let someone you trust help with yours. Access is never
+          Manage care for your children, or let someone you trust help with yours. Access is never
           unlimited by default.
         </p>
         <div className="flex shrink-0 gap-3 *:flex-1 sm:*:flex-none">
@@ -83,7 +83,7 @@ export function FamilyPage() {
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
           <div className="flex flex-col gap-6">
             <section className="flex flex-col gap-2">
-              <SectionLabel>Dependents</SectionLabel>
+              <SectionLabel>Dependent</SectionLabel>
               {dependantList.length ? (
                 <RecordList label="Dependents">
                   {dependantList.map((dependant) => {
@@ -113,7 +113,7 @@ export function FamilyPage() {
               )}
             </section>
             <section className="flex flex-col gap-2">
-              <SectionLabel>Proxies</SectionLabel>
+              <SectionLabel>Proxy</SectionLabel>
               {given.length ? (
                 <RecordList label="Proxies">
                   {given.map((grant) => (

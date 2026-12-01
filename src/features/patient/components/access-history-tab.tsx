@@ -1,55 +1,77 @@
-import { EyeIcon } from "@phosphor-icons/react";
+import { BuildingIcon, ShieldCheckIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import healthcareIconUrl from "@/assets/svgs/healthcare.svg";
+import { useState } from "react";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
-import { accessHistoryQuery } from "@/features/patient/api/pending-sharing";
+import { appointmentsQuery } from "@/features/patient/api/queries";
+import { accessHistoryQuery, type Share } from "@/features/patient/api/pending-sharing";
+import { AccessSharesBanner } from "@/features/patient/components/access-shares-banner";
+import { FacilityFilter } from "@/features/patient/components/facility-filter";
 import { PatientEmpty } from "@/features/patient/components/patient-empty";
-import { RecordList, SectionLabel } from "@/features/patient/components/patient-ui";
-import { RelatedRow } from "@/features/patient/components/related-row";
-import { accessEventTitle } from "@/features/patient/lib/sharing";
+import { RecordList } from "@/features/patient/components/patient-ui";
+import { SharePersonRow } from "@/features/patient/components/share-person-row";
+import { ShareReportLink } from "@/features/patient/components/share-report-link";
+import { facilitiesOf } from "@/features/patient/lib/records";
+import { accessEventTag, accessFacilities, eventsAt } from "@/features/patient/lib/sharing";
+import { usePatient } from "@/features/patient/lib/use-patient";
+import { useVisits } from "@/features/patient/lib/use-visits";
 import { formatDateCommaTime } from "@/lib/format";
 
-// TODO(design): no design for this tab yet; it follows the record lists' style.
 // TODO(api): no access log for patients yet; see `pending-sharing.ts`.
 
-/** "Access history": who opened which part of the record, newest first. */
-export function AccessHistoryTab() {
+/**
+ * "Access history": who opened the record (or dispensed from it, or the patient sharing it),
+ * newest first, filtered by facility, under a banner about the shares that run (`running`).
+ */
+export function AccessHistoryTab({ running }: { running: Share[] }) {
   const { data: events, isError } = useQuery(accessHistoryQuery());
+  const { data: visits = [] } = useVisits();
+  const { data: appointments = [] } = useQuery(appointmentsQuery());
+  const { name } = usePatient();
+  const [facility, setFacility] = useState<string | null>(null);
 
   if (!events && !isError) return <ListSkeleton />;
-  const sorted = [...(events ?? [])].sort((a, b) => b.at.localeCompare(a.at));
-  if (sorted.length === 0) {
-    return (
-      <div className="rounded-xl border bg-card">
-        <PatientEmpty
-          icon={<EyeIcon />}
-          title="No one has viewed your record yet"
-          description="When someone opens your record through a share, you’ll see who, what and when here."
-        />
-      </div>
-    );
-  }
+  const all = events ?? [];
+  const shown = eventsAt(all, facility);
 
   return (
-    <section aria-label="Access history" className="flex flex-col gap-2">
-      <SectionLabel>Who viewed your record</SectionLabel>
-      <RecordList label="Who viewed your record">
-        {sorted.map((event) => (
-          <RelatedRow
-            key={event.id}
-            tone="success"
-            icon={<img src={healthcareIconUrl} alt="" />}
-            title={accessEventTitle(event)}
-            detail={[formatDateCommaTime(new Date(event.at)), event.facility]
-              .filter(Boolean)
-              .join(" · ")}
+    <section aria-label="Access history" className="flex flex-col gap-4">
+      <FacilityFilter
+        facilities={accessFacilities(facilitiesOf(visits, appointments), all)}
+        value={facility}
+        onChange={setFacility}
+        allLabel="All"
+      />
+      <AccessSharesBanner running={running} />
+      {shown.length === 0 ? (
+        facility ? (
+          <PatientEmpty
+            icon={<BuildingIcon />}
+            title={`No access from ${facility}`}
+            description={`No one at ${facility} has opened your record in the last 30 days. If they do, you’ll see it here.`}
           />
-        ))}
-      </RecordList>
-      <p className="type-caption text-fg-caption">
-        Something here you don’t recognise? Stop the share it came through on the Share my record
-        tab.
-      </p>
+        ) : (
+          <PatientEmpty
+            icon={<ShieldCheckIcon />}
+            title="No one has opened your record yet"
+            description="When a doctor, pharmacist or lab opens your record, you’ll see who it was, when, and why."
+          />
+        )
+      ) : (
+        <RecordList label="Who opened your record">
+          {shown.map((event) => (
+            <SharePersonRow
+              key={event.id}
+              name={event.byPatient ? "You" : event.viewer.name}
+              avatarName={event.byPatient ? name || event.viewer.name : event.viewer.name}
+              photoUrl={null}
+              detail={event.place ?? event.facility ?? ""}
+              when={formatDateCommaTime(new Date(event.at))}
+              tag={accessEventTag(event)}
+            />
+          ))}
+        </RecordList>
+      )}
+      <ShareReportLink facility={facility ?? undefined} />
     </section>
   );
 }

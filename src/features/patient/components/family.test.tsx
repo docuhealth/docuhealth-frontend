@@ -223,8 +223,15 @@ describe("Proxy access", () => {
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Remove access" }));
-    const confirm = await screen.findByRole("dialog", { name: "Remove Folake’s access?" });
-    await user.click(within(confirm).getByRole("button", { name: "Remove access" }));
+    const confirm = await screen.findByRole("dialog", { name: "Remove access" });
+    expect(confirm).toHaveTextContent("Folake Adeyemi won’t be able to act for you anymore.");
+    expect(within(confirm).getByText("History preserved")).toBeInTheDocument();
+    server.use(http.get(api("/api/patients/proxies"), () => page([])));
+    await user.click(within(confirm).getByRole("button", { name: "Remove" }));
+    const done = await screen.findByRole("dialog", { name: "Proxy removed!" });
+    expect(done).toHaveTextContent("Folake Adeyemi can no longer view or manage");
+    expect(navigate).not.toHaveBeenCalled();
+    await user.click(within(done).getByRole("button", { name: "Done" }));
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/patient/family" }));
   });
 });

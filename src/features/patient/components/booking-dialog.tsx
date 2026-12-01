@@ -29,37 +29,52 @@ type Done = {
 /**
  * The patient books an appointment: where, who and what for, then a day and a free time, then
  * "You're booked!". With `reschedule`, only the time step, for that appointment. Either way the
- * hospital confirms it (a moved one goes back to pending), and the last step says so.
+ * hospital confirms it (a moved one goes back to pending), and the last step says so. With
+ * `facilityId` (a hospital's sqid), a new booking starts with that facility chosen.
  */
 export function BookingDialog({
   open,
   onOpenChange,
   reschedule,
+  facilityId,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   reschedule?: RescheduleTarget;
+  facilityId?: string;
 }) {
   return (
     <FormDialog open={open} onOpenChange={onOpenChange}>
       {/* Remounts on each open, so it starts fresh. */}
-      {open && <BookingSteps reschedule={reschedule} onClose={() => onOpenChange(false)} />}
+      {open && (
+        <BookingSteps
+          reschedule={reschedule}
+          facilityId={facilityId}
+          onClose={() => onOpenChange(false)}
+        />
+      )}
     </FormDialog>
   );
 }
 
 function BookingSteps({
   reschedule,
+  facilityId,
   onClose,
 }: {
   reschedule?: RescheduleTarget;
+  facilityId?: string;
   onClose: () => void;
 }) {
   const navigate = useNavigate();
   const book = useBookAppointment();
   const move = useRescheduleAppointment();
   const { data: appointments } = useAppointments();
-  const [details, setDetails] = useState<BookingDetails | null>(null);
+  const [details, setDetails] = useState<BookingDetails | null>(
+    facilityId
+      ? { facilityId, facility: "", staffId: "", department: "", reason: "", note: "" }
+      : null,
+  );
   const [step, setStep] = useState<"details" | "time" | "done">(reschedule ? "time" : "details");
   const [done, setDone] = useState<Done | null>(null);
 
