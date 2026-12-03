@@ -117,6 +117,32 @@ export const handoversQuery = (
   });
 };
 
+/** How many pages of the doctor's handovers a patient's list reads (100 each). */
+const PATIENT_HANDOVER_PAGES = 5;
+
+/**
+ * One patient's doctor handovers, newest first. TODO(api): the list can't be filtered by
+ * patient, so the doctor's handovers are read (up to 500) and narrowed to the HIN, as v1 did.
+ */
+export const patientHandoversQuery = (hin: string) =>
+  queryOptions({
+    queryKey: [...clinicalKeys.all, "handovers", "patient", hin] as const,
+    queryFn: async (): Promise<Handover[]> => {
+      const rows: Handover[] = [];
+      for (let page = 1; page <= PATIENT_HANDOVER_PAGES; page += 1) {
+        const { count, results } = await request(handoverPage("doctor"), {
+          url: "/api/hospital-ops/handovers/doctor",
+          params: { page, size: 100 },
+        });
+        rows.push(...results);
+        if (page * 100 >= count) break;
+      }
+      return rows
+        .filter((handover) => handover.hin === hin)
+        .sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
+    },
+  });
+
 const colleaguesSchema = z.object({ results: z.array(staffMemberSchema) });
 
 /** The hospital's active doctors or nurses, to hand over to. */

@@ -9,6 +9,9 @@ import { CareTaskHistory } from "@/features/doctor/components/care-task-history"
 import { DoctorPatientActions } from "@/features/doctor/components/doctor-patient-actions";
 import { EncounterNotes } from "@/features/doctor/components/encounter-notes";
 import { LabResults } from "@/features/doctor/components/lab-results";
+import { ScanResults } from "@/features/doctor/components/scan-results";
+import { MedicationHistory } from "@/features/clinical/components/medication-history";
+import { PatientHandovers } from "@/features/clinical/components/patient-handovers";
 import { NoteActions } from "@/features/clinical/components/note-actions";
 import { PatientNotes } from "@/features/clinical/components/patient-notes";
 
@@ -54,6 +57,21 @@ function VisitPage() {
           content: <EncounterNotes hin={visit.patient.hin} />,
         },
         { value: "lab", label: "Lab results", content: <LabResults hin={visit.patient.hin} /> },
+        {
+          value: "scans",
+          label: "Radiology results",
+          content: <ScanResults hin={visit.patient.hin} patientName={visit.patient.name} />,
+        },
+        {
+          value: "medications",
+          label: "Medication history",
+          content: <MedicationHistory hin={visit.patient.hin} />,
+        },
+        {
+          value: "handovers",
+          label: "Handovers",
+          content: <PatientHandovers hin={visit.patient.hin} myId={profile.user.id} />,
+        },
         ...(visit.kind === "admission"
           ? [
               {

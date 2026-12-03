@@ -78,7 +78,57 @@ function eventRecord(sqid: string) {
   return event && { ...event.record, created_at: event.created_at, staff_info: event.staff_info };
 }
 
+/** Yemi Ojo's medicines, as his care activity feed lists them (newest first). */
+const drugEvents: Record<string, { sqid: string; created_at: string; record: object }[]> = {
+  "5413700000000": [
+    {
+      sqid: "drug-event-1",
+      created_at: new Date(Date.now() - 6 * 60 * 60_000).toISOString(),
+      record: {
+        type: "DrugRecord",
+        name: "Amlodipine",
+        strength: "10 mg",
+        dose_form: "tablet",
+        route: "oral",
+        quantity: 1,
+        unit: "tablet",
+        frequency: "od",
+        duration: { value: 30, rate: "days" },
+        allergies: [],
+        status: "dispensed",
+      },
+    },
+    {
+      sqid: "drug-event-2",
+      created_at: new Date(Date.now() - 3 * 24 * 60 * 60_000).toISOString(),
+      record: {
+        type: "DrugRecord",
+        name: "Paracetamol",
+        strength: "1 g",
+        dose_form: "tablet",
+        route: "oral",
+        quantity: 2,
+        unit: "tablets",
+        frequency: "tds",
+        duration: { value: 5, rate: "days" },
+        allergies: [],
+        status: "pending",
+      },
+    },
+  ],
+};
+
 export const clinicalHandlers = [
+  // A patient's care activity (doctors only); here only medicines.
+  http.get(api("/api/records/patients/:hin/events"), ({ params, request }) => {
+    const events = (drugEvents[String(params.hin)] ?? []).map((event) => ({
+      ...event,
+      action: "created",
+      workflow: "inpatient",
+      staff_info: { firstname: "Raphael", lastname: "Jonnas", role: "doctor" },
+    }));
+    return HttpResponse.json(page(events, request));
+  }),
   http.get(api("/api/records/admissions/:sqid/records"), ({ params, request }) =>
     HttpResponse.json(page(recordsOf(String(params.sqid)), request)),
   ),
@@ -86,6 +136,10 @@ export const clinicalHandlers = [
     HttpResponse.json(page(recordsOf(String(params.sqid)).slice(0, 1), request)),
   ),
   http.get(api("/api/records/events/:sqid"), ({ params }) => {
+    const drug = Object.values(drugEvents)
+      .flat()
+      .find((event) => event.sqid === params.sqid);
+    if (drug) return HttpResponse.json(drug.record);
     const record = eventRecord(String(params.sqid));
     if (!record) return HttpResponse.json({ detail: "Not found." }, { status: 404 });
     return HttpResponse.json(record);

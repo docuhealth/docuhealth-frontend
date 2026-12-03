@@ -178,3 +178,111 @@ export function useReviewResult() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: doctorKeys.all }),
   });
 }
+
+/** A scan report on one of the patient's completed scans. */
+export type PatientScan = {
+  /** The report's sqid, which accept and reject take while it waits for the doctor. */
+  id: string;
+  scan: string;
+  orderedBy: string | null;
+  orderedAt: string | null;
+  reportedAt: string | null;
+  reporter: string | null;
+  /** The doctor's review: `pending`, `approved` or `rejected`. */
+  status: string;
+  sections: { label: string; text: string }[];
+  files: { name: string; url: string }[];
+};
+
+/** An attachment's URL, whether the API sends it bare or as `{url}`/`{file}`. */
+function attachmentUrl(attachment: unknown): string | null {
+  if (typeof attachment === "string") return attachment;
+  if (attachment && typeof attachment === "object") {
+    const record = attachment as Record<string, unknown>;
+    const url = record.url ?? record.file ?? record.file_url;
+    return typeof url === "string" ? url : null;
+  }
+  return null;
+}
+
+const scanReport = z.object({
+  sqid: z.string(),
+  clinical_indication: optionalText,
+  findings: lines,
+  impression: lines,
+  recommendation: lines,
+  extra_comment: optionalText,
+  reporter_name: optionalText,
+  reporter_specialty: optionalText,
+  reported_at: dateTime.nullish().catch(null),
+  status: z.string(),
+  created_at: dateTime,
+  attachments: z.array(z.unknown()).nullish(),
+});
+
+/** `ScanOrderItemRead`, completed: the patient's HIN and the latest report. */
+const patientScanPageSchema = z.object({
+  results: z.array(
+    z
+      .object({
+        scan_info: z.object({ name: text }),
+        order_info: z.object({
+          patient_info: z.object({ hin: z.string() }),
+          ordered_by_info: personSchema,
+          created_at: dateTime.nullish().catch(null),
+        }),
+        results: z.array(scanReport).nullish(),
+      })
+      .transform(({ scan_info, order_info, results }) => {
+        const report = [...(results ?? [])].sort((a, b) =>
+          b.created_at.localeCompare(a.created_at),
+        )[0];
+        if (!report) return null;
+        const scan: PatientScan = {
+          id: report.sqid,
+          scan: scan_info.name,
+          orderedBy: order_info.ordered_by_info,
+          orderedAt: order_info.created_at ?? null,
+          reportedAt: report.reported_at ?? report.created_at,
+          reporter:
+            [report.reporter_name, report.reporter_specialty].filter(Boolean).join(", ") || null,
+          status: report.status,
+          sections: (
+            [
+              ["Clinical indication", report.clinical_indication],
+              ["Findings", report.findings],
+              ["Impression", report.impression],
+              ["Recommendation", report.recommendation],
+              ["Comment", report.extra_comment],
+            ] as const
+          ).flatMap(([label, value]) => (value ? [{ label, text: value }] : [])),
+          files: (report.attachments ?? []).flatMap((attachment, index) => {
+            const url = attachmentUrl(attachment);
+            if (!url) return [];
+            const name = decodeURIComponent(url.split("/").pop() || "");
+            return [{ name: name || `Attachment ${index + 1}`, url }];
+          }),
+        };
+        return { hin: order_info.patient_info.hin, scan };
+      }),
+  ),
+});
+
+/**
+ * The patient's scan reports at this hospital, newest first. TODO(api): there's no per-patient
+ * endpoint and `search` matches names only, so completed scans are searched by the patient's last
+ * name (up to 100) and narrowed to the HIN, as v1 did.
+ */
+export const patientScansQuery = (hin: string, lastName: string) =>
+  queryOptions({
+    queryKey: [...doctorKeys.all, "patient-scans", hin] as const,
+    queryFn: async (): Promise<PatientScan[]> => {
+      const { results } = await request(patientScanPageSchema, {
+        url: "/api/radiology/orders/items",
+        params: { status: "completed", search: lastName || undefined, size: 100 },
+      });
+      return results
+        .flatMap((row) => (row && row.hin === hin ? [row.scan] : []))
+        .sort((a, b) => (b.reportedAt ?? "").localeCompare(a.reportedAt ?? ""));
+    },
+  });

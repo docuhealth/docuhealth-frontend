@@ -89,7 +89,7 @@ export function PatientPage({
 
       <Tabs value={tab} onValueChange={setTab} className="gap-4">
         {/* Tabs big enough to tap, on one line: on a phone the row scrolls sideways. */}
-        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <div className="-mx-4 [scrollbar-width:thin] overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <TabsList className="w-max min-w-full justify-start group-data-horizontal/tabs:h-auto">
             <TabsTrigger value="patient" className={tabClass}>
               Patient

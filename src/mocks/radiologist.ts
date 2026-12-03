@@ -128,7 +128,11 @@ const items: Item[] = (Object.entries(stageAges) as [ScanStage, number[]][]).fla
           : null;
       return {
         sqid: id,
-        patient: patient(100 + n, name, dob, gender),
+        // Yemi Ojo is the clinical demo patient (admission-1), so the doctor sees his scans.
+        patient:
+          name === "Yemi Ojo"
+            ? { ...patient(100 + n, name, dob, gender), hin: "5413700000000" }
+            : patient(100 + n, name, dob, gender),
         scan,
         doctor: doctors[n % doctors.length]!,
         requestedAt,
