@@ -118,6 +118,7 @@ export function TaskQueue({
           <Button
             variant="ghost"
             size="icon-sm"
+            className="max-sm:size-9"
             aria-label={`More for ${task.patient.name}’s ${name}`}
           >
             <DotsThreeIcon className="size-5" />
@@ -147,7 +148,7 @@ export function TaskQueue({
             disabled={act.isPending}
             aria-label={`Claim ${task.patient.name}’s ${name}`}
             onClick={() => run(task, "claim", `${task.patient.name}’s ${name} is yours.`)}
-            className="bg-card type-caption-semibold font-sans text-fg-heading"
+            className="bg-card type-caption-semibold font-sans text-fg-heading max-sm:h-9 max-sm:px-3"
           >
             Claim
           </Button>
@@ -168,7 +169,7 @@ export function TaskQueue({
               `${task.patient.name}’s medication is recorded as given.`,
             )
           }
-          className="type-caption-semibold font-sans"
+          className="type-caption-semibold font-sans max-sm:h-9 max-sm:px-3"
         >
           Confirm given
         </Button>
@@ -180,7 +181,7 @@ export function TaskQueue({
           size="sm"
           aria-label={`Record ${task.patient.name}’s ${name}`}
           onClick={() => setRecording(task)}
-          className="type-caption-semibold font-sans"
+          className="type-caption-semibold font-sans max-sm:h-9 max-sm:px-3"
         >
           Record
         </Button>

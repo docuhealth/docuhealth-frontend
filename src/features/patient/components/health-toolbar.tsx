@@ -1,7 +1,7 @@
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import timelineIconUrl from "@/assets/svgs/timeline.svg";
 import trendsIconUrl from "@/assets/svgs/trends.svg";
+import { SearchField } from "@/components/dashboard/search-field";
 import { Button } from "@/components/ui/button";
 
 /** The Health page's search over the record kinds, and its Trends and Timeline buttons. */
@@ -14,16 +14,16 @@ export function HealthToolbar({
 }) {
   return (
     <div className="flex flex-col gap-3 md:flex-row">
-      <label className="flex h-11 flex-1 items-center gap-2 rounded-lg border bg-card px-4">
-        <MagnifyingGlassIcon className="size-4 text-fg-caption" />
-        <span className="sr-only">Search your records</span>
-        <input
-          value={search}
-          onChange={(event) => onSearch(event.target.value)}
-          placeholder="Search your records"
-          className="w-full bg-transparent type-body-sm-regular outline-none placeholder:text-fg-caption"
-        />
-      </label>
+      <SearchField
+        label="Search your records"
+        placeholder="Search your records"
+        value={search}
+        onChange={onSearch}
+        size="lg"
+        clearable
+        // As tall as the Trends and Timeline buttons beside it.
+        className="h-11 md:flex-1"
+      />
       <div className="grid grid-cols-2 gap-3 md:w-96">
         <Button variant="outline" className="h-11 bg-card text-fg-heading" asChild>
           <Link to="/patient/health/trends">

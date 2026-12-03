@@ -93,7 +93,7 @@ function VitalsRequestsCard({ now }: { now: Date }) {
                   size="sm"
                   aria-label={`Take ${request.patient.name}’s vitals`}
                   onClick={() => setTaking(request)}
-                  className="type-caption-semibold font-sans"
+                  className="type-caption-semibold font-sans max-sm:h-9 max-sm:px-3"
                 >
                   Take vitals
                 </Button>

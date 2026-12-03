@@ -246,7 +246,7 @@ function ViewButton({ dashboard, visit }: { dashboard: ClinicalDashboard; visit:
       asChild
       variant="outline"
       size="sm"
-      className="gap-1 bg-card type-caption-semibold font-sans text-fg-heading"
+      className="gap-1 bg-card type-caption-semibold font-sans text-fg-heading max-sm:h-9 max-sm:px-3"
     >
       <Link
         to={

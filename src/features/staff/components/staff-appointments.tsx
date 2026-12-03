@@ -304,7 +304,7 @@ function RowActions({
           size="sm"
           aria-label={`Assign ${appointment.patient.name}’s appointment to a doctor`}
           onClick={onAssign}
-          className="bg-card type-caption-semibold font-sans text-fg-heading"
+          className="bg-card type-caption-semibold font-sans text-fg-heading max-sm:h-9 max-sm:px-3"
         >
           Assign
         </Button>
@@ -321,7 +321,7 @@ function CloseButton({ appointment, onClick }: { appointment: Appointment; onCli
       size="sm"
       aria-label={`Close ${appointment.patient.name}’s appointment`}
       onClick={onClick}
-      className="bg-card type-caption-semibold font-sans text-fg-heading"
+      className="bg-card type-caption-semibold font-sans text-fg-heading max-sm:h-9 max-sm:px-3"
     >
       Close
     </Button>

@@ -20,6 +20,9 @@ import { CardSkeleton } from "@/components/dashboard/skeletons";
 
 const coverageLabels = { hmo: "HMO Patient", private: "Private Patient" } as const;
 
+/** A page tab: a comfortable tap target that keeps its label on one line. */
+const tabClass = "h-10 flex-none px-4 type-body-sm-medium";
+
 /** A tab a dashboard adds to the patient page, e.g. the doctor's encounter notes. */
 export type PatientTab = { value: string; label: string; content: ReactNode };
 
@@ -85,15 +88,22 @@ export function PatientPage({
       </div>
 
       <Tabs value={tab} onValueChange={setTab} className="gap-4">
-        <TabsList className="h-auto w-full flex-wrap justify-start">
-          <TabsTrigger value="patient">Patient</TabsTrigger>
-          {extra.map(({ value, label }) => (
-            <TabsTrigger key={value} value={value}>
-              {label}
+        {/* Tabs big enough to tap, on one line: on a phone the row scrolls sideways. */}
+        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <TabsList className="w-max min-w-full justify-start group-data-horizontal/tabs:h-auto">
+            <TabsTrigger value="patient" className={tabClass}>
+              Patient
             </TabsTrigger>
-          ))}
-          <TabsTrigger value="records">Visit records</TabsTrigger>
-        </TabsList>
+            {extra.map(({ value, label }) => (
+              <TabsTrigger key={value} value={value} className={tabClass}>
+                {label}
+              </TabsTrigger>
+            ))}
+            <TabsTrigger value="records" className={tabClass}>
+              Visit records
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="patient">
           <PatientDetails visit={visit} now={now} />

@@ -22,8 +22,11 @@ vi.mock("@/features/patient/api/pending-documents", async (importOriginal) => {
   };
 });
 
-const today = new Date();
-today.setHours(9, 12, 0, 0);
+// Earlier today whatever time the tests run (a fixed 9:12 AM is in the future before then).
+const now = new Date();
+const midnight = new Date(now);
+midnight.setHours(0, 0, 0, 0);
+const today = new Date((midnight.getTime() + now.getTime()) / 2);
 const daysAgo = (days: number) => new Date(today.getTime() - days * 24 * 60 * 60_000).toISOString();
 
 const fbc: PatientDocument = {

@@ -94,7 +94,7 @@ export function NursingEncounters({ me }: { me: Me }) {
           disabled={reserve.isPending}
           aria-label={`Reopen ${entry.patient.name}’s visit`}
           onClick={() => claim(entry, true)}
-          className="bg-card type-caption-semibold font-sans text-fg-heading"
+          className="bg-card type-caption-semibold font-sans text-fg-heading max-sm:h-9 max-sm:px-3"
         >
           Reopen
         </Button>
@@ -107,7 +107,7 @@ export function NursingEncounters({ me }: { me: Me }) {
           size="sm"
           aria-label={`Assess ${entry.patient.name}`}
           onClick={() => setAssessing(entry)}
-          className="type-caption-semibold font-sans"
+          className="type-caption-semibold font-sans max-sm:h-9 max-sm:px-3"
         >
           Assess
         </Button>
@@ -121,7 +121,7 @@ export function NursingEncounters({ me }: { me: Me }) {
         disabled={reserve.isPending}
         aria-label={`Claim ${entry.patient.name}`}
         onClick={() => claim(entry, false)}
-        className="bg-card type-caption-semibold font-sans text-fg-heading"
+        className="bg-card type-caption-semibold font-sans text-fg-heading max-sm:h-9 max-sm:px-3"
       >
         Claim
       </Button>

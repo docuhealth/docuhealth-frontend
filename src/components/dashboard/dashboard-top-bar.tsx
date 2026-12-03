@@ -68,21 +68,22 @@ export function DashboardTopBar({
         <Button
           variant="ghost"
           size="icon"
-          className="relative size-6 rounded-full"
+          // A 36px tap area around the 24px bell, without moving it.
+          className="relative -m-1.5 size-9 rounded-full"
           aria-label={`Notifications, ${unreadNotifications} unread`}
           // TODO(design): open the notifications panel once it's designed.
           onClick={() => toast.info("Notifications aren’t built yet.")}
         >
           <BellIcon className="size-6" />
           {unreadNotifications > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 grid size-4 place-content-center rounded-full bg-error-500 type-caption text-white">
+            <span className="absolute top-0 right-0 grid size-4 place-content-center rounded-full bg-error-500 type-caption text-white">
               {unreadNotifications}
             </span>
           )}
         </Button>
         <Separator orientation="vertical" className="h-5! bg-divider" />
         <DropdownMenu>
-          <DropdownMenuTrigger className="rounded-full" aria-label="Account menu">
+          <DropdownMenuTrigger className="-m-1.5 rounded-full p-1.5" aria-label="Account menu">
             <PersonAvatar name={user.name} src={user.avatarUrl} size="sm" online />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-60">
