@@ -360,7 +360,7 @@ const registeredPatientSchema = z.object({
 export type RegisteredPatient = z.infer<typeof registeredPatientSchema>;
 
 // ---------------------------------------------------------------------------------------------
-// The real API's shapes (docs/api/openapi.json, and docs/backend-handoff-2026-11-25-dashboards.md
+// The real API's shapes (docs/api/openapi.json, and the 25 Nov dashboards handoff
 // for the dashboard endpoints) and how they become the models above. TODO(api) marks what the API
 // doesn't send yet; see docs/backend-gaps-v2-migration.md, section 7.
 

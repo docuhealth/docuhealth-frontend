@@ -3,7 +3,7 @@ import { apiBaseUrl } from "@/env";
 import { type NextStep, useAuthStore } from "@/stores/auth-store";
 
 // Sessions live in two httpOnly cookies the API sets (access: 5 minutes, refresh: 24 hours), so
-// the app never sees a token (docs/backend-handoff-2026-11-26-cookie-auth.md). Every call sends
+// the app never sees a token (the 26 Nov cookie-auth handoff). Every call sends
 // the cookies; every call that changes data also says it came from this app, because a page on
 // another site can't add a custom header.
 

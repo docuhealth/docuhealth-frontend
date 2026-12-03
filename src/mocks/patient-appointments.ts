@@ -7,7 +7,7 @@ const api = (path: string) => `${env.VITE_API_URL}${path}`;
 const pending = (path: string) => api(`/api/pending/patient/appointments${path}`);
 
 // The patient's booking, rescheduling and cancelling, with the real API's paths, shapes and errors
-// (docs/backend-handoff-2026-11-26-appointments.md), on the appointments in src/mocks/patient.ts.
+// (the 26 Nov appointments handoff), on the appointments in src/mocks/patient.ts.
 // TODO(api): and the demo data for what the API doesn't give patients yet
 // (src/features/patient/api/pending-appointments.ts): each appointment's extras, who can be booked
 // at a hospital, departments, reasons and free slots, and confirming attendance. Only the mock
@@ -287,8 +287,7 @@ export const patientAppointmentHandlers = [
     });
   }),
 
-  // The hospitals and staff a patient can book with (docs/backend-handoff-2026-11-27-booking-
-  // discovery.md): every hospital lists the same demo doctors; LUTH has no one bookable.
+  // The hospitals and staff a patient can book with (the 27 Nov booking handoff): every hospital lists the same demo doctors; LUTH has no one bookable.
   http.get(`${env.VITE_API_URL}/api/auth/facilities/hospitals/public`, ({ request }) => {
     const search = (new URL(request.url).searchParams.get("search") ?? "").toLowerCase();
     const results = hospitals

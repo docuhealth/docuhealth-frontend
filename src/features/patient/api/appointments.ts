@@ -6,8 +6,8 @@ import { paginated, request } from "@/lib/api";
 import { optionalText, text } from "@/lib/staff-profile";
 
 // Booking, rescheduling and cancelling on the real API (`/api/hospital-ops/appointments/…`; see
-// docs/backend-handoff-2026-11-26-appointments.md), with the hospitals and staff a patient can
-// book with (docs/backend-handoff-2026-11-27-booking-discovery.md). Free times, departments and
+// the 26 Nov appointments handoff), with the hospitals and staff a patient can
+// book with (the 27 Nov booking handoff). Free times, departments and
 // fees are still TODO(api), in `pending-appointments.ts`.
 
 const APPOINTMENTS_URL = "/api/hospital-ops/appointments";

@@ -3,7 +3,7 @@ import { env } from "@/env";
 import { patients as adminPatients } from "@/mocks/hospital-admin";
 
 // What staff see of one patient's visits and family at their hospital, as
-// docs/backend-handoff-2026-11-25-dashboards.md shows it: `GET /api/patients/{hin}/visit-metrics`,
+// the 25 Nov dashboards handoff shows it: `GET /api/patients/{hin}/visit-metrics`,
 // `…/guardianship` and `…/visits`. The admin's and the front desk's patient pages both read them,
 // so the patients here are the admin mock's plus the receptionist mock's registered ones.
 

@@ -4,7 +4,7 @@ import { readMultipart } from "@/mocks/multipart";
 import { colleagues, hospitalTheme } from "@/mocks/staff";
 
 // The hospital admin's endpoints, faked with the real API's paths and shapes (as staging returns
-// them, or as docs/backend-handoff-2026-11-25-dashboards.md shows them). The team lives in the
+// them, or as the 25 Nov dashboards handoff shows them). The team lives in the
 // staff mock, check-ins (`?status=outpatient` and `/patients-check-ins`) in the receptionist's,
 // and patients' visits and guardians in the patient records mock.
 

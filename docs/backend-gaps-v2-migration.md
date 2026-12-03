@@ -140,7 +140,7 @@ endpoints existed. We matched every call they make against the staging API: of 4
 endpoint, 33 match partly (missing fields, filters or permissions) and 7 have no endpoint. These
 are the asks.
 
-**Settled by the 25 Nov dashboard handoff** (docs/backend-handoff-2026-11-25-dashboards.md, wired
+**Settled by the 25 Nov dashboard handoff** (wired
 in the app): receptionist 1 (metrics), 2 (check-in list with HIN search), 10 (patient profile:
 visits, last visit and check-in, upcoming appointment, history); hospital admin 3 (one staff
 member), 5 (overview numbers), 6 (check-in stats), 9 (admin patient profile). Still open from
@@ -149,10 +149,9 @@ doctor, and which way `guardianship` lists (guardians or dependants: the app gue
 email). Also: `operation-metrics`' `check_ins_this_hour` isn't the waiting queue, and
 `pending_checkins` isn't "checked in today", so those two cards need relabelling or new fields.
 
-**Settled by the 26 Nov appointments handoff** (docs/backend-handoff-2026-11-26-appointments.md,
-wired in the app): receptionist 4 (reschedule and cancel), 7 (booking needs `staff`: the booking
+**Settled by the 26 Nov appointments handoff** (wired in the app): receptionist 4 (reschedule and cancel), 7 (booking needs `staff`: the booking
 dialog now asks who the patient will see, and pending bookings can be confirmed with someone);
-doctor and nurse 28 (assign); patient 9 (booking, rescheduling and cancelling). Still open from
+doctor and nurse (assigning appointments); patient 9 (booking, rescheduling and cancelling). Still open from
 those, listed under "Appointments: still open (26 Nov)" at the end of this section.
 
 ### Receptionist
@@ -263,12 +262,12 @@ those, listed under "Appointments: still open (26 Nov)" at the end of this secti
 
 ### Appointments: still open (26 Nov)
 
-From the appointments handoff (docs/backend-handoff-2026-11-26-appointments.md), wired in the app
+From the 26 Nov appointments handoff, wired in the app
 except where said:
 
 1. **One appointment.** Still no `GET /api/hospital-ops/appointments/{sqid}` (receptionist item 5);
    the front desk's details dialog looks through the first 100 of each timeframe.
-2. ~~**Patient booking.**~~ Settled on 27 Nov (docs/backend-handoff-2026-11-27-booking-discovery.md):
+2. ~~**Patient booking.**~~ Settled on 27 Nov (the 27 Nov booking handoff):
    patients pick from `GET /api/auth/facilities/hospitals/public` and
    `GET /api/hospital-ops/{hospital}/staff`, then `POST …/request`, all wired. Still open: free time
    slots (the backend says any future time can be booked for now, so the app suggests office-hour
