@@ -37,6 +37,60 @@ describe("Password reset", () => {
     expect(await screen.findByText("Create new password")).toBeInTheDocument();
   });
 
+  /** Asks for a code for `ada@example.com` and enters it, reaching the new password step. */
+  async function reachNewPassword(user: User) {
+    await fill(
+      user,
+      await screen.findByLabelText("Email address or phone number"),
+      "ada@example.com",
+    );
+    await user.click(screen.getByRole("button", { name: "Send code" }));
+    await user.type(await screen.findByLabelText("Verification code"), "123456");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await screen.findByText("Create new password");
+    await fill(user, screen.getByLabelText("New password"), "NewPassword1!");
+    await fill(user, screen.getByLabelText("Confirm new password"), "NewPassword1!");
+  }
+
+  it("sends the new password with the reset pass the right code gave", async () => {
+    let sent: unknown = null;
+    server.use(
+      http.patch(`${env.VITE_API_URL}/api/auth/reset-password`, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ status: "success" });
+      }),
+    );
+    const { user } = renderWithRouter(<PasswordReset audience="individual" />);
+    await reachNewPassword(user);
+    await user.click(screen.getByRole("button", { name: "Set new password" }));
+
+    expect(
+      await screen.findByText("Password updated. Log in with your new password."),
+    ).toBeInTheDocument();
+    expect(sent).toEqual({
+      reset_pass: expect.stringMatching(/^reset-/),
+      new_password: "NewPassword1!",
+    });
+  });
+
+  it("asks for a new code when the reset pass has expired or was used", async () => {
+    server.use(
+      http.patch(`${env.VITE_API_URL}/api/auth/reset-password`, () =>
+        HttpResponse.json({ reset_pass: ["Expired."] }, { status: 400 }),
+      ),
+    );
+    const { user } = renderWithRouter(<PasswordReset audience="individual" />);
+    await reachNewPassword(user);
+    await user.click(screen.getByRole("button", { name: "Set new password" }));
+
+    expect(
+      await screen.findByText(
+        "That code has expired or was already used. Ask for a new code and try again.",
+      ),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Send code" })).toBeInTheDocument();
+  });
+
   it("only texts Nigerian numbers", async () => {
     const { user } = renderWithRouter(<PasswordReset audience="individual" />);
     await fill(

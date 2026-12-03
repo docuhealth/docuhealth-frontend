@@ -12,6 +12,7 @@ import {
   labOrderPageSchema,
   nursePageSchema,
 } from "@/features/doctor/api/schemas";
+import { compareTimes } from "@/lib/compare-times";
 
 // The doctor's front line on the real API (docs/api/openapi.json). TODO(api) marks workarounds;
 // see docs/backend-gaps-v2-migration.md.
@@ -57,8 +58,8 @@ export const doctorQueueQuery = (tab: DoctorQueueTab, page: number) =>
         // Longest wait first while waiting; most recent first after.
         items: list.results.sort((a, b) =>
           tab === "doctor_idle"
-            ? (a.sentAt ?? a.checkedInAt).localeCompare(b.sentAt ?? b.checkedInAt)
-            : (b.sentAt ?? b.checkedInAt).localeCompare(a.sentAt ?? a.checkedInAt),
+            ? compareTimes(a.sentAt ?? a.checkedInAt, b.sentAt ?? b.checkedInAt)
+            : compareTimes(b.sentAt ?? b.checkedInAt, a.sentAt ?? a.checkedInAt),
         ),
       };
     },

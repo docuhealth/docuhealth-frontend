@@ -339,10 +339,8 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
       className="flex min-h-0 flex-1 flex-col"
       onSubmit={form.handleSubmit((values) =>
         change.mutate(values, {
-          onSuccess: () => {
-            toast.success("Your password is changed.");
-            onDone();
-          },
+          // Signed out everywhere: the login page says so.
+          onSuccess: onDone,
           onError: (error) => toast.error(getErrorMessage(error)),
         }),
       )}

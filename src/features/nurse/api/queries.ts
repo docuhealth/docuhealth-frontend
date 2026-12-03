@@ -11,6 +11,7 @@ import {
   type VitalsRequestPage,
   vitalsRequestPageSchema,
 } from "@/features/nurse/api/schemas";
+import { compareTimes } from "@/lib/compare-times";
 
 // The nurse's front line on the real API (docs/api/openapi.json). TODO(api) marks workarounds;
 // see docs/backend-gaps-v2-migration.md.
@@ -55,9 +56,10 @@ export const nurseQueueQuery = (tab: QueueTab, page: number) =>
         // Longest wait first for pending; most recent first for the rest.
         items:
           tab === "pending"
-            ? list.results.sort((a, b) => a.checkedInAt.localeCompare(b.checkedInAt))
+            ? list.results.sort((a, b) => compareTimes(a.checkedInAt, b.checkedInAt))
             : list.results.sort((a, b) =>
-                (b.sentToDoctorAt ?? b.closedAt ?? b.checkedInAt).localeCompare(
+                compareTimes(
+                  b.sentToDoctorAt ?? b.closedAt ?? b.checkedInAt,
                   a.sentToDoctorAt ?? a.closedAt ?? a.checkedInAt,
                 ),
               ),
@@ -97,7 +99,7 @@ export const admissionsQuery = (page: number) =>
       });
       return {
         total: count,
-        items: results.sort((a, b) => b.admittedAt.localeCompare(a.admittedAt)),
+        items: results.sort((a, b) => compareTimes(b.admittedAt, a.admittedAt)),
       };
     },
     placeholderData: keepPreviousData,

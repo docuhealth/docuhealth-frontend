@@ -221,7 +221,11 @@ describe("Settings", () => {
     await user.clear(within(dialog).getByLabelText(/^Current password/));
     await user.type(within(dialog).getByLabelText(/^Current password/), "old-password-1");
     await user.click(within(dialog).getByRole("button", { name: "Save password" }));
-    expect(await screen.findByText("Your password is changed.")).toBeInTheDocument();
+    // A password change signs the account out everywhere, this browser included.
+    expect(
+      await screen.findByText("Password changed. Sign in with your new password."),
+    ).toBeInTheDocument();
+    expect(useAuthStore.getState().session).toBeNull();
   });
 
   it("edits the address, with the name, NIN and birth date locked", async () => {
@@ -367,7 +371,7 @@ describe("Settings", () => {
 
     await user.click(within(details).getByRole("button", { name: "No, secure my account" }));
     const confirm = await screen.findByRole("dialog", { name: "Secure your account?" });
-    expect(confirm).toHaveTextContent("Sign out the iPad straight away");
+    expect(confirm).toHaveTextContent("Sign out the iPad and every other device");
     expect(confirm).toHaveTextContent("Set a new password for your account");
     await user.click(within(confirm).getByRole("button", { name: "Continue" }));
 
@@ -375,11 +379,11 @@ describe("Settings", () => {
     await typePasswords(user, password, "old-password-1");
     await user.click(within(password).getByRole("button", { name: "Secure my account" }));
 
-    const done = await screen.findByRole("dialog", { name: "Your account is secure" });
-    expect(done).toHaveTextContent(
-      "The iPad has been signed out and your password has been changed.",
-    );
-    expect(pending.signedOut).toEqual(["dev-ipad"]);
+    // The new password signs out every device, the iPad and this one included.
+    expect(
+      await screen.findByText("Password changed. Sign in with your new password."),
+    ).toBeInTheDocument();
+    expect(useAuthStore.getState().session).toBeNull();
   });
 
   it("says confirming a sign-in isn’t available yet", async () => {

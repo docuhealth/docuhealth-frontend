@@ -8,6 +8,7 @@ import {
   visitSummarySchema,
   vitalReadingSchema,
 } from "@/features/patient/api/schemas";
+import { compareTimes } from "@/lib/compare-times";
 
 // The patient's own records on the real API. Each list is read in one page of up to 100 and
 // worked through in the browser: a patient has tens of visits, not thousands.
@@ -34,7 +35,7 @@ export const visitsQuery = (hin: string) =>
         url: `/api/records/summaries/${encodeURIComponent(hin)}`,
         params: { ...PAGE, ordering: "-created_at" },
       }),
-    select: (page) => [...page.items].sort((a, b) => b.at.localeCompare(a.at)),
+    select: (page) => [...page.items].sort((a, b) => compareTimes(b.at, a.at)),
     enabled: !!hin,
   });
 
@@ -47,7 +48,7 @@ export const appointmentsQuery = () =>
         url: "/api/hospital-ops/appointments/mine",
         params: PAGE,
       }),
-    select: (page) => [...page.items].sort((a, b) => a.at.localeCompare(b.at)),
+    select: (page) => [...page.items].sort((a, b) => compareTimes(a.at, b.at)),
   });
 
 /** The patient's drug records, newest first. */
@@ -59,7 +60,7 @@ export const drugsQuery = () =>
         url: "/api/pharmacy/patients/drug-records",
         params: PAGE,
       }),
-    select: (page) => [...page.items].sort((a, b) => b.at.localeCompare(a.at)),
+    select: (page) => [...page.items].sort((a, b) => compareTimes(b.at, a.at)),
   });
 
 /** Every set of vital signs recorded for the patient, newest first. */
@@ -71,7 +72,7 @@ export const vitalsQuery = () =>
         url: "/api/records/vital-signs/mine",
         params: PAGE,
       }),
-    select: (page) => [...page.items].sort((a, b) => b.at.localeCompare(a.at)),
+    select: (page) => [...page.items].sort((a, b) => compareTimes(b.at, a.at)),
   });
 
 /**
@@ -89,7 +90,7 @@ export const checkInsQuery = () =>
     select: (page) =>
       page.items
         .flatMap((entry) => (entry.check_in ? [entry.check_in] : []))
-        .sort((a, b) => b.at.localeCompare(a.at)),
+        .sort((a, b) => compareTimes(b.at, a.at)),
   });
 
 /** The patient's visit numbers: how many, the last one, the next booking. */

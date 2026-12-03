@@ -95,7 +95,27 @@ export const verifySignupCodeResponseSchema = unwrapEnvelope(
 );
 
 /** A right reset code: the reply sets a 5-minute access cookie and says nothing we need. */
-export const forgotPasswordVerifyResponseSchema = z.unknown();
+/**
+ * A right reset code answers with a `reset_pass` (one use, 10 minutes) that the new password is
+ * sent with; no cookie or token is set. Read at the top of the reply or inside `data`.
+ */
+export const forgotPasswordVerifyResponseSchema = z
+  .object({
+    reset_pass: z.string().min(1).optional(),
+    data: z
+      .object({ reset_pass: z.string().min(1).optional() })
+      .loose()
+      .nullish(),
+  })
+  .loose()
+  .transform((body, context) => {
+    const resetPass = body.reset_pass ?? body.data?.reset_pass;
+    if (!resetPass) {
+      context.addIssue({ code: "custom", message: "The reply has no reset_pass." });
+      return z.NEVER;
+    }
+    return { resetPass };
+  });
 
 const facilityTypeApiSchema = z.enum([
   "hospital",

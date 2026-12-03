@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { fullName, optionalText, staffProfileSchema, text } from "@/lib/staff-profile";
 import type { Period } from "@/lib/period";
+import { compareTimes } from "@/lib/compare-times";
 
 const count = z.number().int().nonnegative();
 
@@ -64,7 +65,7 @@ const scanScheduleSchema = z.object({
   items: z.array(
     z.object({
       id: z.string(),
-      at: z.iso.datetime(),
+      at: z.iso.datetime({ offset: true }),
       patient: patientSchema,
       /** e.g. "Chest X-ray". */
       scanType: z.string(),
@@ -114,7 +115,7 @@ const recentUploadsSchema = z.object({
   items: z.array(
     z.object({
       id: z.string(),
-      uploadedAt: z.iso.datetime(),
+      uploadedAt: z.iso.datetime({ offset: true }),
       patient: patientSchema.pick({ id: true, name: true }),
       scanType: z.string(),
       /** `null` when the upload's report isn't among the latest completed scans. */
@@ -173,7 +174,7 @@ const scanRecordListSchema = z.object({
       scanType: z.string(),
       /** The doctor who ordered it, e.g. "Dr. Raphael Jonnas". */
       requestedBy: z.string(),
-      requestedAt: z.iso.datetime(),
+      requestedAt: z.iso.datetime({ offset: true }),
       stage: enumOf(scanStageLabels),
       /** The radiologist has opened it; unopened pending orders show as "New". */
       seen: z.boolean(),
@@ -215,17 +216,19 @@ const scanOrderSchema = z.object({
   contrast: z.string().nullable(),
   /** The doctor who ordered it, e.g. "Dr. Lois David". */
   requestedBy: z.string(),
-  requestedAt: z.iso.datetime(),
+  requestedAt: z.iso.datetime({ offset: true }),
   /** Where the requesting doctor works. */
   provider: z.object({ name: z.string(), email: z.email() }),
   /** What the doctor wrote on the order. */
   note: z.string().nullable(),
   /** When the radiologist accepted it; `null` while pending or once rejected. */
-  acceptedAt: z.iso.datetime().nullable(),
+  acceptedAt: z.iso.datetime({ offset: true }).nullable(),
   /** When the imaging is booked for; `null` until it's scheduled. */
-  scheduledAt: z.iso.datetime().nullable(),
+  scheduledAt: z.iso.datetime({ offset: true }).nullable(),
   /** `at` is null while the API doesn't say when (TODO(api): `rejected_at`). */
-  rejection: z.object({ at: z.iso.datetime().nullable(), reason: z.string() }).nullable(),
+  rejection: z
+    .object({ at: z.iso.datetime({ offset: true }).nullable(), reason: z.string() })
+    .nullable(),
   /** The radiologist's report; set once the order is completed. */
   result: z
     .object({
@@ -233,9 +236,9 @@ const scanOrderSchema = z.object({
       id: z.string(),
       /** The requesting doctor's review: `pending`, `approved` or `rejected`. */
       status: z.string(),
-      uploadedAt: z.iso.datetime(),
+      uploadedAt: z.iso.datetime({ offset: true }),
       /** When the reporter says they reported it. */
-      reportedAt: z.iso.datetime(),
+      reportedAt: z.iso.datetime({ offset: true }),
       reportedBy: z.object({ name: z.string(), specialty: z.string() }),
       examination: z.string(),
       clinicalIndication: z.string(),
@@ -252,7 +255,7 @@ const scanOrderSchema = z.object({
           name: z.string(),
           kind: enumOf(scanFileKindLabels),
           sizeBytes: count,
-          uploadedAt: z.iso.datetime(),
+          uploadedAt: z.iso.datetime({ offset: true }),
           url: z.url(),
         }),
       ),
@@ -372,7 +375,7 @@ export const scanOrderItemSchema = z
       parts.filter((part) => part.part_type.startsWith(type)).map((part) => part.part_name);
     const timing = new Set(ofType("Rad.Timing"));
     const stage = stageOfStatus[item.status] ?? "pending";
-    const latest = [...item.results].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+    const latest = [...item.results].sort((a, b) => compareTimes(b.created_at, a.created_at))[0];
     const order: ScanOrder = {
       id: item.sqid,
       stage,

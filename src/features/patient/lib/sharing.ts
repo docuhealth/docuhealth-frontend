@@ -14,6 +14,7 @@ import type {
 } from "@/features/patient/api/pending-sharing";
 import { liveGrants } from "@/features/patient/lib/family";
 import { formatDay, formatDayMonth, plural } from "@/lib/format";
+import { compareTimes } from "@/lib/compare-times";
 
 // The Sharing & privacy screens: what each share is called, whether it still runs, and who the
 // patient can pick. TODO(api): the shares themselves come from api/pending-sharing.ts.
@@ -74,10 +75,10 @@ export function shareStatus(share: Share, now = new Date()): ShareStatus {
 export function sortShares(shares: Share[], now = new Date()) {
   const running = shares
     .filter((share) => shareStatus(share, now) !== "ended")
-    .sort((a, b) => a.expiresAt.localeCompare(b.expiresAt));
+    .sort((a, b) => compareTimes(a.expiresAt, b.expiresAt));
   const ended = shares
     .filter((share) => shareStatus(share, now) === "ended")
-    .sort((a, b) => (b.stoppedAt ?? b.expiresAt).localeCompare(a.stoppedAt ?? a.expiresAt));
+    .sort((a, b) => compareTimes(b.stoppedAt ?? b.expiresAt, a.stoppedAt ?? a.expiresAt));
   return { running, ended };
 }
 
@@ -306,7 +307,7 @@ export function revokedPermissions(facilities: RevokedFacility[], grants: ProxyG
       revokedAt: facility.revokedAt,
     })),
     ...proxies,
-  ].sort((a, b) => b.revokedAt.localeCompare(a.revokedAt));
+  ].sort((a, b) => compareTimes(b.revokedAt, a.revokedAt));
 }
 
 /** An access event's tag: Viewed, Dispensing or Shared. */
@@ -332,7 +333,7 @@ export function accessFacilities(own: string[], events: AccessEvent[]) {
 export function eventsAt(events: AccessEvent[], facility: string | null) {
   return events
     .filter((event) => !facility || event.facility === facility)
-    .sort((a, b) => b.at.localeCompare(a.at));
+    .sort((a, b) => compareTimes(b.at, a.at));
 }
 
 /** The banner over Access history: "1 active share" and "Dr. John Doe · ends 21 Oct". */

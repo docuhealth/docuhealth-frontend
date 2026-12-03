@@ -1,6 +1,7 @@
 import type { ProxyGrant } from "@/features/patient/api/family";
 import type { DrugRecord, VisitSummary } from "@/features/patient/api/schemas";
 import { liveGrants } from "@/features/patient/lib/family";
+import { compareTimes } from "@/lib/compare-times";
 
 /** One of the home page's "Needs your attention" tabs. */
 export type AttentionItem =
@@ -72,7 +73,7 @@ export function attentionItems(
 export function proxyRequestItems(held: ProxyGrant[], now = new Date()): AttentionItem[] {
   const requests = liveGrants(held, now)
     .filter((grant) => grant.status === "pending")
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    .sort((a, b) => compareTimes(a.createdAt, b.createdAt));
   const first = requests[0];
   if (!first) return [];
   return [

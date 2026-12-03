@@ -16,10 +16,8 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
         pending={change.isPending}
         onSubmit={(values) =>
           change.mutate(values, {
-            onSuccess: () => {
-              toast.success("Your password is changed.");
-              onClose();
-            },
+            // Signed out everywhere: the login page says so.
+            onSuccess: onClose,
             onError: (error) => toast.error(getErrorMessage(error)),
           })
         }

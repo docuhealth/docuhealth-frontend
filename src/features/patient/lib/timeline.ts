@@ -11,6 +11,7 @@ import {
 } from "@/features/patient/lib/visits";
 import { bloodPressureStatus } from "@/features/patient/lib/vitals";
 import { formatDay } from "@/lib/format";
+import { compareTimes } from "@/lib/compare-times";
 
 // The Timeline: everything already on the patient's record, merged into one dated feed: visit
 // summaries, lab results, blood pressure readings, prescriptions and scans. Nothing here is new
@@ -176,7 +177,7 @@ export function timelineEntries(sources: TimelineSources, now = new Date()): Tim
     });
   }
 
-  return entries.sort((a, b) => b.at.localeCompare(a.at));
+  return entries.sort((a, b) => compareTimes(b.at, a.at));
 }
 
 /** The entries a chip and the facility filter show. */

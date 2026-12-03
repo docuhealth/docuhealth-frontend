@@ -1,5 +1,6 @@
 import type { Vaccine, VaccineDose } from "@/features/patient/api/pending-immunizations";
 import { formatDay, plural } from "@/lib/format";
+import { compareTimes } from "@/lib/compare-times";
 
 // Working out the Immunization screens from the patient's vaccine records. TODO(api): the records
 // come from api/pending-immunizations.ts (empty outside the mock dev server).
@@ -13,7 +14,7 @@ export function splitVaccines(vaccines: Vaccine[]) {
   return {
     due: vaccines
       .filter((vaccine) => vaccine.due)
-      .toSorted((a, b) => a.due!.at.localeCompare(b.due!.at)),
+      .toSorted((a, b) => compareTimes(a.due!.at, b.due!.at)),
     completed: vaccines.filter((vaccine) => !vaccine.due),
   };
 }

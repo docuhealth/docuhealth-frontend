@@ -1,6 +1,7 @@
 import type { ScanReport } from "@/features/patient/api/pending";
 import type { scansOf } from "@/features/patient/lib/records";
 import { formatDateCommaTime, formatDayMonth, formatTime, plural } from "@/lib/format";
+import { compareTimes } from "@/lib/compare-times";
 
 // Working out the scan pages' views from the scans ordered at visits and, where there is one, the
 // scan's report record. TODO(api): reports, stages and images aren't served to patients yet
@@ -51,7 +52,7 @@ export function scanViews(scans: Scan[], reports: ScanReport[], now = new Date()
           reportedAt <= now.getTime(),
       };
     })
-    .sort((a, b) => b.scannedAt.localeCompare(a.scannedAt));
+    .sort((a, b) => compareTimes(b.scannedAt, a.scannedAt));
 }
 
 /** The tag a scan wears: awaiting its report, newly reported, or final. */

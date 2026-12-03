@@ -5,6 +5,7 @@ import type {
 } from "@/features/patient/api/pending-appointments";
 import type { Appointment } from "@/features/patient/api/schemas";
 import { formatDay, formatDayMonth, formatShortDayTime, formatTime } from "@/lib/format";
+import { compareTimes } from "@/lib/compare-times";
 
 export type AppointmentStatus = "pending" | "confirmed" | "cancelled" | "completed";
 
@@ -82,7 +83,7 @@ export function mergeAppointments(
         cancellation: detail?.cancellation ?? null,
       } satisfies AppointmentView;
     })
-    .sort((a, b) => a.at.localeCompare(b.at));
+    .sort((a, b) => compareTimes(a.at, b.at));
 }
 
 /** A just-booked appointment, from what the booking said, until the list has it. */

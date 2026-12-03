@@ -31,6 +31,7 @@ import {
 } from "@/features/patient/lib/support";
 import { useVisits } from "@/features/patient/lib/use-visits";
 import { formatDayMonth, formatTime } from "@/lib/format";
+import { compareTimes } from "@/lib/compare-times";
 
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
@@ -104,7 +105,7 @@ export function SupportReportForm({
   // Access by others, newest first; the patient's own sharing isn't "unexpected".
   const accesses = history
     .filter((event) => !event.byPatient)
-    .toSorted((a, b) => b.at.localeCompare(a.at));
+    .toSorted((a, b) => compareTimes(b.at, a.at));
   const prefillAccess =
     prefill?.accessId ??
     (prefill?.facility && accesses.find((event) => event.facility === prefill.facility)?.id) ??

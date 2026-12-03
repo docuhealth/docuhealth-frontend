@@ -2,6 +2,7 @@ import type { ReportKind, SupportReport } from "@/features/patient/api/pending-s
 import type { VisitSummary } from "@/features/patient/api/schemas";
 import type { ProgressStep } from "@/features/patient/lib/scans";
 import { formatDateCommaTime, formatDay, formatDayMonth, formatTime } from "@/lib/format";
+import { compareTimes } from "@/lib/compare-times";
 
 /** What a message to support can be about. */
 export const supportTopics = [
@@ -297,7 +298,7 @@ export const recordDetail = (record: ReportableRecord) =>
 /** Every visit and what was ordered at it (results, imaging, prescriptions), newest first. */
 export function reportableRecords(visits: VisitSummary[]): ReportableRecord[] {
   return [...visits]
-    .sort((a, b) => b.at.localeCompare(a.at))
+    .sort((a, b) => compareTimes(b.at, a.at))
     .flatMap((visit) => {
       const of = (kind: string, prefix: string, items: { name: string }[]) =>
         items.map((item, index) => ({

@@ -66,7 +66,7 @@ const appointmentListSchema = z.object({
   items: z.array(
     z.object({
       id: z.string(),
-      at: z.iso.datetime(),
+      at: z.iso.datetime({ offset: true }),
       patient: z.object({
         id: z.string(),
         name: z.string(),
@@ -236,7 +236,7 @@ const linkedPersonSchema = z.object({
   sex,
   /** To the patient, e.g. "Mother"; proxies only. */
   relationship: z.string().nullable(),
-  lastVisitAt: z.iso.datetime().nullable(),
+  lastVisitAt: z.iso.datetime({ offset: true }).nullable(),
 });
 export type LinkedPerson = z.infer<typeof linkedPersonSchema>;
 
@@ -263,19 +263,23 @@ const patientProfileSchema = z.object({
   totalVisits: count,
   // Each `department` (e.g. "General Medicine") is `null` when it isn't known.
   /** `null` until they've visited. */
-  lastVisit: z.object({ at: z.iso.datetime(), department: z.string().nullable() }).nullable(),
+  lastVisit: z
+    .object({ at: z.iso.datetime({ offset: true }), department: z.string().nullable() })
+    .nullable(),
   /** `status` is `null` when the check-in isn't among the visits loaded. */
-  lastCheckIn: z.object({ at: z.iso.datetime(), status: visitStatus.nullable() }).nullable(),
+  lastCheckIn: z
+    .object({ at: z.iso.datetime({ offset: true }), status: visitStatus.nullable() })
+    .nullable(),
   upcomingAppointment: z
-    .object({ at: z.iso.datetime(), department: z.string().nullable() })
+    .object({ at: z.iso.datetime({ offset: true }), department: z.string().nullable() })
     .nullable(),
   /** Past appointments and check-ins, latest first. */
   visits: z.array(
     z.object({
       id: z.string(),
       kind: z.enum(Object.keys(visitKindLabels) as [VisitKind, ...VisitKind[]]),
-      checkedInAt: z.iso.datetime(),
-      checkedOutAt: z.iso.datetime().nullable(),
+      checkedInAt: z.iso.datetime({ offset: true }),
+      checkedOutAt: z.iso.datetime({ offset: true }).nullable(),
       status: visitStatus,
     }),
   ),
@@ -298,9 +302,9 @@ const appointmentRequestSchema = z.object({
   reason: z.string(),
   /** e.g. "Dr. Adebayo". */
   requestedBy: z.string(),
-  requestedAt: z.iso.datetime(),
+  requestedAt: z.iso.datetime({ offset: true }),
   /** When the doctor would like to see them. */
-  proposedAt: z.iso.datetime(),
+  proposedAt: z.iso.datetime({ offset: true }),
   note: z.string().nullable(),
   status: z.enum(Object.keys(requestStatusLabels) as [RequestStatus, ...RequestStatus[]]),
 });

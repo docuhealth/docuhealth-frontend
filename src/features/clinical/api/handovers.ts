@@ -5,6 +5,7 @@ import { keepPreviousPage } from "@/lib/keep-previous-page";
 import { personSchema } from "@/lib/clinical";
 import { fullName, optionalText, staffMemberSchema, text } from "@/lib/staff-profile";
 import { clinicalKeys } from "@/features/clinical/api/queries";
+import { compareTimes } from "@/lib/compare-times";
 
 // Handing a patient over to a colleague at the end of a shift: doctor to doctor, nurse to nurse.
 
@@ -139,7 +140,7 @@ export const patientHandoversQuery = (hin: string) =>
       }
       return rows
         .filter((handover) => handover.hin === hin)
-        .sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
+        .sort((a, b) => compareTimes(b.at ?? "", a.at ?? ""));
     },
   });
 

@@ -2,6 +2,7 @@ import type { CarePlan } from "@/features/patient/api/pending";
 import type { VitalReading } from "@/features/patient/api/schemas";
 import type { Condition } from "@/features/patient/lib/records";
 import { formatDay } from "@/lib/format";
+import { compareTimes } from "@/lib/compare-times";
 
 // Working out the Conditions screens. TODO(api): conditions have no status, onset or code yet;
 // they're the diagnoses of the patient's visits (lib/records.ts, conditionsOf).
@@ -34,7 +35,7 @@ export function latestBloodPressure(readings: VitalReading[]) {
   return (
     readings
       .filter((reading) => reading.bloodPressure)
-      .toSorted((a, b) => b.at.localeCompare(a.at))[0] ?? null
+      .toSorted((a, b) => compareTimes(b.at, a.at))[0] ?? null
   );
 }
 

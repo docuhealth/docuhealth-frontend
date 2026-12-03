@@ -30,7 +30,9 @@ profile for each (a private window counts as its own profile).
 
 **Sign-in checks:** log in, reload the page (you stay in), leave a tab for 10 minutes then click
 around (it renews by itself), log out (every tab is logged out on its next click), and reset a
-password (finish within 5 minutes of entering the code; after that it asks for a new code).
+password (finish within 10 minutes of entering the code; after that, or a second try with the same
+code, it asks for a new code). Changing or resetting a password signs you out on every device,
+this one included: you land on the login page and sign in with the new password.
 
 ### Rules for staging data
 
@@ -220,7 +222,7 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
 - [ ] Register a facility: the three steps (details, location, admin) for a facility registered in
       person, with test details only. The old `agent.` address now opens this page.
 - [ ] Subscription plans: add, edit.
-- [ ] Settings: change password.
+- [ ] Settings: change password (you're signed out and sign in again with the new one).
 - **Known gaps:** the top bar shows the email used to log in (the API sends no name); "reviewed
   by" is empty on applications.
 

@@ -250,12 +250,14 @@ export function useVerifyForgotPasswordOtp() {
 }
 
 export interface ResetPasswordInput {
+  /** From the verified code: works once, for 10 minutes. Nothing else is accepted in its place. */
+  reset_pass: string;
   new_password: string;
 }
 
+/** Sets the new password. It signs the account out on every device, this one included. */
 export function useResetPassword() {
   return useMutation({
-    // Sent with the 5-minute access cookie the verified code set; no token in the app.
     mutationFn: (data: ResetPasswordInput) =>
       request(messageResponseSchema, {
         method: "PATCH",

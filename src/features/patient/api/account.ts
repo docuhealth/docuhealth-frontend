@@ -8,12 +8,17 @@ import {
 import type { DetailsValues, PasswordValues } from "@/features/patient/lib/settings";
 import { request } from "@/lib/api";
 import { useAuthStore } from "@/stores/auth-store";
+import { PASSWORD_CHANGED, useLogOut } from "@/hooks/use-log-out";
 
 // The Account tab's real endpoints. Changing the email checks a code sent to the new address;
 // the phone (`PATCH /api/patients/profile`) isn't checked by the API.
 
-/** Change the password (`PATCH /api/auth/password`); the API checks the current one. */
+/**
+ * Change the password (`PATCH /api/auth/password`); the API checks the current one. It signs the
+ * account out on every device, this one included, so the session is cleared after it.
+ */
 export function useChangePassword() {
+  const logOut = useLogOut();
   return useMutation({
     mutationFn: ({
       currentPassword,
@@ -24,6 +29,7 @@ export function useChangePassword() {
         url: "/api/auth/password",
         data: { old_password: currentPassword, new_password: newPassword },
       }),
+    onSuccess: () => logOut(PASSWORD_CHANGED),
   });
 }
 

@@ -4,6 +4,7 @@ import { staffKeys } from "@/features/staff/api/queries";
 import { anyResponseSchema, closedAppointmentSchema } from "@/features/staff/api/schemas";
 import type { ChangePasswordValues, EditProfileValues } from "@/features/staff/lib/schemas";
 import { request } from "@/lib/api";
+import { PASSWORD_CHANGED, useLogOut } from "@/hooks/use-log-out";
 
 /**
  * Change the signed-in member's name or phone. Refreshes everything, since their name shows in
@@ -48,7 +49,12 @@ export function useVerifyEmailChangeCode() {
   });
 }
 
+/**
+ * A password change signs the account out on every device, this one included: after it, the
+ * session is cleared and they sign in again with the new password.
+ */
 export function useChangePassword() {
+  const logOut = useLogOut();
   return useMutation({
     mutationFn: ({ currentPassword, newPassword }: ChangePasswordValues) =>
       request(anyResponseSchema, {
@@ -56,6 +62,7 @@ export function useChangePassword() {
         url: "/api/auth/password",
         data: { old_password: currentPassword, new_password: newPassword },
       }),
+    onSuccess: () => logOut(PASSWORD_CHANGED),
   });
 }
 

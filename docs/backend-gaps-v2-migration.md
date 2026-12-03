@@ -458,8 +458,7 @@ designs:
 
 Wired: no token is stored or sent; every call sends credentials and every write sends
 `X-Requested-With`; one shared refresh-and-retry on a 401 (tabs take turns through a Web Lock);
-a refused refresh logs out; logout calls `POST /api/auth/logout`; the password reset uses the
-5-minute cookie (and sends the person back for a new code when it runs out); `dev:staging` proxies
+a refused refresh logs out; logout calls `POST /api/auth/logout`; `dev:staging` proxies
 `/api` and relaxes the cookies' `Secure` flag on localhost only. This settles one-time-codes item 1
 (`Retry-After` is now exposed) and replaces item 5 (refresh is now cookie-only).
 
@@ -471,6 +470,20 @@ Still open:
 2. **Mobile sign-in** isn't decided (no cookie jar, no `Authorization`). Nothing to do on the web.
 3. **One session per browser.** Logging in to any DocuHealth site (v1 included) replaces the
    session in every tab. QA has been told to use one browser profile per role.
+
+**Mobile sign-in and Lagos time (3 Dec handoff, wired in the app).** The native routes are for the
+phone apps; the website is unchanged. Wired:
+
+- **Password reset:** the right code's `reset_pass` is kept in memory and sent with the new
+  password; a 400 on `reset_pass` (expired or used) sends the person back for a new code. To
+  confirm: the handoff doesn't say whether `reset_pass` is at the top of the reply or in `data`,
+  so the app reads either.
+- **Signed out after a password change or reset:** Settings (staff and patient) clears the
+  session and goes to the login page with "Password changed. Sign in with your new password."
+  The patient's "secure my account" now relies on that instead of signing one device out.
+- **`+01:00` times:** every date check takes an offset, and times are sorted by the moment they
+  mean (`src/lib/compare-times.ts`), not as text, since the app's own times end in `Z`. Every time
+  the app sends already carries an offset.
 
 ### v1 features carried over (26 Nov)
 

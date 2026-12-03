@@ -6,6 +6,7 @@ import type {
   VisitSummary,
 } from "@/features/patient/api/schemas";
 import { formatDateCommaTime, formatDay } from "@/lib/format";
+import { compareTimes } from "@/lib/compare-times";
 
 // Working out the Visits screens from the patient's visit summaries, appointments and the
 // pending visit details (type, nights, next steps). TODO(api): visit type, admission length and
@@ -94,7 +95,7 @@ function visitStatus(visit: VisitSummary, detail: VisitDetail | null): VisitStat
 function upcomingAppointments(appointments: Appointment[], now = new Date()) {
   return appointments
     .filter((a) => new Date(a.at) >= now && a.status !== "cancelled" && a.status !== "completed")
-    .toSorted((a, b) => a.at.localeCompare(b.at));
+    .toSorted((a, b) => compareTimes(a.at, b.at));
 }
 
 const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Date(b).toDateString();
@@ -172,7 +173,7 @@ export function visitRows(
     ...visits.map((visit, index) => ({ at: visit.at, row: past[index]! })),
     ...checkedIn,
   ]
-    .sort((a, b) => b.at.localeCompare(a.at))
+    .sort((a, b) => compareTimes(b.at, a.at))
     .map((entry) => entry.row);
   return [...upcoming, ...pastByTime];
 }

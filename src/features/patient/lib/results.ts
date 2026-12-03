@@ -5,6 +5,7 @@ import { orderStatusLabel } from "@/features/patient/lib/records";
 import { dayLabel, type ProgressStep, scanTime } from "@/features/patient/lib/scans";
 import type { TrendBucket } from "@/features/patient/lib/vitals";
 import { formatDay, formatDayMonth, formatTime, plural } from "@/lib/format";
+import { compareTimes } from "@/lib/compare-times";
 
 // Working out the Test results pages from the lab tests ordered at visits, their values (pending
 // lab results) and, where there is one, the lab's report. TODO(api): reports, ranges, specimens,
@@ -136,7 +137,7 @@ export function labTestsOf(
         };
       });
     })
-    .sort((a, b) => b.at.localeCompare(a.at));
+    .sort((a, b) => compareTimes(b.at, a.at));
 }
 
 type Tone = "success" | "warning" | "info" | "neutral" | "brand" | "error";
@@ -323,7 +324,7 @@ export function valueTrend(
   ];
   return readings
     .filter((reading) => period === "all" || new Date(reading.at) >= from)
-    .sort((a, b) => a.at.localeCompare(b.at))
+    .sort((a, b) => compareTimes(a.at, b.at))
     .map((reading) => {
       const at = new Date(reading.at);
       return {

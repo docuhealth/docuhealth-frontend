@@ -29,6 +29,7 @@ import {
   visitMetricsSchema,
   visitTimelineSchema,
 } from "@/features/receptionist/api/schemas";
+import { compareTimes } from "@/lib/compare-times";
 
 // The front desk on the real API (docs/api/openapi.json). Where the API has no endpoint, filter or
 // field yet, it's marked TODO(api); see docs/backend-gaps-v2-migration.md, section 7.
@@ -134,7 +135,7 @@ export const appointmentListQuery = (day: AppointmentDay, search: string) =>
       ]);
       return {
         counts: { today: counts[0] ?? 0, tomorrow: counts[1] ?? 0, upcoming: counts[2] ?? 0 },
-        items: page.results.map(toAppointment).sort((a, b) => a.at.localeCompare(b.at)),
+        items: page.results.map(toAppointment).sort((a, b) => compareTimes(a.at, b.at)),
       };
     },
     placeholderData: keepPreviousData,
@@ -152,7 +153,7 @@ async function appointmentsBetween(from: string, to: string) {
     ),
   );
   const byId = new Map(pages.flatMap(({ results }) => results).map((entry) => [entry.sqid, entry]));
-  return [...byId.values()].sort((a, b) => a.scheduled_time.localeCompare(b.scheduled_time));
+  return [...byId.values()].sort((a, b) => compareTimes(a.scheduled_time, b.scheduled_time));
 }
 
 /**

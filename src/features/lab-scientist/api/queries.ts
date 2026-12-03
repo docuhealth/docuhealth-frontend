@@ -23,6 +23,7 @@ import {
   testTabLabels,
   toTestRecord,
 } from "@/features/lab-scientist/api/schemas";
+import { compareTimes } from "@/lib/compare-times";
 
 // The lab dashboard on the real API (docs/api/openapi.json). Where the API has no filter or field
 // yet, it's marked TODO(api); see docs/backend-gaps-v2-migration.md, section 7.
@@ -89,7 +90,7 @@ export const testAppointmentsQuery = (period: Period) =>
       const items = pages
         .flatMap(({ items }) => items)
         .filter(({ at }) => new Date(at) >= today)
-        .sort((a, b) => a.at.localeCompare(b.at));
+        .sort((a, b) => compareTimes(a.at, b.at));
       return { items };
     },
     placeholderData: keepPreviousData,
@@ -126,7 +127,7 @@ const allOrdersQuery = () =>
         pages.flatMap(({ results }) => results).map((entry) => [entry.order.id, entry]),
       );
       return [...byId.values()].sort((a, b) =>
-        b.order.requestedAt.localeCompare(a.order.requestedAt),
+        compareTimes(b.order.requestedAt, a.order.requestedAt),
       );
     },
   });
@@ -145,7 +146,7 @@ export const pendingApprovalsQuery = () =>
             enteredAt: test.enteredAt,
           })),
         )
-        .sort((a, b) => b.enteredAt.localeCompare(a.enteredAt)),
+        .sort((a, b) => compareTimes(b.enteredAt, a.enteredAt)),
     }),
   });
 
@@ -181,7 +182,7 @@ export const testRecordListQuery = (params: TestRecordParams) =>
         )
         .sort(
           (a, b) =>
-            a.requestedAt.localeCompare(b.requestedAt) * (params.sort === "oldest" ? 1 : -1),
+            compareTimes(a.requestedAt, b.requestedAt) * (params.sort === "oldest" ? 1 : -1),
         );
       const start = (params.page - 1) * params.pageSize;
       return {

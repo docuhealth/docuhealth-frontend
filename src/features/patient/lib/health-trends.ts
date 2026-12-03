@@ -7,6 +7,7 @@ import {
   type VitalStatus,
   vitalTrend,
 } from "@/features/patient/lib/vitals";
+import { compareTimes } from "@/lib/compare-times";
 
 // The Health page's Trends: blood pressure and weight from the vital signs, and HbA1c,
 // haemoglobin and creatinine from lab results (the visits' results, then earlier values from
@@ -88,7 +89,7 @@ function labTrend(
       status: flagStatus[reading.flag],
       unit: reading.unit,
     }));
-  const points = [...fromVisits, ...earlier].sort((a, b) => b.at.localeCompare(a.at));
+  const points = [...fromVisits, ...earlier].sort((a, b) => compareTimes(b.at, a.at));
   return {
     label: metric.label,
     unit: points[0]?.unit || metric.unit,

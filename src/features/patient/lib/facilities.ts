@@ -11,6 +11,7 @@ import { type LabTest, slug } from "@/features/patient/lib/results";
 import type { ScanView } from "@/features/patient/lib/scans";
 import { drugNamed, frequencyOfDrug, hasSummary } from "@/features/patient/lib/visits";
 import { formatDayMonth, initials } from "@/lib/format";
+import { compareTimes } from "@/lib/compare-times";
 
 // The Healthcare facilities screens: every facility the patient has been seen at, checked in at or
 // booked with, with their last visit and how many records it holds, and one facility's page with
@@ -169,7 +170,7 @@ export type FacilityRecord = {
 export type FacilityRecords = Record<FacilityRecordKind, FacilityRecord[]>;
 
 const line = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(" · ") || "—";
-const newestFirst = (a: FacilityRecord, b: FacilityRecord) => b.at.localeCompare(a.at);
+const newestFirst = (a: FacilityRecord, b: FacilityRecord) => compareTimes(b.at, a.at);
 const capitalised = (text: string | null) =>
   text ? text.charAt(0).toUpperCase() + text.slice(1) : null;
 

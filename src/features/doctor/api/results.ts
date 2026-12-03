@@ -5,6 +5,7 @@ import { personSchema } from "@/lib/clinical";
 import { fullName, optionalText, text } from "@/lib/staff-profile";
 import { doctorKeys } from "@/features/doctor/api/queries";
 import { anyResponseSchema, labResultSchema } from "@/features/doctor/api/schemas";
+import { compareTimes } from "@/lib/compare-times";
 
 // Results the doctor reviews before they count: lab results the lab admin has approved, and
 // scan reports the radiologist has written. TODO(api) marks what's missing.
@@ -235,7 +236,7 @@ const patientScanPageSchema = z.object({
       })
       .transform(({ scan_info, order_info, results }) => {
         const report = [...(results ?? [])].sort((a, b) =>
-          b.created_at.localeCompare(a.created_at),
+          compareTimes(b.created_at, a.created_at),
         )[0];
         if (!report) return null;
         const scan: PatientScan = {
@@ -283,6 +284,6 @@ export const patientScansQuery = (hin: string, lastName: string) =>
       });
       return results
         .flatMap((row) => (row && row.hin === hin ? [row.scan] : []))
-        .sort((a, b) => (b.reportedAt ?? "").localeCompare(a.reportedAt ?? ""));
+        .sort((a, b) => compareTimes(b.reportedAt ?? "", a.reportedAt ?? ""));
     },
   });

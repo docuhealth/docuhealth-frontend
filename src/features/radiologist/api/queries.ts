@@ -20,6 +20,7 @@ import {
   toScanRecord,
   uploadStatusOfResult,
 } from "@/features/radiologist/api/schemas";
+import { compareTimes } from "@/lib/compare-times";
 
 // The radiologist's dashboard on the real API (docs/api/openapi.json). Where the API has no
 // filter or field yet, it's marked TODO(api); see docs/backend-gaps-v2-migration.md, section 7.
@@ -120,7 +121,7 @@ export const scanScheduleQuery = (period: Period) =>
       const items = pages
         .flatMap(({ items }) => items)
         .filter(({ at }) => new Date(at) >= startOfToday());
-      return { items: items.sort((a, b) => a.at.localeCompare(b.at)) };
+      return { items: items.sort((a, b) => compareTimes(a.at, b.at)) };
     },
     placeholderData: keepPreviousData,
   });
@@ -169,7 +170,7 @@ export const recentUploadsQuery = (period: Period) =>
           items: patients.map((patient) => {
             const latest = completed
               .filter((item) => item.patient.hin === patient.hin)
-              .sort((a, b) => b.result.uploadedAt.localeCompare(a.result.uploadedAt))[0];
+              .sort((a, b) => compareTimes(b.result.uploadedAt, a.result.uploadedAt))[0];
             return {
               id: latest?.id ?? `patient-${patient.hin}`,
               uploadedAt: patient.scannedAt,
@@ -194,7 +195,7 @@ export const recentUploadsQuery = (period: Period) =>
             ]
           : [],
       );
-      return { items: items.sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt)) };
+      return { items: items.sort((a, b) => compareTimes(b.uploadedAt, a.uploadedAt)) };
     },
     placeholderData: keepPreviousData,
   });
@@ -230,7 +231,7 @@ export const scanRecordListQuery = (params: ScanRecordParams) =>
         total: page.count,
         items: page.results
           .map(toScanRecord)
-          .sort((a, b) => a.requestedAt.localeCompare(b.requestedAt) * direction),
+          .sort((a, b) => compareTimes(a.requestedAt, b.requestedAt) * direction),
       };
     },
     placeholderData: keepPreviousData,

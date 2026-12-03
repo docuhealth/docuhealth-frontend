@@ -5,6 +5,7 @@ import { keepPreviousPage } from "@/lib/keep-previous-page";
 import { noteText, personSchema, soapSectionLabels, vitalSignsSchema } from "@/lib/clinical";
 import { optionalText, text } from "@/lib/staff-profile";
 import { clinicalKeys } from "@/features/clinical/api/queries";
+import { compareTimes } from "@/lib/compare-times";
 
 // A patient's clinical notes, read the same way by the doctor and the nurse: the nursing
 // admission note, the doctor's progress notes, the nurse's case notes and care plans, vital signs,
@@ -266,7 +267,7 @@ export const patientNotesQuery = (hin: string, kind: NoteKind, page: number) => 
       });
       return {
         total: count,
-        items: [...results].sort((a, b) => b.at.localeCompare(a.at)),
+        items: [...results].sort((a, b) => compareTimes(b.at, a.at)),
       };
     },
     placeholderData: keepPreviousPage(queryKey),

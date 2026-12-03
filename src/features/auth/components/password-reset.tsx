@@ -1,5 +1,4 @@
 import { type LinkProps, useNavigate } from "@tanstack/react-router";
-import { isAxiosError } from "axios";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -11,7 +10,7 @@ import { NewPasswordForm } from "@/features/auth/components/new-password-form";
 import { RequestResetForm } from "@/features/auth/components/request-reset-form";
 import { VerifyCodeForm } from "@/features/auth/components/verify-code-form";
 import type { ForgotPasswordValues, ResetPasswordValues } from "@/features/auth/lib/schemas";
-import { getErrorMessage } from "@/lib/api";
+import { fieldErrorMessage, getErrorMessage } from "@/lib/api";
 import type { AccountType } from "@/stores/auth-store";
 
 const copy = {
@@ -56,6 +55,8 @@ export function PasswordReset({ audience }: { audience: keyof typeof copy }) {
   const navigate = useNavigate();
   const [step, setStep] = useState<"identifier" | "code" | "password">("identifier");
   const [identifier, setIdentifier] = useState("");
+  // From the verified code; kept in memory only, for the new password (one use, 10 minutes).
+  const [resetPass, setResetPass] = useState<string | null>(null);
 
   const forgotPasswordMutation = useForgotPassword();
   const verifyOtpMutation = useVerifyForgotPasswordOtp();
@@ -77,12 +78,12 @@ export function PasswordReset({ audience }: { audience: keyof typeof copy }) {
 
   async function verifyCode(code: string) {
     try {
-      // A right code sets a 5-minute access cookie that the new password is sent with.
-      await verifyOtpMutation.mutateAsync({
+      const { resetPass } = await verifyOtpMutation.mutateAsync({
         identifier,
         otp: code,
         account_type: accountType ?? undefined,
       });
+      setResetPass(resetPass);
       setStep("password");
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -90,14 +91,24 @@ export function PasswordReset({ audience }: { audience: keyof typeof copy }) {
   }
 
   async function resetPassword(values: ResetPasswordValues) {
+    if (!resetPass) {
+      setStep("identifier");
+      return;
+    }
     try {
-      await resetPasswordMutation.mutateAsync({ new_password: values.password });
+      await resetPasswordMutation.mutateAsync({
+        reset_pass: resetPass,
+        new_password: values.password,
+      });
+      setResetPass(null);
+      // The reset signs the account out everywhere, this browser included.
       toast.success("Password updated. Log in with your new password.");
       await navigate({ to: loginTo });
     } catch (error) {
-      if (isAxiosError(error) && error.response?.status === 401) {
-        // The code's cookie lasts 5 minutes.
-        toast.error("That took longer than 5 minutes. Ask for a new code and try again.");
+      // The pass lasts 10 minutes and works once: a new code is needed.
+      if (fieldErrorMessage(error, "reset_pass")) {
+        setResetPass(null);
+        toast.error("That code has expired or was already used. Ask for a new code and try again.");
         setStep("identifier");
         return;
       }

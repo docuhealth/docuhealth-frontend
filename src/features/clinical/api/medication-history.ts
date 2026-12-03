@@ -3,6 +3,7 @@ import { z } from "zod";
 import { request } from "@/lib/api";
 import { personSchema } from "@/lib/clinical";
 import { clinicalKeys } from "@/features/clinical/api/queries";
+import { compareTimes } from "@/lib/compare-times";
 
 // A patient's medicines across every stay and visit, from their care activity feed
 // (`GET /api/records/patients/{hin}/events`, doctors only): each drug record or drug order in it,
@@ -71,6 +72,6 @@ export const medicationHistoryQuery = (hin: string) =>
         events.push(...results.flat());
         if (!next) break;
       }
-      return events.sort((a, b) => b.at.localeCompare(a.at));
+      return events.sort((a, b) => compareTimes(b.at, a.at));
     },
   });

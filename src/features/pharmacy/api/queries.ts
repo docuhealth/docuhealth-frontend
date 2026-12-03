@@ -13,6 +13,7 @@ import {
   recentPatientPageSchema,
   type TrendPeriod,
 } from "@/features/pharmacy/api/schemas";
+import { compareTimes } from "@/lib/compare-times";
 
 // The pharmacy on the real API (docs/api/openapi.json). Where the API has no endpoint, filter or
 // field yet, it's marked TODO(api); see docs/backend-gaps-v2-migration.md.
@@ -71,7 +72,7 @@ export const dispensedTrendQuery = (period: TrendPeriod) =>
         })
       )
         .slice()
-        .sort((a, b) => a.date.localeCompare(b.date)),
+        .sort((a, b) => compareTimes(a.date, b.date)),
     placeholderData: keepPreviousData,
   });
 
@@ -88,7 +89,7 @@ export const recentPatientsQuery = (days: number, page: number) =>
       });
       return {
         total: count,
-        items: results.sort((a, b) => b.lastDispensedAt.localeCompare(a.lastDispensedAt)),
+        items: results.sort((a, b) => compareTimes(b.lastDispensedAt, a.lastDispensedAt)),
       };
     },
     placeholderData: keepPreviousData,

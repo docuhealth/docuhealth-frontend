@@ -5,6 +5,7 @@ import type {
   PersonnelType,
 } from "@/features/patient/api/pending-messages";
 import { formatDayMonth, formatTime } from "@/lib/format";
+import { compareTimes } from "@/lib/compare-times";
 
 // Working out the Messages page's views from the patient's chats.
 
@@ -64,7 +65,7 @@ function dayLabel(at: string, now = new Date()) {
 /** A chat's messages, oldest first, grouped by the day they were sent. */
 export function messagesByDay(messages: Message[], now = new Date()) {
   const groups: { label: string; messages: Message[] }[] = [];
-  for (const message of [...messages].sort((a, b) => a.at.localeCompare(b.at))) {
+  for (const message of [...messages].sort((a, b) => compareTimes(a.at, b.at))) {
     const label = dayLabel(message.at, now);
     const last = groups.at(-1);
     if (last?.label === label) last.messages.push(message);

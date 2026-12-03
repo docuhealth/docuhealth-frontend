@@ -100,6 +100,9 @@ function clearMockNextStep() {
   if (session) saveMockSession({ ...session, next_step: null });
 }
 
+/** Reset passes handed out by the code check, each good for one reset. */
+const resetPasses = new Set<string>();
+
 export const authHandlers = [
   http.post(api("/api/auth/login"), async ({ request }) => {
     const body = (await request.json()) as {
@@ -273,15 +276,22 @@ export const authHandlers = [
     const { identifier, otp } = (await request.json()) as { identifier?: string; otp?: string };
     if (!identifier) return identifierRequired();
     if (otp === WRONG_CODE) return invalidCode();
-    return HttpResponse.json({
-      status: "success",
-      data: {},
-    });
+    // As the API does: a one-use pass for the reset step, no cookie.
+    const resetPass = `reset-${Date.now()}`;
+    resetPasses.add(resetPass);
+    return HttpResponse.json({ reset_pass: resetPass });
   }),
 
-  http.patch(api("/api/auth/reset-password"), () =>
-    HttpResponse.json({ status: "success", message: "Password updated" }),
-  ),
+  http.patch(api("/api/auth/reset-password"), async ({ request }) => {
+    const { reset_pass } = (await request.json()) as { reset_pass?: string };
+    if (!reset_pass || !resetPasses.delete(reset_pass)) {
+      return HttpResponse.json(
+        { reset_pass: ["This reset is no longer valid. Ask for a new code."] },
+        { status: 400 },
+      );
+    }
+    return HttpResponse.json({ status: "success", message: "Password updated" });
+  }),
 
   http.post(api("/api/auth/facility-applications"), async ({ request }) => {
     const body = (await request.json()) as {
