@@ -61,7 +61,8 @@ function VisitPage() {
                 content: (
                   <PatientNotes
                     hin={visit.patient.hin}
-                    kinds={["admission", "case", "care-plan", "vitals", "progress"]}
+                    // As in v1, with the encounter notes the doctors share with the nurses.
+                    kinds={["admission", "shared", "case", "care-plan", "vitals", "progress"]}
                   />
                 ),
               },
@@ -74,7 +75,7 @@ function VisitPage() {
           : [
               {
                 value: "notes",
-                label: "Doctors’ notes",
+                label: "Shared encounter notes",
                 content: <PatientNotes hin={visit.patient.hin} kinds={["shared", "vitals"]} />,
               },
             ]

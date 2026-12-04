@@ -1,10 +1,13 @@
+import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { ReactNode } from "react";
 import {
   Controller,
   type FieldError as FormFieldError,
   type FieldPath,
+  useFieldArray,
   useForm,
+  useFormState,
   type UseFormReturn,
   useWatch,
 } from "react-hook-form";
@@ -46,6 +49,7 @@ import {
   careTaskSchema,
   creatableTaskTypes,
   emptyCareTask,
+  emptyTaskDrug,
   glucoseScheduleLabels,
   seizureTypeLabels,
   solutionLabels,
@@ -418,60 +422,116 @@ function TypeDetails({ form, type }: { form: Form; type: string }) {
   }
 }
 
-/** The drug to give: from the catalogue or typed, with its dose (given as often as the task). */
+/**
+ * The drugs to give, each from the catalogue or typed, with its dose (all given as often as the
+ * task). "Add more drugs" adds another; any but the last can be removed.
+ */
 function MedicationDetails({ form }: { form: Form }) {
-  const { errors } = form.formState;
-  const [name, code] = useWatch({ control: form.control, name: ["drugName", "drugCode"] });
+  const { fields, append, remove } = useFieldArray({ control: form.control, name: "drugs" });
+  const { errors } = useFormState({ control: form.control, name: "drugs" });
+  return (
+    <div className="flex flex-col gap-4">
+      {fields.map((field, index) => (
+        <fieldset
+          key={field.id}
+          className="flex flex-col gap-4 rounded-lg border bg-surface p-4"
+          aria-label={`Drug ${index + 1}`}
+        >
+          {fields.length > 1 && (
+            <div className="flex items-center justify-between gap-3">
+              <legend className="type-body-sm-medium text-fg-heading">Drug {index + 1}</legend>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="text-destructive hover:text-destructive"
+                aria-label={`Remove drug ${index + 1}`}
+                onClick={() => remove(index)}
+              >
+                <TrashIcon data-icon="inline-start" />
+                Remove
+              </Button>
+            </div>
+          )}
+          <DrugFields form={form} index={index} />
+        </fieldset>
+      ))}
+      {typeof errors.drugs?.message === "string" && (
+        <FieldError errors={[{ message: errors.drugs.message }]} />
+      )}
+      <Button
+        type="button"
+        variant="ghost"
+        className="self-start text-primary"
+        onClick={() => append(emptyTaskDrug(), { shouldFocus: false })}
+      >
+        <PlusIcon data-icon="inline-start" />
+        Add more drugs
+      </Button>
+    </div>
+  );
+}
+
+/** One drug's picker, dose, unit and route. */
+function DrugFields({ form, index }: { form: Form; index: number }) {
+  const errors = useFormState({ control: form.control, name: `drugs.${index}` }).errors.drugs?.[
+    index
+  ];
+  const [name, code] = useWatch({
+    control: form.control,
+    name: [`drugs.${index}.name`, `drugs.${index}.code`],
+  });
+  const id = `task-drug-${index}`;
   return (
     <>
-      <Field data-invalid={!!errors.drugName}>
-        <FieldLabel htmlFor="task-drug" className="gap-1">
+      <Field data-invalid={!!errors?.name}>
+        <FieldLabel htmlFor={id} className="gap-1">
           Drug <RequiredMark />
         </FieldLabel>
         <DrugPicker
-          id="task-drug"
+          id={id}
           value={name}
-          invalid={!!errors.drugName}
+          invalid={!!errors?.name}
           onType={(typed) => {
-            form.setValue("drugName", typed);
-            form.setValue("drugCode", "");
+            form.setValue(`drugs.${index}.name`, typed);
+            form.setValue(`drugs.${index}.code`, "");
           }}
           onPick={(drug) => {
-            form.setValue("drugName", drug.label);
-            form.setValue("drugCode", drug.code);
-            if (drug.route) form.setValue("drugRoute", drug.route);
+            form.setValue(`drugs.${index}.name`, drug.label);
+            form.setValue(`drugs.${index}.code`, drug.code);
+            if (drug.route) form.setValue(`drugs.${index}.route`, drug.route);
           }}
         />
         <FieldDescription>
           {code ? "From the catalogue." : "Not in the list? Type its name; it goes as written."}
         </FieldDescription>
-        <FieldError errors={[errors.drugName]} />
+        <FieldError errors={[errors?.name]} />
       </Field>
       <div className="grid gap-4 sm:grid-cols-3">
         <TextField
           form={form}
-          name="drugQuantity"
+          name={`drugs.${index}.quantity`}
           label="Dose"
           inputMode="decimal"
           placeholder="1"
           required
-          error={errors.drugQuantity}
+          error={errors?.quantity}
         />
         <TextField
           form={form}
-          name="drugUnit"
+          name={`drugs.${index}.unit`}
           label="Unit"
           placeholder="g"
           required
-          error={errors.drugUnit}
+          error={errors?.unit}
         />
         <TextField
           form={form}
-          name="drugRoute"
+          name={`drugs.${index}.route`}
           label="Route"
           placeholder="IV"
           required
-          error={errors.drugRoute}
+          error={errors?.route}
           readOnly={!!code}
         />
       </div>

@@ -19,7 +19,7 @@ export const noteKindLabels = {
   case: "Case notes",
   "care-plan": "Care plans",
   vitals: "Vital signs",
-  shared: "Doctors’ notes",
+  shared: "Shared encounter notes",
 } as const;
 export type NoteKind = keyof typeof noteKindLabels;
 

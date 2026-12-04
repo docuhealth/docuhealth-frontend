@@ -96,6 +96,25 @@ export const taskDurationRateLabels = {
 const oneOf = <T extends Record<string, string>>(labels: T, message: string) =>
   z.string().refine((value) => value === "" || value in labels, message);
 
+/** One drug in a medication task: from the catalogue (`code`) or typed, with its dose. */
+const taskDrugSchema = z.object({
+  code: z.string(),
+  name: z.string().trim(),
+  route: z.string().trim(),
+  quantity: z.string().trim(),
+  unit: z.string().trim(),
+});
+export type TaskDrugInput = z.input<typeof taskDrugSchema>;
+
+/** A blank drug row, as "Add more drugs" adds it. */
+export const emptyTaskDrug = (): TaskDrugInput => ({
+  code: "",
+  name: "",
+  route: "Oral",
+  quantity: "",
+  unit: "mg",
+});
+
 export const careTaskSchema = z
   .object({
     type: z.string().pipe(z.enum(creatableTaskTypes, "Choose what the task is")),
@@ -113,11 +132,8 @@ export const careTaskSchema = z
     parameters: z.array(
       z.enum(Object.keys(vitalParameterLabels) as [keyof typeof vitalParameterLabels]),
     ),
-    drugCode: z.string(),
-    drugName: z.string().trim(),
-    drugRoute: z.string().trim(),
-    drugQuantity: z.string().trim(),
-    drugUnit: z.string().trim(),
+    // A medication task gives one or more drugs, each as often as the task.
+    drugs: z.array(taskDrugSchema),
     trackingMode: oneOf(trackingModeLabels, "Choose what to track"),
     procedureName: z.string().trim().max(200, "Keep the name to 200 characters"),
     glucoseSchedule: oneOf(glucoseScheduleLabels, "Choose a schedule"),
@@ -130,8 +146,9 @@ export const careTaskSchema = z
     standingOrder: oneOf(standingOrderLabels, "Choose the standing order"),
   })
   .superRefine((task, context) => {
-    const need = (ok: boolean, path: string, message: string) => {
-      if (!ok) context.addIssue({ code: "custom", path: [path], message });
+    const need = (ok: boolean, path: string | (string | number)[], message: string) => {
+      if (!ok)
+        context.addIssue({ code: "custom", path: Array.isArray(path) ? path : [path], message });
     };
     const positive = (value: string) => value !== "" && Number(value) > 0;
     if (task.repeatUntil === "duration") {
@@ -143,10 +160,14 @@ export const careTaskSchema = z
         need(task.parameters.length > 0, "parameters", "Tick at least one vital sign");
         break;
       case "medication":
-        need(task.drugName !== "", "drugName", "Pick or type the drug");
-        need(task.drugCode !== "" || task.drugRoute !== "", "drugRoute", "Enter the route");
-        need(positive(task.drugQuantity), "drugQuantity", "Enter the dose as a number above 0");
-        need(task.drugUnit !== "", "drugUnit", "Enter the unit, e.g. mg");
+        need(task.drugs.length > 0, "drugs", "Add at least one drug");
+        task.drugs.forEach((drug, index) => {
+          const at = (field: string) => ["drugs", index, field];
+          need(drug.name !== "", at("name"), "Pick or type the drug");
+          need(drug.code !== "" || drug.route !== "", at("route"), "Enter the route");
+          need(positive(drug.quantity), at("quantity"), "Enter the dose as a number above 0");
+          need(drug.unit !== "", at("unit"), "Enter the unit, e.g. mg");
+        });
         break;
       case "input_output":
         need(task.trackingMode !== "", "trackingMode", "Choose what to track");
@@ -189,11 +210,7 @@ export const emptyCareTask = (): CareTaskInput => ({
   priority: "medium",
   instructions: "",
   parameters: ["blood_pressure", "temp", "heart_rate", "resp_rate"],
-  drugCode: "",
-  drugName: "",
-  drugRoute: "Oral",
-  drugQuantity: "",
-  drugUnit: "mg",
+  drugs: [emptyTaskDrug()],
   trackingMode: "",
   procedureName: "",
   glucoseSchedule: "",
@@ -214,18 +231,16 @@ export function toCareTaskRequest(task: CareTaskValues) {
         return { parameters: task.parameters };
       case "medication":
         return {
-          drugs: [
-            {
-              ...(task.drugCode
-                ? { catalog_drug: task.drugCode }
-                : { manual_drug: { name: task.drugName, route: task.drugRoute } }),
-              dosage: {
-                quantity: Number(task.drugQuantity),
-                unit: task.drugUnit,
-                frequency: task.frequency,
-              },
+          drugs: task.drugs.map((drug) => ({
+            ...(drug.code
+              ? { catalog_drug: drug.code }
+              : { manual_drug: { name: drug.name, route: drug.route } }),
+            dosage: {
+              quantity: Number(drug.quantity),
+              unit: drug.unit,
+              frequency: task.frequency,
             },
-          ],
+          })),
         };
       case "input_output":
         return { tracking_mode: task.trackingMode };

@@ -288,8 +288,33 @@ export const doctorHandlers = [
   http.get(api("/api/records/patients/:hin/soap-notes"), ({ params, request }) =>
     HttpResponse.json(page(notes.get(String(params.hin)) ?? [], request)),
   ),
+  // As staging does since Dec: a multipart form (a JSON body is a 415), lists sent as JSON text.
   http.post(api("/api/hospital-ops/soap-notes"), async ({ request }) => {
-    const body = (await request.json()) as Record<string, unknown> & {
+    if (request.headers.get("content-type")?.includes("application/json")) {
+      return HttpResponse.json(
+        { detail: 'Unsupported media type "application/json" in request.' },
+        { status: 415 },
+      );
+    }
+    const form = await request.formData();
+    const listFields = new Set([
+      "investigations",
+      "problems_list",
+      "care_instructions",
+      "drug_history_allergies",
+      "general_exam",
+      "systemic_exam",
+      "bedside_tests",
+      "treatment_plan",
+    ]);
+    const body = Object.fromEntries(
+      [...form.entries()].map(([key, value]) => {
+        const text = typeof value === "string" ? value : value.name;
+        if (listFields.has(key)) return [key, JSON.parse(text) as string[]];
+        if (key === "is_shared") return [key, text === "true"];
+        return [key, text];
+      }),
+    ) as Record<string, unknown> & {
       patient: string;
       check_in: string;
       chief_complaint?: string;

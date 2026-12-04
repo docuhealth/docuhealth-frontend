@@ -39,6 +39,42 @@ const lines = (text: string) =>
     .filter(Boolean);
 
 /**
+ * The note as `POST /api/hospital-ops/soap-notes` takes it: a multipart form (`SoapNoteMultipartRequest`;
+ * a JSON body is refused with 415), sent as v1 sends it: text fields as text (empty ones left
+ * out), every list as JSON text, `is_shared` as "true".
+ */
+function encounterNoteForm(hin: string, checkInId: string, note: EncounterNoteValues) {
+  const form = new FormData();
+  form.append("patient", hin);
+  form.append("check_in", checkInId);
+  form.append("chief_complaint", note.chiefComplaint);
+  form.append("primary_diagnosis", note.primaryDiagnosis);
+  const text: [string, string][] = [
+    ["history_of_complain", note.historyOfComplaint],
+    ["past_med_history", note.pastMedicalHistory],
+    ["family_history", note.familyHistory],
+    ["social_history", note.socialHistory],
+    ["review", note.review],
+    ["differential_diagnosis", note.differentialDiagnosis],
+    ["patient_education", note.patientEducation],
+  ];
+  for (const [key, value] of text) if (value.trim()) form.append(key, value.trim());
+  const lists: [string, string][] = [
+    ["drug_history_allergies", note.drugHistoryAllergies],
+    ["general_exam", note.generalExam],
+    ["systemic_exam", note.systemicExam],
+    ["bedside_tests", note.bedsideTests],
+    ["investigations", note.investigations],
+    ["problems_list", note.problems],
+    ["treatment_plan", note.treatmentPlan],
+    ["care_instructions", note.careInstructions],
+  ];
+  for (const [key, value] of lists) form.append(key, JSON.stringify(lines(value)));
+  if (note.shareWithNurses) form.append("is_shared", "true");
+  return form;
+}
+
+/**
  * Write an encounter (SOAP) note on a check-in that's yours. TODO(api): investigation files,
  * referral and the next appointment aren't asked for yet; the latest vitals aren't attached
  * (`vital_signs` takes an integer id the API doesn't send).
@@ -57,28 +93,9 @@ export function useCreateEncounterNote() {
       request(anyResponseSchema, {
         method: "POST",
         url: "/api/hospital-ops/soap-notes",
-        data: {
-          patient: hin,
-          check_in: checkInId,
-          chief_complaint: note.chiefComplaint,
-          history_of_complain: note.historyOfComplaint,
-          past_med_history: note.pastMedicalHistory,
-          drug_history_allergies: lines(note.drugHistoryAllergies),
-          family_history: note.familyHistory,
-          social_history: note.socialHistory,
-          review: note.review,
-          general_exam: lines(note.generalExam),
-          systemic_exam: lines(note.systemicExam),
-          bedside_tests: lines(note.bedsideTests),
-          investigations: lines(note.investigations),
-          primary_diagnosis: note.primaryDiagnosis,
-          differential_diagnosis: note.differentialDiagnosis,
-          problems_list: lines(note.problems),
-          treatment_plan: lines(note.treatmentPlan),
-          care_instructions: lines(note.careInstructions),
-          patient_education: note.patientEducation,
-          is_shared: note.shareWithNurses,
-        },
+        data: encounterNoteForm(hin, checkInId, note),
+        // The client's default is JSON; this lets the form go with its boundary.
+        headers: { "Content-Type": "multipart/form-data" },
       }),
     onSuccess: useDoctorChanged(),
   });

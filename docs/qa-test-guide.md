@@ -170,7 +170,7 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
 - [ ] Charts and today's fluid balance.
 - [ ] Appointments: assign an appointment to a doctor.
 - [ ] Discharge checklist (journey, step 17).
-- **Known gaps:** "Doctors' notes" says they aren't available (the API returns an error);
+- **Known gaps:** "Shared encounter notes" (Notes tab, and its own tab for outpatients) says they aren't available while the API returns an error;
   the discharge checklist is recorded from the patient's page, not from Tasks.
 
 ### Lab scientist and lab admin
