@@ -80,16 +80,14 @@ const outline = "h-12 gap-2 bg-card px-5 type-body-sm-medium";
  */
 export function DoctorPatientActions({
   visit,
-  myId,
   ownHospital,
 }: {
   visit: DoctorVisit;
-  myId: string;
   /** The doctor's hospital, which they can't refer to. */
   ownHospital: string;
 }) {
   const isCheckIn = visit.kind === "check_in";
-  const { data: mine } = useQuery({ ...myConsultationsQuery(myId), enabled: isCheckIn });
+  const { data: mine } = useQuery({ ...myConsultationsQuery(), enabled: isCheckIn });
   const claim = useClaimCheckIn();
   const end = useEndEncounter();
   const [dialog, setDialog] = useState<Dialog | null>(null);

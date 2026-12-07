@@ -129,8 +129,11 @@ export function NoteActions({
       ) : null}
 
       <AdmissionNotePrompt
-        patient={prompting ? { hin: visit.patient.hin, name: visit.patient.name } : null}
-        admissionId={visit.id}
+        patient={
+          prompting
+            ? { hin: visit.patient.hin, name: visit.patient.name, admissionId: visit.id }
+            : null
+        }
         onClose={() => setPrompting(false)}
       />
       <AdmissionNoteDialog

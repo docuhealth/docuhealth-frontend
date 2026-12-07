@@ -41,11 +41,9 @@ const selects = ["iv_sites_status", "wound_status"] as const;
  */
 export function DischargeChecklistForm({
   task,
-  admissionId,
   onDone,
 }: {
   task: TaskOccurrence;
-  admissionId: string;
   onDone: () => void;
 }) {
   const record = useRecordTask();
@@ -71,7 +69,7 @@ export function DischargeChecklistForm({
       {
         id: task.id,
         record: {
-          admission_id: admissionId,
+          admission_id: task.admissionId,
           patient: task.patient.hin,
           final_vital_signs: toVitalSignsWrite(vitals),
           ...Object.fromEntries(

@@ -9,7 +9,8 @@ import { server } from "@/mocks/node";
 import { pickOption, renderWithRouter } from "@/test/render";
 
 // Yemi Ojo's admission (admission-1) has three tasks in the care task mock: vital signs (blood
-// pressure, temperature, heart rate; overdue), paracetamol, and a strict fluid balance. The
+// pressure, temperature, heart rate; overdue), paracetamol, and a strict fluid balance, plus a
+// wound dressing a colleague (Chidi Okafor) has claimed. The signed-in nurse is staff-3. The
 // tests go in order: each claims and finishes one.
 
 /** The table row for the task called `task` (found even while a dialog is open). */
@@ -28,7 +29,7 @@ describe("TaskQueue", () => {
   it("claims a vitals task and records just the readings asked for, which then chart", async () => {
     const { user } = renderWithRouter(
       <>
-        <TaskQueue admissionId="admission-1" />
+        <TaskQueue admissionId="admission-1" myId="staff-3" />
         <AdmissionCharts admissionId="admission-1" />
       </>,
     );
@@ -55,7 +56,7 @@ describe("TaskQueue", () => {
   });
 
   it("confirms a medication given", async () => {
-    const { user } = renderWithRouter(<TaskQueue admissionId="admission-1" />);
+    const { user } = renderWithRouter(<TaskQueue admissionId="admission-1" myId="staff-3" />);
     const medication = await rowOf("Medication");
     expect(
       within(medication).getByText(/Paracetamol · 1 g · Three times daily/),
@@ -71,14 +72,38 @@ describe("TaskQueue", () => {
     expect(within(await rowOf("Medication")).getByText("Done")).toBeInTheDocument();
   });
 
+  it("tells my claimed tasks from a colleague's, who alone can act on theirs", async () => {
+    const { user } = renderWithRouter(<TaskQueue admissionId="admission-1" myId="staff-3" />);
+    await claim(user, "Fluid intake and output");
+    const mine = await rowOf("Fluid intake and output");
+    expect(within(mine).getByText("Yours")).toBeInTheDocument();
+    expect(within(mine).getByRole("button", { name: /Record/ })).toBeInTheDocument();
+
+    const theirs = await rowOf("Procedure");
+    expect(within(theirs).getByText("Wound dressing")).toBeInTheDocument();
+    expect(within(theirs).getByText("With Chidi Okafor")).toBeInTheDocument();
+    expect(within(theirs).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("links each task to its patient's page on the Tasks page", async () => {
+    const { user } = renderWithRouter(<TaskQueue myId="staff-3" />);
+    await user.click(await screen.findByRole("tab", { name: /Done/ }));
+    const row = await rowOf("Vital signs");
+    expect(within(row).getByRole("link", { name: "Yemi Ojo" })).toHaveAttribute(
+      "href",
+      "/hospital/nurse/patients/admission-1?list=inpatient",
+    );
+  });
+
   it("records fluid intake alone, which shows in today's balance", async () => {
     const { user } = renderWithRouter(
       <>
-        <TaskQueue admissionId="admission-1" />
+        <TaskQueue admissionId="admission-1" myId="staff-3" />
         <AdmissionCharts admissionId="admission-1" />
       </>,
     );
-    await claim(user, "Fluid intake and output");
+    // Claimed in the test before.
+    await user.click(await screen.findByRole("tab", { name: /In progress/ }));
     await user.click(
       within(await rowOf("Fluid intake and output")).getByRole("button", { name: /Record/ }),
     );
@@ -106,6 +131,7 @@ describe("TaskQueue with staging's rows", () => {
   it("reads the task list exactly as staging sends it", async () => {
     const row = (sqid: string, type: string, summary: unknown, status = "pending") => ({
       sqid,
+      admission_sqid: "WgTk3Xa",
       patient_info: {
         hin: "9966898374833",
         firstname: "Tiwa",
@@ -119,6 +145,7 @@ describe("TaskQueue with staging's rows", () => {
       scheduled_for: "2026-09-12T21:00:00Z",
       timing_state: "overdue",
       status,
+      claimed_by_info: null,
       summary,
     });
     server.use(
@@ -151,7 +178,7 @@ describe("TaskQueue with staging's rows", () => {
         return HttpResponse.json({ count: results.length, next: null, previous: null, results });
       }),
     );
-    renderWithRouter(<TaskQueue />);
+    renderWithRouter(<TaskQueue myId="staff-3" />);
     const medication = await rowOf("Medication");
     expect(
       within(medication).getByText("PEDIA-LAX (Oral Film) · 2 mg · Twice daily"),

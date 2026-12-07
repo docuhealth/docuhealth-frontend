@@ -44,4 +44,23 @@ describe("PatientPage", () => {
     await user.click(await screen.findByRole("button", { name: /Progress note/ }));
     expect(await screen.findByText("Continue antibiotics; review tomorrow.")).toBeInTheDocument();
   });
+
+  it("reads an admission as it stands now, even once discharged", async () => {
+    // Opened from the admitted list, but discharged since.
+    renderWithRouter(<PatientPage list="inpatient" visitId="discharge-1" />);
+    expect(await screen.findByText("Discharged", { selector: "span *, span" })).toBeInTheDocument();
+  });
+
+  it("reads an open check-in, and a closed one", async () => {
+    // The doctors' queue mock: Ngozi Eze is with the doctor.
+    const { unmount } = renderWithRouter(<PatientPage list="outpatient" visitId="dc-2" />);
+    expect(await screen.findByRole("heading", { name: "Ngozi Eze" })).toBeInTheDocument();
+    expect(screen.getByText("With the doctor", { selector: "span *, span" })).toBeInTheDocument();
+    unmount();
+
+    renderWithRouter(<PatientPage list="outpatient_discharge" visitId="check-in-closed-1" />);
+    expect(
+      await screen.findByText("Checked out", { selector: "span *, span" }),
+    ).toBeInTheDocument();
+  });
 });

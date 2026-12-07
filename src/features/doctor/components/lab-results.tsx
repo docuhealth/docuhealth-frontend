@@ -1,27 +1,17 @@
+import { CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { StatusPill } from "@/components/dashboard/status-pill";
 import { TablePagination } from "@/components/dashboard/table-pagination";
+import { Button } from "@/components/ui/button";
 import { LAB_ORDERS_PAGE_SIZE, labOrdersQuery } from "@/features/doctor/api/queries";
 import type { LabOrder } from "@/features/doctor/api/schemas";
 import { ReviewButtons } from "@/features/doctor/components/review-buttons";
+import { testStatusLabel } from "@/features/doctor/lib/lab-status";
 import { formatDayAndTime } from "@/lib/format";
 import { EmptyState } from "@/components/empty-state";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
-
-/** A test's status in words, and how it's colored. */
-const testStatus: Record<
-  string,
-  { label: string; tone: "warning" | "info" | "success" | "error" }
-> = {
-  pending: { label: "Waiting for the lab", tone: "warning" },
-  in_progress: { label: "In progress", tone: "info" },
-  sample_collected: { label: "Sample taken", tone: "info" },
-  result_ready: { label: "Awaiting lab approval", tone: "info" },
-  result_accepted_by_lab_admin: { label: "Ready for your review", tone: "warning" },
-  result_accepted_by_doctor: { label: "Reviewed", tone: "success" },
-  rejected: { label: "Rejected", tone: "error" },
-};
 
 /**
  * The patient's lab tests at this hospital, newest first, with results once they're in; one the
@@ -74,7 +64,7 @@ function OrderCard({ order, now }: { order: LabOrder; now: Date }) {
       </header>
       <ul className="flex flex-col divide-y rounded-lg border">
         {order.tests.map((test) => {
-          const status = testStatus[test.status] ?? { label: test.status, tone: "info" as const };
+          const status = testStatusLabel(test.status);
           return (
             <li key={test.id} className="flex flex-col gap-2 px-4 py-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -94,9 +84,19 @@ function OrderCard({ order, now }: { order: LabOrder; now: Date }) {
               {test.interpretation && (
                 <p className="type-body-sm-regular text-fg-body">{test.interpretation}</p>
               )}
-              {test.status === "result_accepted_by_lab_admin" && (
-                <ReviewButtons kind="lab" id={test.id} name={`the ${test.name} result`} />
-              )}
+              {test.status === "result_accepted_by_lab_admin" &&
+                // Approve only with the values on screen: this list hides them until a doctor
+                // accepts, so the Results page (which shows them) is where it's reviewed then.
+                (test.values.length > 0 ? (
+                  <ReviewButtons kind="lab" id={test.id} name={`the ${test.name} result`} />
+                ) : (
+                  <Button asChild variant="outline" size="sm" className="self-start">
+                    <Link to="/hospital/doctor/results">
+                      Review in Results
+                      <CaretRightIcon data-icon="inline-end" />
+                    </Link>
+                  </Button>
+                ))}
             </li>
           );
         })}

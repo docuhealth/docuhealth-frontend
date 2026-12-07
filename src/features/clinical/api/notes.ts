@@ -94,7 +94,7 @@ const progressNote = z
   .object({
     sqid: z.string(),
     created_at: dateTime,
-    staff_info: personSchema.optional(),
+    staff_info: personSchema,
     subjective: text,
     objective: text,
     assessments: text,
@@ -104,7 +104,7 @@ const progressNote = z
     id: note.sqid,
     title: note.assessments || "Progress note",
     at: note.created_at,
-    by: note.staff_info ?? null,
+    by: note.staff_info,
     admissionId: null,
     sections: sections([
       ["Subjective", note.subjective],

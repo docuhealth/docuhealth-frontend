@@ -92,7 +92,10 @@ export type VisitPage = { total: number; items: Visit[] };
 const dateTime = z.iso.datetime({ offset: true });
 const count = z.number().int().nonnegative();
 
-/** A row of any of `GET /api/hospital-ops/patients`' four lists (TODO(api): no response schema). */
+/**
+ * A row of any of `GET /api/hospital-ops/patients`' four lists, as the single admission and
+ * check-in reads also send it.
+ */
 const visitRow = z.object({
   sqid: z.string(),
   status: optionalText,
@@ -107,32 +110,52 @@ const visitRow = z.object({
   discharge_date: dateTime.nullish(),
 });
 
+/** Whether a list holds admissions or check-ins. */
+export const visitKindOf = (list: VisitList): Visit["kind"] =>
+  list === "inpatient" || list === "inpatient_discharge" ? "admission" : "check_in";
+
+const toVisit = (row: z.infer<typeof visitRow>, list: VisitList): Visit => ({
+  id: row.sqid,
+  list,
+  kind: visitKindOf(list),
+  // Checked-out rows don't say; their list does.
+  status:
+    row.status ??
+    (list === "inpatient_discharge"
+      ? "discharged"
+      : list === "outpatient_discharge"
+        ? "closed"
+        : null),
+  patient: row.patient_info,
+  ward: row.ward_info?.name || null,
+  bed: row.bed_info ? String(row.bed_info.bed_number) : null,
+  requestedBy: row.requested_by_info,
+  startedAt: row.created_at ?? null,
+  endedAt: row.discharge_date ?? row.closed_at ?? null,
+  endedBy: row.discharged_by_info ?? row.closed_by_info,
+});
+
 export const visitPageSchema = (list: VisitList) =>
   z.object({
     count: count,
-    results: z.array(
-      visitRow.transform((row): Visit => ({
-        id: row.sqid,
-        list,
-        kind: list === "inpatient" || list === "inpatient_discharge" ? "admission" : "check_in",
-        // Discharged and checked-out rows don't say; their list does.
-        status:
-          row.status ??
-          (list === "inpatient_discharge"
-            ? "discharged"
-            : list === "outpatient_discharge"
-              ? "closed"
-              : null),
-        patient: row.patient_info,
-        ward: row.ward_info?.name || null,
-        bed: row.bed_info ? String(row.bed_info.bed_number) : null,
-        requestedBy: row.requested_by_info,
-        startedAt: row.created_at ?? null,
-        endedAt: row.discharge_date ?? row.closed_at ?? null,
-        endedBy: row.discharged_by_info ?? row.closed_by_info,
-      })),
-    ),
+    results: z.array(visitRow.transform((row) => toVisit(row, list))),
   });
+
+/**
+ * `GET /api/hospital-ops/admissions/{sqid}`: an admission still on a ward comes as the admitted
+ * list's row, a discharged one as the discharged list's; `status` tells them apart.
+ */
+export const admissionSchema = visitRow.transform((row) =>
+  toVisit(row, row.status === "discharged" ? "inpatient_discharge" : "inpatient"),
+);
+
+/**
+ * `GET /api/hospital-ops/check-ins/{sqid}`: an open check-in comes with its `status` (as the
+ * checked-in list's row, or the nurse queue's while it's `pending`), a closed one without.
+ */
+export const checkInSchema = visitRow.transform((row) =>
+  toVisit(row, !row.status || row.status === "closed" ? "outpatient_discharge" : "outpatient"),
+);
 
 /** A drug the patient is on, from their info. */
 type OngoingDrug = {

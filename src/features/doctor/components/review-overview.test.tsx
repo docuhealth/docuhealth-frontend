@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 import { DoctorOverview } from "@/features/doctor/components/doctor-overview";
 import { LabResults } from "@/features/doctor/components/lab-results";
 import { ResultReview } from "@/features/doctor/components/result-review";
-import { renderWithRouter } from "@/test/render";
+import { pickOption, renderWithRouter } from "@/test/render";
 
 // Bisi Adewale (HIN 4200000000002) has a fasting glucose the lab admin has approved, and a chest
-// X-ray report waiting. The tests go in order: the first approves the glucose.
+// X-ray report waiting. The doctor's lab list calls her Ngozi Eze (the queue mock's name for the
+// HIN), and also has a malaria test the lab admin hasn't checked and a urinalysis they sent back.
+// The tests go in order: the first approves the glucose.
 
 describe("Doctor overview", () => {
   it("shows who's waiting, the period's totals and the months' admissions", async () => {
@@ -21,6 +23,18 @@ describe("Doctor overview", () => {
 });
 
 describe("Result review", () => {
+  it("names the patient of a lab result waiting for review", async () => {
+    renderWithRouter(<ResultReview />);
+    const item = (
+      await screen.findByRole("heading", { name: "Fasting Blood Glucose" }, { timeout: 10_000 })
+    ).closest("li")!;
+    expect(within(item).getByText(/Ngozi Eze · HIN 4200000000002/)).toBeInTheDocument();
+    expect(within(item).getByText("Ready for your review")).toBeInTheDocument();
+    expect(
+      within(item).getByRole("button", { name: "Approve the Fasting Blood Glucose result" }),
+    ).toBeInTheDocument();
+  });
+
   it("approves a lab result from the patient's lab tests", async () => {
     const { user } = renderWithRouter(<LabResults hin="4200000000002" />);
     expect(await screen.findByText("Ready for your review")).toBeInTheDocument();
@@ -65,5 +79,20 @@ describe("Result review", () => {
       () => expect(screen.queryByText("Chest X-ray, PA view")).not.toBeInTheDocument(),
       slow,
     );
+  });
+
+  it("shows where each of the doctor's lab results stands, offering review only once approved", async () => {
+    const { user } = renderWithRouter(<ResultReview />);
+    await user.click(await screen.findByRole("combobox", { name: "Lab tests to show" }));
+    await pickOption("All your lab tests");
+
+    const item = async (test: string) =>
+      (await screen.findByRole("heading", { name: test }, { timeout: 10_000 })).closest("li")!;
+    expect(
+      within(await item("Malaria Parasite")).getByText("Not yet checked by the lab"),
+    ).toBeInTheDocument();
+    expect(within(await item("Urinalysis")).getByText("Sent back by the lab")).toBeInTheDocument();
+    expect(within(await item("Fasting Blood Glucose")).getByText("Reviewed")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Approve/ })).not.toBeInTheDocument();
   });
 });

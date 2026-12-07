@@ -49,9 +49,7 @@ const triageTones = { routine: "neutral", urgent: "warning", emergency: "error" 
 /** The signed-in nurse, to tell which check-ins are theirs. */
 export type Me = { id: string; name: string };
 
-const isMine = (entry: QueueEntry, me: Me) =>
-  !!entry.reservedBy &&
-  (entry.reservedBy.id ? entry.reservedBy.id === me.id : entry.reservedBy.name === me.name);
+const isMine = (entry: QueueEntry, me: Me) => entry.reservedBy?.id === me.id;
 
 /**
  * The nursing encounter queue: patients checked in and waiting for a nurse (claim one, then

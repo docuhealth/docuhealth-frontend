@@ -21,20 +21,6 @@ const typeKey = (type: string) =>
 
 const MEDICATION_TYPES = new Set(["drug_record", "drug_order"]);
 
-/**
- * The event's record type. TODO(api): `ClinicalEvent.record` is typed as a string but arrives as
- * the record (with its `type`); a `record_type` beside it is read too.
- */
-function recordTypeOf(event: { record?: unknown; record_type?: unknown }) {
-  if (typeof event.record_type === "string") return event.record_type;
-  const { record } = event;
-  if (record && typeof record === "object" && "type" in record) {
-    const { type } = record as { type: unknown };
-    if (typeof type === "string") return type;
-  }
-  return typeof record === "string" ? record : null;
-}
-
 const eventPageSchema = z.object({
   next: z.string().nullish(),
   results: z.array(
@@ -43,11 +29,11 @@ const eventPageSchema = z.object({
         sqid: z.string(),
         created_at: z.iso.datetime({ offset: true }),
         staff_info: personSchema.catch(null),
-        record: z.unknown().optional(),
-        record_type: z.unknown().optional(),
+        /** `ClinicalEventRef`: the record's model name (and sqid). */
+        record: z.object({ type: z.string() }).nullish().catch(null),
       })
       .transform((event) => {
-        const type = recordTypeOf(event);
+        const type = event.record?.type;
         return type && MEDICATION_TYPES.has(typeKey(type))
           ? [{ id: event.sqid, type: typeKey(type), at: event.created_at, by: event.staff_info }]
           : [];

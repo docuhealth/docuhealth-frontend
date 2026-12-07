@@ -19,9 +19,8 @@ const reviewStatus: Record<string, { label: string; tone: "warning" | "success" 
  * The patient's scan reports at this hospital, newest first: who reported it and when, what they
  * found, and its images or PDF. One waiting for the doctor can be approved or sent back here.
  */
-export function ScanResults({ hin, patientName }: { hin: string; patientName: string }) {
-  const lastName = patientName.trim().split(/\s+/).at(-1) ?? "";
-  const { data, isError } = useQuery(patientScansQuery(hin, lastName));
+export function ScanResults({ hin }: { hin: string }) {
+  const { data, isError } = useQuery(patientScansQuery(hin));
   // When the page opened, for "Today" and "Yesterday".
   const [now] = useState(() => new Date());
 

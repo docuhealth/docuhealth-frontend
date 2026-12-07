@@ -62,7 +62,6 @@ describe("DoctorPatientActions", () => {
       <>
         <DoctorPatientActions
           visit={consultation}
-          myId={myId}
           ownHospital="Lagos University Teaching Hospital"
         />
         <EncounterNotes hin={consultation.hin} />
@@ -94,7 +93,6 @@ describe("DoctorPatientActions", () => {
     const { user } = renderWithRouter(
       <DoctorPatientActions
         visit={consultation}
-        myId={myId}
         ownHospital="Lagos University Teaching Hospital"
       />,
     );
@@ -110,7 +108,6 @@ describe("DoctorPatientActions", () => {
     renderWithRouter(
       <DoctorPatientActions
         visit={{ ...consultation, id: "dc-1", status: "doctor_idle" }}
-        myId={myId}
         ownHospital="Lagos University Teaching Hospital"
       />,
     );

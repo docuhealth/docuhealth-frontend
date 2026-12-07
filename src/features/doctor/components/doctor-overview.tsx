@@ -20,11 +20,11 @@ import { CardSkeleton } from "@/components/dashboard/skeletons";
 const number = (value: number | undefined) =>
   value === undefined ? "…" : value.toLocaleString("en-GB");
 
-/** The change on the period before, when the API says. TODO(api): which period isn't documented. */
+/** The change on last month: the API compares this calendar month with the last. */
 function Change({ total }: { total: Total | undefined }) {
   if (!total) return " ";
-  if (total.change === null) return "This period";
-  return <Trend change={total.change} since="the period before" />;
+  if (total.change === null) return "This month";
+  return <Trend change={total.change} since="last month" />;
 }
 
 /**

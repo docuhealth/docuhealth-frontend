@@ -18,7 +18,7 @@ export function HandoverItem({
   marked: boolean;
   now: Date;
 }) {
-  const when = handover.at && formatDayAndTime(new Date(handover.at), now);
+  const when = formatDayAndTime(new Date(handover.at), now);
   const colleague = sent
     ? handover.to && `To ${handover.to}`
     : handover.from && `From ${handover.from}`;
@@ -33,7 +33,7 @@ export function HandoverItem({
             )}
           </span>
           <span className="type-caption text-fg-caption">
-            {[`HIN ${handover.hin}`, colleague, when && `${when.day}, ${when.time}`]
+            {[`HIN ${handover.hin}`, colleague, `${when.day}, ${when.time}`]
               .filter(Boolean)
               .join(" · ")}
           </span>

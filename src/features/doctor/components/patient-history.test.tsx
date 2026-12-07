@@ -4,9 +4,10 @@ import { describe, expect, it } from "vitest";
 import { env } from "@/env";
 import { MedicationHistory } from "@/features/clinical/components/medication-history";
 import { PatientHandovers } from "@/features/clinical/components/patient-handovers";
+import { LabResults } from "@/features/doctor/components/lab-results";
 import { ScanResults } from "@/features/doctor/components/scan-results";
 import { server } from "@/mocks/node";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders, renderWithRouter } from "@/test/render";
 
 const api = (path: string) => `${env.VITE_API_URL}${path}`;
 const YEMI = "5413700000000";
@@ -41,27 +42,27 @@ function scanItem(hin: string, name: string, status: string, reportedAt: string)
 }
 
 describe("the doctor's patient history tabs", () => {
-  it("shows only this patient's scan reports, newest first, searched by last name", async () => {
-    let search: string | null = null;
+  it("shows the patient's completed scan reports, asked for by HIN, newest first", async () => {
+    let params: URLSearchParams | null = null;
     server.use(
       http.get(api("/api/radiology/orders/items"), ({ request }) => {
-        search = new URL(request.url).searchParams.get("search");
+        params = new URL(request.url).searchParams;
         return HttpResponse.json({
-          count: 3,
+          count: 2,
           next: null,
           previous: null,
           results: [
             scanItem(YEMI, "Chest X-ray", "approved", "2026-11-30T12:00:00Z"),
-            scanItem("9999999999999", "Someone else’s scan", "approved", "2026-12-01T12:00:00Z"),
             scanItem(YEMI, "Abdominal ultrasound", "pending", "2026-12-01T10:00:00Z"),
           ],
         });
       }),
     );
-    renderWithProviders(<ScanResults hin={YEMI} patientName="Yemi Ojo" />);
+    renderWithProviders(<ScanResults hin={YEMI} />);
 
     const cards = await screen.findAllByRole("article");
-    expect(search).toBe("Ojo");
+    expect(params!.get("patient")).toBe(YEMI);
+    expect(params!.get("status")).toBe("completed");
     expect(cards).toHaveLength(2);
     expect(cards[0]).toHaveTextContent("Abdominal ultrasound");
     expect(cards[0]).toHaveTextContent("Ready for your review");
@@ -73,7 +74,6 @@ describe("the doctor's patient history tabs", () => {
       "href",
       "https://files.example/report.pdf",
     );
-    expect(screen.queryByText("Someone else’s scan")).not.toBeInTheDocument();
   });
 
   it("says when the patient has no scan reports", async () => {
@@ -82,8 +82,39 @@ describe("the doctor's patient history tabs", () => {
         HttpResponse.json({ count: 0, next: null, previous: null, results: [] }),
       ),
     );
-    renderWithProviders(<ScanResults hin={YEMI} patientName="Yemi Ojo" />);
+    renderWithProviders(<ScanResults hin={YEMI} />);
     expect(await screen.findByText("No scan results for this patient yet.")).toBeInTheDocument();
+  });
+
+  it("sends a result to Results when this list hides its values", async () => {
+    server.use(
+      http.get(api("/api/lab/patients/:hin/test-orders"), () =>
+        HttpResponse.json({
+          count: 1,
+          next: null,
+          previous: null,
+          results: [
+            {
+              sqid: "order-1",
+              created_at: "2026-12-01T10:00:00+01:00",
+              ordered_by_info: { firstname: "Raphael", lastname: "Jonnas", role: "doctor" },
+              items_info: [
+                {
+                  sqid: "item-1",
+                  status: "result_accepted_by_lab_admin",
+                  test_info: { name: "Full Blood Count" },
+                  result_info: null,
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+    renderWithRouter(<LabResults hin={YEMI} />);
+    const link = await screen.findByRole("link", { name: /Review in Results/ });
+    expect(link).toHaveAttribute("href", "/hospital/doctor/results");
+    expect(screen.queryByRole("button", { name: /Approve/ })).not.toBeInTheDocument();
   });
 
   it("lists the patient's medicines from their activity feed, each in full", async () => {
@@ -121,7 +152,7 @@ describe("the doctor's patient history tabs", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows only this patient's handovers, marked sent or received", async () => {
+  it("shows only this patient's handovers, asked for by HIN, marked sent or received", async () => {
     renderWithProviders(<PatientHandovers hin={YEMI} myId="nobody" />);
 
     expect(await screen.findByRole("button", { name: /Yemi Ojo/ })).toBeInTheDocument();

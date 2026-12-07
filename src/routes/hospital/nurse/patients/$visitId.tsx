@@ -30,7 +30,11 @@ function VisitPage() {
   const { list } = Route.useSearch();
   const { data: profile } = useSuspenseQuery(clinicalProfileQuery());
   // A task the API refuses for a missing admission note offers to write it.
-  const [needsNote, setNeedsNote] = useState<{ hin: string; name: string } | null>(null);
+  const [needsNote, setNeedsNote] = useState<{
+    hin: string;
+    name: string;
+    admissionId: string;
+  } | null>(null);
   return (
     <PatientPage
       list={list}
@@ -45,13 +49,13 @@ function VisitPage() {
                 content: (
                   <>
                     <AdmissionNoteGate visit={visit}>
-                      <TaskQueue admissionId={visit.id} onAdmissionNoteNeeded={setNeedsNote} />
+                      <TaskQueue
+                        admissionId={visit.id}
+                        myId={profile.user.id}
+                        onAdmissionNoteNeeded={setNeedsNote}
+                      />
                     </AdmissionNoteGate>
-                    <AdmissionNotePrompt
-                      patient={needsNote}
-                      admissionId={visit.id}
-                      onClose={() => setNeedsNote(null)}
-                    />
+                    <AdmissionNotePrompt patient={needsNote} onClose={() => setNeedsNote(null)} />
                   </>
                 ),
               },

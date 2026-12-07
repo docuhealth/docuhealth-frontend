@@ -1,5 +1,6 @@
 import { DotsThreeIcon, WarningIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
@@ -39,6 +40,9 @@ import { cn } from "@/lib/utils";
 
 const tabs = Object.keys(taskTabLabels) as TaskTab[];
 
+/** A patient whose admission note is missing, with the admission it's for. */
+type AdmittedPatient = { hin: string; name: string; admissionId: string };
+
 const timingTones = { upcoming: "neutral", due: "warning", overdue: "error" } as const;
 
 const statusLabels: Record<
@@ -60,18 +64,22 @@ const emptyIn = {
 } as const satisfies Record<TaskTab, string>;
 
 /**
- * Care task occurrences, for one admission or (on the Tasks page) every patient: to do (claim
- * one), in progress (record it, confirm a medication, release, escalate, mark missed), and done.
- * The API only lets the nurse who claimed a task act on it after that. A claim the API refuses
- * because the patient's admission note isn't written goes to `onAdmissionNoteNeeded`, which offers
- * to write it, instead of only showing the error.
+ * Care task occurrences, for one admission or (on the Tasks page) every patient, each linked to
+ * their page: to do (claim one), in progress (record it, confirm a medication, release, escalate,
+ * mark missed), and done. The API only lets the nurse who claimed a task act on it after that, so
+ * a colleague's only says whose it is. A claim the API refuses because the patient's admission
+ * note isn't written goes to `onAdmissionNoteNeeded`, which offers to write it, instead of only
+ * showing the error.
  */
 export function TaskQueue({
   admissionId = null,
+  myId,
   onAdmissionNoteNeeded,
 }: {
   admissionId?: string | null;
-  onAdmissionNoteNeeded?: (patient: { hin: string; name: string }) => void;
+  /** The signed-in nurse's staff sqid, to tell their claimed tasks from a colleague's. */
+  myId: string;
+  onAdmissionNoteNeeded?: (patient: AdmittedPatient) => void;
 }) {
   const [tab, setTab] = useState<TaskTab>("pending");
   const [page, setPage] = useState(1);
@@ -84,6 +92,8 @@ export function TaskQueue({
   const [now] = useState(() => new Date());
   const showPatient = !admissionId;
   const items = data?.items ?? [];
+  // Claimed by another nurse, so theirs to act on.
+  const isColleagues = (task: TaskOccurrence) => !!task.claimedBy && task.claimedBy.id !== myId;
 
   const empty = isError
     ? "We couldn’t load the tasks. Try again in a moment."
@@ -100,7 +110,7 @@ export function TaskQueue({
         onSuccess: () => toast.success(done),
         onError: (error) => {
           if (action === "claim" && onAdmissionNoteNeeded && needsAdmissionNote(error)) {
-            onAdmissionNoteNeeded(task.patient);
+            onAdmissionNoteNeeded({ ...task.patient, admissionId: task.admissionId });
           } else {
             toast.error(getErrorMessage(error));
           }
@@ -111,7 +121,7 @@ export function TaskQueue({
 
   const actions = (task: TaskOccurrence): ReactNode => {
     const name = careTaskTypeLabel(task.type).toLowerCase();
-    if (tab === "history") return null;
+    if (tab === "history" || isColleagues(task)) return null;
     const more = (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -173,9 +183,6 @@ export function TaskQueue({
         >
           Confirm given
         </Button>
-      ) : task.type === "nurse_in_patient_discharge" && !admissionId ? (
-        // TODO(api): task rows don't say their admission, which the checklist needs.
-        <span className="type-caption text-fg-caption">From the patient’s page</span>
       ) : (
         <Button
           size="sm"
@@ -257,7 +264,14 @@ export function TaskQueue({
                 {showPatient && (
                   <TableCell className="whitespace-normal">
                     <div className="flex flex-col">
-                      <span className="text-fg-heading">{task.patient.name}</span>
+                      <Link
+                        to="/hospital/nurse/patients/$visitId"
+                        params={{ visitId: task.admissionId }}
+                        search={{ list: "inpatient" }}
+                        className="text-fg-heading underline-offset-2 hover:underline"
+                      >
+                        {task.patient.name}
+                      </Link>
                       <span className="text-fg-caption">HIN {maskHin(task.patient.hin)}</span>
                     </div>
                   </TableCell>
@@ -285,8 +299,17 @@ export function TaskQueue({
                     task.priority
                   )}
                 </TableCell>
-                <TableCell>
-                  <StatusPill tone={status.tone}>{status.label}</StatusPill>
+                <TableCell className="whitespace-normal">
+                  <div className="flex flex-col items-start gap-1">
+                    <StatusPill tone={status.tone}>{status.label}</StatusPill>
+                    {task.claimedBy && tab === "in_progress" && (
+                      <span className="type-caption text-fg-caption">
+                        {task.claimedBy.id === myId
+                          ? "Yours"
+                          : `With ${task.claimedBy.name ?? "another nurse"}`}
+                      </span>
+                    )}
+                  </div>
                 </TableCell>
                 <TableCell className="text-right">{actions(task)}</TableCell>
               </TableRow>
@@ -304,11 +327,7 @@ export function TaskQueue({
         />
       )}
 
-      <RecordTaskDialog
-        task={recording}
-        admissionId={admissionId}
-        onClose={() => setRecording(null)}
-      />
+      <RecordTaskDialog task={recording} onClose={() => setRecording(null)} />
       {escalating && <EscalateDialog task={escalating} onClose={() => setEscalating(null)} />}
       {missing && <MissedDialog task={missing} onClose={() => setMissing(null)} />}
     </section>

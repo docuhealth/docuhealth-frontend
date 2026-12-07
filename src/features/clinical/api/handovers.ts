@@ -41,8 +41,7 @@ export type Handover = {
   from: string | null;
   fromId: string | null;
   to: string | null;
-  /** TODO(api): nurse handovers don't say when they were written. */
-  at: string | null;
+  at: string;
   sections: { label: string; text: string }[];
 };
 
@@ -55,7 +54,7 @@ const handoverRow = (role: HandoverRole) =>
   z
     .object({
       sqid: z.string(),
-      created_at: z.iso.datetime({ offset: true }).nullish(),
+      created_at: z.iso.datetime({ offset: true }),
       patient_info: patientInfo,
       from_doctor_info: staffInfo,
       from_nurse_info: staffInfo,
@@ -74,7 +73,7 @@ const handoverRow = (role: HandoverRole) =>
         from: personSchema.catch(null).parse(from),
         fromId: from?.sqid ?? null,
         to: personSchema.catch(null).parse(to),
-        at: row.created_at ?? null,
+        at: row.created_at,
         sections: handoverFields[role].flatMap(([key, label]) =>
           fields[key] ? [{ label, text: fields[key] }] : [],
         ),
@@ -118,29 +117,16 @@ export const handoversQuery = (
   });
 };
 
-/** How many pages of the doctor's handovers a patient's list reads (100 each). */
-const PATIENT_HANDOVER_PAGES = 5;
-
-/**
- * One patient's doctor handovers, newest first. TODO(api): the list can't be filtered by
- * patient, so the doctor's handovers are read (up to 500) and narrowed to the HIN, as v1 did.
- */
+/** One patient's doctor handovers (the latest 100), newest first. */
 export const patientHandoversQuery = (hin: string) =>
   queryOptions({
     queryKey: [...clinicalKeys.all, "handovers", "patient", hin] as const,
     queryFn: async (): Promise<Handover[]> => {
-      const rows: Handover[] = [];
-      for (let page = 1; page <= PATIENT_HANDOVER_PAGES; page += 1) {
-        const { count, results } = await request(handoverPage("doctor"), {
-          url: "/api/hospital-ops/handovers/doctor",
-          params: { page, size: 100 },
-        });
-        rows.push(...results);
-        if (page * 100 >= count) break;
-      }
-      return rows
-        .filter((handover) => handover.hin === hin)
-        .sort((a, b) => compareTimes(b.at ?? "", a.at ?? ""));
+      const { results } = await request(handoverPage("doctor"), {
+        url: "/api/hospital-ops/handovers/doctor",
+        params: { patient: hin, page: 1, size: 100 },
+      });
+      return results.sort((a, b) => compareTimes(b.at, a.at));
     },
   });
 

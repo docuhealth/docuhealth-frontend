@@ -1,5 +1,7 @@
 import { z } from "zod";
 import {
+  type Holder,
+  holderSchema,
   noteText,
   personSchema,
   soapSectionLabels,
@@ -29,9 +31,6 @@ export const triageLabels = {
 export type Triage = keyof typeof triageLabels;
 
 type Patient = { name: string; hin: string; dateOfBirth: string | null; sex: PatientSex };
-
-/** Someone holding a check-in: their staff sqid (to tell if it's me) and name. */
-type Holder = { id: string | null; name: string | null };
 
 export type DoctorQueueEntry = {
   /** The check-in's sqid. */
@@ -120,21 +119,6 @@ const patientInfo = z
     sex: sexOf(info.gender),
   }));
 
-/**
- * `claimed_by` / `escalated_by`: typed as strings in the schema (TODO(api)); in practice null or
- * an object with a staff sqid (`sqid`, `staff_id` or `id`) and a name.
- */
-const holder = z.unknown().transform((value): Holder | null => {
-  if (!value) return null;
-  if (typeof value === "string") return { id: value, name: null };
-  if (typeof value !== "object") return null;
-  const object = value as Record<string, unknown>;
-  const pick = (key: string) => (typeof object[key] === "string" ? (object[key] as string) : "");
-  const id = pick("sqid") || pick("staff_id") || pick("id") || null;
-  const name = fullName(pick("firstname"), pick("lastname")) || pick("name") || null;
-  return id || name ? { id, name } : null;
-});
-
 const triageOf = (value: string | null): Triage | null =>
   value === "routine" || value === "urgent" || value === "emergency" ? value : null;
 
@@ -150,8 +134,8 @@ export const doctorQueuePageSchema = z.object({
         created_at: dateTime,
         escalated_at: dateTime.nullish(),
         triage_priority: optionalText,
-        escalated_by: holder,
-        claimed_by: holder,
+        escalated_by: personSchema,
+        claimed_by: holderSchema,
         latest_vitals: vitalSignsSchema.nullish().catch(null),
       })
       .transform((entry): DoctorQueueEntry => ({
@@ -161,7 +145,7 @@ export const doctorQueuePageSchema = z.object({
         checkedInAt: entry.created_at,
         sentAt: entry.escalated_at ?? null,
         triage: triageOf(entry.triage_priority),
-        sentBy: entry.escalated_by?.name ?? null,
+        sentBy: entry.escalated_by,
         claimedBy: entry.claimed_by,
         latestVitals: entry.latest_vitals ?? null,
       })),
@@ -209,8 +193,8 @@ export const encounterNotePageSchema = z.object({
   results: z.array(encounterNoteSchema),
 });
 
-/** A lab test's result (TODO(api): `result_info` is untyped): its values, with units, and the
- * interpretation. Nothing until it's in. */
+/** A lab test's result (`LabTestResultRead`): its values, with units, and the interpretation.
+ * Nothing until it's in. */
 export const labResultSchema = z
   .object({
     interpretation: optionalText,

@@ -42,7 +42,7 @@ const columnsOf = {
 
 /**
  * The hospital's patients by where their visit stands (admitted, checked in, checked out,
- * discharged), searchable by name; each opens the visit's patient page.
+ * discharged), searchable by name or HIN; each opens the visit's patient page.
  */
 export function ClinicalPatients({
   dashboard,
@@ -80,7 +80,7 @@ export function ClinicalPatients({
           <SearchField
             size="lg"
             label="Search patients"
-            placeholder="Search by patient name"
+            placeholder="Search by patient name or HIN"
             value={search}
             onChange={(value) => {
               setSearch(value);

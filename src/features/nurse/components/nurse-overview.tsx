@@ -82,6 +82,7 @@ function VitalsRequestsCard({ now }: { now: Date }) {
                     avatarUrl={null}
                     detail={[
                       `HIN ${maskHin(request.patient.hin)}`,
+                      request.requestedBy && `Asked by ${request.requestedBy}`,
                       request.assignedTo && `For ${request.assignedTo}`,
                       `${day}, ${time}`,
                     ]
@@ -147,7 +148,7 @@ function TakeVitalsForm({ request, onDone }: { request: VitalsRequest; onDone: (
       >
         <FormDialogHeader
           title="Take vitals"
-          description={`${request.patient.name}, as the doctor asked.`}
+          description={`${request.patient.name}, as ${request.requestedBy ?? "the doctor"} asked.`}
         />
         <FormDialogBody>
           {request.note && (

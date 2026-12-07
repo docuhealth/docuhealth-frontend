@@ -38,7 +38,6 @@ function VisitPage() {
         <>
           <NoteActions staff="doctor" visit={visit} myId={profile.user.id} />
           <DoctorPatientActions
-            myId={profile.user.id}
             ownHospital={profile.hospital.name}
             visit={{
               kind: visit.kind,
@@ -60,7 +59,7 @@ function VisitPage() {
         {
           value: "scans",
           label: "Radiology results",
-          content: <ScanResults hin={visit.patient.hin} patientName={visit.patient.name} />,
+          content: <ScanResults hin={visit.patient.hin} />,
         },
         {
           value: "medications",

@@ -2,14 +2,12 @@ import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@ta
 import { z } from "zod";
 import { request } from "@/lib/api";
 import { type VitalParameter, vitalParameterLabels } from "@/lib/care-tasks";
-import { frequencyOf } from "@/lib/clinical";
+import { frequencyOf, type Holder, holderSchema } from "@/lib/clinical";
 import { fullName, optionalText, text } from "@/lib/staff-profile";
 import { anyResponseSchema } from "@/features/nurse/api/schemas";
 
 // The nurses' care task occurrences on the real API: each run of a doctor's care task, claimed by
 // a nurse, then recorded (or confirmed, for medication), released, marked missed or escalated.
-// TODO(api): the lists need a `status` the schema doesn't show, and each task's record body is
-// only described in words.
 
 export const taskTabLabels = {
   pending: "To do",
@@ -24,6 +22,8 @@ type Timing = keyof typeof timingLabels;
 export type TaskOccurrence = {
   id: string;
   type: string;
+  /** The admission it's for, which is also its patient page's visit. */
+  admissionId: string;
   patient: { name: string; hin: string };
   instructions: string | null;
   priority: string;
@@ -31,6 +31,8 @@ export type TaskOccurrence = {
   timing: Timing | null;
   /** pending, in_progress, completed, missed, escalated, cancelled */
   status: string;
+  /** The nurse who claimed it; only they can act on it after that. */
+  claimedBy: Holder | null;
   /** What the task asks for, in words, e.g. "Paracetamol 1 g, three times daily". */
   summary: string | null;
   /** The vital signs a vitals task asks for. */
@@ -86,6 +88,7 @@ const taskPageSchema = z.object({
     z
       .object({
         sqid: z.string(),
+        admission_sqid: z.string(),
         task_type: text,
         patient_info: z.object({ hin: text, firstname: text, lastname: text }),
         instructions: optionalText,
@@ -93,11 +96,13 @@ const taskPageSchema = z.object({
         scheduled_for: z.iso.datetime({ offset: true }),
         timing_state: optionalText,
         status: text,
+        claimed_by_info: holderSchema,
         summary: summarySchema,
       })
       .transform((task): TaskOccurrence => ({
         id: task.sqid,
         type: task.task_type,
+        admissionId: task.admission_sqid,
         patient: {
           name:
             fullName(task.patient_info.firstname, task.patient_info.lastname) ||
@@ -112,6 +117,7 @@ const taskPageSchema = z.object({
             ? (task.timing_state as Timing)
             : null,
         status: task.status,
+        claimedBy: task.claimed_by_info,
         summary: summaryText(task.summary),
         parameters: (task.summary?.parameters ?? []).filter(
           (parameter): parameter is VitalParameter => parameter in vitalParameterLabels,

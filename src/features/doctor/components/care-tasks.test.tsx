@@ -21,7 +21,7 @@ describe("Care tasks", () => {
   it("sets a glucose task for a week, which joins the task list", async () => {
     const { user } = renderWithRouter(
       <>
-        <DoctorPatientActions visit={admission} myId="staff-1" ownHospital="LUTH" />
+        <DoctorPatientActions visit={admission} ownHospital="LUTH" />
         <CareTaskHistory admissionId="admission-1" />
       </>,
     );
@@ -64,7 +64,7 @@ describe("Care tasks", () => {
       ),
     );
     const { user } = renderWithRouter(
-      <DoctorPatientActions visit={admission} myId="staff-1" ownHospital="LUTH" />,
+      <DoctorPatientActions visit={admission} ownHospital="LUTH" />,
     );
     await user.click(await screen.findByRole("button", { name: "New care task" }));
     const dialog = await screen.findByRole("dialog", { name: "New care task" });
@@ -109,7 +109,7 @@ describe("Care tasks", () => {
 
   it("asks a vitals task for at least one reading", async () => {
     const { user } = renderWithRouter(
-      <DoctorPatientActions visit={admission} myId="staff-1" ownHospital="LUTH" />,
+      <DoctorPatientActions visit={admission} ownHospital="LUTH" />,
     );
     await user.click(await screen.findByRole("button", { name: "New care task" }));
     const dialog = await screen.findByRole("dialog", { name: "New care task" });

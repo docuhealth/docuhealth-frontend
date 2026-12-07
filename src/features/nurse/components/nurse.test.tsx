@@ -64,6 +64,7 @@ describe("NurseOverview", () => {
   it("takes the vitals a doctor asked for", async () => {
     const { user } = renderWithRouter(<NurseOverview firstName="Heritech" />);
     const requests = await screen.findByRole("list", { name: "Vitals requests" });
+    expect(within(requests).getByText(/Asked by Dr\. Raphael Jonnas/)).toBeInTheDocument();
     await user.click(within(requests).getByRole("button", { name: "Take Femi Ade’s vitals" }));
     const dialog = await screen.findByRole("dialog", { name: "Take vitals" });
     expect(within(dialog).getByText("Recheck BP before the next dose.")).toBeInTheDocument();

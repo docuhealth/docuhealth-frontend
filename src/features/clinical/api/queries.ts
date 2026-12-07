@@ -3,8 +3,10 @@ import { request } from "@/lib/api";
 import { keepPreviousPage } from "@/lib/keep-previous-page";
 import { recordEventSchema } from "@/features/clinical/api/event-schemas";
 import {
+  admissionSchema,
   type Chart,
   chartPageSchema,
+  checkInSchema,
   clinicalProfileSchema,
   fluidBalanceSchema,
   patientInfoSchema,
@@ -12,6 +14,7 @@ import {
   type VisitList,
   type VisitPage,
   visitPageSchema,
+  visitKindOf,
   visitRecordPageSchema,
 } from "@/features/clinical/api/schemas";
 
@@ -24,7 +27,7 @@ export const clinicalKeys = {
   profile: () => [...clinicalKeys.all, "profile"] as const,
   visits: (list: VisitList, search: string, page: number) =>
     [...clinicalKeys.all, "visits", list, search, page] as const,
-  visit: (list: VisitList, id: string) => [...clinicalKeys.all, "visit", list, id] as const,
+  visit: (kind: Visit["kind"], id: string) => [...clinicalKeys.all, "visit", kind, id] as const,
   patientInfo: (hin: string) => [...clinicalKeys.all, "patient-info", hin] as const,
   chart: (admissionId: string, chart: Chart, page: number) =>
     [...clinicalKeys.all, "chart", admissionId, chart, page] as const,
@@ -45,7 +48,7 @@ export const clinicalProfileQuery = () =>
 
 export const VISITS_PAGE_SIZE = 10;
 
-/** A page of one list's visits; the search matches names (TODO(api): not HINs). */
+/** A page of one list's visits; the search matches names and HINs. */
 export const visitListQuery = (list: VisitList, search: string, page: number) =>
   queryOptions({
     queryKey: clinicalKeys.visits(list, search, page),
@@ -59,34 +62,24 @@ export const visitListQuery = (list: VisitList, search: string, page: number) =>
     placeholderData: keepPreviousData,
   });
 
-/** A visit the API doesn't have (or this member can't see). */
-class VisitNotFoundError extends Error {
-  constructor(id: string) {
-    super(`Visit ${id} not found`);
-    this.name = "VisitNotFoundError";
-  }
-}
-
 /**
- * One visit, for its patient page. TODO(api): there's no endpoint for one admission or check-in,
- * so this pages through its list (100 at a time, up to 1,000) to find it.
+ * One visit, for its patient page: the admission or check-in, wherever it stands now (`list`
+ * only says which of the two it is).
  */
-export const visitQuery = (list: VisitList, id: string) =>
-  queryOptions({
-    queryKey: clinicalKeys.visit(list, id),
-    queryFn: async (): Promise<Visit> => {
-      for (let page = 1; page <= 10; page++) {
-        const { count, results } = await request(visitPageSchema(list), {
-          url: PATIENTS_URL,
-          params: { status: list, page, size: 100 },
-        });
-        const found = results.find((visit) => visit.id === id);
-        if (found) return found;
-        if (page * 100 >= count) break;
-      }
-      throw new VisitNotFoundError(id);
-    },
+export const visitQuery = (list: VisitList, id: string) => {
+  const kind = visitKindOf(list);
+  return queryOptions({
+    queryKey: clinicalKeys.visit(kind, id),
+    queryFn: (): Promise<Visit> =>
+      kind === "admission"
+        ? request(admissionSchema, {
+            url: `/api/hospital-ops/admissions/${encodeURIComponent(id)}`,
+          })
+        : request(checkInSchema, {
+            url: `/api/hospital-ops/check-ins/${encodeURIComponent(id)}`,
+          }),
   });
+};
 
 /** The patient's latest vitals and the drugs they're on. */
 export const patientInfoQuery = (hin: string) =>

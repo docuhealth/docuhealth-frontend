@@ -1,16 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { CountTab, CountTabsList } from "@/components/dashboard/count-tabs";
+import { FilterSelect } from "@/components/dashboard/filter-select";
+import { StatusPill } from "@/components/dashboard/status-pill";
 import { TablePagination } from "@/components/dashboard/table-pagination";
 import { Tabs } from "@/components/ui/tabs";
 import {
   type LabReview,
   labReviewQuery,
+  type LabShow,
+  labShowLabels,
   REVIEW_PAGE_SIZE,
   type ScanReview,
   scanReviewQuery,
 } from "@/features/doctor/api/results";
 import { ReviewButtons } from "@/features/doctor/components/review-buttons";
+import { resultStatusLabel, testStatusLabel } from "@/features/doctor/lib/lab-status";
 import { formatDayAndTime } from "@/lib/format";
 import { EmptyState } from "@/components/empty-state";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
@@ -19,13 +24,16 @@ const tabLabels = { lab: "Lab results", scans: "Scan reports" } as const;
 type Tab = keyof typeof tabLabels;
 
 /**
- * Results waiting for the doctor: lab results the lab admin has approved, and scan reports. Each
- * is approved, or rejected with a reason.
+ * Results for the doctor: lab results the lab admin has approved (or, on request, all their lab
+ * tests, each with where its result stands), and scan reports. One waiting for them is approved,
+ * or rejected with a reason.
  */
 export function ResultReview() {
   const [tab, setTab] = useState<Tab>("lab");
+  const [show, setShow] = useState<LabShow>("waiting");
   const [page, setPage] = useState(1);
-  const lab = useQuery(labReviewQuery(tab === "lab" ? page : 1));
+  const waiting = useQuery(labReviewQuery("waiting", 1));
+  const lab = useQuery(labReviewQuery(show, tab === "lab" ? page : 1));
   const scans = useQuery(scanReviewQuery(tab === "scans" ? page : 1));
   // When the page opened, for "Today" and "Yesterday".
   const [now] = useState(() => new Date());
@@ -33,7 +41,10 @@ export function ResultReview() {
 
   const empty = current.isError
     ? "We couldn’t load the results. Try again in a moment."
-    : current.data?.items.length === 0 && "Nothing is waiting for your review.";
+    : current.data?.items.length === 0 &&
+      (tab === "lab" && show === "all"
+        ? "You haven’t ordered any lab tests yet."
+        : "Nothing is waiting for your review.");
 
   return (
     <section aria-label="Results to review" className="rounded-xl border bg-card p-4">
@@ -46,7 +57,7 @@ export function ResultReview() {
         className="gap-0"
       >
         <CountTabsList className="-mx-4 w-auto px-4">
-          <CountTab value="lab" count={lab.data?.total}>
+          <CountTab value="lab" count={waiting.data?.total}>
             {tabLabels.lab}
           </CountTab>
           <CountTab value="scans" count={scans.data?.total}>
@@ -54,6 +65,21 @@ export function ResultReview() {
           </CountTab>
         </CountTabsList>
       </Tabs>
+
+      {tab === "lab" && (
+        <div className="flex justify-end pt-3">
+          <FilterSelect
+            label="Lab tests to show"
+            size="sm"
+            value={show}
+            options={labShowLabels}
+            onChange={(next) => {
+              setShow(next);
+              setPage(1);
+            }}
+          />
+        </div>
+      )}
 
       {empty || !current.data ? (
         <div>
@@ -88,19 +114,33 @@ const when = (at: string | null, now: Date) => {
 
 function LabItem({ item, now }: { item: LabReview; now: Date }) {
   const collected = when(item.collectedAt, now);
+  // Where the result stands (the lab admin's check, then the doctor's), else the test's progress.
+  const status = item.resultStatus
+    ? resultStatusLabel(item.resultStatus)
+    : testStatusLabel(item.status);
   return (
     <li className="flex flex-col gap-3 py-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-0.5">
-          <h3 className="type-body-sm-medium text-fg-heading">{item.test}</h3>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="type-body-sm-medium text-fg-heading">{item.test}</h3>
+            <StatusPill tone={status.tone}>{status.label}</StatusPill>
+          </div>
           <p className="type-caption text-fg-caption">
-            {/* TODO(api): the review list doesn't say whose test it is. */}
-            {["Patient —", collected && `Sample taken ${collected}`].filter(Boolean).join(" · ")}
+            {[
+              `${item.patient.name} · HIN ${item.patient.hin}`,
+              collected && `Sample taken ${collected}`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </div>
-        <ReviewButtons kind="lab" id={item.id} name={`the ${item.test} result`} />
+        {/* Only once the lab admin has approved it is it the doctor's to approve or reject. */}
+        {item.status === "result_accepted_by_lab_admin" && (
+          <ReviewButtons kind="lab" id={item.id} name={`the ${item.test} result`} />
+        )}
       </div>
-      {item.values.length > 0 ? (
+      {!item.resultStatus ? null : item.values.length > 0 ? (
         <dl className="grid grid-cols-1 gap-x-4 gap-y-1 rounded-lg border px-4 py-3 sm:grid-cols-2">
           {item.values.map(({ name, value }) => (
             <div key={name} className="flex justify-between gap-3">

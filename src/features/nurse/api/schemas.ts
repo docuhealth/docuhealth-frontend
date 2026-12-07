@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { personSchema, type VitalSigns, vitalSignsSchema } from "@/lib/clinical";
+import {
+  type Holder,
+  holderSchema,
+  personSchema,
+  type VitalSigns,
+  vitalSignsSchema,
+} from "@/lib/clinical";
 import { type PatientSex, sexOf } from "@/lib/patient-record";
 import { fullName, optionalText, text } from "@/lib/staff-profile";
 
@@ -23,9 +29,6 @@ export const triageLabels = {
 export type Triage = keyof typeof triageLabels;
 
 type Patient = { name: string; hin: string; dateOfBirth: string | null; sex: PatientSex };
-
-/** Someone holding a check-in: their staff sqid (to tell if it's me) and name. */
-type Holder = { id: string | null; name: string | null };
 
 export type QueueEntry = {
   /** The check-in's sqid. */
@@ -53,7 +56,9 @@ export type QueuePage = {
 export type VitalsRequest = {
   id: string;
   patient: Patient;
-  /** The nurse it's meant for, if the doctor picked one. TODO(api): who asked isn't sent. */
+  /** The doctor who asked. */
+  requestedBy: string | null;
+  /** The nurse it's meant for, if the doctor picked one. */
   assignedTo: string | null;
   note: string | null;
   requestedAt: string;
@@ -102,21 +107,6 @@ const patientInfo = z
     sex: sexOf(info.gender),
   }));
 
-/**
- * `reserved_by` / `claimed_by`: typed as strings in the schema (TODO(api)); staging has sent
- * null, and v1 read an object with a staff sqid (`sqid`, `staff_id` or `id`) and a name.
- */
-const holder = z.unknown().transform((value): Holder | null => {
-  if (!value) return null;
-  if (typeof value === "string") return { id: value, name: null };
-  if (typeof value !== "object") return null;
-  const object = value as Record<string, unknown>;
-  const pick = (key: string) => (typeof object[key] === "string" ? (object[key] as string) : "");
-  const id = pick("sqid") || pick("staff_id") || pick("id") || null;
-  const name = fullName(pick("firstname"), pick("lastname")) || pick("name") || null;
-  return id || name ? { id, name } : null;
-});
-
 const triageOf = (value: string | null): Triage | null =>
   value === "routine" || value === "urgent" || value === "emergency" ? value : null;
 
@@ -133,8 +123,8 @@ export const queuePageSchema = z.object({
         escalated_at: dateTime.nullish(),
         closed_at: dateTime.nullish(),
         triage_priority: optionalText,
-        reserved_by: holder,
-        claimed_by: holder,
+        reserved_by: holderSchema,
+        claimed_by: holderSchema,
         latest_vitals: vitalSignsSchema.nullish().catch(null),
       })
       .transform((entry): QueueEntry => ({
@@ -161,12 +151,14 @@ export const vitalsRequestPageSchema = z.object({
         sqid: z.string(),
         patient: patientInfo,
         staff_info: personSchema,
+        requested_by_info: personSchema,
         note: optionalText,
         created_at: dateTime,
       })
       .transform((request): VitalsRequest => ({
         id: request.sqid,
         patient: request.patient,
+        requestedBy: request.requested_by_info,
         assignedTo: request.staff_info,
         note: request.note,
         requestedAt: request.created_at,

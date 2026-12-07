@@ -9,7 +9,6 @@ import { renderWithRouter } from "@/test/render";
 function renderActions(visit: Partial<DoctorVisit>) {
   return renderWithRouter(
     <DoctorPatientActions
-      myId="staff-1"
       ownHospital="Lagos University Teaching Hospital"
       visit={{
         kind: "admission",

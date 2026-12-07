@@ -4,10 +4,10 @@ import { request } from "@/lib/api";
 import { countOnlySchema } from "@/features/doctor/api/schemas";
 import { doctorKeys } from "@/features/doctor/api/queries";
 
-// The doctor's overview: `GET /api/hospital-ops/dashboards/doctor` (TODO(api): no response
-// schema; read as staging returns it) and how many patients wait for a doctor.
+// The doctor's overview: `GET /api/hospital-ops/dashboards/doctor` (`DoctorDashboard`) and how
+// many patients wait for a doctor.
 
-/** A headline number and its change, in percent, on the period before. */
+/** A headline number and its change, in percent, on last month. */
 export type Total = { value: number; change: number | null };
 export type MonthCount = { label: string; value: number };
 

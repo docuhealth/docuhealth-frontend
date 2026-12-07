@@ -138,7 +138,10 @@ describe("Notes on an admission", () => {
 
     await user.click(screen.getByRole("tab", { name: "Notes" }));
     const notes = await screen.findByRole("region", { name: "Notes" });
-    expect(await within(notes).findByText("Pneumonia resolving")).toBeInTheDocument();
+    // With its author.
+    expect(
+      (await within(notes).findByText("Pneumonia resolving")).closest("button"),
+    ).toHaveTextContent("Dr. Raphael Jonnas");
   });
 
   it("explains notes the API won't show", async () => {
@@ -204,7 +207,9 @@ describe("Handovers", () => {
   it("shows a nurse's received and sent handovers", async () => {
     const { user } = renderWithRouter(<HandoverHistory staff="nurse" myId="staff-3" />);
     const history = await screen.findByRole("region", { name: "Handovers" });
-    expect(await within(history).findByText(/From Ibrahim Sani/)).toBeInTheDocument();
+    const received = (await within(history).findByText(/From Ibrahim Sani/)).closest("button")!;
+    // When it was written: 9 hours ago.
+    expect(received).toHaveTextContent(/(Today|Yesterday), \d{1,2}:\d{2}/);
     await user.click(within(history).getByRole("combobox", { name: "Handovers" }));
     await pickOption("Sent");
     expect(await within(history).findByText("No handovers yet.")).toBeInTheDocument();

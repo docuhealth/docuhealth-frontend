@@ -30,7 +30,7 @@ describe("A task whose patient has no admission note yet", () => {
     const { user } = renderWithRouter(<TasksWithPrompt />);
     await user.click(within(await rowOf("Vital signs")).getByRole("button", { name: /Claim/ }));
 
-    // The Tasks page doesn't know the admission, so the prompt finds it among the admitted.
+    // The task says its admission, which the note is written for.
     const prompt = await screen.findByRole("dialog", { name: "Add the nursing admission note" });
     expect(within(prompt).getByText(/Yemi Ojo was newly admitted/)).toBeInTheDocument();
     await user.click(within(prompt).getByRole("button", { name: "Write admission note" }));
@@ -40,10 +40,14 @@ describe("A task whose patient has no admission note yet", () => {
 
 /** As the Tasks page composes them. */
 function TasksWithPrompt() {
-  const [needsNote, setNeedsNote] = useState<{ hin: string; name: string } | null>(null);
+  const [needsNote, setNeedsNote] = useState<{
+    hin: string;
+    name: string;
+    admissionId: string;
+  } | null>(null);
   return (
     <>
-      <TaskQueue onAdmissionNoteNeeded={setNeedsNote} />
+      <TaskQueue myId="staff-3" onAdmissionNoteNeeded={setNeedsNote} />
       <AdmissionNotePrompt patient={needsNote} onClose={() => setNeedsNote(null)} />
     </>
   );

@@ -7,14 +7,22 @@ import { doctorKeys } from "@/features/doctor/api/queries";
 import { anyResponseSchema, labResultSchema } from "@/features/doctor/api/schemas";
 import { compareTimes } from "@/lib/compare-times";
 
-// Results the doctor reviews before they count: lab results the lab admin has approved, and
-// scan reports the radiologist has written. TODO(api) marks what's missing.
+// Results the doctor reviews before they count: their lab tests (a result the lab admin has
+// approved waits for them), and scan reports the radiologist has written.
 
 export type LabReview = {
   /** The test order item's sqid, which approve and reject take. */
   id: string;
+  /** The lab order it's part of. */
+  orderId: string;
   test: string;
+  patient: { name: string; hin: string };
+  /** The test's status; `result_accepted_by_lab_admin` waits for the doctor. */
+  status: string;
   collectedAt: string | null;
+  /** The result's own status, once there is one: `pending` (not yet checked by the lab admin),
+   * `lab_admin_approved`, `lab_admin_rejected` (sent back), `accepted` or `rejected`. */
+  resultStatus: string | null;
   values: { name: string; value: string }[];
   interpretation: string | null;
 };
@@ -44,22 +52,37 @@ const lines = z
       : (value ?? "").trim(),
   );
 
-/** `LabTestOrderItemRead`, approved by the lab admin. TODO(api): rows don't say the patient. */
+/** The result's status, which `labResultSchema` leaves out. */
+const resultStatusSchema = z.object({ status: text }).nullish().catch(null);
+
+/** `LabTestOrderItemWithPatient`: one of the doctor's tests, with its result in any state. */
 const labReviewPageSchema = z.object({
   count,
   results: z.array(
     z
       .object({
         sqid: z.string(),
+        order_sqid: z.string(),
+        status: text,
         test_info: z.object({ name: text }),
+        patient_info: z.object({ hin: z.string(), firstname: text, lastname: text }),
         specimen_collected_at: dateTime.nullish().catch(null),
-        result_info: labResultSchema,
+        result_info: z.unknown(),
       })
       .transform((item): LabReview => ({
         id: item.sqid,
+        orderId: item.order_sqid,
         test: item.test_info.name,
+        patient: {
+          name:
+            fullName(item.patient_info.firstname, item.patient_info.lastname) ||
+            item.patient_info.hin,
+          hin: item.patient_info.hin,
+        },
+        status: item.status,
         collectedAt: item.specimen_collected_at ?? null,
-        ...item.result_info,
+        resultStatus: resultStatusSchema.parse(item.result_info)?.status ?? null,
+        ...labResultSchema.parse(item.result_info),
       })),
   ),
 });
@@ -117,18 +140,30 @@ export const REVIEW_PAGE_SIZE = 10;
 
 const reviewKeys = {
   all: [...doctorKeys.all, "review"] as const,
-  lab: (page: number) => [...reviewKeys.all, "lab", page] as const,
+  lab: (show: LabShow, page: number) => [...reviewKeys.all, "lab", show, page] as const,
   scans: (page: number) => [...reviewKeys.all, "scans", page] as const,
 };
 
-/** Lab results the lab admin has approved, waiting for the doctor. */
-export const labReviewQuery = (page: number) =>
+/** Which of the doctor's lab tests to list: those waiting for them, or every one. */
+export const labShowLabels = { waiting: "Waiting for you", all: "All your lab tests" } as const;
+export type LabShow = keyof typeof labShowLabels;
+
+/**
+ * The doctor's lab tests, newest first: those the lab admin has approved, waiting for the doctor,
+ * or all of them with their results in whatever state.
+ */
+export const labReviewQuery = (show: LabShow, page: number) =>
   queryOptions({
-    queryKey: reviewKeys.lab(page),
+    queryKey: reviewKeys.lab(show, page),
     queryFn: async (): Promise<ReviewPage<LabReview>> => {
       const { count: total, results } = await request(labReviewPageSchema, {
         url: "/api/lab/doctor-test-order-items",
-        params: { status: "result_accepted_by_lab_admin", page, size: REVIEW_PAGE_SIZE },
+        params: {
+          status: show === "waiting" ? "result_accepted_by_lab_admin" : undefined,
+          ordering: "-created_at",
+          page,
+          size: REVIEW_PAGE_SIZE,
+        },
       });
       return { total, items: results };
     },
@@ -221,14 +256,13 @@ const scanReport = z.object({
   attachments: z.array(z.unknown()).nullish(),
 });
 
-/** `ScanOrderItemRead`, completed: the patient's HIN and the latest report. */
+/** `ScanOrderItemRead`, completed: its latest report. */
 const patientScanPageSchema = z.object({
   results: z.array(
     z
       .object({
         scan_info: z.object({ name: text }),
         order_info: z.object({
-          patient_info: z.object({ hin: z.string() }),
           ordered_by_info: personSchema,
           created_at: dateTime.nullish().catch(null),
         }),
@@ -264,26 +298,22 @@ const patientScanPageSchema = z.object({
             return [{ name: name || `Attachment ${index + 1}`, url }];
           }),
         };
-        return { hin: order_info.patient_info.hin, scan };
+        return scan;
       }),
   ),
 });
 
-/**
- * The patient's scan reports at this hospital, newest first. TODO(api): there's no per-patient
- * endpoint and `search` matches names only, so completed scans are searched by the patient's last
- * name (up to 100) and narrowed to the HIN, as v1 did.
- */
-export const patientScansQuery = (hin: string, lastName: string) =>
+/** The patient's scan reports at this hospital (the latest 100 scans), newest first. */
+export const patientScansQuery = (hin: string) =>
   queryOptions({
     queryKey: [...doctorKeys.all, "patient-scans", hin] as const,
     queryFn: async (): Promise<PatientScan[]> => {
       const { results } = await request(patientScanPageSchema, {
         url: "/api/radiology/orders/items",
-        params: { status: "completed", search: lastName || undefined, size: 100 },
+        params: { status: "completed", patient: hin, ordering: "-created_at", size: 100 },
       });
       return results
-        .flatMap((row) => (row && row.hin === hin ? [row.scan] : []))
+        .filter((scan): scan is PatientScan => scan !== null)
         .sort((a, b) => compareTimes(b.reportedAt ?? "", a.reportedAt ?? ""));
     },
   });

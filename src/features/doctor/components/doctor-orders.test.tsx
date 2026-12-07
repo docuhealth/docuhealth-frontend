@@ -11,7 +11,6 @@ import { pickOption, renderWithRouter } from "@/test/render";
 // Ngozi Eze's check-in (dc-2) is in consultation with me (staff-1) in the doctor mock; Yemi Ojo's
 // admission is active.
 
-const myId = "staff-1";
 const checkIn: DoctorVisit = {
   kind: "check_in",
   id: "dc-2",
@@ -35,11 +34,7 @@ async function choose(user: UserEvent, menu: "Order" | "More", item: string) {
 describe("Doctor orders", () => {
   it("orders lab tests, confirming a repeat the API warns about", async () => {
     const { user } = renderWithRouter(
-      <DoctorPatientActions
-        visit={checkIn}
-        myId={myId}
-        ownHospital="Lagos University Teaching Hospital"
-      />,
+      <DoctorPatientActions visit={checkIn} ownHospital="Lagos University Teaching Hospital" />,
     );
     await choose(user, "Order", "Lab tests");
     let dialog = await screen.findByRole("dialog", { name: "Order lab tests" });
@@ -67,11 +62,7 @@ describe("Doctor orders", () => {
 
   it("orders scans found by searching", async () => {
     const { user } = renderWithRouter(
-      <DoctorPatientActions
-        visit={checkIn}
-        myId={myId}
-        ownHospital="Lagos University Teaching Hospital"
-      />,
+      <DoctorPatientActions visit={checkIn} ownHospital="Lagos University Teaching Hospital" />,
     );
     await choose(user, "Order", "Scans");
     const dialog = await screen.findByRole("dialog", { name: "Order scans" });
@@ -84,11 +75,7 @@ describe("Doctor orders", () => {
 
   it("prescribes a catalogue drug and a typed one", async () => {
     const { user } = renderWithRouter(
-      <DoctorPatientActions
-        visit={checkIn}
-        myId={myId}
-        ownHospital="Lagos University Teaching Hospital"
-      />,
+      <DoctorPatientActions visit={checkIn} ownHospital="Lagos University Teaching Hospital" />,
     );
     await choose(user, "Order", "Prescribe drugs");
     const dialog = await screen.findByRole("dialog", { name: "Prescribe" });
@@ -140,11 +127,7 @@ describe("Doctor orders", () => {
 
   it("requests admission to a free bed, and refers out", async () => {
     const { user } = renderWithRouter(
-      <DoctorPatientActions
-        visit={checkIn}
-        myId={myId}
-        ownHospital="Lagos University Teaching Hospital"
-      />,
+      <DoctorPatientActions visit={checkIn} ownHospital="Lagos University Teaching Hospital" />,
     );
     await choose(user, "More", "Request admission");
     let dialog = await screen.findByRole("dialog", { name: "Request admission" });
@@ -172,11 +155,7 @@ describe("Doctor orders", () => {
 
   it("orders and transfers for an admitted patient, without a consultation", async () => {
     const { user } = renderWithRouter(
-      <DoctorPatientActions
-        visit={admission}
-        myId={myId}
-        ownHospital="Lagos University Teaching Hospital"
-      />,
+      <DoctorPatientActions visit={admission} ownHospital="Lagos University Teaching Hospital" />,
     );
     expect(screen.queryByRole("button", { name: "New encounter note" })).not.toBeInTheDocument();
     await choose(user, "More", "Transfer to another bed");

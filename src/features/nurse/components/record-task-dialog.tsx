@@ -304,24 +304,21 @@ const output: FieldSpec[] = [
 ];
 
 /**
- * Record a claimed care task: the vital signs asked for, the discharge checklist (on an
- * admission's own queue, which knows the admission), or the type's own details. A medication is
- * confirmed instead.
+ * Record a claimed care task: the vital signs asked for, the discharge checklist, or the type's
+ * own details. A medication is confirmed instead.
  */
 export function RecordTaskDialog({
   task,
-  admissionId,
   onClose,
 }: {
   task: TaskOccurrence | null;
-  admissionId: string | null;
   onClose: () => void;
 }) {
   return (
     <FormDialog open={!!task} onOpenChange={(open) => !open && onClose()}>
       {task &&
-        (task.type === "nurse_in_patient_discharge" && admissionId ? (
-          <DischargeChecklistForm task={task} admissionId={admissionId} onDone={onClose} />
+        (task.type === "nurse_in_patient_discharge" ? (
+          <DischargeChecklistForm task={task} onDone={onClose} />
         ) : task.type === "vital_signs" ? (
           <VitalsTaskForm task={task} onDone={onClose} />
         ) : (

@@ -18,7 +18,7 @@ const admission = {
 describe("Discharging an admitted patient", () => {
   it("lets the doctor write the discharge summary in two steps", async () => {
     const { user } = renderWithRouter(
-      <DoctorPatientActions visit={admission} myId="staff-1" ownHospital="LUTH" />,
+      <DoctorPatientActions visit={admission} ownHospital="LUTH" />,
     );
     await user.click(await screen.findByRole("button", { name: /More/ }));
     await user.click(await screen.findByRole("menuitem", { name: "Discharge patient" }));
@@ -65,8 +65,8 @@ describe("Discharging an admitted patient", () => {
     ).toBeInTheDocument();
   });
 
-  it("lets the nurse complete the discharge checklist", async () => {
-    const { user } = renderWithRouter(<TaskQueue admissionId="admission-1" />);
+  it("lets the nurse complete the discharge checklist, even from the Tasks page", async () => {
+    const { user } = renderWithRouter(<TaskQueue myId="staff-3" />);
     const table = await screen.findByRole("table");
     const row = (await within(table).findByText("Discharge checklist")).closest("tr")!;
     await user.click(within(row).getByRole("button", { name: /Claim/ }));
@@ -93,9 +93,13 @@ describe("Discharging an admitted patient", () => {
     expect(await screen.findByText("Yemi Ojo is discharged.")).toBeInTheDocument();
   });
 
-  it("sends the nurse to the patient's page for a checklist on the Tasks page", async () => {
-    const { user } = renderWithRouter(<TaskQueue />);
+  it("lists the done checklist on the Tasks page, linked to the patient", async () => {
+    const { user } = renderWithRouter(<TaskQueue myId="staff-3" />);
     await user.click(await screen.findByRole("tab", { name: /Done/ }));
-    expect(await screen.findByText("Discharge checklist")).toBeInTheDocument();
+    const row = (await screen.findByText("Discharge checklist")).closest("tr")!;
+    expect(within(row).getByRole("link", { name: "Yemi Ojo" })).toHaveAttribute(
+      "href",
+      "/hospital/nurse/patients/admission-1?list=inpatient",
+    );
   });
 });

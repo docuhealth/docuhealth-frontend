@@ -67,19 +67,16 @@ export const doctorQueueQuery = (tab: DoctorQueueTab, page: number) =>
     refetchInterval: QUEUE_REFRESH,
   });
 
-/**
- * The check-ins this doctor is in consultation with: only they may write notes and orders on
- * them. TODO(api): there's no "mine" filter, so this reads the active list and picks theirs.
- */
-export const myConsultationsQuery = (myId: string) =>
+/** The check-ins this doctor is in consultation with: only they may write notes and orders on them. */
+export const myConsultationsQuery = () =>
   queryOptions({
-    queryKey: [...doctorKeys.myConsultations(), myId],
+    queryKey: doctorKeys.myConsultations(),
     queryFn: async (): Promise<Set<string>> => {
       const { results } = await request(doctorQueuePageSchema, {
         url: QUEUE_URL,
-        params: { status: "doctor_active", page: 1, size: 100 },
+        params: { status: "doctor_active", mine: true, page: 1, size: 100 },
       });
-      return new Set(results.filter(({ claimedBy }) => claimedBy?.id === myId).map(({ id }) => id));
+      return new Set(results.map(({ id }) => id));
     },
   });
 
