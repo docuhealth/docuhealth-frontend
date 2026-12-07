@@ -136,6 +136,15 @@ function aggregateOf(drugs: MockDrug[]) {
   return "partial";
 }
 
+/** What each value of the list's `status` filter keeps, as the API defines them. */
+const orderFilters = {
+  pending: (order: MockOrder) => order.drugs.some(({ status }) => status === "pending"),
+  dispensed: (order: MockOrder) => !order.drugs.some(({ status }) => status === "pending"),
+  partial: (order: MockOrder) => aggregateOf(order.drugs) === "partial",
+  all_unavailable: (order: MockOrder) => aggregateOf(order.drugs) === "all_unavailable",
+};
+type OrderFilter = keyof typeof orderFilters;
+
 /** `DrugOrderRead`, as the API returns it. */
 function readOrder(order: MockOrder) {
   return {
@@ -217,14 +226,23 @@ export const pharmacyHandlers = [
   http.get(api("/api/pharmacy/orders"), ({ request }) => {
     const params = new URL(request.url).searchParams;
     const status = params.get("status");
-    // As the API does: pending while any drug is; "dispensed" is every other (settled) one.
+    if (status && !(status in orderFilters)) {
+      return HttpResponse.json(
+        { status: [`Select a valid choice. ${status} is not one of the available choices.`] },
+        { status: 400 },
+      );
+    }
+    // `search` matches the patient's first or last name, or HIN.
+    const term = params.get("search")?.trim().toLowerCase() ?? "";
     const matching = orders
-      .filter((order) => {
-        const pending = order.drugs.some((item) => item.status === "pending");
-        if (status === "pending") return pending;
-        if (status === "dispensed") return !pending;
-        return true;
-      })
+      .filter(
+        (order) =>
+          (!status || orderFilters[status as OrderFilter](order)) &&
+          (!term ||
+            [order.patient.firstname, order.patient.lastname, order.patient.hin].some((value) =>
+              value.toLowerCase().includes(term),
+            )),
+      )
       .sort((a, b) =>
         params.get("ordering") === "created_at"
           ? a.created_at.localeCompare(b.created_at)
@@ -232,11 +250,24 @@ export const pharmacyHandlers = [
       );
     return HttpResponse.json(page(matching.map(readOrder), request));
   }),
+  // Before `/orders/:sqid`, which would otherwise take "counts" for a sqid.
+  http.get(api("/api/pharmacy/orders/counts"), () =>
+    HttpResponse.json(
+      Object.fromEntries(
+        (Object.keys(orderFilters) as OrderFilter[]).map((filter) => [
+          filter,
+          orders.filter(orderFilters[filter]).length,
+        ]),
+      ),
+    ),
+  ),
   http.get(api("/api/pharmacy/orders/trend"), ({ request }) => {
     const period = new URL(request.url).searchParams.get("period") ?? "monthly";
     const counts = new Map<string, number>();
     for (const date of dispensedDates()) {
-      const key = bucketStart(date, period).toISOString();
+      // A day for daily, a time for the rest, as the API sends them.
+      const start = bucketStart(date, period).toISOString();
+      const key = period === "daily" ? start.slice(0, 10) : start;
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
     return HttpResponse.json(

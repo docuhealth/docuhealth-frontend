@@ -3,7 +3,7 @@ import { env } from "@/env";
 
 // Inpatient care tasks, faked with the real API's paths and shapes (as staging returns them).
 // Yemi Ojo's admission (admission-1) has a few tasks; whoever acts is the nurse mock's Heritech
-// Riel (staff-3).
+// Riel (staff-3). A colleague, Chidi Okafor, has claimed the wound dressing.
 
 const api = (path: string) => `${env.VITE_API_URL}${path}`;
 
@@ -21,6 +21,13 @@ const nurse = {
   sqid: "staff-3",
   firstname: "Heritech",
   lastname: "Riel",
+  role: "nurse",
+  specialization: null,
+};
+const colleague = {
+  sqid: "staff-9",
+  firstname: "Chidi",
+  lastname: "Okafor",
   role: "nurse",
   specialization: null,
 };
@@ -133,6 +140,14 @@ addTask("admission-1", {
   priority: "low",
   config: { tracking_mode: "strict_24_hour_fluid_balance" },
 });
+addTask("admission-1", {
+  task_type: "procedure",
+  start_time: at(-0.25),
+  frequency: "once",
+  priority: "medium",
+  config: { procedure_name: "Wound dressing" },
+});
+Object.assign(occurrences.at(-1)!, { status: "in_progress", claimed_by: colleague.sqid });
 
 /** `summary`, as the nurses' lists send it. */
 function summaryOf(task: Task) {
@@ -168,6 +183,7 @@ function timingOf(scheduled: string) {
 /** `NurseTaskOccurrenceList`. */
 const readOccurrence = (occurrence: Occurrence) => ({
   sqid: occurrence.sqid,
+  admission_sqid: occurrence.task.admission,
   patient_info: yemi,
   task_type: occurrence.task.task_type,
   instructions: occurrence.task.instructions,
@@ -175,6 +191,7 @@ const readOccurrence = (occurrence: Occurrence) => ({
   scheduled_for: occurrence.scheduled_for,
   timing_state: timingOf(occurrence.scheduled_for),
   status: occurrence.status,
+  claimed_by_info: [nurse, colleague].find(({ sqid }) => sqid === occurrence.claimed_by) ?? null,
   summary: summaryOf(occurrence.task),
 });
 
@@ -311,6 +328,9 @@ export const careTaskHandlers = [
     if (task.task_type === "nurse_in_patient_discharge") {
       for (const field of ["admission_id", "patient", "final_vital_signs", "education_given"]) {
         if (!body[field]) return refuse(`${field}: This field is required.`);
+      }
+      if (body.admission_id !== task.admission) {
+        return HttpResponse.json({ detail: "Not found." }, { status: 404 });
       }
     }
     if (task.task_type === "vital_signs") {

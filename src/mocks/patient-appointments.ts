@@ -25,16 +25,20 @@ const reminders = [
   { before: "2 hours before", channels: "Push" },
 ];
 
-/** Where the demo patient's hospitals are, and what a visit costs. */
+type Place = { street: string | null; city: string; state: string; fee: number | null };
+
+/** Where the hospitals are (the public list's address), and what a visit costs. */
 const places = {
-  "hosp-abc": { area: "Ikeja", address: "14 Obafemi Awolowo Way, Ikeja, Lagos", fee: 15000 },
+  "hosp-abc": { street: "14 Allen Avenue", city: "Ikeja", state: "Lagos", fee: 15000 },
   "hosp-red": {
-    area: "Ikeja",
-    address: "12 Idowu Martins Street, Victoria Island, Lagos",
+    street: "12 Idowu Martins Street",
+    city: "Victoria Island",
+    state: "Lagos",
     fee: 20000,
   },
-  "hosp-luth": { area: "Idi-Araba", address: "Ishaga Road, Idi-Araba, Lagos", fee: 8000 },
-} as Record<string, { area: string; address: string; fee: number } | undefined>;
+  "hosp-luth": { street: "Ishaga Road", city: "Idi-Araba", state: "Lagos", fee: 8000 },
+  "hosp-ekiti": { street: null, city: "Ado-Ekiti", state: "Ekiti", fee: null },
+} as Record<string, Place | undefined>;
 
 type Detail = {
   appointmentId: string;
@@ -42,9 +46,6 @@ type Detail = {
   reason: string | null;
   clinicianRole: string | null;
   clinicianPhoto: string | null;
-  facilityArea: string | null;
-  facilityAddress: string | null;
-  facilityPhoto: string | null;
   clinic: string | null;
   minutes: number | null;
   fee: number | null;
@@ -60,9 +61,6 @@ const detail = (appointmentId: string, facilityId: string, fields: Partial<Detai
     reason: null,
     clinicianRole: null,
     clinicianPhoto: null,
-    facilityArea: place?.area ?? null,
-    facilityAddress: place?.address ?? null,
-    facilityPhoto: null,
     clinic: place ? "Clinic 3" : null,
     minutes: 30,
     fee: place?.fee ?? null,
@@ -297,7 +295,11 @@ export const patientAppointmentHandlers = [
         sqid,
         name,
         email,
-        phone: null,
+        phone: sqid === "hosp-abc" ? "+234 803 555 0142" : "",
+        street: places[sqid]?.street ?? null,
+        city: places[sqid]?.city ?? null,
+        state: places[sqid]?.state ?? null,
+        country: places[sqid] ? "Nigeria" : null,
         profile_image: null,
         bg_image: null,
       }));

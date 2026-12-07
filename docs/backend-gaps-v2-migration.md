@@ -108,7 +108,7 @@ and `api/hospitals/dashboards/receptionist`. On staging these return 404; the eq
 
 ---
 
-## 5. `GET /api/auth/staff`: document `search` and `role`
+## 5. ~~`GET /api/auth/staff`: document `search` and `role`~~ Settled 4 Dec (PR 106)
 
 The Health Personnel page filters the staff list with `?search=` (name or email) and `?role=`
 (for example `nurse`). Both work on staging, but the schema only lists `page` and `size`.
@@ -154,67 +154,91 @@ dialog now asks who the patient will see, and pending bookings can be confirmed 
 doctor and nurse (assigning appointments); patient 9 (booking, rescheduling and cancelling). Still open from
 those, listed under "Appointments: still open (26 Nov)" at the end of this section.
 
+### New questions from the 4 Dec batch (PR 106)
+
+The batch is wired in the app (single-item lookups, counts, filters, new fields; items marked
+"Settled 4 Dec" below). While wiring it we found:
+
+1. **Removed staff.** `staff/remove` now takes the person out of `GET /api/auth/staff` entirely, so
+   `is_active=false` shows deactivated staff, not removed ones, and "Undo" after a remove may not
+   bring them back (hospital admin 10). Should removed staff be listable, and can a removal be
+   undone?
+2. **`is_admin` isn't everywhere the handoff said.** It's not on `StaffMembershipBasicInfo` (queue
+   holders, note authors, who asked for vitals), not on `GET /api/hospital-ops/staff/{sqid}`, and
+   not required on `StaffListItem` (the app reads a missing one as false). Granting or revoking
+   admin still has no endpoint (hospital admin 2).
+3. **Radiology counts by period.** `GET /api/radiology/orders/items/counts` takes no dates.
+4. **Lab Test Orders by period.** `GET /api/lab/test-orders` takes no dates.
+5. **Untyped still:** `LabTestOrderRead.items_info` (visit summaries) and `additional_details` on
+   `GET /api/lab/lab-tests`; `WorkflowRecordEvent.record`.
+6. **Admission rows.** The active `inpatient` row has no `discharged_by_info` and the discharged
+   row has no `requested_by_info`, so "Admission requested by" can't show on a discharged patient.
+7. **Doctor's per-patient lab list hides values** until a doctor accepts, while the Results page
+   shows them; the patient page sends the doctor to Results to review. Is that the intent?
+8. **SOAP note writes.** The schema lists `application/json` but the endpoint takes only a
+   multipart form (see Doctor and nurse 9).
+
 ### Receptionist
 
-1. **Reception metrics.** Extend `GET /api/hospital-ops/dashboards/receptionist` (or add an endpoint) with `total_check_ins`, `checked_in_today`, `waiting_in_queue`, `appointments_today` and their changes against the previous period, taking `start_date/end_date` like `dashboards/hospital`.
+1. **Reception metrics.** Extend `GET /api/hospital-ops/dashboards/receptionist` (or add an endpoint) with `total_check_ins`, `checked_in_today`, `waiting_in_queue`, `appointments_today` and their changes against the previous period, taking `start_date/end_date` like `dashboards/hospital`. **4 Dec (PR 106):** the two mislabelled cards now use `waiting_in_queue` and `checked_in_today`.
 2. **Reception queue.** Add a receptionist-readable check-in list (or confirm `hospital-ops/patients?status=outpatient` is meant for this) with `reason`/visit purpose and a `status` that says waiting vs with nurse vs with doctor. Allow searching by HIN.
 3. **Check-out permission.** Confirm a receptionist may `POST /api/hospital-ops/check-ins/{sqid}/close`, or add a receptionist check-out endpoint.
 4. ~~**Appointment reschedule and cancel.**~~ Settled by the appointments handoff (26 Nov): `PATCH …/{sqid}/reschedule {scheduled_time, reschedule_reason?, type?, note?}` and `POST …/{sqid}/cancel {cancellation_reason?}`, wired in the appointment details dialog (the note is sent only when it changed). Whether the patient is notified isn't said.
-5. **Single appointment.** Add `GET /api/hospital-ops/appointments/{sqid}`. Still open after the 26 Nov handoff: the details dialog finds an appointment by reading the first 100 of each timeframe.
+5. ~~**Single appointment.**~~ **Settled 4 Dec (PR 106), wired in the app.** Add `GET /api/hospital-ops/appointments/{sqid}`. Still open after the 26 Nov handoff: the details dialog finds an appointment by reading the first 100 of each timeframe.
 6. **Appointment ↔ check-in link.** Add arrived/checked-in state on appointments (or a `check_in` reference) so the UI's `arrived/checked_in/in_progress` statuses have a source.
 7. ~~**Booking without choosing staff.**~~ Answered by the appointments handoff (26 Nov): `staff` is required. The booking dialog now asks who the patient will see (the hospital's active clinical staff, from `GET /api/auth/staff`), and a pending appointment can be confirmed with someone (`POST …/{sqid}/confirm {staff}`).
 8. **Slots.** Hospital appointment capacity (`open_slots`, `total_slots` for a date range) for the calendar summary, or the design drops those numbers.
-9. **Search by HIN** on `GET /api/hospital-ops/appointments` (and a `patient=<hin>` filter), so a profile can show the upcoming appointment. Still open: the 26 Nov handoff says `search` is the patient's name or email only.
+9. ~~**Search by HIN**~~ **Settled 4 Dec (PR 106), wired in the app.** on `GET /api/hospital-ops/appointments` (and a `patient=<hin>` filter), so a profile can show the upcoming appointment. Still open: the 26 Nov handoff says `search` is the patient's name or email only.
 10. **Front-desk patient profile.** A receptionist patient endpoint (or extend `/api/patients/{hin}/details`) with `last_visit {at, department}`, `last_check_in {at, status}`, `upcoming_appointment`, `assigned_doctor`, visit history (check-ins + appointments, with in/out times), `dependants[]` and `proxies[]` (with relationship, dob, gender, last visit), and a photo URL.
 11. **Doctor follow-up requests.** An endpoint for doctors to request a follow-up appointment and for the front desk to list (per patient) and confirm/cancel them. Nothing exists today.
 12. **Link an existing patient as a dependant** (`POST /api/patients/{hin}/dependants` with an existing child HIN), and clarify what `confirmed_by` should contain (enum?).
 13. ~~**DOB at desk signup.**~~ Settled by the onboarding guide (24 Nov): `dob` is required, so the registration form now asks for it.
 14. **Coverage values.** API `company` vs UI `nhis`: agree on one list.
 15. `GET /api/records/patients/{hin}/soap-notes/shared` returns **500** for the receptionist (ValueError). Bug report.
-16. **Admission requests: `processed_by_info`.** The schema marks it required, but older accepted and rejected requests return `null` (seen on staging). Please mark it nullable, or backfill it.
+16. ~~**Admission requests: `processed_by_info`.**~~ **Settled 4 Dec (PR 106), wired in the app.** The schema marks it required, but older accepted and rejected requests return `null` (seen on staging). Please mark it nullable, or backfill it.
 
 ### Lab scientist
 
 1. **Patient lookup for lab staff.** Let lab scientists (and lab admins) resolve a HIN, e.g. allow `GET /api/patients/{hin}/details`, or add `GET /api/lab/patients/{hin}`. Today both are 403.
-2. **Lab overview metrics.** Add `approved_results` and `returning_patients` to `GET /api/lab/dashboard`, and honour `start_date/end_date` (or `period`).
-3. **Item-level list filter.** Let `GET /api/lab/test-orders` return/filter **items**, or accept several statuses (`status=sample_collected,in_progress`), and return per-status counts in one call.
+2. **Lab overview metrics.** Add `approved_results` and `returning_patients` to `GET /api/lab/dashboard`, and honour `start_date/end_date` (or `period`). **4 Dec (PR 106):** the dashboard takes `start_date`/`end_date`; approved results and returning patients are still missing, and `GET /api/lab/test-orders` has no date filter, so the Test Orders period selector does nothing.
+3. ~~**Item-level list filter.**~~ **Settled 4 Dec (PR 106), wired in the app.** Let `GET /api/lab/test-orders` return/filter **items**, or accept several statuses (`status=sample_collected,in_progress`), and return per-status counts in one call.
 4. **Missing order fields.** Add `accepted_at` and `rejected_at` on items; `seen`/`viewed_at` for the "New" badge; source (`check_in`/`admission`/appointment) in the live response; patient `payment_provider`/HMO flag; pregnancy status on the order.
-5. **Parent order on review items.** Add `order_sqid` to items in `results-for-review`.
+5. ~~**Parent order on review items.**~~ **Settled 4 Dec (PR 106), wired in the app.** Add `order_sqid` to items in `results-for-review`.
 6. **Booking permission.** Confirm lab scientists may `POST /api/hospital-ops/appointments/book`, and consider a test reference on lab appointments (the `type` is free text today).
 7. **Single-call result upload.** Optionally accept `specimen_collected_at` in `result/submit` to save a round trip.
-8. **`is_admin` in the staff profile**, so the UI can show lab-admin approval actions without the login payload.
+8. ~~**`is_admin` in the staff profile**~~ **Settled 4 Dec (PR 106), wired in the app.**, so the UI can show lab-admin approval actions without the login payload.
 9. **Order-level result review.** The lab admin approves or returns results one test at a time (`PATCH /api/lab/test-orders/items/{item}/result/approve-by-lab-admin` and `…/reject-by-lab-admin`); the UI reviews a whole order by sending one request per test. An order-level endpoint would save the round trips and keep an order from being half approved if one request fails.
-10. **Typed `result_info`.** It's typed as a string in the schema but is an object (values, interpretation, status…). A typed schema, with its `status` values (`pending`, `lab_admin_rejected`, `accepted`…), would let the UI show where each result stands.
+10. ~~**Typed `result_info`.**~~ **Settled 4 Dec (PR 106), wired in the app.** It's typed as a string in the schema but is an object (values, interpretation, status…). A typed schema, with its `status` values (`pending`, `lab_admin_rejected`, `accepted`…), would let the UI show where each result stands.
 11. Spec fixes: `result_info` should be typed as an object; `GET /api/lab/dashboard` needs a response schema.
 
 ### Hospital admin
 
-1. **Staff list fields and filters.** Add `is_admin`, `date_joined`/`added_at`, `added_by`, `specialization` and a photo URL to `GET /api/auth/staff` rows. Support `is_active` and `is_admin` filters, plus a summary of total/admins.
+1. **Staff list fields and filters.** Add `is_admin`, `date_joined`/`added_at`, `added_by`, `specialization` and a photo URL to `GET /api/auth/staff` rows. Support `is_active` and `is_admin` filters, plus a summary of total/admins. **4 Dec (PR 106):** `is_active`/`is_admin` filters and `is_admin`, `specialization`, `joined_at`, `added_by_info` are wired. Still open: a photo URL and a total/admins summary.
 2. **Grant/revoke admin.** Add an endpoint (e.g. `PATCH /api/auth/staff/{sqid}/update {is_admin}`), and accept `is_admin` on `staff/create`.
 3. **Single staff member.** Add `GET /api/auth/staff/{sqid}` with dob, staff code, added by, and activity stats for a date range (patients seen, appointments, completed, next appointment, follow-ups).
 4. **Facility arms list.** Add `GET /api/auth/facility/arms` (sqid, type, name, status) for the facilities count, and to target `facility` when adding staff.
 5. **Admin overview numbers.** Staff added this/last month, admin count and facility count, ideally in `GET /api/hospital-ops/dashboards/hospital`, or confirm the design should show the existing discharge/bed metrics instead.
 6. **Patient check-in stats.** Total check-ins, new check-ins and returning patients for a date range, with changes.
-7. **Patient list filters.** Support `ward`, `doctor`, `visit_type`, a date range and `ordering` on `GET /api/hospital-ops/patients`, plus per-status counts in one response.
-8. **Missing row fields.** Check-in time on `outpatient_discharge` rows; visit type (appointment/emergency/walk-in/follow-up) on check-ins; `checked_in_by`. Also a response schema for this endpoint.
+7. **Patient list filters.** Support `ward`, `doctor`, `visit_type`, a date range and `ordering` on `GET /api/hospital-ops/patients`, plus per-status counts in one response. **4 Dec (PR 106):** `ward` (Admitted tab only; a 400 elsewhere), dates and `ordering` are wired. Still open: doctor and visit-type filters, a name sort, and per-status counts in one call.
+8. **Missing row fields.** Check-in time on `outpatient_discharge` rows; visit type (appointment/emergency/walk-in/follow-up) on check-ins; `checked_in_by`. Also a response schema for this endpoint. **4 Dec (PR 106):** closed check-ins now carry `created_at` and the list is typed. Still open: visit type and "checked in by".
 9. **Admin patient profile.** Allow hospital admins `GET /api/patients/{hin}/details` (or confirm `/info` is meant for admins), and add assigned doctor, last visit, last check-in, upcoming appointment and a visit history list.
 10. **Undo after remove.** Clarify whether `staff/reactivate` restores a _removed_ member, or whether removal is final.
 11. ~~**Staff creation.**~~ Settled by the onboarding guide (24 Nov): the API emails a temporary password, so the Add Staff dialog no longer sets one.
 12. ~~**Add facility.**~~ Settled by the onboarding guide (24 Nov): name and address are required, so the Add Facility dialog now asks for them (country is Nigeria).
-13. **Staff list filters.** `GET /api/auth/staff` ignores `is_active`, so the Staff Management filters (On team / Removed) read the whole team and filter in the browser. Fine for now; a filter would be needed for large hospitals.
+13. ~~**Staff list filters.**~~ **Settled 4 Dec (PR 106), wired in the app.** `GET /api/auth/staff` ignores `is_active`, so the Staff Management filters (On team / Removed) read the whole team and filter in the browser. Fine for now; a filter would be needed for large hospitals.
 14. **Wallet.** There's no wallet endpoint (balance, transactions, top-up). The admin's Wallet page shows the balance as "Not available yet" and offers the subscription plans, which do exist.
-15. **Subscribing.** `POST /api/payments/subscribe` is documented as returning a `Subscription`, but v1 relied on an `authorization_url` (Paystack checkout) in the reply. Please document it, and confirm `plan` takes the `paystack_plan_code` (as v1 sent) rather than the plan's `sqid`. The UI opens the link when it's there. (Not tried on staging, to avoid starting a real payment.)
-16. **Current subscription.** `FacilityProfile.subscription` (in `GET /api/auth/facility`) is typed as a string, but v1 reads it as `{status, plan_name}`. Please type it. The status enum also differs from v1 (`non_renewing` vs `non-renewing`; no `past_due`/`expired`).
-17. **Audit logs.** `GET /api/audits/audit-logs` has no search, date or staff filter, and `before_state`/`after_state` are untyped. Fine for now; filters would help as logs grow.
+15. **Subscribing.** `POST /api/payments/subscribe` is documented as returning a `Subscription`, but v1 relied on an `authorization_url` (Paystack checkout) in the reply. Please document it, and confirm `plan` takes the `paystack_plan_code` (as v1 sent) rather than the plan's `sqid`. The UI opens the link when it's there. (Not tried on staging, to avoid starting a real payment.) **4 Dec (PR 106):** `authorization_url` is documented. Still open: does `plan` take the Paystack code or the plan sqid?
+16. ~~**Current subscription.**~~ **Settled 4 Dec (PR 106), wired in the app.** `FacilityProfile.subscription` (in `GET /api/auth/facility`) is typed as a string, but v1 reads it as `{status, plan_name}`. Please type it. The status enum also differs from v1 (`non_renewing` vs `non-renewing`; no `past_due`/`expired`).
+17. **Audit logs.** `GET /api/audits/audit-logs` has no search, date or staff filter, and `before_state`/`after_state` are untyped. Fine for now; filters would help as logs grow. **4 Dec (PR 106):** search, staff and date filters are wired (no design for controls yet). `before_state`/`after_state` are still untyped.
 
 ### Radiologist
 
-1. **Single scan order.** Add `GET /api/radiology/orders/items/{item_sqid}`. Without it, the order
+1. ~~**Single scan order.**~~ **Settled 4 Dec (PR 106), wired in the app.** Add `GET /api/radiology/orders/items/{item_sqid}`. Without it, the order
    page has to search all four status lists to find one item.
 2. **Date filters.** Let `GET /api/radiology/orders/items` take `start_date`/`end_date` (or
    `period`) and `ordering`, so the overview numbers and the orders list can follow the "This
-   week / This month" selector and the Latest/Oldest sort.
-3. **Per-status counts in one call** on `GET /api/radiology/orders/items`, instead of four requests.
+   week / This month" selector and the Latest/Oldest sort. **4 Dec (PR 106):** the list takes dates, `patient` and `ordering`. The counts route has no date filter, so a period's counts still take one list call per tab.
+3. ~~**Per-status counts in one call**~~ **Settled 4 Dec (PR 106), wired in the app.** on `GET /api/radiology/orders/items`, instead of four requests.
 4. **Patient lookup by HIN.** `GET /api/patients/{hin}/details` and `/info` are 403 for
    radiologists, and `GET /api/radiology/patients` ignores `search` and `hin`. Book Appointment
    can only find patients who already have a radiology order.
@@ -225,39 +249,39 @@ those, listed under "Appointments: still open (26 Nov)" at the end of this secti
 
 ### Doctor and nurse
 
-1. **One visit.** There's no `GET` for a single admission or check-in, so a patient page finds its visit by paging `GET /api/hospital-ops/patients?status=…` (100 at a time). Please add `GET /api/hospital-ops/admissions/{sqid}` and `GET /api/hospital-ops/check-ins/{sqid}`.
-2. **Search by HIN.** `GET /api/hospital-ops/patients` and `GET /api/hospital-ops/admissions` search by name only; a HIN finds nothing. Clinical staff look patients up by HIN.
-3. **Patient lists' response schema.** `GET /api/hospital-ops/patients` has no response schema and no documented `page`/`size`; each list's rows differ (`status`, `ward_info`, `bed_info`, `requested_by_info`, `closed_by_info`, `discharged_by_info`, `discharge_date`).
-4. **Queue holders.** `NurseCheckInQueue.reserved_by` / `claimed_by` / `escalated_by` / `latest_vitals` are typed as strings but are objects (or null). The UI decides "claimed by you" by comparing the holder's sqid with the signed-in member's; please type them, with the staff sqid.
-5. **Vitals requests: who asked.** `VitalSignsRequest.staff_info` is the nurse it's meant for; nothing says which doctor asked. Please add `requested_by_info`.
+1. ~~**One visit.**~~ **Settled 4 Dec (PR 106), wired in the app.** There's no `GET` for a single admission or check-in, so a patient page finds its visit by paging `GET /api/hospital-ops/patients?status=…` (100 at a time). Please add `GET /api/hospital-ops/admissions/{sqid}` and `GET /api/hospital-ops/check-ins/{sqid}`.
+2. ~~**Search by HIN.**~~ **Settled 4 Dec (PR 106), wired in the app.** `GET /api/hospital-ops/patients` and `GET /api/hospital-ops/admissions` search by name only; a HIN finds nothing. Clinical staff look patients up by HIN.
+3. ~~**Patient lists' response schema.**~~ **Settled 4 Dec (PR 106), wired in the app.** `GET /api/hospital-ops/patients` has no response schema and no documented `page`/`size`; each list's rows differ (`status`, `ward_info`, `bed_info`, `requested_by_info`, `closed_by_info`, `discharged_by_info`, `discharge_date`).
+4. ~~**Queue holders.**~~ **Settled 4 Dec (PR 106), wired in the app.** `NurseCheckInQueue.reserved_by` / `claimed_by` / `escalated_by` / `latest_vitals` are typed as strings but are objects (or null). The UI decides "claimed by you" by comparing the holder's sqid with the signed-in member's; please type them, with the staff sqid.
+5. ~~**Vitals requests: who asked.**~~ **Settled 4 Dec (PR 106), wired in the app.** `VitalSignsRequest.staff_info` is the nurse it's meant for; nothing says which doctor asked. Please add `requested_by_info`.
 6. **`bmi` in `VitalSignsWrite`.** BMI is read back on vitals but can't be sent; the UI shows it worked out from height and weight. Confirm the backend computes it.
 7. **Visit records.** `WorkflowRecordEvent.record` is untyped, so the timeline shows each record's fields generically. A typed record per `record_type` would let it show them properly.
-8. **"My consultations".** `GET /api/hospital-ops/check-ins/doctor-queue` has no filter for the doctor who claimed a check-in, so the UI reads the whole active list to know which consultations are the signed-in doctor's (only they may write notes and orders). A `claimed_by=me` filter would do.
+8. ~~**"My consultations".**~~ **Settled 4 Dec (PR 106), wired in the app.** `GET /api/hospital-ops/check-ins/doctor-queue` has no filter for the doctor who claimed a check-in, so the UI reads the whole active list to know which consultations are the signed-in doctor's (only they may write notes and orders). A `claimed_by=me` filter would do.
 9. **SOAP note write fields.** `POST /api/hospital-ops/soap-notes`: `vital_signs` is an integer, but vitals are identified by sqid everywhere else, so the UI can't attach the latest vitals; `referred_docuhealhosp` is misspelt (the read side says `referred_docuhealth_hosp`); `investigation_docs` takes URLs, with no upload endpoint for the files. The form leaves these out for now. Since early Dec the endpoint refuses a JSON body (415 `Unsupported media type "application/json"`) and takes a multipart form (`SoapNoteMultipartRequest`), which the app now sends as v1 does (lists as JSON text); the published schema still lists only `application/json`. Please list `multipart/form-data` there, and say how lists are sent in a form.
 10. **SOAP notes across patients.** `GET /api/records/soap-notes` is 403 for doctors; fine if it's meant for admins, but say so.
 11. **Repeat lab orders.** `POST /api/lab/test-orders/create` refuses a test ordered lately with a 400 `duplicate_warning` (resent with `ignore_duplicate_warning: true`); the warning's shape isn't in the schema. Please document it (a message, and which tests).
 12. **Catalogue searches.** `GET /api/radiology/scans` and `GET /api/pharmacy/drugs/autocomplete` return plain lists, though the schema lists `page`/`size`. Fine as they are; please make the schema match.
 13. **Drug duration units.** `ValueRate.rate` is free text on drug orders (staging has `days`, `Day`, `Month`), while care tasks use an enum (`hours|days|weeks|months`). The UI sends `days|weeks|months`; please make it an enum.
-14. **Task lists' `status`.** `GET /api/inpatients/task-occurrences` and `…/admissions/{sqid}/task-occurrences` refuse a request without `status` (`pending|in_progress|history`), which the schema doesn't list; the schema also says the hospital-wide list is pending-only. Please document it.
-15. **Task rows.** `NurseTaskOccurrenceList.summary` is typed as a string but is an object (`parameters`, `drug_name`, `quantity`, `unit`, `frequency`, `tracking_mode`…); rows don't say who claimed them (so the UI can't tell "yours" from a colleague's), nor which admission they belong to (so the Tasks page can't link to the patient).
-16. **Recording a task.** `POST …/task-occurrences/{sqid}/execute` describes its body in words only. The UI sends what v1 did (glucose `value/unit/context/insulin_administered`; procedure `consent/post_procedure_status/estimated_blood_volume_ml/current_position`; IV fluid `add_to_patient_fluid_chart/site_condition/cannula_location/nursing_remark`; seizure `duration_minutes/duration_seconds/physical_signs/body_parts_involved/level_of_consciousness/patient_reaction/interventions_administered`; input/output `intake{…}`/`output{…}`); please add per-type request schemas with their enums.
-17. **Charts.** `GET /api/records/admissions/{sqid}/charts/{chart}` has no response schema and a free-text `chart`; and it's 403 for doctors (fine for nurses). Doctors need to read the charts for their admitted patients.
+14. ~~**Task lists' `status`.**~~ **Settled 4 Dec (PR 106), wired in the app.** `GET /api/inpatients/task-occurrences` and `…/admissions/{sqid}/task-occurrences` refuse a request without `status` (`pending|in_progress|history`), which the schema doesn't list; the schema also says the hospital-wide list is pending-only. Please document it.
+15. ~~**Task rows.**~~ **Settled 4 Dec (PR 106), wired in the app.** `NurseTaskOccurrenceList.summary` is typed as a string but is an object (`parameters`, `drug_name`, `quantity`, `unit`, `frequency`, `tracking_mode`…); rows don't say who claimed them (so the UI can't tell "yours" from a colleague's), nor which admission they belong to (so the Tasks page can't link to the patient).
+16. ~~**Recording a task.**~~ **Settled 4 Dec (PR 106), wired in the app.** `POST …/task-occurrences/{sqid}/execute` describes its body in words only. The UI sends what v1 did (glucose `value/unit/context/insulin_administered`; procedure `consent/post_procedure_status/estimated_blood_volume_ml/current_position`; IV fluid `add_to_patient_fluid_chart/site_condition/cannula_location/nursing_remark`; seizure `duration_minutes/duration_seconds/physical_signs/body_parts_involved/level_of_consciousness/patient_reaction/interventions_administered`; input/output `intake{…}`/`output{…}`); please add per-type request schemas with their enums.
+17. **Charts.** `GET /api/records/admissions/{sqid}/charts/{chart}` has no response schema and a free-text `chart`; and it's 403 for doctors (fine for nurses). Doctors need to read the charts for their admitted patients. **4 Dec (PR 106):** chart rows are typed, but the description still says "nurse's hospital", so doctors may still get 403.
 
 18. **Shared SOAP notes.** `GET /api/records/patients/{patient_hin}/soap-notes/shared` returns 500 for doctors and nurses too (see the receptionist's item 15). The nurse's "Doctors’ notes" tab says they aren't available right now.
-19. **Progress notes' author.** `ProgressNotesRead` has no `staff_info`, so the notes can't say which doctor wrote them.
+19. ~~**Progress notes' author.**~~ **Settled 4 Dec (PR 106), wired in the app.** `ProgressNotesRead` has no `staff_info`, so the notes can't say which doctor wrote them.
 20. **Doctors refused.** `GET /api/records/patients/{hin}/care-plans` and `GET …/vital-signs` are 403 for doctors. Doctors should be able to read their inpatients' care plans and vitals history; for now their Notes tab offers progress, admission and case notes only.
 21. **Notes per admission.** None of the note lists can be filtered by admission, and only the admission note says which admission it belongs to (`admission_info`). Please add an `admission` filter and `admission_info` to case notes, care plans, progress notes and vitals. The nurse's "admission note written?" check compares `admission_info` with the current admission.
-22. **Handovers.** Nurse handovers (received and sent) have no `created_at`; the doctors' list mixes sent and received (no filter), so the UI marks each by comparing with the signed-in doctor; neither can be filtered by patient.
+22. **Handovers.** Nurse handovers (received and sent) have no `created_at`; the doctors' list mixes sent and received (no filter), so the UI marks each by comparing with the signed-in doctor; neither can be filtered by patient. **4 Dec (PR 106):** nurse handovers have `created_at` and every list takes `patient`. Still open: the doctor's list mixes sent and received, with no filter.
 23. **Note shapes.** `CarePlanCreate.goals/intervention/evaluation` are untyped (the UI sends lists, as v1 did); `ListAdmissionNoteRead.allergies` is untyped on read; `mobility_assessment_label` and `nutritional_assessment_label` are required strings but come back `null` when not assessed.
 
-24. **Lab results to review.** `GET /api/lab/doctor-test-order-items` rows don't say the patient or the order, so the Results page can't say whose result it is (it shows "Patient —"; the patient's own Lab results tab has the same buttons). On staging, the three rows approved by the lab admin have `result_info: null`, so there are no values to review. `status` is required but its description leaves out `result_accepted_by_lab_admin`, the one doctors review.
-25. **Doctor dashboard.** `GET /api/hospital-ops/dashboards/doctor` has no response schema (it returns `summary.total_*{value, increase}` and `charts.admissions_overview/discharged_patients` by month), and doesn't say which period `increase` compares with, or how `start_date`/`end_date` change it. The nurse dashboard returns only the theme and the nurse's profile, so the nurse overview stays as it is.
+24. ~~**Lab results to review.**~~ **Settled 4 Dec (PR 106), wired in the app.** `GET /api/lab/doctor-test-order-items` rows don't say the patient or the order, so the Results page can't say whose result it is (it shows "Patient —"; the patient's own Lab results tab has the same buttons). On staging, the three rows approved by the lab admin have `result_info: null`, so there are no values to review. `status` is required but its description leaves out `result_accepted_by_lab_admin`, the one doctors review.
+25. **Doctor dashboard.** `GET /api/hospital-ops/dashboards/doctor` has no response schema (it returns `summary.total_*{value, increase}` and `charts.admissions_overview/discharged_patients` by month), and doesn't say which period `increase` compares with, or how `start_date`/`end_date` change it. The nurse dashboard returns only the theme and the nurse's profile, so the nurse overview stays as it is. **4 Dec (PR 106):** the doctor dashboard is typed (`increase` is against last month). The nurse dashboard still returns only the theme and profile.
 26. **Doctor discharge form.** `condition_at_discharge` is free text (the UI sends v1's `stable/improved/unchanged/deteriorated/deceased`); the follow-up rules are undocumented (v1 found: `follow_up_clinic` must be `null` at this hospital; with no follow-up, no date, time or instructions may be sent). Please add an enum and document the rules.
-27. **Discharge checklist.** The `nurse_in_patient_discharge` execute body is undocumented (see 16), and it needs `admission_id`, which task rows don't carry (see 15), so the Tasks page sends the nurse to the patient's page to record it.
+27. ~~**Discharge checklist.**~~ **Settled 4 Dec (PR 106), wired in the app.** The `nurse_in_patient_discharge` execute body is undocumented (see 16), and it needs `admission_id`, which task rows don't carry (see 15), so the Tasks page sends the nurse to the patient's page to record it.
 28. **The doctor's patient tabs carried over from v1 (3 Dec).** Radiology results, Medication history and Handovers are back on the patient page, each with a workaround:
     - **Radiology results:** no per-patient scan list exists, and `search` on `GET /api/radiology/orders/items` matches names only. The page searches completed scans by the patient's last name (up to 100) and keeps the HIN's rows, as v1 did. Please add a `patient=<hin>` filter.
     - **Medication history:** read from `GET /api/records/patients/{hin}/events` (v1's `/api/doctors/patient/activities/{hin}` is gone), keeping drug records and drug orders, each opened with `GET /api/records/events/{sqid}`. Please confirm doctors may call it, and type `ClinicalEvent.record`: it's a string in the schema, but v1 read it as an object with a `type`.
-    - **Handovers:** `GET /api/hospital-ops/handovers/doctor` can't be filtered by patient, so the page reads the doctor's handovers (up to 500) and keeps the HIN's. Please add a `patient=<hin>` filter.
+    - **Handovers:** `GET /api/hospital-ops/handovers/doctor` can't be filtered by patient, so the page reads the doctor's handovers (up to 500) and keeps the HIN's. Please add a `patient=<hin>` filter. **4 Dec (PR 106):** Radiology results use `patient=<HIN>` and Handovers use `patient=<HIN>`. Medication history: `ClinicalEvent.record` is typed `{type, sqid}`; still to confirm that doctors may call `/events`.
 29. ~~**Assigning appointments.**~~ Settled by the appointments handoff (26 Nov): every field is optional (`doctor_id`, `scheduled_time`, `type`, `note`), only the nurse the appointment is booked with may assign, and it then leaves their lists. The nurse's Assign dialog now sends the doctor, and the time and note only when they changed.
 
 ### Appointments: still open (26 Nov)
@@ -265,7 +289,7 @@ those, listed under "Appointments: still open (26 Nov)" at the end of this secti
 From the 26 Nov appointments handoff, wired in the app
 except where said:
 
-1. **One appointment.** Still no `GET /api/hospital-ops/appointments/{sqid}` (receptionist item 5);
+1. ~~**One appointment.**~~ **Settled 4 Dec (PR 106), wired in the app.** Still no `GET /api/hospital-ops/appointments/{sqid}` (receptionist item 5);
    the front desk's details dialog looks through the first 100 of each timeframe.
 2. ~~**Patient booking.**~~ Settled on 27 Nov (the 27 Nov booking handoff):
    patients pick from `GET /api/auth/facilities/hospitals/public` and
@@ -281,7 +305,7 @@ except where said:
 5. **`timeframe` errors.** A missing or unknown `timeframe` on `GET /` and `GET /staff` is a `400`
    with a plain string (`{"timeframe": "This query parameter is required."}`), not DRF's list, and
    the same message for a wrong value. Please make it a list and say which values are allowed.
-6. **Search.** `search` on the appointment lists is the patient's name or email, not their HIN or
+6. ~~**Search.**~~ **Settled 4 Dec (PR 106), wired in the app.** `search` on the appointment lists is the patient's name or email, not their HIN or
    phone (receptionist item 9). The staff Appointments page now says "name or email".
 7. **Booking by the lab and radiology.** `POST …/book` is the front desk's only, but the lab
    scientist's and radiologist's dashboards book patients in with themselves through it (a `403`
@@ -292,18 +316,18 @@ except where said:
 ### Pharmacy
 
 1. **Walk-in drug orders.** `POST /api/pharmacy/orders/create` needs a `check_in` or an `admission`, so a pharmacist can't sell to a walk-in customer (v1 sent `order_source: "walk_in"`, which the schema doesn't have). Please allow visit-free orders from the pharmacy, or say how walk-ins should be recorded. The walk-in order screen isn't built until then.
-2. **Trend response.** `GET /api/pharmacy/orders/trend` is documented as a page of orders, but returns `[{date, count}]`. Please fix the schema, and say what range each `period` covers.
-3. **Order status values.** `aggregate_status` has no enum (staging returns `pending`, `partial`, `all_dispensed`, `all_unavailable`), and the list's `status` filter only accepts `pending` and `dispensed`; anything else returns every order. Please document both, and allow filtering by `partial` / `all_unavailable`.
-4. **`latest_vitals`** is typed as a string but is an object (or null). Please type it.
+2. ~~**Trend response.**~~ **Settled 4 Dec (PR 106), wired in the app.** `GET /api/pharmacy/orders/trend` is documented as a page of orders, but returns `[{date, count}]`. Please fix the schema, and say what range each `period` covers.
+3. ~~**Order status values.**~~ **Settled 4 Dec (PR 106), wired in the app.** `aggregate_status` has no enum (staging returns `pending`, `partial`, `all_dispensed`, `all_unavailable`), and the list's `status` filter only accepts `pending` and `dispensed`; anything else returns every order. Please document both, and allow filtering by `partial` / `all_unavailable`.
+4. ~~**`latest_vitals`**~~ **Settled 4 Dec (PR 106), wired in the app.** is typed as a string but is an object (or null). Please type it.
 5. **Allergies** on a drug record are untyped (staging has `[]` and `["No allergies"]`). A typed list on the order (not per drug) would be clearer.
 6. **Pharmacy dashboard numbers.** There's no pharmacy dashboard endpoint; the overview counts lists with `size=1`. A summary (pending, settled, dispensed today/this month, recent patients) would save the calls.
-7. **Search** on `GET /api/pharmacy/orders` (patient name or HIN) would help as the list grows.
+7. **Search** on `GET /api/pharmacy/orders` (patient name or HIN) would help as the list grows. **4 Dec (PR 106):** `search` (name or HIN) is in the API; the Prescriptions design has no search box yet.
 
 ### DocuHealth admin (`dhadmin`)
 
 1. **No admin profile.** A dhadmin's login returns only `role` and the tokens (no `user`, no `acting_as`), and there's no profile endpoint, so the top bar shows the email they typed and Settings can only change the password. Please add the admin's name and email to the login reply, or a profile endpoint.
-2. **Response schemas.** `GET /api/admin/users/{role}` and `GET /api/admin/dashboard/{states,sub-accounts,subscriptions,users,revenue}` have none. Seen on staging: users are `{full_name, email, phone_num, dob, gender, hin, is_active}` and hospitals `{sqid, name, profile_image, address, email, doctors, other_personnel, is_active}`; trends are `[{month, value}]`, with the bucket named `month` even for days and years.
-3. **Hospital rows.** `profile_image` is an object (`{id, url, path}`), and `address` comes back as `"None, None, None, None"` when empty. Please send the URL and `null`.
+2. ~~**Response schemas.**~~ **Settled 4 Dec (PR 106), wired in the app.** `GET /api/admin/users/{role}` and `GET /api/admin/dashboard/{states,sub-accounts,subscriptions,users,revenue}` have none. Seen on staging: users are `{full_name, email, phone_num, dob, gender, hin, is_active}` and hospitals `{sqid, name, profile_image, address, email, doctors, other_personnel, is_active}`; trends are `[{month, value}]`, with the bucket named `month` even for days and years.
+3. ~~**Hospital rows.**~~ **Settled 4 Dec (PR 106), wired in the app.** `profile_image` is an object (`{id, url, path}`), and `address` comes back as `"None, None, None, None"` when empty. Please send the URL and `null`.
 4. **States.** `GET /api/admin/dashboard/states` isn't normalized: `ek`, `oy`, `novascotia`, `string` sit beside `ekiti`, `oyo`. Validating states at sign-up (or mapping them) would make the chart meaningful.
 5. **Who reviewed an application.** Approved applications on staging have `reviewed_by` and `reviewed_at` null. Please record them.
 6. **Activating and deactivating.** The schema takes hospital sqids (`{facilities: []}`) and patient HINs (`{hins: []}`); v1 sent `{hins}` for hospitals and `{patient_ids}` for patients. The UI follows the schema. The onboarding guide (24 Nov) confirms `{facilities}` for hospitals; patients' `{hins}` still to confirm.
@@ -367,7 +391,7 @@ states on staging and live (the mock dev server fills them with demo data).
 6. **Medicine details.** Drug records lack who prescribed them and where, the pharmacy, who
    dispensed them, refills, payment status, plain-language instructions and the end date. Please
    add them (or the prescribing visit's id) to `drug-records`, and type `lab_tests_info`,
-   `scans_info` and `drug_orders_info` in the summary schema (they're `string` but arrive as lists).
+   `scans_info` and `drug_orders_info` in the summary schema (they're `string` but arrive as lists). **4 Dec (PR 106):** `scans_info` and `drug_orders_info` are typed; `lab_tests_info` items (`LabTestOrderRead.items_info`) are still typed as a string. The drug-record fields asked for are still missing.
 7. **Patient profile.** Blood group, genotype, documents (list and upload), immunizations (doses
    given and due), the outstanding bill across facilities, and blood glucose readings. None has a
    patient endpoint. `GET /api/patients/dashboard` returns one SOAP note; please say what it's for.
@@ -383,7 +407,7 @@ states on staging and live (the mock dev server fills them with demo data).
    facility confirms), confirming attendance (confirm is the front desk's), departments and visit
    reasons per facility, the consultation fee, the appointment's length, reminders, the
    clinician's role and photo, the facility's address and photo, and when an appointment was
-   cancelled and any fee.
+   cancelled and any fee. **4 Dec (PR 106):** the facility's address and photo come from `GET /api/auth/facilities/hospitals/public` (matched by sqid).
 10. **Messages.** No chat endpoint exists: conversations with unread counts, a conversation's
     messages (with read state and shared records), sending, starting a chat, and the staff a
     patient can message per facility and role. The sidebar's unread badge needs the count.
@@ -392,7 +416,7 @@ states on staging and live (the mock dev server fills them with demo data).
     amendments (what changed, why, by whom, and the original), word results (e.g. "Negative" with
     the method), a plain-language explanation, and each value's history for the trend.
 12. **Facilities and immunizations.** A facility's location and photo; immunization records
-    (vaccine, doses with date, brand, batch, who gave them, where; the next dose due).
+    (vaccine, doses with date, brand, batch, who gave them, where; the next dose due). **4 Dec (PR 106):** a bookable hospital's location and photo are served; immunizations are still missing.
 13. **Bills and payments.** No patient billing exists: outstanding balance per facility with due
     date, bills (invoice number, services charged, amount billed, paid by the patient, HMO
     contribution, outstanding), payment history (method, reference, declined attempts), and
@@ -407,7 +431,7 @@ states on staging and live (the mock dev server fills them with demo data).
     36 500); a dependant has no relationship, primary contact or consent in the reply; no titles
     ("Mrs."); and a dependant's photo, due vaccines and growth (weight, height, BMI with
     percentiles) have no source. `GET /api/patients/guardianship` (25 Nov handoff) isn't in the
-    published schema yet.
+    published schema yet. **4 Dec (PR 106):** a dependant's `relationship`, `is_primary_contact` and `can_consent` are served and shown, and `GET /api/patients/guardianship` is published with `direction`.
 
 Added 1 Dec, from the profile switching, settings, help, sharing, facilities and documents
 designs:
@@ -448,7 +472,7 @@ designs:
     shares that aren't visit summaries (referral letters, discharge summaries, reports); the
     hospital's sqid on visit summaries and check-ins (only the name comes through, so the app keys a
     facility by its name unless a booking gives the sqid); a lab test's discipline ("Haematology");
-    and drug records tied to their visit or facility (today matched to visits by name).
+    and drug records tied to their visit or facility (today matched to visits by name). **4 Dec (PR 106):** a bookable hospital's address and phone are served. Opening hours, shared documents, a lab test's discipline and drug-to-visit links are still missing.
 22. **Documents.** A list of the patient's documents (lab results, prescriptions, reports, imaging,
     bills and receipts, vaccination records, their own uploads) with title, kind, facility, who
     ordered and verified it, dates, file size and a new flag; downloading each as a file or PDF (the

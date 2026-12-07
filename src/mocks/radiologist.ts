@@ -1,5 +1,6 @@
 import { HttpResponse, http } from "msw";
 import { env } from "@/env";
+import { datesOf, statusesOf } from "@/mocks/filters";
 import type { ScanStage } from "@/features/radiologist/api/schemas";
 import { readMultipart } from "@/mocks/multipart";
 
@@ -129,10 +130,13 @@ const items: Item[] = (Object.entries(stageAges) as [ScanStage, number[]][]).fla
       return {
         sqid: id,
         // Yemi Ojo is the clinical demo patient (admission-1), so the doctor sees his scans.
+        // Chidi Okafor (541-452-042-11) has a pending order, so radiology can find him to book.
         patient:
           name === "Yemi Ojo"
             ? { ...patient(100 + n, name, dob, gender), hin: "5413700000000" }
-            : patient(100 + n, name, dob, gender),
+            : n === 19
+              ? bookedPatients[0]!
+              : patient(100 + n, name, dob, gender),
         scan,
         doctor: doctors[n % doctors.length]!,
         requestedAt,
@@ -231,11 +235,21 @@ function read(item: Item) {
   };
 }
 
-/** The API's tab filter: "in_progress" covers scans whose images are in too. */
-function atStatus(item: Item, status: string | null) {
-  return status === "in_progress"
-    ? item.status === "in_progress" || item.status === "image_collected"
-    : item.status === status;
+const itemStatuses: Item["status"][] = [
+  "pending",
+  "in_progress",
+  "image_collected",
+  "completed",
+  "rejected",
+];
+
+/** The API's status filter: "in_progress" covers scans whose images are in too. */
+function atStatus(item: Item, statuses: Item["status"][]) {
+  return statuses.some((status) =>
+    status === "in_progress"
+      ? item.status === "in_progress" || item.status === "image_collected"
+      : item.status === status,
+  );
 }
 
 function matches(search: string | null, item: Item) {
@@ -261,21 +275,52 @@ function changeable(id: unknown, allowed: Item["status"][], message: string) {
 export const radiologistHandlers = [
   http.get(api("/api/radiology/orders/items"), ({ request }) => {
     const params = new URL(request.url).searchParams;
-    const status = params.get("status");
-    if (!["pending", "in_progress", "completed", "rejected"].includes(status ?? "")) {
-      return HttpResponse.json({ status: "Invalid status" }, { status: 400 });
-    }
+    // `status` is required: a comma list, no spaces.
+    const statuses = statusesOf(params.get("status"), itemStatuses);
+    if ("error" in statuses) return statuses.error;
+    const { list } = statuses;
+    if (!list) return HttpResponse.json({ status: ["This field is required."] }, { status: 400 });
+    const dates = datesOf(params);
+    if ("error" in dates) return dates.error;
+    const hin = params.get("patient");
     const page = Number(params.get("page") ?? 1);
     const size = Number(params.get("size") ?? 10);
+    // Newest first unless `ordering=created_at`; any other ordering is ignored.
+    const direction = params.get("ordering") === "created_at" ? 1 : -1;
     const matching = items
-      .filter((item) => atStatus(item, status) && matches(params.get("search"), item))
-      .sort((a, b) => b.requestedAt.localeCompare(a.requestedAt));
+      .filter(
+        (item) =>
+          atStatus(item, list) &&
+          matches(params.get("search"), item) &&
+          (!hin || item.patient.hin === hin) &&
+          dates.includes(item.requestedAt),
+      )
+      .sort(
+        (a, b) =>
+          (new Date(a.requestedAt).getTime() - new Date(b.requestedAt).getTime()) * direction,
+      );
     return HttpResponse.json({
       count: matching.length,
       next: null,
       previous: null,
       results: matching.slice((page - 1) * size, page * size).map(read),
     });
+  }),
+  // Before `/items/:sqid`, which would otherwise take "counts" for a sqid.
+  http.get(api("/api/radiology/orders/items/counts"), () =>
+    HttpResponse.json(
+      Object.fromEntries(
+        itemStatuses.map((status) => [
+          status,
+          items.filter((item) => item.status === status).length,
+        ]),
+      ),
+    ),
+  ),
+  http.get(api("/api/radiology/orders/items/:sqid"), ({ params }) => {
+    const item = items.find(({ sqid }) => sqid === params.sqid);
+    if (!item) return HttpResponse.json({ detail: "Not found." }, { status: 404 });
+    return HttpResponse.json(read(item));
   }),
   http.patch(api("/api/radiology/orders/items/:sqid/accept"), ({ params }) => {
     const found = changeable(params.sqid, ["pending"], "Only a pending order can be accepted.");

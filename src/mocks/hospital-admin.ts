@@ -1,7 +1,7 @@
 import { HttpResponse, http } from "msw";
 import { env } from "@/env";
 import { readMultipart } from "@/mocks/multipart";
-import { colleagues, hospitalTheme } from "@/mocks/staff";
+import { colleagues, hospitalTheme, isAdmin, joinedInfo } from "@/mocks/staff";
 
 // The hospital admin's endpoints, faked with the real API's paths and shapes (as staging returns
 // them, or as the 25 Nov dashboards handoff shows them). The team lives in the
@@ -193,7 +193,7 @@ const paracetamol = {
 };
 
 /** Rows of each list, latest first, as `GET /api/hospital-ops/patients?status=…` returns them. */
-const rows: Record<string, Record<string, unknown>[]> = {
+export const rows: Record<string, Record<string, unknown>[]> = {
   inpatient: [2, 26, 43, 50, 75, 120, 200, 260].map((hours, index) => ({
     sqid: `admission-${index + 1}`,
     status: "active",
@@ -212,6 +212,8 @@ const rows: Record<string, Record<string, unknown>[]> = {
     ...[5, 30, 80, 120, 200, 330, 470].map((hours, index) => ({
       sqid: `check-in-closed-${index + 1}`,
       patient_info: pick(patients, 4 + index),
+      // The check-in time.
+      created_at: hoursAgo(hours + 1 + (index % 3)),
       closed_by_info: pick(doctors, index + 1),
       closed_at: hoursAgo(hours),
     })),
@@ -219,6 +221,7 @@ const rows: Record<string, Record<string, unknown>[]> = {
     {
       sqid: "check-in-closed-8",
       patient_info: pick(patients, 12),
+      created_at: hoursAgo(530),
       closed_by_info: null,
       closed_at: hoursAgo(520),
     },
@@ -297,12 +300,48 @@ function periodStart(period: string | null) {
   return undefined;
 }
 
-/** Each list's `period` filters on its own date. */
+/** Each list's `period`, `start_date`/`end_date` and `ordering` go by its own date. */
 const periodField: Record<string, string> = {
   inpatient: "created_at",
+  outpatient: "created_at",
   outpatient_discharge: "closed_at",
   inpatient_discharge: "discharge_date",
 };
+
+/** A `YYYY-MM-DD` day's start, `days` later; `undefined` when it isn't a date. */
+function dayStart(value: string, days = 0) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const start = new Date(`${value}T00:00:00+01:00`);
+  return Number.isNaN(start.getTime()) ? undefined : new Date(start.getTime() + days * DAY);
+}
+
+/**
+ * The patient lists' filters the API checks: `ward` (admissions only, and one of this hospital's),
+ * `ordering` (the list's date, `-` for newest first) and the dates. A 400 as the API words it, or
+ * `null` when they're fine.
+ */
+function patientListError(params: URLSearchParams) {
+  const status = params.get("status") ?? "";
+  const field = periodField[status] ?? "";
+  const ward = params.get("ward");
+  if (ward && status !== "inpatient") {
+    return { ward: ["The ward filter is only available for inpatients."] };
+  }
+  if (ward && !wards.some(({ sqid }) => sqid === ward)) {
+    return { ward: ["Ward not found at this hospital."] };
+  }
+  const ordering = params.get("ordering");
+  if (ordering && ordering.replace(/^-/, "") !== field) {
+    return { ordering: [`Ordering must be ${field} or -${field}.`] };
+  }
+  for (const key of ["start_date", "end_date"]) {
+    const value = params.get(key);
+    if (value && !dayStart(value)) {
+      return { [key]: ["Date has wrong format. Use one of these formats instead: YYYY-MM-DD."] };
+    }
+  }
+  return null;
+}
 
 /** Figures for `period` (`none` for all time, when there's no change to report). */
 type ByPeriod<T> = Record<"day" | "week" | "month" | "none", T>;
@@ -346,13 +385,6 @@ const staffAdded: ByPeriod<{ count: number; change: number | null } | null> = {
   none: null,
 };
 
-/** The signed-in admin's own account, who added most of the team. */
-const admin = {
-  firstname: "Folake",
-  lastname: "Adeyemi",
-  email: "folake.adeyemi@luth.example.com",
-};
-
 /** The team on the API's `staff/{sqid}` endpoint: activity in `period`, and who added them. */
 function staffDetail(member: (typeof colleagues)[number], index: number, period: string | null) {
   const scale = byPeriod({ day: 1, week: 4, month: 12, none: 40 }, period);
@@ -367,15 +399,8 @@ function staffDetail(member: (typeof colleagues)[number], index: number, period:
       lastname: member.lastname,
       role: member.role,
       gender: member.gender,
-      joined_at: new Date(Date.now() - (30 + index * 23) * DAY).toISOString(),
       email: member.email,
-      // The first was added before this was recorded; one by a DH admin, who has no name.
-      added_by_info:
-        index === 0
-          ? null
-          : index === 4
-            ? { firstname: null, lastname: null, email: "support@docuhealth.example.com" }
-            : admin,
+      ...joinedInfo(index),
     },
   };
 }
@@ -408,24 +433,49 @@ const plans = [
 ];
 
 /** The hospital's subscription; none (the free plan) until one is paid for. */
-let subscription: { plan_name: string; status: string } | null = null;
+let subscription: { plan_name: string; status: string; plan_interval: string } | null = null;
 
 export const hospitalAdminHandlers = [
   // Open check-ins are the front desk's queue; the receptionist's mock answers those.
   http.get(api("/api/hospital-ops/patients"), ({ request }) => {
     const params = new URL(request.url).searchParams;
     const status = params.get("status") ?? "";
+    const error = patientListError(params);
+    if (error) return HttpResponse.json(error, { status: 400 });
     const list = rows[status];
     if (!list) return undefined;
+    const field = periodField[status] ?? "";
     const since = periodStart(params.get("period"));
-    const matching = list.filter((row) => {
-      const info = row.patient_info as (typeof patients)[number];
-      const at = row[periodField[status] ?? ""];
-      return (
-        matches(params.get("search"), `${info.firstname} ${info.lastname}`, info.hin) &&
-        (!since || (typeof at === "string" && new Date(at) >= since))
-      );
-    });
+    const from = dayStart(params.get("start_date") ?? "");
+    // The end day is included.
+    const until = dayStart(params.get("end_date") ?? "", 1);
+    const ward = params.get("ward");
+    const dateOf = (row: Record<string, unknown>) => {
+      const at = row[field];
+      return typeof at === "string" ? at : "";
+    };
+    const matching = list
+      .filter((row) => {
+        const info = row.patient_info as (typeof patients)[number];
+        const at = new Date(dateOf(row));
+        return (
+          // A name, email or HIN.
+          matches(
+            params.get("search"),
+            `${info.firstname} ${info.lastname}`,
+            info.email ?? "",
+            info.hin,
+          ) &&
+          (!since || at >= since) &&
+          (!from || at >= from) &&
+          (!until || at < until) &&
+          (!ward || (row.ward_info as { sqid: string } | null)?.sqid === ward)
+        );
+      })
+      .sort((a, b) => {
+        const order = new Date(dateOf(a)).getTime() - new Date(dateOf(b)).getTime();
+        return params.get("ordering") === field ? order : -order;
+      });
     return HttpResponse.json(page(matching, request));
   }),
   http.get(api("/api/hospital-ops/patient-management/metrics"), ({ request }) =>
@@ -438,7 +488,8 @@ export const hospitalAdminHandlers = [
     return HttpResponse.json({
       total_staff: totalStaff,
       added_this_duration: added ?? { count: totalStaff, change: null },
-      administrators: 1,
+      // The signed-in admin, and any admins on the team.
+      administrators: 1 + colleagues.filter((member) => isAdmin(member.sqid)).length,
       // The hospital, and its lab, pharmacy and radiology unit.
       total_facilities: 4,
     });
@@ -544,12 +595,19 @@ export const hospitalAdminHandlers = [
     const chosen = plans.find(({ paystack_plan_code }) => paystack_plan_code === body.plan);
     if (!chosen) return HttpResponse.json({ plan: ["Invalid plan."] }, { status: 400 });
     // Paystack would take the payment; here it goes straight through.
-    subscription = { plan_name: chosen.name, status: "active" };
+    subscription = { plan_name: chosen.name, status: "active", plan_interval: chosen.interval };
+    const now = new Date().toISOString();
     return HttpResponse.json(
       {
         sqid: "sub-1",
-        plan: body.plan,
+        plan: chosen.sqid,
         status: "pending",
+        start_date: now,
+        end_date: null,
+        next_payment_date: null,
+        last_payment_date: null,
+        created_at: now,
+        updated_at: now,
         authorization_url: "https://checkout.paystack.com/mock",
       },
       { status: 201 },

@@ -17,7 +17,14 @@ const yearsAgo = (years: number, days = 40) => {
 };
 
 type Person = { hin: string; firstname: string; lastname: string; gender: string; dob: string };
-type Dependant = Person & { middlename: string | null; id_card_generated: boolean };
+type Dependant = Person & {
+  middlename: string | null;
+  id_card_generated: boolean;
+  /** The demo patient's guardian link to them, as "Add a dependent" sent it. */
+  relationship: string | null;
+  is_primary_contact: boolean | null;
+  can_consent: boolean | null;
+};
 type Grant = {
   sqid: string;
   patient_info: Person;
@@ -73,6 +80,9 @@ function seed() {
     gender: "male",
     dob: yearsAgo(6),
     id_card_generated: false,
+    relationship: "father",
+    is_primary_contact: true,
+    can_consent: true,
   };
   const request: Grant = {
     sqid: "grant-grace",
@@ -133,15 +143,19 @@ export const patientFamilyHandlers = [
   http.get(api("/api/patients/dependants"), () => page(state.dependants)),
 
   http.post(api("/api/patients/dependants"), async ({ request }) => {
-    const body = (await request.json()) as Partial<Record<string, string>>;
+    const body = (await request.json()) as Partial<Record<string, string | boolean>>;
+    const text = (value: string | boolean | undefined) => (typeof value === "string" ? value : "");
     const dependant: Dependant = {
       hin: String(55190000 + nextId++ * 117),
-      firstname: body.firstname ?? "",
-      lastname: body.lastname ?? "",
+      firstname: text(body.firstname),
+      lastname: text(body.lastname),
       middlename: null,
-      gender: body.gender ?? "unknown",
-      dob: body.dob ?? "",
+      gender: text(body.gender) || "unknown",
+      dob: text(body.dob),
       id_card_generated: false,
+      relationship: text(body.relationship) || null,
+      is_primary_contact: body.is_primary_contact === true,
+      can_consent: body.can_consent === true,
     };
     state.dependants = [dependant, ...state.dependants];
     return HttpResponse.json(dependant, { status: 201 });

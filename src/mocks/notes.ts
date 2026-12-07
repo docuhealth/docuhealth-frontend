@@ -71,6 +71,7 @@ function notesOf(hin: string): Notes {
       {
         sqid: id("progress", 1),
         created_at: hoursAgo(5),
+        staff_info: sarah,
         subjective: "Slept well, less breathless.",
         objective: "Afebrile, crackles at the right base.",
         assessments: "Improving community-acquired pneumonia",
@@ -195,10 +196,17 @@ const nurseHandovers = {
       from_nurse_info: ibrahim,
       patient_info: patientInfo,
       ...nurseFields,
+      created_at: hoursAgo(9),
     },
-  ] as Record<string, unknown>[],
-  sent: [] as Record<string, unknown>[],
+  ] as Row[],
+  sent: [] as Row[],
 };
+
+/** `?patient=<HIN>`: only the handovers about that patient. */
+function aboutPatient(rows: Row[], request: Request) {
+  const hin = new URL(request.url).searchParams.get("patient");
+  return hin ? rows.filter((row) => (row.patient_info as { hin: string }).hin === hin) : rows;
+}
 
 export const noteHandlers = [
   http.get(api("/api/records/patients/:hin/admission-notes"), ({ params, request }) =>
@@ -240,7 +248,13 @@ export const noteHandlers = [
     ]) {
       if (!body[field]) return HttpResponse.json(required(field), { status: 400 });
     }
-    const row = { ...body, sqid: `progress-${Date.now()}`, created_at: new Date().toISOString() };
+    const row = {
+      ...body,
+      sqid: `progress-${Date.now()}`,
+      created_at: new Date().toISOString(),
+      // Progress notes are the doctors'.
+      staff_info: raphael,
+    };
     notesOf(body.patient!).progress.push(row);
     return HttpResponse.json(row, { status: 201 });
   }),
@@ -293,7 +307,7 @@ export const noteHandlers = [
   ),
 
   http.get(api("/api/hospital-ops/handovers/doctor"), ({ request }) =>
-    HttpResponse.json(page(doctorHandovers, request)),
+    HttpResponse.json(page(aboutPatient(doctorHandovers, request), request)),
   ),
   http.post(api("/api/hospital-ops/handovers/doctor"), async ({ request }) => {
     const body = (await request.json()) as Record<string, string | null>;
@@ -317,15 +331,9 @@ export const noteHandlers = [
     return new HttpResponse(null, { status: 201 });
   }),
   http.get(api("/api/hospital-ops/handovers/nurse/:direction"), ({ params, request }) => {
-    const rows = nurseHandovers[params.direction as "received" | "sent"] ?? [];
-    // As staging: nurse handovers have no created_at, and come in the order they were written.
-    const size = Number(new URL(request.url).searchParams.get("size") ?? 10);
-    return HttpResponse.json({
-      count: rows.length,
-      next: null,
-      previous: null,
-      results: rows.slice(0, size),
-    });
+    const rows = nurseHandovers[params.direction as "received" | "sent"];
+    if (!rows) return undefined;
+    return HttpResponse.json(page(aboutPatient(rows, request), request));
   }),
   http.post(api("/api/hospital-ops/handovers/nurse"), async ({ request }) => {
     const body = (await request.json()) as Record<string, string>;
@@ -344,6 +352,7 @@ export const noteHandlers = [
       sqid: row.sqid,
       to_nurse_info: to === ibrahim.sqid ? ibrahim : { ...ibrahim, sqid: to },
       patient_info: { ...patientInfo, hin },
+      created_at: new Date().toISOString(),
     });
     return HttpResponse.json(row, { status: 201 });
   }),

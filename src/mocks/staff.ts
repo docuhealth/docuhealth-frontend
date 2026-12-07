@@ -77,7 +77,11 @@ function accountFor(request: Request): StaffAccount {
 
 /** `GET /api/auth/staff/profile` as the API returns it. */
 function profileOf(account: StaffAccount) {
-  return { staff_info: account, hospital_info: hospital, hospital_theme: hospitalTheme };
+  return {
+    staff_info: { ...account, is_admin: isAdmin(account.sqid) },
+    hospital_info: hospital,
+    hospital_theme: hospitalTheme,
+  };
 }
 
 /** The hospital's team (besides whoever is signed in), which the admin can add to and remove from. */
@@ -107,6 +111,50 @@ export const colleagues: StaffAccount[] = (
 }));
 
 const DAY = 24 * 60 * 60_000;
+
+/** The hospital's admins: the signed-in admin and Grace Effiong. */
+const adminIds = new Set(["t1sDDoW", "staff-10"]);
+
+/** Specializations on record; everyone else has none (`""`, as the API sends it). */
+const specializations: Record<string, string> = {
+  "staff-1": "Cardiology",
+  "staff-2": "Paediatrics",
+  "staff-10": "General Medicine",
+};
+
+/** The signed-in admin's own account, who added most of the team. */
+const addedByAdmin = {
+  firstname: "Folake",
+  lastname: "Adeyemi",
+  email: "folake.adeyemi@luth.example.com",
+};
+
+/**
+ * When a member joined and who added them, by their place in the team (`-1` for whoever is signed
+ * in): the first was added before that was recorded, and one by a DH admin, who has no name.
+ */
+export function joinedInfo(index: number) {
+  return {
+    joined_at: new Date(Date.now() - (index < 0 ? 400 : 30 + index * 23) * DAY).toISOString(),
+    added_by_info:
+      index <= 0
+        ? null
+        : index === 4
+          ? { firstname: null, lastname: null, email: "support@docuhealth.example.com" }
+          : addedByAdmin,
+  };
+}
+
+/** Whether a member is one of the hospital's admins. */
+export const isAdmin = (sqid: string) => adminIds.has(sqid);
+
+/** `StaffListItem`, a row of `GET /api/auth/staff`. */
+const listRow = (member: StaffAccount, index: number) => ({
+  ...member,
+  is_admin: isAdmin(member.sqid),
+  specialization: specializations[member.sqid] ?? "",
+  ...joinedInfo(index),
+});
 
 /** `days` from today at `time` ("09:30"), as an ISO string. */
 function at(days: number, time: string) {
@@ -193,17 +241,21 @@ function listAppointments({ request }: { request: Request }) {
   }
   const me = accountFor(request);
   const search = params.get("search")?.toLowerCase() ?? "";
+  const patient = params.get("patient");
   const from = params.get("scheduled_time_gte");
   const to = params.get("scheduled_time_lte");
   const matching = appointments.filter(
     (appointment) =>
       handedOver.get(appointment.sqid) !== me.sqid &&
       inTimeframe(appointment.scheduled_time, timeframe) &&
-      // The patient's name (or email, which the mock doesn't have), not their HIN.
+      (!patient || appointment.patient.hin === patient) &&
+      // The patient's name, HIN or phone (or email, which the mock doesn't have).
       (!search ||
-        `${appointment.patient.firstname} ${appointment.patient.lastname}`
-          .toLowerCase()
-          .includes(search)) &&
+        [
+          `${appointment.patient.firstname} ${appointment.patient.lastname}`,
+          appointment.patient.hin,
+          appointment.patient.phone_num,
+        ].some((value) => value.toLowerCase().includes(search))) &&
       (!from || appointment.scheduled_time >= from) &&
       (!to || appointment.scheduled_time <= to),
   );
@@ -256,12 +308,21 @@ export const staffHandlers = [
     const params = new URL(request.url).searchParams;
     const search = params.get("search")?.toLowerCase() ?? "";
     const role = params.get("role");
-    const matching = [accountFor(request), ...colleagues].filter(
-      (member) =>
-        (!role || member.role === role) &&
-        (!search ||
-          `${member.firstname} ${member.lastname} ${member.email}`.toLowerCase().includes(search)),
-    );
+    const active = params.get("is_active");
+    const admin = params.get("is_admin");
+    const matching = [accountFor(request), ...colleagues]
+      .map((member, index) => listRow(member, index - 1))
+      .filter(
+        (member) =>
+          (!role || member.role === role) &&
+          (active === null || String(member.is_active) === active) &&
+          (admin === null || String(member.is_admin) === admin) &&
+          // First name, last name or email.
+          (!search ||
+            [member.firstname, member.lastname, member.email].some((value) =>
+              value.toLowerCase().includes(search),
+            )),
+      );
     return HttpResponse.json(page(matching, request));
   }),
   http.get(api("/api/hospital-ops/appointments/staff"), listAppointments),

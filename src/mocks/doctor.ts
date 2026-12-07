@@ -143,7 +143,29 @@ const notes = new Map<string, Note[]>([
   ],
 ]);
 
-const labOrders = new Map([
+type LabItem = {
+  sqid: string;
+  status: string;
+  test_info: { sqid: string; name: string };
+  result_info: {
+    status: string;
+    interpretation: string | null;
+    parameters_info: { value: string; parameter_info: { name: string; unit: string | null } }[];
+  };
+};
+
+/** Lab orders by patient HIN, as `LabTestOrder`. */
+const labOrders = new Map<
+  string,
+  {
+    sqid: string;
+    created_at: string;
+    ordered_by_info: object;
+    note: null;
+    aggregate_status: string;
+    items_info: LabItem[];
+  }[]
+>([
   [
     "4200000000002",
     [
@@ -159,6 +181,7 @@ const labOrders = new Map([
             status: "result_accepted_by_doctor",
             test_info: { sqid: "t-1", name: "Full Blood Count" },
             result_info: {
+              status: "accepted",
               interpretation: "Within normal limits.",
               parameters_info: [
                 { value: "13.2", parameter_info: { name: "Haemoglobin", unit: "g/dL" } },
@@ -180,9 +203,43 @@ const labOrders = new Map([
             status: "result_accepted_by_lab_admin",
             test_info: { sqid: "t-2", name: "Fasting Blood Glucose" },
             result_info: {
+              status: "lab_admin_approved",
               interpretation: "Raised; consistent with poor control.",
               parameters_info: [
                 { value: "146", parameter_info: { name: "Fasting Blood Glucose", unit: "mg/dL" } },
+              ],
+            },
+          },
+        ],
+      },
+      {
+        sqid: "lab-order-3",
+        created_at: minutesAgo(60 * 2),
+        ordered_by_info: { ...me, specialization: null },
+        note: null,
+        aggregate_status: "pending",
+        items_info: [
+          // In, but not yet checked by the lab admin.
+          {
+            sqid: "lab-item-3",
+            status: "result_ready",
+            test_info: { sqid: "t-3", name: "Malaria Parasite" },
+            result_info: {
+              status: "pending",
+              interpretation: "No parasites seen.",
+              parameters_info: [{ value: "Negative", parameter_info: { name: "MP", unit: null } }],
+            },
+          },
+          // Sent back by the lab admin, to be done again.
+          {
+            sqid: "lab-item-4",
+            status: "in_progress",
+            test_info: { sqid: "t-4", name: "Urinalysis" },
+            result_info: {
+              status: "lab_admin_rejected",
+              interpretation: null,
+              parameters_info: [
+                { value: "Trace", parameter_info: { name: "Protein", unit: null } },
               ],
             },
           },
@@ -228,6 +285,33 @@ const pendingScans = [
 /** Every lab test order item, wherever it is. */
 const labItems = () => [...labOrders.values()].flat().flatMap((order) => order.items_info);
 
+/**
+ * The signed-in doctor's tests, newest order first, as `LabTestOrderItemWithPatient`: with the
+ * patient, the order, and the result in whatever state it's in.
+ */
+const doctorLabItems = () =>
+  [...labOrders]
+    .flatMap(([hin, orders]) =>
+      orders.map((order) => ({
+        order,
+        patient: checkIns.find(({ patient_info }) => patient_info.hin === hin)?.patient_info,
+      })),
+    )
+    .sort((a, b) => b.order.created_at.localeCompare(a.order.created_at))
+    .flatMap(({ order, patient }) =>
+      order.items_info.map(({ sqid, status, test_info, result_info }) => ({
+        sqid,
+        order_sqid: order.sqid,
+        test: 2,
+        test_info,
+        status,
+        specimen_collected_at: minutesAgo(60 * 4),
+        rejection_reason: null,
+        result_info,
+        patient_info: patient,
+      })),
+    );
+
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const series = (values: number[]) =>
   months.map((label, index) => ({ label, value: values[index] ?? 0 }));
@@ -252,12 +336,33 @@ function checkInFor(sqid: unknown) {
 
 export const doctorHandlers = [
   http.get(api("/api/hospital-ops/check-ins/doctor-queue"), ({ request }) => {
-    const status = new URL(request.url).searchParams.get("status") ?? "doctor_idle";
+    const params = new URL(request.url).searchParams;
+    const status = params.get("status") ?? "doctor_idle";
+    const mine = params.get("mine");
+    if (mine !== null && mine !== "true" && mine !== "false") {
+      return HttpResponse.json({ mine: ["Must be a valid boolean."] }, { status: 400 });
+    }
     return HttpResponse.json(
       page(
-        checkIns.filter((entry) => entry.status === status),
+        checkIns.filter(
+          (entry) =>
+            entry.status === status &&
+            // As the API: only the consultations the signed-in doctor holds.
+            (mine !== "true" || (status === "doctor_active" && entry.claimed_by?.sqid === me.sqid)),
+        ),
         request,
       ),
+    );
+  }),
+  // One of the doctors' check-ins: open, as the checked-in list shows it, or closed.
+  http.get(api("/api/hospital-ops/check-ins/:sqid"), ({ params }) => {
+    const entry = checkInFor(params.sqid);
+    if (!entry) return undefined;
+    const { sqid, status, patient_info, created_at, closed_at, latest_vitals } = entry;
+    return HttpResponse.json(
+      status === "closed"
+        ? { sqid, patient_info, created_at, closed_by_info: me, closed_at }
+        : { sqid, status, patient_info, created_at, latest_vitals, admission_request_status: null },
     );
   }),
   http.post(api("/api/hospital-ops/check-ins/:sqid/claim"), ({ params }) => {
@@ -355,20 +460,7 @@ export const doctorHandlers = [
   ),
   http.get(api("/api/lab/doctor-test-order-items"), ({ request }) => {
     const status = new URL(request.url).searchParams.get("status");
-    // As the API does: `status` is required.
-    if (!status) return HttpResponse.json({ status: ["This field is required."] }, { status: 400 });
-    // As staging: the rows don't say the patient or the order.
-    const items = labItems()
-      .filter((item) => item.status === status)
-      .map(({ sqid, test_info, result_info }) => ({
-        sqid,
-        test: 2,
-        test_info,
-        status,
-        specimen_collected_at: minutesAgo(60 * 4),
-        rejection_reason: null,
-        result_info,
-      }));
+    const items = doctorLabItems().filter((item) => !status || item.status === status);
     return HttpResponse.json(page(items, request));
   }),
   http.patch(
@@ -393,9 +485,11 @@ export const doctorHandlers = [
           );
         }
         item.status = "rejected";
+        item.result_info.status = "rejected";
         return HttpResponse.json({ rejection_reason });
       }
       item.status = "result_accepted_by_doctor";
+      item.result_info.status = "accepted";
       return HttpResponse.json({ sqid: item.sqid, status: item.status });
     },
   ),

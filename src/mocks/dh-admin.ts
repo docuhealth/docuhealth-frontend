@@ -69,13 +69,15 @@ const hospitals = (
       30,
       true,
     ],
-    ["Ikeja General", "hello@ikejagh.example.com", "None, None, None, None", 3, 7, true],
+    // No address on record.
+    ["Ikeja General", "hello@ikejagh.example.com", null, 3, 7, true],
     ["Sunrise Clinic", "sunrise@example.com", "4 Allen Avenue, Ikeja, Lagos", 0, 2, false],
   ] as const
 ).map(([name, email, address, doctors, other_personnel, is_active], index) => ({
   sqid: `hospital-${index + 1}`,
   name,
-  profile_image: null,
+  // The photo's URL, or null.
+  profile_image: index === 0 ? "https://files.example.com/luth-logo.png" : null,
   address,
   email,
   doctors,
@@ -170,7 +172,7 @@ export const dhAdminHandlers = [
     HttpResponse.json({
       summary: {
         total_users: 90,
-        total_revenue: 54600,
+        total_revenue: "54600.00",
         total_hospitals: 13,
         total_individuals: 87,
         total_subscribed_users: 3,

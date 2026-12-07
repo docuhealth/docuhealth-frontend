@@ -294,17 +294,21 @@ export const patientRecordHandlers = [
       },
     });
   }),
-  // A dependant's guardians; anyone else's dependants.
+  // A dependant's guardians; anyone else's dependants. Each row says which (`direction`) and
+  // carries the guardian link: how the guardian is related (their gender's parent), and that they
+  // can consent.
   http.get(api("/api/patients/:hin/guardianship"), ({ params, request }) => {
     const record = recordOf(String(params.hin));
     const guardians = guardiansOf(record.hin);
+    const direction = guardians.length > 0 ? "guardian" : "dependant";
     const linked =
       guardians.length > 0
         ? guardians
         : records.filter(({ hin }) => record.dependants.includes(hin));
+    const guardianOf = (patient: PatientRecord) => (direction === "guardian" ? patient : record);
     return HttpResponse.json(
       page(
-        linked.map((patient) => ({
+        linked.map((patient, index) => ({
           sqid: `patient-${patient.hin}`,
           hin: patient.hin,
           firstname: patient.firstname,
@@ -312,6 +316,11 @@ export const patientRecordHandlers = [
           dob: patient.dob,
           gender: patient.gender,
           last_visit: visitsOf(patient).find(isAttended)?.time ?? null,
+          direction,
+          relationship: guardianOf(patient).gender === "female" ? "mother" : "father",
+          // Of two guardians, the first is the primary contact.
+          is_primary_contact: direction === "dependant" || index === 0,
+          can_consent: true,
         })),
         request,
       ),

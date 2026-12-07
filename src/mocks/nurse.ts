@@ -124,6 +124,7 @@ const vitalsRequests = [
     patient: patient("4100000000004", "Femi", "Ade", "male", "1975-06-21"),
     staff: me.sqid,
     staff_info: me,
+    requested_by_info: doctor,
     check_in: "ci-4",
     note: "Recheck BP before the next dose.",
     status: "requested",
@@ -168,6 +169,23 @@ export const nurseHandlers = [
         checkIns.filter((entry) => tabOf(entry.status) === status),
         request,
       ),
+    );
+  }),
+  // One of the nurses' check-ins: still pending, as their queue shows it; open, as the
+  // checked-in list does; or closed. The other mocks' check-ins come first.
+  http.get(api("/api/hospital-ops/check-ins/:sqid"), ({ params }) => {
+    const entry = checkIns.find(({ sqid }) => sqid === params.sqid);
+    if (!entry) {
+      return params.sqid === "nurse-queue"
+        ? undefined
+        : HttpResponse.json({ detail: "No CheckIn matches the given query." }, { status: 404 });
+    }
+    const { sqid, status, patient_info, created_at, closed_at, latest_vitals } = entry;
+    if (status === "pending") return HttpResponse.json({ ...entry, escalated_by: null });
+    return HttpResponse.json(
+      status === "closed"
+        ? { sqid, patient_info, created_at, closed_by_info: me, closed_at }
+        : { sqid, status, patient_info, created_at, latest_vitals, admission_request_status: null },
     );
   }),
   http.post(api("/api/hospital-ops/check-ins/:sqid/reserve"), ({ params }) => {

@@ -137,6 +137,13 @@ describe("getErrorMessage", () => {
     );
   });
 
+  it("reads a refused list filter without the field's name", async () => {
+    expect(await messageFor(400, { status: ["Invalid status filter."] })).toBe(
+      "Invalid status filter.",
+    );
+    expect(await messageFor(400, { ordering: ["Unknown ordering."] })).toBe("Unknown ordering.");
+  });
+
   it("reads a wrong code on the `code` field, but not a `code` label", async () => {
     expect(await messageFor(400, { code: ["Wrong or expired code."] })).toBe(
       "Wrong or expired code.",

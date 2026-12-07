@@ -1,5 +1,6 @@
 import { HttpResponse, http } from "msw";
 import { env } from "@/env";
+import { datesOf, statusesOf } from "@/mocks/filters";
 
 // The lab's endpoints, faked with the real API's paths and shapes (`LabTestOrder` with its
 // `items_info`, one per test, each with the test's parameters; docs/api/openapi.json), so the
@@ -377,6 +378,7 @@ const labFacility = {
   state: "Lagos",
   country: "Nigeria",
   phone: "08031234567",
+  email: "relam@luthlab.example.com",
 };
 
 /**
@@ -387,7 +389,7 @@ export const labFacilityHandlers = [
   http.get(api("/api/auth/facility"), () =>
     HttpResponse.json({
       id: 41,
-      email: "relam@luthlab.example.com",
+      email: labFacility.email,
       hospital_profile: {
         name: labFacility.name,
         street: labFacility.street,
@@ -401,7 +403,7 @@ export const labFacilityHandlers = [
   ),
   http.patch(api("/api/auth/facility/branding"), async ({ request }) => {
     const body = new URLSearchParams(await request.text());
-    for (const field of ["name", "street", "city", "state", "country", "phone"] as const) {
+    for (const field of ["name", "street", "city", "state", "country", "phone", "email"] as const) {
       const value = body.get(field);
       if (value !== null) labFacility[field] = value;
     }
@@ -417,11 +419,13 @@ export const labScientistHandlers = [
     const params = new URL(request.url).searchParams;
     const page = Number(params.get("page") ?? 1);
     const size = Number(params.get("size") ?? 10);
+    const test = params.get("test");
+    const matching = testDetails.filter(({ test_sqid }) => !test || test_sqid === test);
     return HttpResponse.json({
-      count: testDetails.length,
-      next: page * size < testDetails.length ? `?page=${page + 1}` : null,
+      count: matching.length,
+      next: page * size < matching.length ? `?page=${page + 1}` : null,
       previous: null,
-      results: testDetails.slice((page - 1) * size, page * size),
+      results: matching.slice((page - 1) * size, page * size),
     });
   }),
   http.post(api("/api/lab/lab-tests-details/create"), async ({ request }) => {
@@ -467,6 +471,7 @@ export const labScientistHandlers = [
     HttpResponse.json({
       sqid: "lab-luth",
       name: labFacility.name,
+      email: labFacility.email || null,
       logo: null,
       address: [labFacility.street, labFacility.city, labFacility.state, labFacility.country].join(
         ", ",
@@ -476,8 +481,14 @@ export const labScientistHandlers = [
       created_at: "2026-01-12T08:00:00Z",
     }),
   ),
-  http.get(api("/api/lab/dashboard"), () => {
-    const items = orders.flatMap((order) => order.items);
+  http.get(api("/api/lab/dashboard"), ({ request }) => {
+    const params = new URL(request.url).searchParams;
+    const dates = datesOf(params);
+    if ("error" in dates) return dates.error;
+    // Tests ordered in the chosen (Lagos) days.
+    const items = orders
+      .filter((order) => dates.includes(order.created_at))
+      .flatMap((order) => order.items);
     const at = (...statuses: Item["status"][]) =>
       items.filter((item) => statuses.includes(item.status)).length;
     return HttpResponse.json({
@@ -494,19 +505,47 @@ export const labScientistHandlers = [
   }),
   http.get(api("/api/lab/test-orders"), ({ request }) => {
     const params = new URL(request.url).searchParams;
-    const status = params.get("status");
+    const statuses = statusesOf(params.get("status"), itemStatuses);
+    if ("error" in statuses) return statuses.error;
+    const { list } = statuses;
+    const term = params.get("search")?.trim().toLowerCase() ?? "";
     const page = Number(params.get("page") ?? 1);
     const size = Number(params.get("size") ?? 10);
-    // As the API does: an order is listed if any of its tests is at the status.
+    const direction = params.get("ordering") === "created_at" ? 1 : -1;
+    // As the API does: an order is listed if any of its tests is at one of the statuses, and
+    // `search` matches the patient's name or HIN, or a test's name.
     const matching = orders
-      .filter((order) => !status || order.items.some((item) => item.status === status))
-      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+      .filter(
+        (order) =>
+          (!list || order.items.some((item) => list.includes(item.status))) &&
+          (!term ||
+            [
+              `${order.patient.firstname} ${order.patient.lastname}`,
+              order.patient.hin,
+              ...order.items.map((item) => item.test),
+            ].some((value) => value.toLowerCase().includes(term))),
+      )
+      .sort(
+        (a, b) => (new Date(a.created_at).getTime() - new Date(b.created_at).getTime()) * direction,
+      );
     return HttpResponse.json({
       count: matching.length,
       next: null,
       previous: null,
       results: matching.slice((page - 1) * size, page * size).map(read),
     });
+  }),
+  // Before `/test-orders/:sqid`, which would otherwise take "counts" for a sqid.
+  http.get(api("/api/lab/test-orders/counts"), () => {
+    const items = orders.flatMap((order) => order.items);
+    return HttpResponse.json(
+      Object.fromEntries(
+        itemStatuses.map((status) => [
+          status,
+          items.filter((item) => item.status === status).length,
+        ]),
+      ),
+    );
   }),
   http.get(api("/api/lab/test-orders/:sqid"), ({ params }) => {
     const order = orders.find(({ sqid }) => sqid === params.sqid);
@@ -615,6 +654,16 @@ export const labScientistHandlers = [
     if (!known) return HttpResponse.json({ detail: "Not found." }, { status: 404 });
     return new HttpResponse(null, { status: 200 });
   }),
+];
+
+const itemStatuses: Item["status"][] = [
+  "pending",
+  "sample_collected",
+  "in_progress",
+  "result_ready",
+  "result_accepted_by_lab_admin",
+  "result_accepted_by_doctor",
+  "rejected",
 ];
 
 /** A test whose result waits for the lab admin. */

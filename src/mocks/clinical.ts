@@ -1,8 +1,10 @@
 import { HttpResponse, http } from "msw";
 import { env } from "@/env";
+import { rows } from "@/mocks/hospital-admin";
 
 // What the doctor and nurse dashboards share, faked with the real API's paths and shapes (as
-// staging returns them). The patient lists come from the admin's and front desk's mocks.
+// staging returns them). The patient lists come from the admin's and front desk's mocks; one
+// admission, or one closed check-in, is read from the admin's lists here.
 
 const api = (path: string) => `${env.VITE_API_URL}${path}`;
 
@@ -119,6 +121,21 @@ const drugEvents: Record<string, { sqid: string; created_at: string; record: obj
 };
 
 export const clinicalHandlers = [
+  // One admission, as the admitted or discharged list shows it.
+  http.get(api("/api/hospital-ops/admissions/:sqid"), ({ params }) => {
+    const admission = [...(rows.inpatient ?? []), ...(rows.inpatient_discharge ?? [])].find(
+      ({ sqid }) => sqid === params.sqid,
+    );
+    if (admission) return HttpResponse.json(admission);
+    // `/admissions/requests` is the admissions mock's.
+    if (params.sqid === "requests") return undefined;
+    return HttpResponse.json({ detail: "No Admission matches the given query." }, { status: 404 });
+  }),
+  // One closed check-in; open ones are the front desk's, the doctors' and the nurses' mocks'.
+  http.get(api("/api/hospital-ops/check-ins/:sqid"), ({ params }) => {
+    const closed = rows.outpatient_discharge?.find(({ sqid }) => sqid === params.sqid);
+    return closed ? HttpResponse.json(closed) : undefined;
+  }),
   // A patient's care activity (doctors only); here only medicines.
   http.get(api("/api/records/patients/:hin/events"), ({ params, request }) => {
     const events = (drugEvents[String(params.hin)] ?? []).map((event) => ({

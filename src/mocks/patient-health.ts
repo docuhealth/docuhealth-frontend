@@ -38,12 +38,9 @@ const labHistory = [
   lab("cr-2021", "Creatinine", 95, "µmol/L", 1500, "LUTH"),
 ];
 
-const facilities = [
-  { name: "ABC Hospital", location: "Ikeja, Lagos", photoUrl: null },
-  { name: "LUTH", location: "Idi-Araba, Lagos", photoUrl: null },
-  { name: "Reddington Lab", location: "Victoria Island, Lagos", photoUrl: null },
-  { name: "Reddington Hospital", location: "Victoria Island, Lagos", photoUrl: null },
-];
+// Only what isn't a bookable hospital: where those are comes from the public hospitals list
+// (src/mocks/patient-appointments.ts).
+const facilities = [{ name: "Reddington Lab", location: "Victoria Island, Lagos", photoUrl: null }];
 
 const dose = (fields: Partial<typeof blankDose>) => ({ ...blankDose, ...fields });
 const blankDose = {

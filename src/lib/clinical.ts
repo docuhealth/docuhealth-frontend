@@ -15,6 +15,20 @@ export const personSchema = z
     return info.role === "doctor" ? `Dr. ${name}` : name;
   });
 
+/** Who holds a check-in or a task: their staff sqid. */
+export type Holder = { id: string; name: string | null };
+
+/**
+ * The staff member holding a check-in (`reserved_by`, `claimed_by`) or a task (`claimed_by_info`):
+ * their sqid, to tell if it's the signed-in one, and their name.
+ */
+export const holderSchema = z
+  .object({ sqid: z.string(), firstname: text, lastname: text })
+  .nullish()
+  .transform((info): Holder | null =>
+    info ? { id: info.sqid, name: fullName(info.firstname, info.lastname) || null } : null,
+  );
+
 const frequencyLabels: Record<string, string> = {
   stat: "Immediately (stat)",
   once: "Once",

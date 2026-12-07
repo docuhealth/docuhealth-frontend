@@ -106,7 +106,28 @@ export const auditLogHandlers = [
     }
     const page = Number(params.get("page") ?? 1);
     const size = Number(params.get("size") ?? 10);
-    const list: unknown[] = logs[type];
+    const search = params.get("search")?.trim().toLowerCase() ?? "";
+    const staff = params.get("staff");
+    // Lagos days, both included.
+    const from = params.get("start_date");
+    const to = params.get("end_date");
+    const lagosDay = (at: string) =>
+      new Date(new Date(at).getTime() + 60 * 60_000).toISOString().slice(0, 10);
+    const entries: { created_at: string; staff_info: typeof tola; patient_info: typeof glory }[] =
+      logs[type];
+    const list = entries.filter(
+      (log) =>
+        (!staff || log.staff_info.sqid === staff) &&
+        (!from || lagosDay(log.created_at) >= from) &&
+        (!to || lagosDay(log.created_at) <= to) &&
+        // The staff member's or patient's name, or the patient's HIN.
+        (!search ||
+          [
+            `${log.staff_info.firstname} ${log.staff_info.lastname}`,
+            `${log.patient_info.firstname} ${log.patient_info.lastname}`,
+            log.patient_info.hin,
+          ].some((value) => value.toLowerCase().includes(search))),
+    );
     return HttpResponse.json({
       count: list.length,
       next: null,

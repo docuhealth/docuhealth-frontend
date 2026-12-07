@@ -1,6 +1,6 @@
 # API endpoints
 
-From `https://api-staging.docuhealthservices.net/api/raw`, fetched 2026-11-25 by `npm run api:schema`.
+From `https://api-staging.docuhealthservices.net/api/raw`, fetched 2026-12-07 by `npm run api:schema`.
 Request and response shapes are in `openapi.json` (`components.schemas`).
 
 | Method | Path |
@@ -24,6 +24,7 @@ Request and response shapes are in `openapi.json` (`components.schemas`).
 | POST | `/api/auth/email/send-otp` |
 | PATCH | `/api/auth/email/verify-otp` |
 | GET | `/api/auth/facilities/hospitals` |
+| GET | `/api/auth/facilities/hospitals/public` |
 | GET | `/api/auth/facility` |
 | POST | `/api/auth/facility-applications` |
 | POST | `/api/auth/facility-applications/admin` |
@@ -40,11 +41,19 @@ Request and response shapes are in `openapi.json` (`components.schemas`).
 | POST | `/api/auth/forgot-password` |
 | POST | `/api/auth/forgot-password/verify-otp` |
 | POST | `/api/auth/login` |
+| POST | `/api/auth/logout` |
+| GET | `/api/auth/me` |
+| POST | `/api/auth/native/login` |
+| POST | `/api/auth/native/logout` |
+| POST | `/api/auth/native/refresh` |
 | POST | `/api/auth/nin/verify` |
 | PATCH | `/api/auth/password` |
 | POST | `/api/auth/refresh` |
 | POST | `/api/auth/resend-otp` |
 | PATCH | `/api/auth/reset-password` |
+| GET | `/api/auth/settings` |
+| POST | `/api/auth/settings/reset` |
+| PATCH | `/api/auth/settings/update` |
 | POST | `/api/auth/signup` |
 | POST | `/api/auth/signup/complete` |
 | POST | `/api/auth/signup/desk` |
@@ -61,20 +70,30 @@ Request and response shapes are in `openapi.json` (`components.schemas`).
 | PATCH | `/api/auth/staff/profile/update` |
 | POST | `/api/auth/staff/reactivate` |
 | POST | `/api/auth/staff/remove` |
+| GET | `/api/hospital-ops/{hospital_sqid}/staff` |
+| GET | `/api/hospital-ops/administration-metrics` |
 | GET | `/api/hospital-ops/admissions` |
 | POST | `/api/hospital-ops/admissions/{admission_sqid}/doctor-discharge-form` |
+| GET | `/api/hospital-ops/admissions/{sqid}` |
 | GET | `/api/hospital-ops/admissions/requests` |
 | PATCH | `/api/hospital-ops/admissions/requests/{admission_request_sqid}/accept` |
 | PATCH | `/api/hospital-ops/admissions/requests/{admission_request_sqid}/reject` |
 | POST | `/api/hospital-ops/admissions/requests/create` |
 | POST | `/api/hospital-ops/admissions/transfer` |
 | GET | `/api/hospital-ops/appointments` |
+| GET | `/api/hospital-ops/appointments-overview` |
+| GET | `/api/hospital-ops/appointments/{sqid}` |
 | PATCH | `/api/hospital-ops/appointments/{sqid}/assign` |
+| POST | `/api/hospital-ops/appointments/{sqid}/cancel` |
 | POST | `/api/hospital-ops/appointments/{sqid}/close` |
+| POST | `/api/hospital-ops/appointments/{sqid}/confirm` |
+| PATCH | `/api/hospital-ops/appointments/{sqid}/reschedule` |
 | POST | `/api/hospital-ops/appointments/book` |
 | GET | `/api/hospital-ops/appointments/mine` |
+| POST | `/api/hospital-ops/appointments/request` |
 | GET | `/api/hospital-ops/appointments/staff` |
 | POST | `/api/hospital-ops/check-ins` |
+| GET | `/api/hospital-ops/check-ins/{sqid}` |
 | POST | `/api/hospital-ops/check-ins/{sqid}/claim` |
 | POST | `/api/hospital-ops/check-ins/{sqid}/close` |
 | POST | `/api/hospital-ops/check-ins/{sqid}/end-encounter` |
@@ -93,9 +112,14 @@ Request and response shapes are in `openapi.json` (`components.schemas`).
 | GET | `/api/hospital-ops/handovers/nurse/received` |
 | GET | `/api/hospital-ops/handovers/nurse/sent` |
 | POST | `/api/hospital-ops/handovers/nurse/shift` |
+| GET | `/api/hospital-ops/operation-metrics` |
+| GET | `/api/hospital-ops/patient-management/metrics` |
 | GET | `/api/hospital-ops/patients` |
+| GET | `/api/hospital-ops/patients-check-ins` |
 | POST | `/api/hospital-ops/referrals` |
 | POST | `/api/hospital-ops/soap-notes` |
+| GET | `/api/hospital-ops/staff-role-counts` |
+| GET | `/api/hospital-ops/staff/{sqid}` |
 | GET | `/api/hospital-ops/wards` |
 | GET | `/api/hospital-ops/wards/{ward_id}` |
 | GET | `/api/hospital-ops/wards/{ward_id}/beds` |
@@ -133,6 +157,7 @@ Request and response shapes are in `openapi.json` (`components.schemas`).
 | PATCH | `/api/lab/test-orders/{sqid}/items/{item_sqid}/reject` |
 | POST | `/api/lab/test-orders/{sqid}/items/{item_sqid}/result/submit` |
 | PATCH | `/api/lab/test-orders/{sqid}/items/{item_sqid}/specimen-collection-time` |
+| GET | `/api/lab/test-orders/counts` |
 | POST | `/api/lab/test-orders/create` |
 | PATCH | `/api/lab/test-orders/items/{item_sqid}/result/approve-by-doctor` |
 | PATCH | `/api/lab/test-orders/items/{item_sqid}/result/approve-by-lab-admin` |
@@ -144,14 +169,18 @@ Request and response shapes are in `openapi.json` (`components.schemas`).
 | PATCH | `/api/lab/update-profile` |
 | POST | `/api/patients/{hin}/dependants` |
 | GET | `/api/patients/{hin}/details` |
+| GET | `/api/patients/{hin}/guardianship` |
 | GET | `/api/patients/{hin}/info` |
 | GET | `/api/patients/{hin}/payment-category` |
 | PUT | `/api/patients/{hin}/payment-category` |
+| GET | `/api/patients/{hin}/visit-metrics` |
+| GET | `/api/patients/{hin}/visits` |
 | GET | `/api/patients/dashboard` |
 | DELETE | `/api/patients/delete` |
 | GET | `/api/patients/dependants` |
 | POST | `/api/patients/dependants` |
 | PATCH | `/api/patients/emergency` |
+| GET | `/api/patients/guardianship` |
 | POST | `/api/patients/id-card` |
 | GET | `/api/patients/payment-providers` |
 | PATCH | `/api/patients/profile` |
@@ -162,6 +191,8 @@ Request and response shapes are in `openapi.json` (`components.schemas`).
 | POST | `/api/patients/proxies/{sqid}/end` |
 | GET | `/api/patients/proxies/held` |
 | PATCH | `/api/patients/update` |
+| GET | `/api/patients/visit-metrics` |
+| GET | `/api/patients/visits` |
 | POST | `/api/payments/cancel` |
 | POST | `/api/payments/paystack_webhook` |
 | POST | `/api/payments/plans` |
@@ -174,6 +205,7 @@ Request and response shapes are in `openapi.json` (`components.schemas`).
 | GET | `/api/pharmacy/drugs/autocomplete` |
 | GET | `/api/pharmacy/orders` |
 | GET | `/api/pharmacy/orders/{sqid}` |
+| GET | `/api/pharmacy/orders/counts` |
 | POST | `/api/pharmacy/orders/create` |
 | PATCH | `/api/pharmacy/orders/dispense` |
 | GET | `/api/pharmacy/orders/trend` |
@@ -183,9 +215,11 @@ Request and response shapes are in `openapi.json` (`components.schemas`).
 | POST | `/api/radiology/audit-logs/{result_sqid}/downloads` |
 | POST | `/api/radiology/orders` |
 | GET | `/api/radiology/orders/items` |
+| GET | `/api/radiology/orders/items/{item_sqid}` |
 | PATCH | `/api/radiology/orders/items/{item_sqid}/accept` |
 | PATCH | `/api/radiology/orders/items/{item_sqid}/collection-time` |
 | PATCH | `/api/radiology/orders/items/{item_sqid}/reject` |
+| GET | `/api/radiology/orders/items/counts` |
 | GET | `/api/radiology/patients` |
 | GET | `/api/radiology/patients/recents` |
 | POST | `/api/radiology/results` |

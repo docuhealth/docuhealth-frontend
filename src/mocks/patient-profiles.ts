@@ -50,7 +50,12 @@ const summary = (
   staff_info: paediatrician,
   hospital_info: luth,
   vital_signs_info: null,
-  lab_tests_info: (fields.labs ?? []).map((name) => ({ name, status: "result_ready" })),
+  lab_tests_info: (fields.labs ?? []).map((name, index) => ({
+    sqid: `lab-order-${id}-${index}`,
+    aggregate_status: "result_ready",
+    created_at: at,
+    items_info: [{ sqid: `lab-item-${id}-${index}`, status: "result_ready", test_info: { name } }],
+  })),
   scans_info: [],
   drug_orders_info: [],
   additional_notes: [],

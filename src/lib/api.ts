@@ -86,7 +86,24 @@ export function retryAfterSeconds(error: unknown): number | null {
 const envelopeKeys = new Set(["status", "code", "success", "status_code"]);
 
 /** Field errors that read fine without the field's name: a one-time code is the only field. */
-const unnamedFields = new Set(["non_field_errors", "code", "otp"]);
+const unnamedFields = new Set([
+  "non_field_errors",
+  "code",
+  "otp",
+  // A list's filters, refused with 400 `{"status": ["…"]}` since Dec: the message says it all.
+  "status",
+  "ordering",
+  "ward",
+  "start_date",
+  "end_date",
+  "patient",
+  "staff",
+  "test",
+  "role",
+  "is_active",
+  "is_admin",
+  "mine",
+]);
 
 /**
  * The first readable message in an error body. Covers `{ message }`, `{ detail }` (Django REST

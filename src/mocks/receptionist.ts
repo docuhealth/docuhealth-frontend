@@ -659,6 +659,12 @@ export const receptionistHandlers = [
     });
   }),
 
+  // One appointment; `staff` and `mine` are other lists, answered elsewhere.
+  http.get(api("/api/hospital-ops/appointments/:sqid"), ({ params }) => {
+    if (params.sqid === "staff" || params.sqid === "mine") return undefined;
+    const appointment = appointments.find(({ id }) => id === params.sqid);
+    return appointment ? HttpResponse.json(readAppointment(appointment)) : notFound();
+  }),
   http.get(api("/api/hospital-ops/appointments"), ({ request }) => {
     const params = new URL(request.url).searchParams;
     const timeframe = params.get("timeframe");
@@ -668,6 +674,7 @@ export const receptionistHandlers = [
     const from = params.get("scheduled_time_gte");
     const to = params.get("scheduled_time_lte");
     const status = params.get("status");
+    const patient = params.get("patient");
     const page = Number(params.get("page") ?? 1);
     const size = Number(params.get("size") ?? 10);
     const matching = appointments.filter(
@@ -676,11 +683,14 @@ export const receptionistHandlers = [
         (!from || appointment.at >= from) &&
         (!to || appointment.at <= to) &&
         (!status || apiStatusOf(appointment) === status) &&
-        // As the API does: the patient's name or email, not their HIN or phone.
+        (!patient || readAppointment(appointment).patient.hin === patient) &&
+        // The patient's name, email, HIN or phone number.
         matches(
           params.get("search"),
           appointment.patient.name,
           readAppointment(appointment).patient.email,
+          readAppointment(appointment).patient.hin,
+          appointment.patient.phone,
         ),
     );
     return HttpResponse.json({
@@ -706,9 +716,13 @@ export const receptionistHandlers = [
       return HttpResponse.json({ count: 0, next: null, previous: null, results: [] });
     }
     const size = Number(params.get("size") ?? 10);
-    const matching = queue.filter((entry) =>
-      matches(params.get("search"), entry.patient.name, entry.patient.hin),
-    );
+    // Newest first, unless `ordering=created_at` (the longest wait first).
+    const oldestFirst = params.get("ordering") === "created_at";
+    const matching = queue
+      .filter((entry) => matches(params.get("search"), entry.patient.name, entry.patient.hin))
+      .sort((a, b) =>
+        oldestFirst ? b.waitMinutes - a.waitMinutes : a.waitMinutes - b.waitMinutes,
+      );
     return HttpResponse.json({
       count: matching.length,
       next: null,
@@ -724,6 +738,24 @@ export const receptionistHandlers = [
         },
         created_at: new Date(Date.now() - entry.waitMinutes * 60_000).toISOString(),
       })),
+    });
+  }),
+  // One of the queue's check-ins, as the checked-in list shows it (for the doctor's and nurse's
+  // patient page); the doctors' and nurses' mocks answer for theirs.
+  http.get(api("/api/hospital-ops/check-ins/:sqid"), ({ params }) => {
+    const entry = queue.find(({ id }) => id === params.sqid);
+    if (!entry) return undefined;
+    return HttpResponse.json({
+      sqid: entry.id,
+      status: checkInStatusOf[entry.status],
+      patient_info: {
+        hin: entry.patient.hin,
+        ...splitName(entry.patient.name),
+        gender: "unknown",
+        dob: "1990-01-01",
+      },
+      created_at: queueCheckedInAt.get(entry.id),
+      latest_vitals: null,
     });
   }),
   http.post(api("/api/hospital-ops/check-ins/:sqid/close"), ({ params }) => {
@@ -776,6 +808,7 @@ export const receptionistHandlers = [
     hourStart.setMinutes(0, 0, 0);
     const thisHourFrom = hourStart.toISOString();
     const lastHourFrom = new Date(hourStart.getTime() - 60 * 60_000).toISOString();
+    const todayFrom = periodSpan("day")[0];
     const checkInTimes = [
       ...queueCheckedInAt.values(),
       ...closedCheckIns.map((checkIn) => checkIn.at),
@@ -787,6 +820,9 @@ export const receptionistHandlers = [
     const booked = appointmentsIn(period);
     return HttpResponse.json({
       total_checkins: 1_240 + checkInTimes.length,
+      // Open check-ins not yet with a doctor; the queue's in-progress ones are with one.
+      waiting_in_queue: queue.filter(({ status }) => status === "pending").length,
+      checked_in_today: checkInTimes.filter((time) => time >= todayFrom).length,
       // The queue's pending check-ins all came in today, so they're in every period.
       pending_checkins: queue.filter(({ status }) => status === "pending").length,
       // A percentage against the hour before, despite the name.

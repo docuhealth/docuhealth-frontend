@@ -98,6 +98,64 @@ const readings = [
 ];
 const vitalsOf = (id: string) => readings.find((entry) => entry.sqid === `vitals-${id}`) ?? null;
 
+/** A visit's orders in the API's shapes: one order each, with an item per test, scan or medicine. */
+const ordersOf = (id: number, at: string, staff: typeof okafor | null, hospital: Facility) => {
+  const order = (kind: string) => ({
+    sqid: `${kind}-order-${id}`,
+    patient_info: patient,
+    ordered_by_info: staff,
+    hospital_info: hospital,
+    created_at: at,
+  });
+  return {
+    labs: (tests: { name: string; status: string }[]) =>
+      tests.length
+        ? [
+            {
+              ...order("lab"),
+              aggregate_status: tests[0]!.status,
+              note: "",
+              items_info: tests.map((test, index) => ({
+                sqid: `lab-item-${id}-${index}`,
+                status: test.status,
+                test_info: { name: test.name },
+              })),
+            },
+          ]
+        : [],
+    scans: (scans: { name: string; status: string }[]) =>
+      scans.length
+        ? [
+            {
+              ...order("scan"),
+              items_info: scans.map((scan, index) => ({
+                sqid: `scan-item-${id}-${index}`,
+                scan_info: { sqid: `scan-${index}`, loinc_code: "", name: scan.name, parts: [] },
+                status: scan.status,
+                rejection_reason: null,
+                result_info: null,
+              })),
+            },
+          ]
+        : [],
+    drugs: (names: string[]) =>
+      names.length
+        ? [
+            {
+              ...order("drug"),
+              aggregate_status: "all_dispensed",
+              latest_vitals: null,
+              drugs_info: names.map((name, index) => ({
+                sqid: `drug-item-${id}-${index}`,
+                drug_record: { sqid: `drug-${id}-${index}`, name, strength: null },
+                status: "dispensed",
+              })),
+            },
+          ]
+        : [],
+  };
+};
+
 const summary = (
   id: number,
   at: string,
@@ -122,9 +180,9 @@ const summary = (
   staff_info: staff,
   hospital_info: hospital,
   vital_signs_info: vitalsOf(String(id)),
-  lab_tests_info: fields.labs ?? [],
-  scans_info: fields.scans ?? [],
-  drug_orders_info: (fields.drugs ?? []).map((name) => ({ name })),
+  lab_tests_info: ordersOf(id, at, staff, hospital).labs(fields.labs ?? []),
+  scans_info: ordersOf(id, at, staff, hospital).scans(fields.scans ?? []),
+  drug_orders_info: ordersOf(id, at, staff, hospital).drugs(fields.drugs ?? []),
   additional_notes: [],
 });
 
