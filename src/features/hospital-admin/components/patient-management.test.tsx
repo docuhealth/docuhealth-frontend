@@ -40,12 +40,13 @@ describe("PatientManagement", () => {
     expect(within(row).getByText("Dr. Raphael Jonnas")).toBeInTheDocument();
   });
 
-  it("lists checked-out patients, with a dash for the visit length the API can't give", async () => {
+  it("lists checked-out patients with how long their visit took", async () => {
     renderTab("checked_out");
     const table = await screen.findByRole("table");
     const row = (await within(table).findByText("Hauwa Garba")).closest("tr")!;
     expect(within(row).getByText("Dr. Sarah Adeyemi")).toBeInTheDocument();
-    expect(within(row).getByText("—")).toBeInTheDocument();
+    // From the check-in (`created_at`) to the check-out.
+    expect(within(row).getByText("1 hour")).toBeInTheDocument();
   });
 
   it("asks the API for the date filter's period", async () => {
@@ -70,17 +71,53 @@ describe("PatientManagement", () => {
     await waitFor(() => expect(periods).toContain("week"));
   });
 
-  it("says filtering by ward isn't available yet", async () => {
+  it("filters admitted patients by ward", async () => {
     const { user } = renderTab("admitted");
     const table = await screen.findByRole("table");
     await within(table).findByText("Yemi Ojo");
     await user.click(screen.getByRole("combobox", { name: "Ward" }));
+    await pickOption("Maternity ward");
+    await waitFor(() => expect(within(table).queryByText("Yemi Ojo")).not.toBeInTheDocument());
+    // The third admission is on the maternity ward.
+    expect(within(table).getByText("Emeka Uche")).toBeInTheDocument();
+  });
+
+  it("says discharges can't be filtered by ward yet", async () => {
+    const { user } = renderTab("discharged");
+    const table = await screen.findByRole("table");
+    await within(table).findByText("Precious Obi");
+    await user.click(screen.getByRole("combobox", { name: "Ward" }));
     await pickOption("ICU ward");
     expect(
       await within(table).findByText(
-        "Filtering patients by ward isn’t available yet. It’s waiting on the backend.",
+        "Filtering these patients by ward isn’t available yet. It’s waiting on the backend.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("sorts by the tab's date, newest first unless Oldest", async () => {
+    const orderings: (string | null)[] = [];
+    server.use(
+      http.get(`${env.VITE_API_URL}/api/hospital-ops/patients`, ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        if (params.get("status") === "inpatient_discharge" && params.get("size") !== "1") {
+          orderings.push(params.get("ordering"));
+        }
+        return undefined;
+      }),
+    );
+    const { user } = renderTab("discharged");
+    const table = await screen.findByRole("table");
+    // The first row under the header.
+    const firstRow = () => within(table).getAllByRole("row")[1];
+    await within(table).findByText("Precious Obi");
+    expect(orderings).toEqual(["-discharge_date"]);
+    expect(firstRow()).toHaveTextContent("Precious Obi");
+
+    await user.click(screen.getByRole("combobox", { name: "Sort" }));
+    await pickOption("Oldest");
+    await waitFor(() => expect(orderings).toContain("discharge_date"));
+    await waitFor(() => expect(firstRow()).toHaveTextContent("John Ekwueme"));
   });
 });
 

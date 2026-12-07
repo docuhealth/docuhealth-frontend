@@ -31,6 +31,9 @@ describe("PharmacyDashboard", () => {
 describe("Prescriptions", () => {
   it("lists pending prescriptions, then settled ones", async () => {
     const { user } = renderWithRouter(<Prescriptions />);
+    // Each tab's count, from the counts route.
+    expect(await screen.findByRole("tab", { name: /Pending\s*2/ })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Settled\s*2/ })).toBeInTheDocument();
     const row = await rowOf("Daniel Martins");
     expect(within(row).getByText("2 medications")).toBeInTheDocument();
     expect(within(row).getByText("Amoxicillin, Paracetamol")).toBeInTheDocument();

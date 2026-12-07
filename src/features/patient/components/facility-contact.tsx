@@ -1,17 +1,17 @@
 import { ClockIcon, MapPinIcon, PhoneIcon } from "@phosphor-icons/react";
-import type { FacilityDetail } from "@/features/patient/api/pending-facilities";
 import { RecordList } from "@/features/patient/components/patient-ui";
 import { RelatedRow } from "@/features/patient/components/related-row";
+import type { FacilityContactInfo } from "@/features/patient/lib/use-facilities";
 
 /**
  * "Contact & hours": the facility's address, phone (a `tel:` link) and opening hours, "—" for
- * what isn't known. TODO(api): all three are pending (api/pending-facilities.ts).
+ * what isn't known. TODO(api): hours are pending (api/pending-facilities.ts).
  */
-export function FacilityContact({ detail }: { detail: FacilityDetail | null }) {
-  const phone = detail?.phone ?? null;
+export function FacilityContact({ contact }: { contact: FacilityContactInfo }) {
+  const { phone } = contact;
   return (
     <RecordList label="Contact & hours">
-      <RelatedRow icon={<MapPinIcon />} title={detail?.address ?? "—"} detail="Address" wrap />
+      <RelatedRow icon={<MapPinIcon />} title={contact.address ?? "—"} detail="Address" wrap />
       <RelatedRow
         icon={<PhoneIcon />}
         title={phone ?? "—"}
@@ -20,9 +20,9 @@ export function FacilityContact({ detail }: { detail: FacilityDetail | null }) {
       />
       <RelatedRow
         icon={<ClockIcon />}
-        title={detail?.hours ?? "—"}
+        title={contact.hours ?? "—"}
         wrap
-        detail={detail?.hoursNote ?? "Hours"}
+        detail={contact.hoursNote ?? "Hours"}
       />
     </RecordList>
   );

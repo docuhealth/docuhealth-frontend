@@ -23,7 +23,8 @@ describe("AdminDashboard", () => {
     const added = await card("Added this month");
     expect(added).toHaveTextContent("4");
     expect(added).toHaveTextContent("+2 more vs last month");
-    expect(await card("Administrators")).toHaveTextContent("1");
+    // The signed-in admin and Grace Effiong.
+    expect(await card("Administrators")).toHaveTextContent("2");
     expect(await card("Total Facilities")).toHaveTextContent("4");
   });
 

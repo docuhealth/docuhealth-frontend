@@ -96,6 +96,57 @@ export const DEPENDANT_RELATIONSHIPS = {
   other: "Other",
 } as const;
 
+const relationshipKey = (relationship: string) =>
+  relationship
+    .trim()
+    .toLowerCase()
+    .replace(/[\s/]+/g, "_")
+    .replace(/_+/g, "_");
+
+/** "Mother", "Aunt / Uncle", from a dependant's `relationship` (the key sent, or any text). */
+export function relationshipLabel(relationship: string) {
+  const key = relationshipKey(relationship) as keyof typeof DEPENDANT_RELATIONSHIPS;
+  const label = DEPENDANT_RELATIONSHIPS[key] as string | undefined;
+  return label ?? relationship.charAt(0).toUpperCase() + relationship.slice(1);
+}
+
+/**
+ * Who a dependant is to the patient, from how the patient is related to them: "Your child" for
+ * a mother or father, "Your grandchild", "Your sister", "Your nephew", "Your ward" for a legal
+ * guardian; "Your dependent" for anything else or no relationship.
+ */
+export function dependantRelation(dependant: { relationship: string | null; gender: Gender }) {
+  const { gender } = dependant;
+  const pick = (female: string, male: string, other: string) =>
+    gender === "female" ? female : gender === "male" ? male : other;
+  switch (dependant.relationship && relationshipKey(dependant.relationship)) {
+    case "mother":
+    case "father":
+    case "parent":
+      return "Your child";
+    case "grandparent":
+    case "grandmother":
+    case "grandfather":
+      return "Your grandchild";
+    case "sibling":
+    case "brother":
+    case "sister":
+      return pick("Your sister", "Your brother", "Your sibling");
+    case "aunt_uncle":
+    case "aunt":
+    case "uncle":
+      return pick("Your niece", "Your nephew", "Your niece or nephew");
+    case "legal_guardian":
+    case "guardian":
+      return "Your ward";
+    default:
+      return "Your dependent";
+  }
+}
+
+/** "Yes", "No", or null when not known. */
+export const yesNo = (value: boolean | null) => (value === null ? null : value ? "Yes" : "No");
+
 export const GENDERS: Partial<Record<Gender, string>> = {
   male: "Male",
   female: "Female",

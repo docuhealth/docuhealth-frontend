@@ -1,6 +1,6 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { request } from "@/lib/api";
-import type { Period } from "@/lib/period";
+import { type Period, periodDates } from "@/lib/period";
 import {
   appointmentPageSchema,
   type CatalogueTest,
@@ -9,6 +9,9 @@ import {
   type FoundPatient,
   labFacilityProfileSchema,
   labDashboardSchema,
+  labItemCountsSchema,
+  type LabItemStatus,
+  labItemStatuses,
   labOrderPageSchema,
   labOrderSchema,
   labProfileSchema,
@@ -34,6 +37,9 @@ export const labKeys = {
   overview: (period: Period) => [...labKeys.all, "overview", period] as const,
   appointments: (period: Period) => [...labKeys.all, "appointments", period] as const,
   orders: () => [...labKeys.all, "orders"] as const,
+  records: (params: TestRecordParams) => [...labKeys.orders(), "records", params] as const,
+  approvals: () => [...labKeys.orders(), "approvals"] as const,
+  patientLookup: (hin: string) => [...labKeys.orders(), "patient-lookup", hin] as const,
   testOrder: (id: string) => [...labKeys.all, "test-order", id] as const,
   /** Every page of the catalogue, so a saved test refreshes them all. */
   catalogue: () => [...labKeys.all, "catalogue"] as const,
@@ -49,13 +55,14 @@ export const labProfileQuery = () =>
   });
 
 /**
- * The overview's numbers (tests, not orders). TODO(api): the dashboard has no approved-results
- * or returning-patients figure and ignores dates, so `period` doesn't change it yet.
+ * The overview's numbers (tests, not orders) for the tests ordered in `period`. TODO(api): the
+ * dashboard has no approved-results or returning-patients figure.
  */
 export const labOverviewQuery = (period: Period) =>
   queryOptions({
     queryKey: labKeys.overview(period),
-    queryFn: () => request(labDashboardSchema, { url: "/api/lab/dashboard" }),
+    queryFn: () =>
+      request(labDashboardSchema, { url: "/api/lab/dashboard", params: periodDates(period) }),
   });
 
 /** How many days ahead each period reaches. */
@@ -96,58 +103,51 @@ export const testAppointmentsQuery = (period: Period) =>
     placeholderData: keepPreviousData,
   });
 
-/** Every item status the API filters by; an order is listed under each of its tests' statuses. */
-const itemStatuses = [
-  "pending",
-  "sample_collected",
-  "in_progress",
-  "result_ready",
-  "result_accepted_by_lab_admin",
-  "result_accepted_by_doctor",
-  "rejected",
-] as const;
+/** The item statuses each tab lists orders by; an order is listed under each of its tests'. */
+const tabStatuses = {
+  pending: ["pending"],
+  in_progress: ["sample_collected", "in_progress"],
+  completed: ["result_ready", "result_accepted_by_lab_admin", "result_accepted_by_doctor"],
+  rejected: ["rejected"],
+  // Result Approval: tests with a result the lab's admin hasn't approved or returned yet.
+  result_approval: ["result_ready"],
+} as const satisfies Record<TestTab, readonly LabItemStatus[]>;
 
-/**
- * Every order the lab can see, each once. TODO(api): the list filters whole orders by any test's
- * status, so the tabs, counts, search and sort are worked out here from all of them.
- */
-const allOrdersQuery = () =>
-  queryOptions({
-    queryKey: labKeys.orders(),
-    queryFn: async () => {
-      const pages = await Promise.all(
-        itemStatuses.map((status) =>
-          request(labOrderPageSchema, {
-            url: "/api/lab/test-orders",
-            params: { status, page: 1, size: 100, ordering: "-created_at" },
-          }),
-        ),
-      );
-      const byId = new Map(
-        pages.flatMap(({ results }) => results).map((entry) => [entry.order.id, entry]),
-      );
-      return [...byId.values()].sort((a, b) =>
-        compareTimes(b.order.requestedAt, a.order.requestedAt),
-      );
+/** A page of the orders with a test at one of `statuses` (sent as a comma list, no spaces). */
+const ordersPage = (
+  statuses: readonly LabItemStatus[],
+  params: { search?: string; oldestFirst?: boolean; page: number; size: number },
+) =>
+  request(labOrderPageSchema, {
+    url: "/api/lab/test-orders",
+    params: {
+      status: statuses.join(","),
+      search: params.search || undefined,
+      ordering: params.oldestFirst ? "created_at" : "-created_at",
+      page: params.page,
+      size: params.size,
     },
   });
 
 /** Results waiting for the lab admin's approval, newest first. */
 export const pendingApprovalsQuery = () =>
   queryOptions({
-    ...allOrdersQuery(),
-    select: (entries): PendingApprovals => ({
-      items: entries
-        .flatMap(({ order, awaitingApproval }) =>
-          awaitingApproval.map((test) => ({
-            id: order.id,
-            testType: test.name,
-            patient: { id: order.patient.id, name: order.patient.name },
-            enteredAt: test.enteredAt,
-          })),
-        )
-        .sort((a, b) => compareTimes(b.enteredAt, a.enteredAt)),
-    }),
+    queryKey: labKeys.approvals(),
+    queryFn: async (): Promise<PendingApprovals> => {
+      const { results } = await ordersPage(tabStatuses.result_approval, { page: 1, size: 20 });
+      return {
+        items: results
+          .flatMap(({ order, awaitingApproval }) =>
+            awaitingApproval.map((test) => ({
+              id: order.id,
+              testType: test.name,
+              patient: { id: order.patient.id, name: order.patient.name },
+              enteredAt: test.enteredAt,
+            })),
+          )
+          .sort((a, b) => compareTimes(b.enteredAt, a.enteredAt)),
+      };
+    },
   });
 
 /** Rows per page in the table and cards per page in the grid (two rows of three). */
@@ -155,53 +155,47 @@ export const TEST_RECORDS_PAGE_SIZES = { list: 7, grid: 6 } as const;
 
 const tabs = Object.keys(testTabLabels) as TestTab[];
 
-/** One page of a tab's orders, and every tab's count. TODO(api): `period` isn't applied. */
+/**
+ * One page of a tab's orders, and every tab's count of tests. TODO(api): the orders list has no
+ * date filter, so `period` isn't applied.
+ */
 export const testRecordListQuery = (params: TestRecordParams) =>
   queryOptions({
-    ...allOrdersQuery(),
-    select: (entries): TestRecordList => {
-      const term = params.search.trim().toLowerCase();
-      const records = entries.map(({ order, awaitingApproval }) => ({
-        ...toTestRecord(order),
-        awaitingApproval: awaitingApproval.length > 0,
-      }));
-      // Result Approval: orders with a result the lab's admin hasn't approved or returned yet.
-      const inTab = (record: (typeof records)[number], tab: TestTab) =>
-        tab === "result_approval" ? record.awaitingApproval : record.stage === tab;
-      const counts = Object.fromEntries(
-        tabs.map((tab) => [tab, records.filter((record) => inTab(record, tab)).length]),
-      ) as Record<TestTab, number>;
-      const matching = records
-        .filter(
-          (record) =>
-            inTab(record, params.stage) &&
-            (!term ||
-              [record.patient.name, record.patient.hin, record.testType].some((value) =>
-                value.toLowerCase().includes(term),
-              )),
-        )
-        .sort(
-          (a, b) =>
-            compareTimes(a.requestedAt, b.requestedAt) * (params.sort === "oldest" ? 1 : -1),
-        );
-      const start = (params.page - 1) * params.pageSize;
+    queryKey: labKeys.records(params),
+    queryFn: async (): Promise<TestRecordList> => {
+      const [page, counts] = await Promise.all([
+        ordersPage(tabStatuses[params.stage], {
+          search: params.search,
+          oldestFirst: params.sort === "oldest",
+          page: params.page,
+          size: params.pageSize,
+        }),
+        request(labItemCountsSchema, { url: "/api/lab/test-orders/counts" }),
+      ]);
       return {
-        counts,
-        total: matching.length,
-        items: matching.slice(start, start + params.pageSize),
+        counts: Object.fromEntries(
+          tabs.map((tab) => [
+            tab,
+            tabStatuses[tab].reduce((sum, status) => sum + counts[status], 0),
+          ]),
+        ) as Record<TestTab, number>,
+        total: page.count,
+        items: page.results.map(({ order }) => toTestRecord(order)),
       };
     },
+    placeholderData: keepPreviousData,
   });
 
 /**
  * Patients with this HIN (digits only), to book a test for. TODO(api): lab staff can't look a
- * HIN up, so this searches the patients who already have orders at the lab.
+ * HIN up, so this searches the lab's orders for it (the patients who already have one).
  */
 export const patientLookupQuery = (hin: string) =>
   queryOptions({
-    ...allOrdersQuery(),
-    select: (entries): { items: FoundPatient[] } => {
-      const found = entries.find(({ order }) => order.patient.hin === hin)?.order.patient;
+    queryKey: labKeys.patientLookup(hin),
+    queryFn: async (): Promise<{ items: FoundPatient[] }> => {
+      const { results } = await ordersPage(labItemStatuses, { search: hin, page: 1, size: 20 });
+      const found = results.find(({ order }) => order.patient.hin === hin)?.order.patient;
       return found
         ? {
             items: [
@@ -236,9 +230,10 @@ export const TEST_CATALOGUE_PAGE_SIZE = 10;
 const MAX_DETAIL_PAGES = 10;
 
 /**
- * The details the lab has saved, every page of them. TODO(api): the list can't be asked for
- * given tests, so it's read whole; a `test` filter (or the details on `GET /api/lab/lab-tests`,
- * which carries `additional_details` but untyped) would save it.
+ * The details the lab has saved, every page of them. The list takes one test (`test=<sqid>`), but
+ * a page of the catalogue (up to 100 tests in the Add dialog) would take a call per test, so it's
+ * read whole. TODO(api): typed details on `GET /api/lab/lab-tests` (its `additional_details` is an
+ * untyped object) would save it.
  */
 async function allTestDetails() {
   const details: TestDetails[] = [];

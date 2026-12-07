@@ -35,6 +35,8 @@ describe("ReceptionistDashboard", () => {
         period = new URL(request.url).searchParams.get("period");
         return HttpResponse.json({
           total_checkins: 1240,
+          waiting_in_queue: 7,
+          checked_in_today: 18,
           pending_checkins: 5,
           check_ins_this_hour: { count: 6, change: 50.0 },
           this_period_appointments: { count: 20, percent_change: 11.11 },
@@ -46,9 +48,9 @@ describe("ReceptionistDashboard", () => {
     expect(await screen.findByText("Total Check-ins")).toBeInTheDocument();
     expect(period).toBe("week");
     expect(statCard("Total Check-ins")).toHaveTextContent("1,240All time");
-    // The hour's change is already a percentage.
-    expect(statCard("Waiting in Queue")).toHaveTextContent("6Up50%vs. last hour");
-    expect(statCard("Checked In Today")).toHaveTextContent("5Waiting for a nurse");
+    // Both ignore the period.
+    expect(statCard("Waiting in Queue")).toHaveTextContent("7Right now");
+    expect(statCard("Checked In Today")).toHaveTextContent("18Today");
     expect(statCard("Today’s Appointments")).toHaveTextContent("20Up11.11%vs. last week");
   });
 
@@ -57,6 +59,8 @@ describe("ReceptionistDashboard", () => {
       http.get(api("/api/hospital-ops/operation-metrics"), () =>
         HttpResponse.json({
           total_checkins: 0,
+          waiting_in_queue: 0,
+          checked_in_today: 0,
           pending_checkins: 0,
           check_ins_this_hour: { count: 0, change: null },
           this_period_appointments: { count: 3, percent_change: null },
@@ -66,7 +70,6 @@ describe("ReceptionistDashboard", () => {
     renderWithRouter(<ReceptionistDashboard period="today" onPeriodChange={() => {}} />);
 
     expect(await screen.findByText("Total Check-ins")).toBeInTheDocument();
-    expect(statCard("Waiting in Queue")).toHaveTextContent("0Not available yet");
     expect(statCard("Today’s Appointments")).toHaveTextContent("3Not available yet");
   });
 

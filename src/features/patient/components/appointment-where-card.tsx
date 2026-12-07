@@ -3,13 +3,15 @@ import { Button } from "@/components/ui/button";
 import { notYet } from "@/features/patient/lib/not-yet";
 import { type AppointmentView, placeLine } from "@/features/patient/lib/appointments";
 
-/** Where to go: the facility's photo, name, clinic and address, and directions to it. */
+/**
+ * Where to go: the facility's photo, name, clinic and address (the bookable hospital's), and
+ * directions to it.
+ */
 export function AppointmentWhereCard({ appointment }: { appointment: AppointmentView }) {
   const { facilityAddress: address, facilityPhoto: photo } = appointment;
   const place = placeLine(appointment) ?? "Facility not given";
   return (
     <div className="flex flex-col gap-3 rounded-xl border bg-card p-2 pb-3">
-      {/* TODO(api): no facility photos yet, so this is a placeholder. */}
       {photo ? (
         <img src={photo} alt="" className="aspect-[2.6/1] w-full rounded-lg object-cover" />
       ) : (
@@ -36,7 +38,7 @@ export function AppointmentWhereCard({ appointment }: { appointment: Appointment
             </a>
           </Button>
         ) : (
-          // TODO(api): no facility address on appointments.
+          // The hospital isn't in the bookable list, or it gave no address.
           <Button
             variant="outline"
             className="h-10 shrink-0 px-4 type-heading-sm"

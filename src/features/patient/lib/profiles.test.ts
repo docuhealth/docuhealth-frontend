@@ -20,6 +20,9 @@ const damilola: Dependant = {
   middleName: null,
   dob: "2020-10-20",
   gender: "male",
+  relationship: "father",
+  isPrimaryContact: true,
+  canConsent: true,
 };
 
 const person = (hin: string, firstName: string, gender: "female" | "male" = "female") => ({
@@ -133,8 +136,19 @@ describe("pageAccess", () => {
 
 describe("lines", () => {
   it("describes the person", () => {
-    expect(dependantLine("2020-10-20", now)).toBe("Your child · 6 years");
-    expect(dependantLine("1990-01-01", now)).toBe("Your dependent · 36 years");
+    expect(dependantLine(damilola, now)).toBe("Your child · 6 years");
+    // From the relationship, not the age: an adult child is still "Your child".
+    const adult = { ...damilola, dob: "1990-01-01", relationship: "Mother" };
+    expect(dependantLine(adult, now)).toBe("Your child · 36 years");
+    expect(dependantLine({ ...damilola, relationship: "aunt_uncle" }, now)).toBe(
+      "Your nephew · 6 years",
+    );
+    expect(dependantLine({ ...damilola, relationship: "legal_guardian" }, now)).toBe(
+      "Your ward · 6 years",
+    );
+    expect(dependantLine({ ...damilola, relationship: null }, now)).toBe(
+      "Your dependent · 6 years",
+    );
     const child = resolveProfile(
       { kind: "dependant", hin: "55120934" },
       [damilola],

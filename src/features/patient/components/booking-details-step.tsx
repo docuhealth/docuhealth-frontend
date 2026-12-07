@@ -47,7 +47,10 @@ const requiredChoices = [
   ["reason", "Choose what the visit is for"],
 ] as const;
 
-/** Booking, step 1 of 3: where, who, which department, what for, and a note for the doctor. */
+/**
+ * Booking, step 1 of 3: where (each hospital with its town and state), who, which department,
+ * what for, and a note for the doctor.
+ */
 export function BookingDetailsStep({
   defaultValues,
   onContinue,
@@ -64,7 +67,14 @@ export function BookingDetailsStep({
   const facilityId = useWatch({ control: form.control, name: "facilityId" });
   const { data: staffList, isFetching: staffLoading } = useQuery(bookableStaffQuery(facilityId));
 
-  const facilities = Object.fromEntries((facilityList ?? []).map(({ id, name }) => [id, name]));
+  // "ABC Hospital · Ikeja, Lagos" to choose from; the name alone once it's booked.
+  const facilityNames = Object.fromEntries((facilityList ?? []).map(({ id, name }) => [id, name]));
+  const facilities = Object.fromEntries(
+    (facilityList ?? []).map(({ id, name, location }) => [
+      id,
+      [name, location].filter(Boolean).join(" · "),
+    ]),
+  );
   const staff = Object.fromEntries(
     (staffList ?? []).map(({ id, name, specialty }) => [
       id,
@@ -87,7 +97,7 @@ export function BookingDetailsStep({
     );
     for (const [name, message] of missing) form.setError(name, { message }, { shouldFocus: true });
     if (missing.length === 0) {
-      onContinue({ ...values, facility: facilities[values.facilityId] ?? "" });
+      onContinue({ ...values, facility: facilityNames[values.facilityId] ?? "" });
     }
   }
 

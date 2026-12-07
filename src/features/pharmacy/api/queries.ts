@@ -4,6 +4,7 @@ import {
   countOnlySchema,
   type DispensedTrend,
   dispensedTrendSchema,
+  orderCountsSchema,
   type PharmacyOverview,
   pharmacyProfileSchema,
   type PrescriptionList,
@@ -37,8 +38,17 @@ export const pharmacyKeys = {
 const ORDERS_URL = "/api/pharmacy/orders";
 const RECENT_URL = "/api/pharmacy/patients/recent";
 
-/** The API's `status` for each tab: an order is pending while any drug is. */
+/**
+ * The API's `status` for each tab: an order is pending while any drug is, and "dispensed" once
+ * none is (partly dispensed and all-unavailable orders included).
+ */
 const statusOfTab = { pending: "pending", settled: "dispensed" } as const;
+
+/** How many orders each tab lists. */
+const tabCounts = async () => {
+  const counts = await request(orderCountsSchema, { url: `${ORDERS_URL}/counts` });
+  return { pending: counts.pending, settled: counts.dispensed };
+};
 
 export const pharmacyProfileQuery = () =>
   queryOptions({
@@ -46,17 +56,16 @@ export const pharmacyProfileQuery = () =>
     queryFn: () => request(pharmacyProfileSchema, { url: "/api/auth/staff/profile" }),
   });
 
-/** The overview's numbers, counted from their lists. TODO(api): no pharmacy dashboard endpoint. */
+/** The overview's numbers. TODO(api): no pharmacy dashboard endpoint for the rest. */
 export const pharmacyOverviewQuery = () =>
   queryOptions({
     queryKey: pharmacyKeys.overview(),
     queryFn: async (): Promise<PharmacyOverview> => {
-      const [pending, settled, recentPatients] = await Promise.all([
-        request(countOnlySchema, { url: ORDERS_URL, params: { status: "pending", size: 1 } }),
-        request(countOnlySchema, { url: ORDERS_URL, params: { status: "dispensed", size: 1 } }),
+      const [counts, recentPatients] = await Promise.all([
+        tabCounts(),
         request(countOnlySchema, { url: RECENT_URL, params: { days: 7, size: 1 } }),
       ]);
-      return { pending, settled, recentPatients };
+      return { ...counts, recentPatients };
     },
   });
 
@@ -97,12 +106,15 @@ export const recentPatientsQuery = (days: number, page: number) =>
 
 export const PRESCRIPTIONS_PAGE_SIZE = 10;
 
-/** A page of one tab's prescriptions, and both tabs' counts. TODO(api): no search yet. */
+/**
+ * A page of one tab's prescriptions, and both tabs' counts. The API's `search` (patient name or
+ * HIN) isn't used: the design has no search box here.
+ */
 export const prescriptionListQuery = (tab: PrescriptionTab, sort: PrescriptionSort, page: number) =>
   queryOptions({
     queryKey: pharmacyKeys.prescriptions(tab, sort, page),
     queryFn: async (): Promise<PrescriptionList> => {
-      const [list, pending, settled] = await Promise.all([
+      const [list, counts] = await Promise.all([
         request(prescriptionPageSchema, {
           url: ORDERS_URL,
           params: {
@@ -112,10 +124,9 @@ export const prescriptionListQuery = (tab: PrescriptionTab, sort: PrescriptionSo
             size: PRESCRIPTIONS_PAGE_SIZE,
           },
         }),
-        request(countOnlySchema, { url: ORDERS_URL, params: { status: "pending", size: 1 } }),
-        request(countOnlySchema, { url: ORDERS_URL, params: { status: "dispensed", size: 1 } }),
+        tabCounts(),
       ]);
-      return { total: list.count, counts: { pending, settled }, items: list.results };
+      return { total: list.count, counts, items: list.results };
     },
     placeholderData: keepPreviousData,
   });

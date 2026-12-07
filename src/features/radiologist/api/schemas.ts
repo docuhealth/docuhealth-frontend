@@ -38,8 +38,6 @@ const radiologyOverviewSchema = z.object({
   /** Requested and not started yet. */
   pendingOrders: count,
   completedScans: count,
-  /** What `completedScans` covers: this calendar month, or every scan so far. */
-  completedScansSpan: z.enum(["month", "all"]),
   scansInProgress: count,
 });
 export type RadiologyOverview = z.infer<typeof radiologyOverviewSchema>;
@@ -447,6 +445,25 @@ export const scanOrderItemPageSchema = z.object({
   results: z.array(scanOrderItemSchema),
 });
 
+/**
+ * `GET /api/radiology/orders/items/counts`, as the tabs count them: the in-progress tab lists the
+ * scans with their images in too, which the counts keep apart.
+ */
+export const scanCountsSchema = z
+  .object({
+    pending: count,
+    in_progress: count,
+    image_collected: count,
+    completed: count,
+    rejected: count,
+  })
+  .transform((counts) => ({
+    pending: counts.pending,
+    in_progress: counts.in_progress + counts.image_collected,
+    completed: counts.completed,
+    rejected: counts.rejected,
+  }));
+
 /** Only a list's total, e.g. `?size=1` to count a tab. */
 export const countOnlySchema = z.object({ count: count }).transform(({ count }) => count);
 
@@ -505,40 +522,6 @@ export const appointmentPageSchema = z
       scanType: appointment.note ?? (appointment.type ? sentence(appointment.type) : "Imaging"),
     })),
   }));
-
-/** `GET /api/radiology/patients`: patients with radiology orders here. */
-export const radiologyPatientsSchema = z
-  .object({ results: z.array(patientInfo) })
-  .transform(({ results }): FoundPatient[] =>
-    results.map((patient) => {
-      const { sex: _sex, ...rest } = toPatient(patient);
-      return { ...rest, phone: null, email: null };
-    }),
-  );
-
-const monthKeys = [
-  "JAN",
-  "FEB",
-  "MAR",
-  "APR",
-  "MAY",
-  "JUN",
-  "JUL",
-  "AUG",
-  "SEP",
-  "OCT",
-  "NOV",
-  "DEC",
-] as const;
-
-/**
- * `GET /api/radiology/activity-chart-data`: scans carried out in each month of this year, January
- * first, from `{JAN: 4, FEB: 7, …}`. TODO(api): no response schema, so a month that's missing or
- * isn't a count reads as 0.
- */
-export const scanActivitySchema = z
-  .record(z.string(), z.unknown())
-  .transform((months) => monthKeys.map((key) => count.catch(0).parse(months[key] ?? 0)));
 
 /**
  * `GET /api/radiology/patients/recents`: patients with a scan result uploaded here in the last 24

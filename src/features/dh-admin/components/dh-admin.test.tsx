@@ -54,7 +54,7 @@ describe("DocuHealth admin", () => {
     await user.click(screen.getByRole("tab", { name: /Hospitals/ }));
     await user.clear(screen.getByLabelText("Search users"));
     const row = (await within(table).findByText("Ikeja General")).closest("tr")!;
-    // "None, None, None, None" isn't an address.
+    // No address on record.
     expect(within(row).getByText("—")).toBeInTheDocument();
     await user.click(within(row).getByRole("button", { name: "Deactivate Ikeja General" }));
     const dialog = await screen.findByRole("dialog", { name: "Deactivate account" });

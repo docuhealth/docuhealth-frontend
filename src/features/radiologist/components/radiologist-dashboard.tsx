@@ -16,6 +16,10 @@ import { greetingName } from "@/features/radiologist/lib/names";
 import { greetingFor } from "@/lib/format";
 import type { Period } from "@/lib/period";
 
+/** The stat cards' notes say which period their numbers cover. */
+const inPeriod = { today: "today", week: "this week", month: "this month" } as const;
+const periodsOwn = { today: "today’s", week: "this week’s", month: "this month’s" } as const;
+
 /** The radiologist's home page: the period's numbers, the scan schedule, uploads and orders. */
 export function RadiologistDashboard({
   period,
@@ -53,8 +57,7 @@ export function RadiologistDashboard({
           icon={<XRayIcon />}
           label="Imaging Requests"
           value={overview.imagingRequests.toLocaleString("en-GB")}
-          // TODO(api): the orders can't be filtered by date yet, so these count every order so far.
-          note="All requests so far"
+          note={`Requested ${inPeriod[period]}`}
         />
         <StatCard
           icon={<ClockFadingIcon />}
@@ -66,11 +69,7 @@ export function RadiologistDashboard({
           icon={<CheckmarkCircleIcon />}
           label="Completed Scan"
           value={overview.completedScans.toLocaleString("en-GB")}
-          note={
-            overview.completedScansSpan === "month"
-              ? "Carried out this month"
-              : "All completed so far"
-          }
+          note={`Of ${periodsOwn[period]} requests`}
         />
         <StatCard
           icon={<ClockIcon />}

@@ -24,11 +24,9 @@ export const doctorsQuery = () =>
     queryFn: async () => {
       const { items } = await request(staffDirectorySchema, {
         url: "/api/auth/staff",
-        params: { role: "doctor", size: 100 },
+        params: { role: "doctor", is_active: true, size: 100 },
       });
-      return items
-        .filter(({ active }) => active)
-        .map(({ id, name }) => ({ id, name: `Dr. ${name}` }));
+      return items.map(({ id, name }) => ({ id, name: `Dr. ${name}` }));
     },
   });
 
@@ -42,7 +40,7 @@ export const STAFF_DIRECTORY_PAGE_SIZE = 10;
 
 export type StaffDirectoryParams = { page: number; search: string; role: StaffRole | "all" };
 
-/** The signed-in member's facility's staff. `search` and `role` aren't in the schema yet but work. */
+/** The signed-in member’s facility’s staff; `search` matches a first or last name or an email. */
 export const staffDirectoryQuery = ({ page, search, role }: StaffDirectoryParams) =>
   queryOptions({
     queryKey: staffKeys.directory({ page, search, role }),

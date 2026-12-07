@@ -12,25 +12,68 @@ import { optionalText, text } from "@/lib/staff-profile";
 
 const APPOINTMENTS_URL = "/api/hospital-ops/appointments";
 
+/** Where a bookable hospital is: "14 Allen Avenue, Ikeja, Lagos" (no country for Nigeria). */
+const addressOf = (parts: (string | null)[], country: string | null) =>
+  [...parts, country && !/^(nigeria|ng)$/i.test(country) ? country : null]
+    .filter(Boolean)
+    .join(", ") || null;
+
+/** `PublicHospital`: a hospital as a patient sees it when choosing where to book. */
+const publicHospitalSchema = z
+  .object({
+    sqid: z.string(),
+    name: text,
+    phone: optionalText,
+    street: optionalText,
+    city: optionalText,
+    state: optionalText,
+    country: optionalText,
+    profile_image: optionalText,
+    bg_image: optionalText,
+  })
+  .transform((hospital) => ({
+    id: hospital.sqid,
+    name: hospital.name || hospital.sqid,
+    phone: hospital.phone,
+    /** The town: "ABC Hospital, Ikeja". */
+    area: hospital.city,
+    /** "Ikeja, Lagos". */
+    location: addressOf([hospital.city, hospital.state], hospital.country),
+    /** "14 Allen Avenue, Ikeja, Lagos". */
+    address: addressOf([hospital.street, hospital.city, hospital.state], hospital.country),
+    photoUrl: hospital.bg_image ?? hospital.profile_image,
+  }));
+export type BookableHospital = z.output<typeof publicHospitalSchema>;
+
 /**
  * `GET /api/auth/facilities/hospitals/public`: the active hospitals a patient can book at (not
- * their lab, pharmacy or radiology units), by name. TODO(api): reads the first 100; the list
- * takes `search`, for when there are more.
+ * their lab, pharmacy or radiology units), by name, with where they are. TODO(api): reads the
+ * first 100; the list takes `search`, for when there are more.
  */
 export const bookingFacilitiesQuery = () =>
   queryOptions({
     queryKey: ["patient", "booking-facilities"] as const,
     queryFn: () =>
-      request(paginated(z.object({ sqid: z.string(), name: text })), {
+      request(paginated(publicHospitalSchema), {
         url: "/api/auth/facilities/hospitals/public",
         params: { page: 1, size: 100 },
       }),
-    select: ({ items }) =>
-      items
-        .map(({ sqid, name }) => ({ id: sqid, name: name || sqid }))
-        .sort((a, b) => a.name.localeCompare(b.name)),
+    select: ({ items }): BookableHospital[] =>
+      items.toSorted((a, b) => a.name.localeCompare(b.name)),
     staleTime: 5 * 60_000,
   });
+
+/** The bookable hospital a facility is: by its sqid when known, else by its name. */
+export function hospitalOf(
+  hospitals: BookableHospital[] | undefined,
+  facility: { id?: string | null; name?: string | null },
+) {
+  return (
+    hospitals?.find((hospital) => !!facility.id && hospital.id === facility.id) ??
+    hospitals?.find((hospital) => !!facility.name && hospital.name === facility.name) ??
+    null
+  );
+}
 
 const roleLabels: Record<string, string> = {
   doctor: "Doctor",

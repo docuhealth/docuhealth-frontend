@@ -1,4 +1,10 @@
-import { BuildingsIcon, MapPinIcon, PencilSimpleIcon, PhoneIcon } from "@phosphor-icons/react";
+import {
+  BuildingsIcon,
+  EnvelopeSimpleIcon,
+  MapPinIcon,
+  PencilSimpleIcon,
+  PhoneIcon,
+} from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { InfoRow, ProfileCard } from "@/components/dashboard/profile-card";
@@ -8,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { labDetailsQuery } from "@/features/lab-scientist/api/queries";
 import { LabDetailsDialog } from "@/features/lab-scientist/components/lab-details-dialog";
 
-/** The lab's name, address and phone, as its reports print them; the lab's admin corrects them. */
+/** The lab's name, address, phone and email, as its reports print them; its admin corrects them. */
 export function LabDetailsCard() {
   const { data, isError } = useQuery(labDetailsQuery());
   const [editing, setEditing] = useState(false);
@@ -19,7 +25,7 @@ export function LabDetailsCard() {
   return (
     <ProfileCard
       title="Lab details"
-      description="Your lab’s name, address and phone, as patients and doctors see them on results."
+      description="Your lab’s name, address and contacts, as patients and doctors see them on results."
       action={
         data && (
           <Button
@@ -50,6 +56,9 @@ export function LabDetailsCard() {
           </InfoRow>
           <InfoRow icon={<PhoneIcon />} label="Phone">
             {data.phone ?? "—"}
+          </InfoRow>
+          <InfoRow icon={<EnvelopeSimpleIcon />} label="Email">
+            {data.email ?? "—"}
           </InfoRow>
         </dl>
       )}

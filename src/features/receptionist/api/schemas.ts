@@ -32,10 +32,10 @@ const countWithPercent = z.object({ count, change: z.number().nullable() });
 const receptionOverviewSchema = z.object({
   /** Every check-in ever at the hospital, whatever the period. */
   totalCheckIns: count,
-  /** Check-ins in the current clock hour, against the hour before. */
-  checkInsThisHour: countWithPercent,
-  /** Check-ins in the period still waiting for a nurse. */
-  pendingCheckIns: count,
+  /** Open check-ins not yet with a doctor, right now (whatever the period). */
+  waitingInQueue: count,
+  /** Check-ins created today, Lagos time (whatever the period). */
+  checkedInToday: count,
   /** Appointments scheduled in the period, against the period before. */
   appointments: countWithPercent,
 });
@@ -234,7 +234,7 @@ const linkedPersonSchema = z.object({
   avatarUrl: z.url().nullable(),
   dateOfBirth: z.iso.date(),
   sex,
-  /** To the patient, e.g. "Mother"; proxies only. */
+  /** How the guardian is related to the dependant, e.g. "Mother". */
   relationship: z.string().nullable(),
   lastVisitAt: z.iso.datetime({ offset: true }).nullable(),
 });
@@ -396,17 +396,23 @@ export const visitMetricsSchema = z.object({
   last_check_in: dateTime.nullish(),
   upcoming_appointment: z.object({ scheduled_time: dateTime }).nullish(),
   patient_info: z.object({
-    /** `null` for a dependant, who has no login of their own. */
-    email: optionalText,
     /** How they pay here: `private`, `hmo` or `company`. */
     acct_type: optionalText,
   }),
 });
 type VisitMetrics = z.infer<typeof visitMetricsSchema>;
 
+/** How a guardian is related to the patient, e.g. "mother" → "Mother", "step_father" → "Step father". */
+const relationshipOf = (value: string | null) =>
+  value === null
+    ? null
+    : value in relationshipLabels
+      ? relationshipLabels[value as Relationship]
+      : sentence(value);
+
 /**
- * `GET /api/patients/{hin}/guardianship`: the patient's guardians if they're a dependant, else
- * their dependants. TODO(api): the relationship ("Mother") isn't returned.
+ * `GET /api/patients/{hin}/guardianship`: the patient's guardians (`direction: "guardian"`) and
+ * dependants (`"dependant"`).
  */
 export const guardianshipPageSchema = paginated(
   z
@@ -417,18 +423,24 @@ export const guardianshipPageSchema = paginated(
       dob: z.string(),
       gender: optionalText,
       last_visit: dateTime.nullish(),
+      direction: z.enum(["guardian", "dependant"]),
+      relationship: optionalText,
     })
-    .transform((person): LinkedPerson => ({
-      // Profiles are addressed by HIN.
-      id: person.hin,
-      name: fullName(person.firstname, person.lastname) || person.hin,
-      avatarUrl: null,
-      dateOfBirth: person.dob,
-      sex: sexOf(person.gender),
-      relationship: null,
-      lastVisitAt: person.last_visit ?? null,
+    .transform((person) => ({
+      direction: person.direction,
+      person: {
+        // Profiles are addressed by HIN.
+        id: person.hin,
+        name: fullName(person.firstname, person.lastname) || person.hin,
+        avatarUrl: null,
+        dateOfBirth: person.dob,
+        sex: sexOf(person.gender),
+        relationship: relationshipOf(person.relationship),
+        lastVisitAt: person.last_visit ?? null,
+      } satisfies LinkedPerson,
     })),
 );
+type LinkedRow = z.infer<typeof guardianshipPageSchema>["items"][number];
 
 /** `GET /api/patients/{hin}/visits` (no `type`): check-ins and appointments, newest first. */
 export const visitTimelineSchema = paginated(
@@ -494,7 +506,7 @@ function toVisits({ items }: VisitTimeline, now: number): PatientProfile["visits
 export function toPatientProfile(
   patient: PatientDetails,
   metrics: VisitMetrics,
-  linked: LinkedPerson[],
+  linked: LinkedRow[],
   timeline: VisitTimeline,
   now = Date.now(),
 ): PatientProfile {
@@ -510,8 +522,6 @@ export function toPatientProfile(
   // TODO(api): `company` has no match in the design's coverage labels, so it shows none.
   const coverage =
     (["hmo", "private"] as const).find((type) => type === metrics.patient_info.acct_type) ?? null;
-  // A dependant has no login, so no email; their linked people are guardians.
-  const isDependant = metrics.patient_info.email === null;
   return {
     ...toFoundPatient(patient),
     coverage,
@@ -524,8 +534,10 @@ export function toPatientProfile(
       ? { at: metrics.upcoming_appointment.scheduled_time, department: null }
       : null,
     visits,
-    dependents: isDependant ? [] : linked,
-    proxies: isDependant ? linked : [],
+    dependents: linked.flatMap(({ direction, person }) =>
+      direction === "dependant" ? [person] : [],
+    ),
+    proxies: linked.flatMap(({ direction, person }) => (direction === "guardian" ? [person] : [])),
   };
 }
 
@@ -599,7 +611,7 @@ export const toCalendarAppointment = (appointment: AppointmentRead): CalendarApp
   };
 };
 
-export const toAppointmentDetail = (appointment: AppointmentRead): AppointmentDetail => ({
+const toAppointmentDetail = (appointment: AppointmentRead): AppointmentDetail => ({
   ...toAppointment(appointment),
   patient: {
     id: appointment.patient.hin,
@@ -619,16 +631,18 @@ export const toAppointmentDetail = (appointment: AppointmentRead): AppointmentDe
   rescheduleReason: appointment.reschedule_reason,
 });
 
-/** `POST /api/hospital-ops/appointments/{sqid}/confirm`: the confirmed appointment. */
-export const confirmedAppointmentSchema = appointmentRead.transform(toAppointmentDetail);
+/**
+ * `GET /api/hospital-ops/appointments/{sqid}` and `POST …/{sqid}/confirm`: one appointment.
+ */
+export const appointmentDetailReadSchema = appointmentRead.transform(toAppointmentDetail);
 
 /**
- * `GET /api/auth/staff`: the hospital's staff, for choosing who a patient will see. Active
- * members with a clinical role only (not the front desk, nor an admin without a role).
+ * `GET /api/auth/staff?is_active=true`: the hospital's active staff, for choosing who a patient
+ * will see. Those with a clinical role only (not the front desk, nor an admin without a role).
  */
 export const bookableStaffSchema = paginated(staffMemberSchema).transform(({ items }) =>
   items
-    .filter(({ active, role }) => active && role !== null && role !== "receptionist")
+    .filter(({ role }) => role !== null && role !== "receptionist")
     .map(({ id, name, role }) => ({
       id,
       name: role === "doctor" ? `Dr. ${name}` : name,
@@ -640,18 +654,14 @@ export const bookableStaffSchema = paginated(staffMemberSchema).transform(({ ite
 export const operationMetricsSchema = z
   .object({
     total_checkins: count,
-    pending_checkins: count,
-    // Despite its name, this `change` is a percentage against the previous hour.
-    check_ins_this_hour: z.object({ count, change: z.number().nullish() }),
+    waiting_in_queue: count,
+    checked_in_today: count,
     this_period_appointments: z.object({ count, percent_change: z.number().nullish() }),
   })
   .transform((metrics): ReceptionOverview => ({
     totalCheckIns: metrics.total_checkins,
-    checkInsThisHour: {
-      count: metrics.check_ins_this_hour.count,
-      change: metrics.check_ins_this_hour.change ?? null,
-    },
-    pendingCheckIns: metrics.pending_checkins,
+    waitingInQueue: metrics.waiting_in_queue,
+    checkedInToday: metrics.checked_in_today,
     appointments: {
       count: metrics.this_period_appointments.count,
       change: metrics.this_period_appointments.percent_change ?? null,

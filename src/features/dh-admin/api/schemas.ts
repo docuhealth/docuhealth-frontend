@@ -16,19 +16,12 @@ const amount = z.union([z.number(), z.string()]).transform((value) => Number(val
 /** A bucket of a trend: "2026-06" (month), "2026" (year) or "2026-06-01" (day). */
 export type TrendPoint = { key: string; value: number };
 
-/** `TrendData`; staging names the bucket `month` whatever the period. */
-const trendSchema = z
-  .array(
-    z
-      .object({ month: z.string().optional(), date: z.string().optional(), value: amount })
-      .transform((point): TrendPoint => ({
-        key: point.month ?? point.date ?? "",
-        value: point.value,
-      }))
-      .refine((point) => point.key !== ""),
-  )
-  .catch([]);
-export const trendResponseSchema = trendSchema;
+/** `TrendData` / `RevenueTrend`: the bucket is named `month` whatever the period. */
+export const trendResponseSchema = z.array(
+  z
+    .object({ month: z.string(), value: amount })
+    .transform((point): TrendPoint => ({ key: point.month, value: point.value })),
+);
 
 export type AdminOverview = {
   users: number;
@@ -47,18 +40,17 @@ const titleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice
 export const adminOverviewSchema = z
   .object({
     summary: z.object({
-      total_users: count.catch(0),
-      total_revenue: amount.catch(0),
-      total_hospitals: count.catch(0),
-      total_individuals: count.catch(0),
-      total_subscribed_users: count.catch(0),
+      total_users: count,
+      // A decimal string.
+      total_revenue: amount,
+      total_hospitals: count,
+      total_individuals: count,
+      total_subscribed_users: count,
     }),
-    charts: z
-      .object({
-        states: z.array(z.object({ state: text, value: amount })).catch([]),
-        sub_account_stats: z.array(z.object({ label: text, value: amount })).catch([]),
-      })
-      .loose(),
+    charts: z.object({
+      states: z.array(z.object({ state: text, value: count })),
+      sub_account_stats: z.array(z.object({ label: text, value: count })),
+    }),
   })
   .transform(({ summary, charts }): AdminOverview => ({
     users: summary.total_users,
@@ -100,16 +92,7 @@ export type HospitalUser = {
   active: boolean;
 };
 
-/** "None, None, None, None" and the like (TODO(api): empty address parts come back as "None"). */
-const addressOf = (value: string | null) => {
-  const parts = (value ?? "")
-    .split(",")
-    .map((part) => part.trim())
-    .filter((part) => part && part !== "None");
-  return parts.length ? parts.join(", ") : null;
-};
-
-/** `GET /api/admin/users/patient` (TODO(api): no response schema). */
+/** `GET /api/admin/users/patient`: `PatientInfo` rows. */
 export const patientUserPageSchema = paginated(
   z
     .object({
@@ -119,7 +102,7 @@ export const patientUserPageSchema = paginated(
       phone_num: optionalText,
       dob: optionalText,
       gender: optionalText,
-      is_active: z.boolean().catch(true),
+      is_active: z.boolean(),
     })
     .transform((user): PatientUser => ({
       hin: user.hin,
@@ -132,29 +115,25 @@ export const patientUserPageSchema = paginated(
     })),
 );
 
-/** `GET /api/admin/users/hospital` (TODO(api): no response schema). */
+/** `GET /api/admin/users/hospital`: `HospitalInfo` rows. */
 export const hospitalUserPageSchema = paginated(
   z
     .object({
       sqid: z.string(),
       name: text,
       email: optionalText,
+      // `null` when the hospital has no address on record.
       address: optionalText,
-      // TODO(api): untyped; staging sends `{id, url, path}` or null.
-      profile_image: z
-        .union([z.string(), z.object({ url: z.string() }).loose()])
-        .nullish()
-        .catch(null)
-        .transform((image) => (typeof image === "string" ? image || null : (image?.url ?? null))),
-      doctors: count.catch(0),
-      other_personnel: count.catch(0),
-      is_active: z.boolean().catch(true),
+      profile_image: z.url().nullable(),
+      doctors: count,
+      other_personnel: count,
+      is_active: z.boolean(),
     })
     .transform((hospital): HospitalUser => ({
       id: hospital.sqid,
       name: hospital.name || hospital.email || "Unnamed hospital",
       email: hospital.email,
-      address: addressOf(hospital.address),
+      address: hospital.address,
       imageUrl: hospital.profile_image,
       doctors: hospital.doctors,
       otherStaff: hospital.other_personnel,

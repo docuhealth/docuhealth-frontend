@@ -100,7 +100,7 @@ export const trendPeriodLabels = {
 } as const;
 export type TrendPeriod = keyof typeof trendPeriodLabels;
 
-/** Drugs dispensed in each day, week, month or year (`date` is when it starts). */
+/** Drugs dispensed in each day, week, month or year (`date` is the Lagos day it starts). */
 export type DispensedTrend = { date: string; count: number }[];
 
 export type RecentPatient = Patient & { lastDispensedAt: string };
@@ -114,6 +114,17 @@ const dateTime = z.iso.datetime({ offset: true });
 
 /** Only a list's total, e.g. `?size=1` to count a tab. */
 export const countOnlySchema = z.object({ count: count }).transform(({ count }) => count);
+
+/**
+ * `GET /api/pharmacy/orders/counts`: how many orders each `status` filter lists. A partly
+ * dispensed order is both `dispensed` and `partial`, so they don't add up to a total.
+ */
+export const orderCountsSchema = z.object({
+  dispensed: count,
+  pending: count,
+  partial: count,
+  all_unavailable: count,
+});
 
 /** Any reply; for actions whose reply the screen doesn't need. */
 export const anyResponseSchema = z.unknown();
@@ -136,13 +147,14 @@ const patientInfo = z
 const drugStatusOf = (status: string): DrugStatus =>
   status === "dispensed" || status === "unavailable" ? status : "pending";
 
-/** The API's `aggregate_status` (pending, partial, all_dispensed, all_unavailable…). */
-function prescriptionStatusOf(status: string | null): PrescriptionStatus {
-  if (status === "all_dispensed" || status === "dispensed") return "dispensed";
-  if (status === "all_unavailable" || status === "unavailable") return "unavailable";
-  if (status === "partial" || status === "partially_dispensed") return "partial";
-  return "pending";
-}
+/** The API's `aggregate_status`, as the screens word it (an order with no drugs reads as pending). */
+const statusOfAggregate = {
+  no_items: "pending",
+  pending: "pending",
+  partial: "partial",
+  all_dispensed: "dispensed",
+  all_unavailable: "unavailable",
+} as const satisfies Record<string, PrescriptionStatus>;
 
 const drugItem = z
   .object({
@@ -185,18 +197,22 @@ const drugItem = z
 export const prescriptionSchema = z
   .object({
     sqid: z.string(),
-    aggregate_status: optionalText,
+    aggregate_status: z.enum(
+      Object.keys(statusOfAggregate) as [
+        keyof typeof statusOfAggregate,
+        ...(keyof typeof statusOfAggregate)[],
+      ],
+    ),
     created_at: dateTime,
     patient_info: patientInfo,
     ordered_by_info: personSchema,
     hospital_info: z.object({ name: text, email: optionalText }).nullish(),
     drugs_info: z.array(drugItem),
-    // TODO(api): typed as a string in the schema; an object (or null) in practice.
-    latest_vitals: vitalSignsSchema.nullish().catch(null),
+    latest_vitals: vitalSignsSchema.nullish(),
   })
   .transform((order): Prescription => ({
     id: order.sqid,
-    status: prescriptionStatusOf(order.aggregate_status),
+    status: statusOfAggregate[order.aggregate_status],
     patient: order.patient_info,
     orderedBy: order.ordered_by_info,
     provider: order.hospital_info
@@ -220,9 +236,23 @@ export const prescriptionPageSchema = z.object({
   results: z.array(prescriptionSchema),
 });
 
-/** `GET /api/pharmacy/orders/trend`; TODO(api): documented as a page of orders, but it's this. */
+/** Lagos is UTC+1 all year (no daylight saving). */
+const LAGOS_OFFSET_MS = 60 * 60_000;
+
+/**
+ * `GET /api/pharmacy/orders/trend`: drugs given out per period, each `date` the period's start (a
+ * day for daily, a Lagos time for the rest), read as the Lagos day it falls on.
+ */
 export const dispensedTrendSchema = z.array(
-  z.object({ date: dateTime, count: z.coerce.number().int().nonnegative() }),
+  z.object({
+    date: z.union([
+      z.iso.date(),
+      dateTime.transform((at) =>
+        new Date(new Date(at).getTime() + LAGOS_OFFSET_MS).toISOString().slice(0, 10),
+      ),
+    ]),
+    count: count,
+  }),
 );
 
 /** `GET /api/pharmacy/patients/recent`. */

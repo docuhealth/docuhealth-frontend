@@ -65,6 +65,17 @@ describe("facilityViews", () => {
       [booking],
       [checkIn("2026-10-20T09:00:00", "LUTH")],
       [{ name: "LUTH", location: "Idi-Araba, Lagos", photoUrl: null }],
+      [
+        {
+          id: "hosp-red",
+          name: "Reddington Hospital",
+          phone: null,
+          area: "Victoria Island",
+          location: "Victoria Island, Lagos",
+          address: "12 Idowu Martins Street, Victoria Island, Lagos",
+          photoUrl: null,
+        },
+      ],
       now,
     );
     expect(views).toEqual([
@@ -93,7 +104,8 @@ describe("facilityViews", () => {
         id: "hosp-red",
         name: "Reddington Hospital",
         hospitalId: "hosp-red",
-        location: null,
+        // Where the bookable hospital is.
+        location: "Victoria Island, Lagos",
         photoUrl: null,
         lastVisit: null,
         firstVisit: null,
@@ -103,7 +115,7 @@ describe("facilityViews", () => {
   });
 
   it("is empty with nowhere on record", () => {
-    expect(facilityViews([], [], [], [], now)).toEqual([]);
+    expect(facilityViews([], [], [], [], [], now)).toEqual([]);
   });
 });
 
@@ -262,6 +274,7 @@ describe("facility lines", () => {
       [],
       [],
       [{ name: "ABC Hospital", location: "Ikeja, Lagos", photoUrl: null }],
+      [],
       now,
     );
     expect(view && facilityHeaderLine(view)).toBe("Ikeja, Lagos · Linked since Mar 2025");

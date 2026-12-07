@@ -22,7 +22,7 @@ import {
   type ReceptionQueue,
   receptionistProfileSchema,
   toAppointment,
-  toAppointmentDetail,
+  appointmentDetailReadSchema,
   toCalendarAppointment,
   toFoundPatient,
   toPatientProfile,
@@ -71,12 +71,16 @@ export const receptionistProfileQuery = () =>
 
 /**
  * Who a patient can be booked with: the hospital's active clinical staff. TODO(api): reads the
- * first 100 members.
+ * first 100 active members.
  */
 export const bookableStaffQuery = () =>
   queryOptions({
     queryKey: receptionistKeys.staff(),
-    queryFn: () => request(bookableStaffSchema, { url: "/api/auth/staff", params: { size: 100 } }),
+    queryFn: () =>
+      request(bookableStaffSchema, {
+        url: "/api/auth/staff",
+        params: { is_active: true, size: 100 },
+      }),
     staleTime: 5 * 60_000,
   });
 
@@ -210,34 +214,14 @@ export const appointmentCalendarQuery = (from: string, to: string) =>
     placeholderData: keepPreviousData,
   });
 
-/** An appointment the API doesn't have (or the front desk can't see). */
-class AppointmentNotFoundError extends Error {
-  constructor(id: string) {
-    super(`Appointment ${id} not found`);
-    this.name = "AppointmentNotFoundError";
-  }
-}
-
-/**
- * One appointment. TODO(api): there's no endpoint for one, so this looks through the first 100 of
- * each timeframe for it.
- */
+/** One appointment; a 404 when the hospital has none with this sqid. */
 export const appointmentDetailQuery = (id: string) =>
   queryOptions({
     queryKey: receptionistKeys.appointment(id),
-    queryFn: async (): Promise<AppointmentDetail> => {
-      const pages = await Promise.all(
-        timeframes.map((timeframe) =>
-          request(appointmentPageSchema, {
-            url: APPOINTMENTS_URL,
-            params: { timeframe, page: 1, size: 100 },
-          }),
-        ),
-      );
-      const found = pages.flatMap(({ results }) => results).find(({ sqid }) => sqid === id);
-      if (!found) throw new AppointmentNotFoundError(id);
-      return toAppointmentDetail(found);
-    },
+    queryFn: (): Promise<AppointmentDetail> =>
+      request(appointmentDetailReadSchema, {
+        url: `${APPOINTMENTS_URL}/${encodeURIComponent(id)}`,
+      }),
   });
 
 /**

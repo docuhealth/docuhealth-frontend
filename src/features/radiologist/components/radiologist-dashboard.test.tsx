@@ -4,38 +4,53 @@ import { describe, expect, it } from "vitest";
 import { env } from "@/env";
 import { RadiologistDashboard } from "@/features/radiologist/components/radiologist-dashboard";
 import { RecentUploadsCard } from "@/features/radiologist/components/recent-uploads-card";
+import { periodDates } from "@/lib/period";
 import { server } from "@/mocks/node";
 import { pickOption, renderWithProviders, renderWithRouter } from "@/test/render";
 
 const api = (path: string) => `${env.VITE_API_URL}${path}`;
-const MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" ");
 
-/** The value and note of the overview's "Completed Scan" card. */
-async function completedScans() {
-  const label = await screen.findByText("Completed Scan", { selector: "dt" });
-  return label.closest("div")!;
+/** The value and note of one of the overview's cards. */
+async function statCard(label: string) {
+  const term = await screen.findByText(label, { selector: "dt" });
+  return term.closest("div")!;
 }
 
 describe("RadiologistDashboard", () => {
-  it("counts this month's completed scans from the activity chart", async () => {
+  it("counts the scans ordered in the period, by where they stand now", async () => {
+    const counted: URLSearchParams[] = [];
+    const tabs: Record<string, number> = { pending: 5, in_progress: 3, completed: 7, rejected: 1 };
     server.use(
-      http.get(api("/api/radiology/activity-chart-data"), () =>
-        HttpResponse.json({ JAN: 3, [MONTHS[new Date().getMonth()]!]: 41 }),
-      ),
+      http.get(api("/api/radiology/orders/items"), ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        if (params.get("size") === "1") counted.push(params);
+        return HttpResponse.json({
+          count: tabs[params.get("status") ?? ""] ?? 0,
+          next: null,
+          previous: null,
+          results: [],
+        });
+      }),
     );
-    renderWithRouter(<RadiologistDashboard period="month" onPeriodChange={() => {}} />);
-
-    const card = await completedScans();
-    expect(within(card).getByText("41")).toBeInTheDocument();
-    expect(within(card).getByText("Carried out this month")).toBeInTheDocument();
-  });
-
-  it("counts every completed scan for the other periods", async () => {
     renderWithRouter(<RadiologistDashboard period="week" onPeriodChange={() => {}} />);
 
-    const card = await completedScans();
-    expect(within(card).getByText("32")).toBeInTheDocument();
-    expect(within(card).getByText("All completed so far")).toBeInTheDocument();
+    const requests = await statCard("Imaging Requests");
+    expect(within(requests).getByText("16")).toBeInTheDocument();
+    expect(within(requests).getByText("Requested this week")).toBeInTheDocument();
+    const completed = await statCard("Completed Scan");
+    expect(within(completed).getByText("7")).toBeInTheDocument();
+    expect(within(completed).getByText("Of this week’s requests")).toBeInTheDocument();
+    expect(within(await statCard("Scans In Progress")).getByText("3")).toBeInTheDocument();
+
+    // Each tab counted for this week's (Lagos) days.
+    const { start_date, end_date } = periodDates("week");
+    expect(new Set(counted.map((params) => params.get("status")))).toEqual(
+      new Set(["pending", "in_progress", "completed", "rejected"]),
+    );
+    for (const params of counted) {
+      expect(params.get("start_date")).toBe(start_date);
+      expect(params.get("end_date")).toBe(end_date);
+    }
   });
 });
 

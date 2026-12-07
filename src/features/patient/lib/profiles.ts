@@ -8,9 +8,15 @@ import {
 import type { DependantExtras } from "@/features/patient/api/pending-family";
 import type { ProfileExtras } from "@/features/patient/api/pending-profiles";
 import type { VisitSummary } from "@/features/patient/api/schemas";
-import { accessLine, ageWords, liveGrants, percentileLabel } from "@/features/patient/lib/family";
+import {
+  accessLine,
+  ageWords,
+  dependantRelation,
+  liveGrants,
+  percentileLabel,
+} from "@/features/patient/lib/family";
 import type { TrendBucket } from "@/features/patient/lib/vitals";
-import { ageOn, formatDayMonth } from "@/lib/format";
+import { formatDayMonth } from "@/lib/format";
 import type { ActiveProfile } from "@/stores/active-profile-store";
 
 /** Someone whose record the patient is viewing instead of their own. */
@@ -85,13 +91,9 @@ export function resolveProfile(
   return grant ? proxyPerson(grant) : "self";
 }
 
-/**
- * "Your child · 6 years" under a dependant in the menu. TODO(api): the dependant list has no
- * relationship, so an adult dependant is just "Your dependent".
- */
-export function dependantLine(dob: string, now = new Date()) {
-  const relation = ageOn(new Date(dob), now) < 18 ? "Your child" : "Your dependent";
-  return `${relation} · ${ageWords(dob, now)}`;
+/** "Your child · 6 years" under a dependant in the menu, from the patient's relationship to them. */
+export function dependantLine(dependant: Dependant, now = new Date()) {
+  return `${dependantRelation(dependant)} · ${ageWords(dependant.dob, now)}`;
 }
 
 /** The line under the banner's title. */

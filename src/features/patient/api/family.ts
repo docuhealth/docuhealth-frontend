@@ -20,7 +20,11 @@ const familyKeys = {
 const genderSchema = z.enum(["male", "female", "other", "unknown"]);
 export type Gender = z.output<typeof genderSchema>;
 
-/** `SubaccountFullInfo`: a dependant, with no login of their own. */
+/**
+ * `SubaccountFullInfo`: a dependant, with no login of their own. `relationship`,
+ * `is_primary_contact` and `can_consent` are the patient's guardian link to them (what "Add a
+ * dependent" sent: how the patient is related, e.g. `mother`); null without a link.
+ */
 const dependantSchema = z
   .object({
     hin: z.string(),
@@ -29,14 +33,21 @@ const dependantSchema = z
     middlename: z.string().nullish(),
     dob: z.string(),
     gender: genderSchema,
+    relationship: z.string().nullish(),
+    is_primary_contact: z.boolean().nullish(),
+    can_consent: z.boolean().nullish(),
   })
-  .transform(({ hin, firstname, lastname, middlename, dob, gender }) => ({
-    hin,
-    firstName: firstname,
-    name: [firstname, lastname].filter(Boolean).join(" "),
-    middleName: middlename ?? null,
-    dob,
-    gender,
+  .transform((dependant) => ({
+    hin: dependant.hin,
+    firstName: dependant.firstname,
+    name: [dependant.firstname, dependant.lastname].filter(Boolean).join(" "),
+    middleName: dependant.middlename ?? null,
+    dob: dependant.dob,
+    gender: dependant.gender,
+    /** How the patient is related to them: "mother", "legal_guardian"… (or a label). */
+    relationship: dependant.relationship?.trim() || null,
+    isPrimaryContact: dependant.is_primary_contact ?? null,
+    canConsent: dependant.can_consent ?? null,
   }));
 export type Dependant = z.output<typeof dependantSchema>;
 

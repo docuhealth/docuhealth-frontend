@@ -12,9 +12,9 @@ import { useAuthStore } from "@/stores/auth-store";
 import { renderWithRouter } from "@/test/render";
 
 // The demo patient's visits, bookings and check-ins (src/mocks/patient.ts) are on the mock API:
-// ABC Hospital is "hosp-abc" (a booking gives its sqid), LUTH "luth" (no booking: a slug). A
-// facility's address, phone, hours and documents are TODO(api) records, empty off the mock dev
-// server, so they're handed to the pending query here.
+// ABC Hospital is "hosp-abc" (a booking gives its sqid), LUTH "luth" (no booking: a slug). Where
+// a bookable hospital is comes from the public hospitals list; a facility's hours and documents
+// are TODO(api) records, empty off the mock dev server, so they're handed to the pending query.
 const pending = vi.hoisted(() => ({ details: [] as unknown[] }));
 
 vi.mock("@/features/patient/api/pending-facilities", async (importOriginal) => {
@@ -91,7 +91,8 @@ describe("Healthcare facilities list", () => {
 
 describe("A facility's page", () => {
   it("shows its records by kind, the doctors seen there and how to reach it", async () => {
-    pending.details = [abc];
+    // The address and phone are the bookable hospital's (the public list), not the pending ones.
+    pending.details = [{ ...abc, address: null, phone: null }];
     const { user } = renderWithRouter(<FacilityDetails facilityId="hosp-abc" />);
     const records = await screen.findByRole("list", { name: "Your records here" });
     const labs = within(records).getByRole("link", { name: /Lab Results/ });
@@ -119,9 +120,19 @@ describe("A facility's page", () => {
   });
 
   it("shows dashes for how to reach it when that isn't known", async () => {
+    // LUTH's address is in the public hospitals list; it gives no phone, and hours are pending.
     renderWithRouter(<FacilityDetails facilityId="luth" />);
     const contact = await screen.findByRole("list", { name: "Contact & hours" });
-    expect(within(contact).getAllByText("—")).toHaveLength(3);
+    expect(within(contact).getByText("Ishaga Road, Idi-Araba, Lagos")).toBeInTheDocument();
+    expect(within(contact).getAllByText("—")).toHaveLength(2);
+  });
+
+  it("says where it is from the bookable hospitals list", async () => {
+    renderWithRouter(<FacilityListPage />);
+    const list = await screen.findByRole("list", { name: "Healthcare facilities" });
+    expect(within(list).getByRole("link", { name: /ABC Hospital/ })).toHaveTextContent(
+      "Ikeja, Lagos",
+    );
   });
 
   it("says when there's no such facility", async () => {

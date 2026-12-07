@@ -17,18 +17,18 @@ const titles = {
     title: "Dependants",
     description: "Patients on this patient’s account, and when they last visited.",
   },
-} as const satisfies Record<PatientDetail["linked"]["relation"], object>;
+} as const satisfies Record<keyof PatientDetail["linked"], object>;
 
 /**
- * A patient's guardians (if they're a dependant) or their dependants, each linking to their own
- * profile. TODO(design): not in the designs; laid out like the check-in history's list.
+ * A patient's guardians (if they're a dependant) or their own dependants, each linking to their
+ * own profile. TODO(design): not in the designs; laid out like the check-in history's list.
  */
 export function LinkedPatients({
   relation,
   patients,
   now,
 }: {
-  relation: PatientDetail["linked"]["relation"];
+  relation: keyof PatientDetail["linked"];
   patients: LinkedPatient[];
   /** When the page opened, for "Today". */
   now: Date;

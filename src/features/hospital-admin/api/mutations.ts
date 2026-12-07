@@ -215,8 +215,8 @@ export function useDeleteWard() {
 
 /**
  * Start paying for `plan`. The API sends back Paystack's checkout link, where the admin pays;
- * the subscription goes live once Paystack tells the API. TODO(api): the link isn't in the API's
- * schema (v1 relied on it), so without one this just refreshes the plan.
+ * the subscription goes live once Paystack tells the API. `plan` is the Paystack plan code, as
+ * v1 sent it (TODO(api): the schema doesn't say whether it's that or the plan's sqid).
  */
 export function useSubscribe() {
   const queryClient = useQueryClient();

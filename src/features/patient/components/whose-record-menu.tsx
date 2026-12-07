@@ -61,7 +61,7 @@ export function WhoseRecordMenu({
           name={dependant.name}
           photoUrl={extras.find((extra) => extra.hin === dependant.hin)?.photoUrl}
           tag={<Tag tone="success">Dependent</Tag>}
-          detail={dependantLine(dependant.dob, now)}
+          detail={dependantLine(dependant, now)}
           current={current.kind === "dependant" && current.hin === dependant.hin}
           onSelect={() => onSwitch({ kind: "dependant", hin: dependant.hin })}
         />

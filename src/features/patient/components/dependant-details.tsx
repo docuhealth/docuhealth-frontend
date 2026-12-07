@@ -11,9 +11,19 @@ import { FamilyProfileCard } from "@/features/patient/components/family-profile-
 import { PageHeading } from "@/features/patient/components/page-heading";
 import { PatientEmpty } from "@/features/patient/components/patient-empty";
 import { dated } from "@/features/patient/lib/dated";
-import { GENDERS, ageWords } from "@/features/patient/lib/family";
+import {
+  GENDERS,
+  ageWords,
+  dependantRelation,
+  relationshipLabel,
+  yesNo,
+} from "@/features/patient/lib/family";
 
-/** One dependant: who they are, the vaccines they're due, and how they're growing. */
+/**
+ * One dependant: who they are to the patient, the vaccines they're due, and how they're growing.
+ * Their details add how the patient is related to them, and whether the patient is their primary
+ * contact and can consent to their treatment.
+ */
 export function DependantDetails({ hin }: { hin: string }) {
   const { data, isError } = useQuery(dependantsQuery());
   // TODO(api): photo, due vaccines and growth are pending data (api/pending-family.ts).
@@ -39,7 +49,11 @@ export function DependantDetails({ hin }: { hin: string }) {
           <FamilyProfileCard
             name={dependant.name}
             photoUrl={extra?.photoUrl}
-            detail={`${ageWords(dependant.dob)} · HIN ${dependant.hin}`}
+            detail={[
+              dependantRelation(dependant),
+              ageWords(dependant.dob),
+              `HIN ${dependant.hin}`,
+            ].join(" · ")}
             onOpen={() => setShowDetails(true)}
           />
           {extra?.vaccinesDue.map((vaccine) => (
@@ -60,6 +74,12 @@ export function DependantDetails({ hin }: { hin: string }) {
                 ["Date of birth", dated(dependant.dob)],
                 ["Age", ageWords(dependant.dob)],
                 ["Gender", GENDERS[dependant.gender] ?? null],
+                [
+                  "Your relationship",
+                  dependant.relationship ? relationshipLabel(dependant.relationship) : null,
+                ],
+                ["Primary contact", yesNo(dependant.isPrimaryContact)],
+                ["Can consent to treatment", yesNo(dependant.canConsent)],
               ]}
               onClose={() => setShowDetails(false)}
             />

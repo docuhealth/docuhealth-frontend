@@ -261,7 +261,7 @@ export function useSaveTestDetails() {
 }
 
 /**
- * The lab's admin corrects the lab's name, address and phone. `PATCH /api/auth/facility/branding`
+ * The lab's admin corrects the lab's name, address, phone and email (left as it is when blank). `PATCH /api/auth/facility/branding`
  * is where the API keeps a facility's details for its admin (the lab is a facility of its own);
  * it takes the address in parts, unlike the older `/api/lab/update-profile`. Form-encoded, as
  * the endpoint takes no JSON.
@@ -274,7 +274,9 @@ export function useUpdateLabDetails() {
       request(anyResponseSchema, {
         method: "PATCH",
         url: "/api/auth/facility/branding",
-        data: new URLSearchParams(values),
+        data: new URLSearchParams(
+          Object.entries(values).filter(([field, value]) => field !== "email" || value),
+        ),
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: labKeys.labDetails() });

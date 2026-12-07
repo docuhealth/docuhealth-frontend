@@ -1,3 +1,4 @@
+import { type BookableHospital, hospitalOf } from "@/features/patient/api/appointments";
 import type { FacilityDocument } from "@/features/patient/api/pending-facilities";
 import type { FacilityProfile } from "@/features/patient/api/pending-health";
 import type {
@@ -15,9 +16,11 @@ import { compareTimes } from "@/lib/compare-times";
 
 // The Healthcare facilities screens: every facility the patient has been seen at, checked in at or
 // booked with, with their last visit and how many records it holds, and one facility's page with
-// its records by kind and the doctors seen there. TODO(api): where a facility is and its photo
-// come from the pending facility profiles (api/pending-health.ts); its address, phone, hours and
-// documents other than visit summaries from api/pending-facilities.ts.
+// its records by kind and the doctors seen there. Where a facility is and its photo come from the
+// bookable hospitals (`GET /api/auth/facilities/hospitals/public`), by sqid or name. TODO(api):
+// for a facility that isn't one (a lab, say), from the pending facility profiles
+// (api/pending-health.ts); its hours and documents other than visit summaries from
+// api/pending-facilities.ts.
 
 export type FacilityView = {
   /** The page's URL key: the hospital's sqid when a booking gives it, else a slug of the name. */
@@ -41,6 +44,7 @@ export function facilityViews(
   appointments: Appointment[],
   checkIns: CheckIn[],
   profiles: FacilityProfile[],
+  hospitals: BookableHospital[] = [],
   now = new Date(),
 ): FacilityView[] {
   const names = [
@@ -62,12 +66,13 @@ export function facilityViews(
       const hospitalId =
         appointments.find((appointment) => appointment.facility === name && appointment.facilityId)
           ?.facilityId ?? null;
+      const hospital = hospitalOf(hospitals, { id: hospitalId, name });
       return {
         id: hospitalId ?? slug(name),
         name,
         hospitalId,
-        location: profile?.location ?? null,
-        photoUrl: profile?.photoUrl ?? null,
+        location: hospital?.location ?? profile?.location ?? null,
+        photoUrl: hospital?.photoUrl ?? profile?.photoUrl ?? null,
         lastVisit: visited[0] ?? null,
         firstVisit: visited.at(-1) ?? null,
         records: seen.reduce(

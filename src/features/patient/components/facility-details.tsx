@@ -24,11 +24,10 @@ const kinds = Object.keys(facilityRecordKinds) as FacilityRecordKind[];
 
 /**
  * One facility: where it is and since when, booking there, its records by kind, the doctors seen
- * there and how to reach it. TODO(api): address, phone and hours are pending
- * (api/pending-facilities.ts).
+ * there and how to reach it. TODO(api): hours are pending (api/pending-facilities.ts).
  */
 export function FacilityDetails({ facilityId }: { facilityId: string }) {
-  const { loading, facility, detail, records, doctors } = useFacility(facilityId);
+  const { loading, facility, contact, records, doctors } = useFacility(facilityId);
   const { data: bookable } = useQuery(bookingFacilitiesQuery());
   const [booking, setBooking] = useState(false);
   // Booking goes by the hospital's sqid: a booking's, else the bookable hospital of that name.
@@ -102,7 +101,7 @@ export function FacilityDetails({ facilityId }: { facilityId: string }) {
               </section>
               <section className="flex flex-col gap-2">
                 <SectionLabel>Contact & hours</SectionLabel>
-                <FacilityContact detail={detail} />
+                <FacilityContact contact={contact} />
               </section>
             </div>
           </div>

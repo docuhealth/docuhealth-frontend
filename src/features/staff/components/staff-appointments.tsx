@@ -110,7 +110,7 @@ export function StaffAppointments({
           <SearchField
             size="lg"
             label="Search appointments"
-            placeholder="Search by patient name or email"
+            placeholder="Search by patient name, HIN or phone"
             value={search}
             onChange={resetPage(setSearch)}
             className="@3xl:w-80"

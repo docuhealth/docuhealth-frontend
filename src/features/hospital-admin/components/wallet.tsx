@@ -19,10 +19,13 @@ const sentence = (value: string) =>
   value.charAt(0).toUpperCase() + value.slice(1).toLowerCase().replaceAll(/[_-]/g, " ");
 
 /** Statuses during which the plan is still the hospital's. */
-const liveStatuses = new Set(["active", "non_renewing", "non-renewing", "attention"]);
+const liveStatuses = new Set(["active", "non_renewing", "attention"]);
 
 const isCurrent = (plan: SubscriptionPlan, current: CurrentSubscription) =>
-  !!current?.planName && current.planName === plan.name && liveStatuses.has(current.status ?? "");
+  !!current &&
+  current.planName === plan.name &&
+  current.per === plan.per &&
+  liveStatuses.has(current.status);
 
 /**
  * The hospital's money with DocuHealth: its wallet (waiting on the backend) and its
@@ -54,7 +57,7 @@ export function Wallet() {
           icon={<CreditCardIcon />}
           label="Current plan"
           value={current?.planName ?? (data ? "Free plan" : "…")}
-          note={current?.status ? sentence(current.status) : "No paid plan"}
+          note={current ? sentence(current.status) : "No paid plan"}
         />
       </StatGrid>
 
@@ -132,13 +135,9 @@ function SubscribeDialog({ plan, onClose }: { plan: SubscriptionPlan; onClose: (
       onConfirm={() =>
         subscribe.mutate(plan, {
           onSuccess: ({ authorization_url }) => {
-            if (authorization_url) {
-              // Paystack's checkout, in a tab of its own so this page stays put.
-              window.open(authorization_url, "_blank", "noopener");
-              toast.success("Finish paying on Paystack. Your plan starts once it’s paid.");
-            } else {
-              toast.info("Your subscription is being set up. Check back shortly.");
-            }
+            // Paystack's checkout, in a tab of its own so this page stays put.
+            window.open(authorization_url, "_blank", "noopener");
+            toast.success("Finish paying on Paystack. Your plan starts once it’s paid.");
             onClose();
           },
           onError: (error) => toast.error(getErrorMessage(error)),

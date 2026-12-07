@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { BookableHospital } from "@/features/patient/api/appointments";
 import type { AppointmentDetail } from "@/features/patient/api/pending-appointments";
 import type { Appointment } from "@/features/patient/api/schemas";
 import {
@@ -40,9 +41,6 @@ const detail = (appointmentId: string, fields: Partial<AppointmentDetail>): Appo
   reason: null,
   clinicianRole: null,
   clinicianPhoto: null,
-  facilityArea: null,
-  facilityAddress: null,
-  facilityPhoto: null,
   clinic: null,
   minutes: null,
   fee: null,
@@ -51,9 +49,21 @@ const detail = (appointmentId: string, fields: Partial<AppointmentDetail>): Appo
   ...fields,
 });
 
-const [view] = mergeAppointments([okafor], {
-  details: [detail("a", { facilityArea: "Ikeja", department: "Internal Medicine" })],
-});
+const abc: BookableHospital = {
+  id: "hosp-abc",
+  name: "ABC Hospital",
+  phone: null,
+  area: "Ikeja",
+  location: "Ikeja, Lagos",
+  address: "14 Allen Avenue, Ikeja, Lagos",
+  photoUrl: null,
+};
+
+const [view] = mergeAppointments(
+  [okafor],
+  { details: [detail("a", { department: "Internal Medicine" })] },
+  [abc],
+);
 const eye = mergeAppointments(
   [
     {
@@ -90,6 +100,14 @@ describe("mergeAppointments", () => {
       cancellationReason: "Feeling better",
       clinic: "Clinic 3",
     });
+  });
+
+  it("says where the hospital is, by its sqid, and nothing for one that isn't bookable", () => {
+    expect(view).toMatchObject({
+      facilityLabel: "ABC Hospital, Ikeja",
+      facilityAddress: "14 Allen Avenue, Ikeja, Lagos",
+    });
+    expect(eye).toMatchObject({ facilityLabel: "Reddington Hospital", facilityAddress: null });
   });
 
   it("takes an appointment with no status as pending", () => {

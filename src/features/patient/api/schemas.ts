@@ -6,8 +6,8 @@ import { fullName, optionalText, text } from "@/lib/staff-profile";
 // (`GET /api/records/summaries/{hin}`), appointments (`GET /api/hospital-ops/appointments/mine`)
 // and drug records (`GET /api/pharmacy/patients/drug-records`). TODO(api): much of the design
 // has no source yet (allergies, blood group, genotype, immunizations, documents, bills, scan
-// images and status); see docs/backend-gaps-v2-migration.md ("Patient dashboard"). These parsers are from the schema
-// only: no patient test account has shown a real reply yet.
+// images); see docs/backend-gaps-v2-migration.md ("Patient dashboard"). These parsers are from
+// the schema only: no patient test account has shown a real reply yet.
 
 const facility = z
   .object({ name: text, sqid: optionalText })
@@ -54,26 +54,79 @@ const vitalsSchema = z
   );
 export type Vitals = NonNullable<z.output<typeof vitalsSchema>>;
 
+/** One thing ordered at a visit: a test, a scan or a medicine, by name, with its status. */
+type Ordered = { name: string; status: string | null };
+
+/** A list the API types, read leniently: an entry that doesn't parse is left out. */
+const lenientList = <T extends z.ZodType>(entry: T) =>
+  z
+    .array(z.unknown())
+    .nullish()
+    .transform((entries) =>
+      (entries ?? []).flatMap((value) => {
+        const parsed = entry.safeParse(value);
+        return parsed.success ? [parsed.data as z.output<T>] : [];
+      }),
+    );
+
+const named = (value: { name: string; status: string | null }): Ordered[] =>
+  value.name ? [{ name: value.name, status: value.status }] : [];
+
 /**
- * A visit's orders (`lab_tests_info`, `scans_info`, `drug_orders_info`): typed as strings in the
- * schema but lists of objects in practice. TODO(api): type them. Each becomes a name and a status.
+ * `lab_tests_info`: the visit's lab orders (`LabTestOrderRead`), each test in them with its
+ * status. TODO(api): `items_info` is still a `string` in the schema; it arrives as the order's
+ * items, each with `test_info` and `status`.
  */
-const orderList = z.unknown().transform((value): { name: string; status: string | null }[] => {
-  const items = Array.isArray(value) ? value : [];
-  return items.flatMap((entry) => {
-    if (typeof entry === "string") return [{ name: entry, status: null }];
-    if (!entry || typeof entry !== "object") return [];
-    const record = entry as Record<string, unknown>;
-    const nested = [record.test_info, record.scan_info, record.drug_info].find(
-      (info): info is Record<string, unknown> => !!info && typeof info === "object",
-    );
-    const name = [record.name, record.test_name, record.scan_name, nested?.name].find(
-      (value): value is string => typeof value === "string" && value.trim() !== "",
-    );
-    const status = typeof record.status === "string" ? record.status : null;
-    return name ? [{ name, status }] : [];
-  });
-});
+const labOrders = lenientList(
+  z.object({
+    items_info: lenientList(
+      z.object({ test_info: z.object({ name: text }).nullish(), status: optionalText }),
+    ),
+  }),
+).transform((orders) =>
+  orders.flatMap((order) =>
+    order.items_info.flatMap((item) =>
+      named({ name: item.test_info?.name ?? "", status: item.status }),
+    ),
+  ),
+);
+
+/** `scans_info`: the visit's scan orders (`ScanOrderWithResultsRead`), each scan with its status. */
+const scanOrders = lenientList(
+  z.object({
+    items_info: lenientList(
+      z.object({ scan_info: z.object({ name: text }), status: optionalText }),
+    ),
+  }),
+).transform((orders) =>
+  orders.flatMap((order) =>
+    order.items_info.flatMap((item) => named({ name: item.scan_info.name, status: item.status })),
+  ),
+);
+
+/**
+ * `drug_orders_info`: the visit's prescriptions (`DrugOrderRead`), each medicine ("Amlodipine 10
+ * mg", as the drug records name it) with its dispensing status.
+ */
+const drugOrders = lenientList(
+  z.object({
+    drugs_info: lenientList(
+      z.object({
+        drug_record: z.object({ name: text, strength: optionalText }),
+        status: optionalText,
+      }),
+    ),
+  }),
+).transform((orders) =>
+  orders.flatMap((order) =>
+    order.drugs_info.flatMap((item) =>
+      named({
+        name: [item.drug_record.name, item.drug_record.strength].filter(Boolean).join(" "),
+        status: item.status,
+      }),
+    ),
+  ),
+);
 
 /** One set of vital signs from the patient's history (`GET /api/records/vital-signs/mine`). */
 export const vitalReadingSchema = z
@@ -126,9 +179,9 @@ export const visitSummarySchema = z
     hospital_info: facility,
     staff_info: clinician,
     vital_signs_info: vitalsSchema,
-    lab_tests_info: orderList,
-    scans_info: orderList,
-    drug_orders_info: orderList,
+    lab_tests_info: labOrders,
+    scans_info: scanOrders,
+    drug_orders_info: drugOrders,
     treatment_plan: looseText,
     care_instructions: looseText,
     additional_notes: z.array(additionalNote).nullish(),

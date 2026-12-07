@@ -126,7 +126,7 @@ export function StaffDirectory({
               <TableCell>
                 <StaffPerson member={member} />
               </TableCell>
-              <TableCell>{roleName(member.role)}</TableCell>
+              <TableCell>{roleAndDept(member)}</TableCell>
               <TableCell>{member.phone}</TableCell>
               <TableCell>{addedAgo(member)}</TableCell>
               <TableCell>
@@ -175,7 +175,7 @@ export function StaffDirectory({
                     <Detail label="Status">
                       <StaffStatus member={member} />
                     </Detail>
-                    <Detail label="Role/Dept">{roleName(member.role)}</Detail>
+                    <Detail label="Role/Dept">{roleAndDept(member)}</Detail>
                     <Detail label="Phone no.">{member.phone}</Detail>
                     <Detail label="Added">{addedAgo(member)}</Detail>
                     <Detail label="Sex">{member.sex ? sexLabels[member.sex] : "—"}</Detail>
@@ -199,9 +199,13 @@ export function StaffDirectory({
   );
 }
 
-/** "3 days ago", or a dash while the API doesn't say when they joined. TODO(api). */
+/** "3 days ago", or a dash when it wasn't recorded when they joined. */
 const addedAgo = (member: StaffMember) =>
   member.addedAt ? formatTimeAgo(new Date(member.addedAt)) : "—";
+
+/** "Doctor · Cardiology": the role, and the specialization when there is one. */
+const roleAndDept = (member: StaffMember) =>
+  [roleName(member.role), member.specialization].filter(Boolean).join(" · ");
 
 function StaffPerson({ member }: { member: StaffMember }) {
   return (

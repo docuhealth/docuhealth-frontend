@@ -184,7 +184,7 @@ export function parseTurnaround(text: string): { value: string; unit: Turnaround
   return { value: /^\d+$/.test(value) ? value : "1", unit };
 }
 
-/** The Lab details dialog: the lab's name, address and phone, as its admin corrects them. */
+/** The Lab details dialog: the lab's name, address, phone and email, as its admin corrects them. */
 export const labDetailsSchema = z.object({
   name: required("Enter the lab’s name").max(255, "Keep the name to 255 characters"),
   street: required("Enter the street address").max(120, "Keep this to 120 characters"),
@@ -195,5 +195,6 @@ export const labDetailsSchema = z.object({
     .string()
     .trim()
     .regex(/^(\+?\d[\d\s-]{6,18}\d)?$/, "Enter a phone number, e.g. 08012345678"),
+  email: z.union([z.literal(""), z.email("Enter an email address, e.g. lab@example.com")]),
 });
 export type LabDetailsValues = z.infer<typeof labDetailsSchema>;

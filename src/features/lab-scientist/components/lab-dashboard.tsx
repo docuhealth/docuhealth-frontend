@@ -55,8 +55,7 @@ export function LabDashboard({
           icon={<TestTubeIcon />}
           label="Total Lab Tests"
           value={overview.totalTests.toLocaleString("en-GB")}
-          // TODO(api): the dashboard ignores dates, so this counts every test so far.
-          note="All tests so far"
+          note={`Ordered ${span}`}
         />
         <StatCard
           icon={<ClockFadingIcon />}

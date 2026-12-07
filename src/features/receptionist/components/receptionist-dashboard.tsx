@@ -87,19 +87,16 @@ export function ReceptionistDashboard({
         <StatCard
           icon={<ClockIcon />}
           label="Waiting in Queue"
-          // The API's suggested source: check-ins in the current clock hour.
-          value={overview.checkInsThisHour.count.toLocaleString("en-GB")}
-          // A shorter queue is the good news here.
-          note={
-            <Change change={overview.checkInsThisHour.change} since="last hour" goodWhen="down" />
-          }
+          // Open check-ins not yet with a doctor, whatever the period.
+          value={overview.waitingInQueue.toLocaleString("en-GB")}
+          note="Right now"
         />
         <StatCard
           icon={<CalendarCheckIcon />}
           label="Checked In Today"
-          // Check-ins in the period still waiting for a nurse; the API sends no change.
-          value={overview.pendingCheckIns.toLocaleString("en-GB")}
-          note="Waiting for a nurse"
+          // Whatever the period.
+          value={overview.checkedInToday.toLocaleString("en-GB")}
+          note="Today"
         />
         <StatCard
           icon={<CalendarDotsIcon />}

@@ -8,7 +8,8 @@ import { plural } from "@/lib/format";
 
 /**
  * The hospitals and clinics that hold the patient's records, most recently visited first, each
- * opening its page. TODO(api): a facility's location and photo are pending (api/pending-health.ts).
+ * opening its page. Where a bookable hospital is comes from the API; TODO(api): other
+ * facilities' locations and photos are pending (api/pending-health.ts).
  */
 export function FacilityListPage() {
   const { loading, facilities } = useFacilities();

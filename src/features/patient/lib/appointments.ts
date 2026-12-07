@@ -3,6 +3,7 @@ import type {
   AppointmentExtras,
   Reminder,
 } from "@/features/patient/api/pending-appointments";
+import { type BookableHospital, hospitalOf } from "@/features/patient/api/appointments";
 import type { Appointment } from "@/features/patient/api/schemas";
 import { formatDay, formatDayMonth, formatShortDayTime, formatTime } from "@/lib/format";
 import { compareTimes } from "@/lib/compare-times";
@@ -43,18 +44,27 @@ export type AppointmentView = {
   cancellation: AppointmentDetail["cancellation"];
 };
 
-/** The API's appointments, each with its extra details, soonest first. */
+/** "ABC Hospital, Ikeja": the facility's name and its town, when the bookable hospital says. */
+const labelOf = (facility: string | null, hospital: BookableHospital | null) =>
+  facility ? [facility, hospital?.area].filter(Boolean).join(", ") : null;
+
+/**
+ * The API's appointments, each with its extra details and where its hospital is (from the
+ * bookable hospitals, by sqid), soonest first.
+ */
 export function mergeAppointments(
   appointments: Appointment[],
   extras: AppointmentExtras,
+  hospitals: BookableHospital[] = [],
 ): AppointmentView[] {
   const details = new Map(extras.details.map((detail) => [detail.appointmentId, detail]));
   return appointments
     .map((appointment) => {
       const detail = details.get(appointment.id);
-      const facilityLabel = appointment.facility
-        ? [appointment.facility, detail?.facilityArea].filter(Boolean).join(", ")
-        : null;
+      const hospital = hospitalOf(hospitals, {
+        id: appointment.facilityId,
+        name: appointment.facility,
+      });
       return {
         id: appointment.id,
         // TODO(api): an appointment without a status is taken as waiting for the facility.
@@ -73,9 +83,9 @@ export function mergeAppointments(
         },
         facility: appointment.facility,
         facilityId: appointment.facilityId,
-        facilityLabel,
-        facilityAddress: detail?.facilityAddress ?? null,
-        facilityPhoto: detail?.facilityPhoto ?? null,
+        facilityLabel: labelOf(appointment.facility, hospital),
+        facilityAddress: hospital?.address ?? null,
+        facilityPhoto: hospital?.photoUrl ?? null,
         clinic: detail?.clinic ?? null,
         minutes: detail?.minutes ?? null,
         fee: detail?.fee ?? null,
@@ -87,12 +97,11 @@ export function mergeAppointments(
 }
 
 /** A just-booked appointment, from what the booking said, until the list has it. */
-export function bookedView(booked: {
-  id: string | null;
-  at: string;
-  facility: string | null;
-  facilityId: string | null;
-}): AppointmentView {
+export function bookedView(
+  booked: { id: string | null; at: string; facility: string | null; facilityId: string | null },
+  hospitals: BookableHospital[] = [],
+): AppointmentView {
+  const hospital = hospitalOf(hospitals, { id: booked.facilityId, name: booked.facility });
   return {
     id: booked.id ?? "",
     status: "pending",
@@ -106,9 +115,9 @@ export function bookedView(booked: {
     clinician: null,
     facility: booked.facility,
     facilityId: booked.facilityId,
-    facilityLabel: booked.facility,
-    facilityAddress: null,
-    facilityPhoto: null,
+    facilityLabel: labelOf(booked.facility, hospital),
+    facilityAddress: hospital?.address ?? null,
+    facilityPhoto: hospital?.photoUrl ?? null,
     clinic: null,
     minutes: null,
     fee: null,

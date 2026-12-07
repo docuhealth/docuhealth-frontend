@@ -1,8 +1,13 @@
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FormDialog } from "@/components/dashboard/form-dialog";
-import { useBookAppointment, useRescheduleAppointment } from "@/features/patient/api/appointments";
+import {
+  bookingFacilitiesQuery,
+  useBookAppointment,
+  useRescheduleAppointment,
+} from "@/features/patient/api/appointments";
 import {
   BookingDetailsStep,
   type BookingDetails,
@@ -70,6 +75,7 @@ function BookingSteps({
   const book = useBookAppointment();
   const move = useRescheduleAppointment();
   const { data: appointments } = useAppointments();
+  const { data: hospitals } = useQuery(bookingFacilitiesQuery());
   const [details, setDetails] = useState<BookingDetails | null>(
     facilityId
       ? { facilityId, facility: "", staffId: "", department: "", reason: "", note: "" }
@@ -115,7 +121,7 @@ function BookingSteps({
   if (step === "done" && done) {
     // The appointment as the list now has it, else what the booking said.
     const appointment =
-      (done.id && appointments?.find(({ id }) => id === done.id)) || bookedView(done);
+      (done.id && appointments?.find(({ id }) => id === done.id)) || bookedView(done, hospitals);
     return (
       <BookingDoneStep
         appointment={appointment}

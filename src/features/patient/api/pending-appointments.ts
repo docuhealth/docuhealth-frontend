@@ -8,8 +8,9 @@ import { NotAvailableYetError } from "@/lib/not-available";
 // give patients yet. Booking, rescheduling and cancelling are real (`appointments.ts`), but there
 // is no list of a hospital's staff a patient can read (so no one to book with), no free slots,
 // departments, visit reasons, fees or reminders, no way for a patient to confirm they'll come
-// (confirming is the front desk's), and an appointment has no clinician role or photo, facility
-// address, photo or clinic, or cancellation time, fee or receipt.
+// (confirming is the front desk's), and an appointment has no clinician role or photo, clinic, or
+// cancellation time, fee or receipt. (Where the hospital is and its photo come from the bookable
+// hospitals list, `bookingFacilitiesQuery`.)
 // On the mock dev server (`npm run dev`) all of this comes from src/mocks/patient-appointments.ts
 // and the actions work there; on staging and live the extras are empty, free times are office
 // hours, and confirming fails with "… isn't available yet". When the endpoints land, point these
@@ -50,10 +51,6 @@ const appointmentDetailSchema = z.object({
   /** "Consultant Physician". */
   clinicianRole: z.string().nullable(),
   clinicianPhoto: z.string().nullable(),
-  /** The town, e.g. "Ikeja": "ABC Hospital, Ikeja". */
-  facilityArea: z.string().nullable(),
-  facilityAddress: z.string().nullable(),
-  facilityPhoto: z.string().nullable(),
   /** "Clinic 3". */
   clinic: z.string().nullable(),
   minutes: z.number().nullable(),

@@ -1,16 +1,16 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { request } from "@/lib/api";
-import type { Period } from "@/lib/period";
+import { type Period, periodDates } from "@/lib/period";
 import {
   appointmentPageSchema,
   countOnlySchema,
   type RadiologyOverview,
   type RecentUploads,
   radiologistProfileSchema,
-  radiologyPatientsSchema,
   recentRadiologyPatientPageSchema,
-  scanActivitySchema,
+  scanCountsSchema,
   type ScanOrder,
+  scanOrderItemSchema,
   type ScanRecordList,
   type ScanRecordParams,
   type ScanSchedule,
@@ -18,6 +18,7 @@ import {
   scanOrderItemPageSchema,
   statusOfStage,
   toScanRecord,
+  type FoundPatient,
   uploadStatusOfResult,
 } from "@/features/radiologist/api/schemas";
 import { compareTimes } from "@/lib/compare-times";
@@ -46,44 +47,38 @@ export const radiologistProfileQuery = () =>
     queryFn: () => request(radiologistProfileSchema, { url: "/api/auth/staff/profile" }),
   });
 
-/** How many scan orders are at `stage` (every one, whatever the search). */
-function countAt(stage: ScanStage) {
-  return request(countOnlySchema, {
-    url: ITEMS_URL,
-    params: { status: statusOfStage[stage], page: 1, size: 1 },
-  });
-}
+type TabCounts = Record<ScanStage, number>;
 
-async function countAll() {
-  const [pending, inProgress, completed, rejected] = await Promise.all(stages.map(countAt));
-  return {
-    pending: pending ?? 0,
-    in_progress: inProgress ?? 0,
-    completed: completed ?? 0,
-    rejected: rejected ?? 0,
-  };
-}
+/** Every tab's count, in one call (the in-progress tab's scans with their images in included). */
+const countAll = (): Promise<TabCounts> =>
+  request(scanCountsSchema, { url: `${ITEMS_URL}/counts` });
 
 /**
- * The overview's numbers, counted from each tab. For "This Month", completed scans are the
- * month's from the activity chart. TODO(api): the items can't be filtered by date, so the rest
- * are every order so far, whatever `period` says.
+ * Every tab's count of the scans ordered in `period`. TODO(api): the counts route has no date
+ * filter, so each tab's list is counted for the period's days instead.
  */
+async function countIn(period: Period): Promise<TabCounts> {
+  const counts = await Promise.all(
+    stages.map((stage) =>
+      request(countOnlySchema, {
+        url: ITEMS_URL,
+        params: { status: statusOfStage[stage], ...periodDates(period), page: 1, size: 1 },
+      }),
+    ),
+  );
+  return Object.fromEntries(stages.map((stage, index) => [stage, counts[index] ?? 0])) as TabCounts;
+}
+
+/** The overview's numbers: the scans ordered in `period`, by where they stand now. */
 export const radiologyOverviewQuery = (period: Period) =>
   queryOptions({
     queryKey: radiologistKeys.overview(period),
     queryFn: async (): Promise<RadiologyOverview> => {
-      const [counts, monthly] = await Promise.all([
-        countAll(),
-        period === "month"
-          ? request(scanActivitySchema, { url: "/api/radiology/activity-chart-data" })
-          : null,
-      ]);
+      const counts = await countIn(period);
       return {
         imagingRequests: counts.pending + counts.in_progress + counts.completed + counts.rejected,
         pendingOrders: counts.pending,
-        completedScans: monthly ? (monthly[new Date().getMonth()] ?? 0) : counts.completed,
-        completedScansSpan: monthly ? "month" : "all",
+        completedScans: counts.completed,
         scansInProgress: counts.in_progress,
       };
     },
@@ -150,9 +145,9 @@ const uploadStatusOf = (item: { resultStatus: string | null }) =>
 /**
  * Reports uploaded in `period`, newest first, with their review status. "Today" is the patients
  * whose result went up in the last 24 hours, each with their latest report's scan and status
- * (found among the latest completed scans). TODO(api): for a week or month there's no date filter
- * or upload ordering on the items, so it reads the latest completed scans and keeps those in the
- * period.
+ * (found among the latest completed scans). TODO(api): the items filter and sort by when the scan
+ * was ordered, not when its report went up, so for a week or month it reads the latest completed
+ * scans and keeps those uploaded in the period.
  */
 export const recentUploadsQuery = (period: Period) =>
   queryOptions({
@@ -206,8 +201,8 @@ export const SCAN_RECORDS_PAGE_SIZES = { list: 8, grid: 6 } as const;
 export const SCAN_ORDERS_PAGE_SIZES = { list: 7, grid: 6 } as const;
 
 /**
- * One page of a tab's scan orders, and every tab's count. TODO(api): `sort` only orders the page
- * it's given and `period` isn't applied, since the items have no ordering or date filters.
+ * One page of a tab's scan orders (those ordered in `params.period`, when it's given), and every
+ * tab's count over the same days.
  */
 export const scanRecordListQuery = (params: ScanRecordParams) =>
   queryOptions({
@@ -219,67 +214,46 @@ export const scanRecordListQuery = (params: ScanRecordParams) =>
           params: {
             status: statusOfStage[params.stage],
             search: params.search || undefined,
+            ...(params.period && periodDates(params.period)),
+            ordering: params.sort === "oldest" ? "created_at" : "-created_at",
             page: params.page,
             size: params.pageSize,
           },
         }),
-        countAll(),
+        params.period ? countIn(params.period) : countAll(),
       ]);
-      const direction = params.sort === "oldest" ? 1 : -1;
-      return {
-        counts,
-        total: page.count,
-        items: page.results
-          .map(toScanRecord)
-          .sort((a, b) => compareTimes(a.requestedAt, b.requestedAt) * direction),
-      };
+      return { counts, total: page.count, items: page.results.map(toScanRecord) };
     },
     placeholderData: keepPreviousData,
   });
 
 /**
  * Patients with this HIN (digits only), to book a scan appointment for. TODO(api): radiologists
- * can't look a HIN up, and their patient list ignores filters, so this searches the patients who
- * already have radiology orders here.
+ * can't look a HIN up, so this finds the patient on their scan orders here (`patient=<HIN>`).
  */
 export const patientLookupQuery = (hin: string) =>
   queryOptions({
     queryKey: radiologistKeys.patientLookup(hin),
-    queryFn: async () => {
-      const patients = await request(radiologyPatientsSchema, {
-        url: "/api/radiology/patients",
-        params: { page: 1, size: 100 },
+    queryFn: async (): Promise<{ items: FoundPatient[] }> => {
+      const { results } = await request(scanOrderItemPageSchema, {
+        url: ITEMS_URL,
+        params: {
+          status: stages.map((stage) => statusOfStage[stage]).join(","),
+          patient: hin,
+          size: 1,
+        },
       });
-      return { items: patients.filter((patient) => patient.hin === hin) };
+      const found = results[0]?.patient;
+      if (!found) return { items: [] };
+      const { sex: _sex, hmo: _hmo, ...patient } = found;
+      return { items: [{ ...patient, phone: null, email: null }] };
     },
   });
 
-/** A scan order the API doesn't have (or the radiologist can't see). */
-class ScanOrderNotFoundError extends Error {
-  constructor(id: string) {
-    super(`Scan order ${id} not found`);
-    this.name = "ScanOrderNotFoundError";
-  }
-}
-
-/**
- * One scan order. TODO(api): there's no endpoint for a single item, so this looks through each
- * tab's latest items for it, all four at once.
- */
+/** One scan order (a 404 for one the radiologist can't see). */
 export const scanOrderQuery = (id: string) =>
   queryOptions({
     queryKey: radiologistKeys.scanOrder(id),
-    queryFn: async (): Promise<ScanOrder> => {
-      const pages = await Promise.all(
-        stages.map((stage) =>
-          request(scanOrderItemPageSchema, {
-            url: ITEMS_URL,
-            params: { status: statusOfStage[stage], page: 1, size: 100 },
-          }),
-        ),
-      );
-      const found = pages.flatMap(({ results }) => results).find((item) => item.id === id);
-      if (!found) throw new ScanOrderNotFoundError(id);
-      return found;
-    },
+    queryFn: (): Promise<ScanOrder> =>
+      request(scanOrderItemSchema, { url: `${ITEMS_URL}/${encodeURIComponent(id)}` }),
   });

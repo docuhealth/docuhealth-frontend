@@ -249,8 +249,13 @@ describe("Dependant details", () => {
     expect(screen.getByText("No BMI readings yet.")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Damilola Adeyemi’s details/ }));
+    expect(screen.getByText(/Your child · 6 years · HIN 55120934/)).toBeInTheDocument();
     const details = await screen.findByRole("dialog", { name: "Damilola Adeyemi" });
     expect(details).toHaveTextContent("55120934");
+    // The patient's guardian link to them, from the dependants list.
+    expect(details).toHaveTextContent("Your relationshipFather");
+    expect(details).toHaveTextContent("Primary contactYes");
+    expect(details).toHaveTextContent("Can consent to treatmentYes");
   });
 
   it("says when the dependant isn't linked", async () => {

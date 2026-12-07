@@ -117,7 +117,10 @@ export type TestRecord = {
   progress: keyof typeof testProgressLabels | null;
 };
 
-/** One page of a tab's test orders; `counts` covers every tab whatever the search. */
+/**
+ * One page of a tab's test orders. `counts` is each tab's tests (an order can have several), over
+ * every tab whatever the search; `total` is the tab's matching orders.
+ */
 export type TestRecordList = {
   counts: Record<TestTab, number>;
   total: number;
@@ -226,6 +229,25 @@ const parameter = z.object({
   ref_text: optionalText,
 });
 
+/** A test's (item's) status, as the orders list filters by it. */
+export const labItemStatuses = [
+  "pending",
+  "sample_collected",
+  "in_progress",
+  "result_ready",
+  "result_accepted_by_lab_admin",
+  "result_accepted_by_doctor",
+  "rejected",
+] as const;
+export type LabItemStatus = (typeof labItemStatuses)[number];
+
+/** `GET /api/lab/test-orders/counts`: how many tests (not orders) are at each status. */
+export const labItemCountsSchema = z.object(
+  Object.fromEntries(labItemStatuses.map((status) => [status, z.number().int().nonnegative()])) as {
+    [Status in LabItemStatus]: z.ZodNumber;
+  },
+);
+
 const item = z.object({
   sqid: z.string(),
   test_info: z.object({
@@ -240,8 +262,7 @@ const item = z.object({
   rejection_reason: optionalText,
   result_info: z
     .object({
-      // TODO(api): `result_info` is untyped in the schema; v1 reads its `sqid` too.
-      sqid: z.string().nullish(),
+      sqid: z.string(),
       created_at: dateTime,
       parameters_info: z
         .array(z.object({ parameter_info: parameter.partial(), value: z.unknown() }))
@@ -341,7 +362,7 @@ export const labOrderSchema = z
       result:
         stage === "completed" && results.length > 0
           ? {
-              ids: results.flatMap((result) => (result.sqid ? [result.sqid] : [])),
+              ids: results.map((result) => result.sqid),
               uploadedAt: results
                 .map((result) => result.created_at)
                 .sort()
@@ -606,6 +627,7 @@ export const facilityInfoSchema = z
 /** `LabProfile`: the lab in its old shape; its `contacts` are phone numbers. */
 export const labFacilityProfileSchema = z
   .object({
+    email: optionalText,
     contacts: z
       .unknown()
       .transform((contacts) =>
@@ -623,7 +645,7 @@ export const labFacilityProfileSchema = z
             : null,
       ),
   })
-  .transform(({ contacts, logo }) => ({ phone: contacts[0] ?? null, logoUrl: logo }));
+  .transform(({ email, contacts, logo }) => ({ email, phone: contacts[0] ?? null, logoUrl: logo }));
 
 /** The Lab details card's model. */
 export type LabDetails = z.output<typeof facilityInfoSchema> &

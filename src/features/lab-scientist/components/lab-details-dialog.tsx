@@ -23,11 +23,12 @@ const fields = [
   ["state", "State", "e.g. Lagos", true],
   ["country", "Country", "e.g. Nigeria", true],
   ["phone", "Phone number", "e.g. 08012345678", false],
+  ["email", "Email address", "e.g. lab@example.com", false],
 ] as const satisfies readonly [keyof LabDetailsValues, string, string, boolean][];
 
 /**
- * The lab admin corrects the lab's name, address and phone. TODO(api): the facility's own email
- * and logo can be set (`PATCH /api/auth/facility/branding`) but not read back, so they're left out.
+ * The lab admin corrects the lab's name, address, phone and email. TODO(api): the facility's logo
+ * can be set (`PATCH /api/auth/facility/branding`) but not read back, so it's left out.
  */
 export function LabDetailsDialog({
   lab,
@@ -48,6 +49,7 @@ export function LabDetailsDialog({
       state: lab.state,
       country: lab.country,
       phone: lab.phone ?? "",
+      email: lab.email ?? "",
     },
   });
   const { errors } = form.formState;
@@ -92,7 +94,7 @@ export function LabDetailsDialog({
                 </FieldLabel>
                 <Input
                   id={`lab-${name}`}
-                  type={name === "phone" ? "tel" : "text"}
+                  type={name === "phone" ? "tel" : name === "email" ? "email" : "text"}
                   placeholder={placeholder}
                   aria-invalid={!!errors[name]}
                   className="bg-card"

@@ -9,7 +9,6 @@ import {
 import {
   fullName,
   optionalText,
-  staffMemberSchema as staffMemberRead,
   staffProfileSchema,
   type StaffRole,
   text,
@@ -109,14 +108,16 @@ export type StaffMember = {
   email: string;
   phone: string;
   role: StaffRole | null;
+  /** e.g. "Cardiology"; `null` when none is recorded. */
+  specialization: string | null;
   avatarUrl: string | null;
-  /** TODO(api): the staff list has no joining date. */
+  /** When they joined the team; `null` when it wasn't recorded. */
   addedAt: string | null;
   status: StaffStatus;
   /** `null` until it's recorded. */
   sex: Sex | null;
-  /** Has admin access to this dashboard; TODO(api): `null` while the API doesn't say. */
-  isAdmin: boolean | null;
+  /** Has admin access to this dashboard. */
+  isAdmin: boolean;
 };
 
 /** What an admin can change about a staff member from the staff table. */
@@ -262,7 +263,6 @@ export type PatientVisit =
       status: "checked_out";
       visitType: VisitType | null;
       checkedOutBy: string | null;
-      /** TODO(api): checked-out rows don't say when the check-in was. */
       checkedInAt: string | null;
       checkedOutAt: string | null;
     })
@@ -367,11 +367,8 @@ export type PatientDetail = Patient & {
     /** An appointment not yet held, or cancelled; `null` otherwise. */
     state: AppointmentState | null;
   }[];
-  /**
-   * The patient's guardians if they're a dependant, otherwise their dependants. TODO(api): the
-   * API doesn't say which; a patient with no email is read as a dependant (no login of their own).
-   */
-  linked: { relation: "guardians" | "dependants"; patients: LinkedPatient[] };
+  /** The patient's guardians (if they're a dependant) and their own dependants. */
+  linked: Record<"guardians" | "dependants", LinkedPatient[]>;
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -383,32 +380,46 @@ export const countOnlySchema = z.object({ count: count }).transform(({ count }) 
 /** Any reply; for actions whose reply the screen doesn't need. */
 export const anyResponseSchema = z.unknown();
 
-/** `GET /api/auth/staff`: a page of the facility's staff, and whether there's another. */
-export const staffPageSchema = z.object({
-  count: count,
-  next: z.string().nullish(),
-  results: z.array(staffMemberRead),
-});
-
-export const toStaffMember = (member: z.infer<typeof staffMemberRead>): StaffMember => ({
-  id: member.id,
-  name: member.name,
-  email: member.email,
-  phone: member.phone ?? "",
-  role: member.role,
-  avatarUrl: null,
-  addedAt: null,
-  // TODO(api): `is_active` is all there is; a removed member reads as not active.
-  status: member.active ? "on_team" : "removed",
-  sex: member.gender ? sexOf(member.gender) : null,
-  isAdmin: null,
-});
-
 /** A role the app knows, or `null`. */
 const role = z
   .string()
   .nullish()
   .transform((value) => (value && value in staffRoles ? (value as StaffRole) : null));
+
+/**
+ * `StaffListItem`, a row of `GET /api/auth/staff`. Removed members are never listed; a deactivated
+ * one (`is_active: false`) shows as removed.
+ */
+const staffListRow = z
+  .object({
+    sqid: z.string(),
+    firstname: text,
+    lastname: text,
+    phone_num: optionalText,
+    role,
+    email: text,
+    gender: optionalText,
+    is_active: z.boolean(),
+    is_admin: z.boolean().nullish(),
+    specialization: optionalText,
+    joined_at: dateTime.nullish(),
+  })
+  .transform((member): StaffMember => ({
+    id: member.sqid,
+    name: fullName(member.firstname, member.lastname) || member.email,
+    email: member.email,
+    phone: member.phone_num ?? "",
+    role: member.role,
+    specialization: member.specialization,
+    avatarUrl: null,
+    addedAt: member.joined_at ?? null,
+    status: member.is_active ? "on_team" : "removed",
+    sex: member.gender ? sexOf(member.gender) : null,
+    isAdmin: member.is_admin ?? false,
+  }));
+
+/** `GET /api/auth/staff`: a page of the facility's staff. */
+export const staffPageSchema = z.object({ count: count, results: z.array(staffListRow) });
 
 /** `GET /api/hospital-ops/staff/{sqid}?period=…`: one member's activity in the period, and profile. */
 export const staffDetailSchema = z.object({
@@ -429,8 +440,9 @@ export const staffDetailSchema = z.object({
 });
 
 /**
- * One member's profile page. The member's own endpoint has no phone number or team status, so
- * those come from their row in the staff list (`listed`), if it's there.
+ * One member's profile page. The member's own endpoint has no phone number, team status,
+ * specialization or admin access, so those come from their row in the staff list (`listed`), if
+ * it's there.
  */
 export function toStaffDetail(
   { staff_info: info, ...stats }: z.infer<typeof staffDetailSchema>,
@@ -443,11 +455,12 @@ export function toStaffDetail(
     email: info.email,
     phone: listed?.phone ?? "",
     role: info.role,
+    specialization: listed?.specialization ?? null,
     avatarUrl: null,
     addedAt: info.joined_at ?? null,
     status: listed?.status ?? "on_team",
     sex: info.gender ? sexOf(info.gender) : (listed?.sex ?? null),
-    isAdmin: null,
+    isAdmin: listed?.isAdmin ?? false,
     // TODO(api): not stored.
     staffCode: null,
     dateOfBirth: null,
@@ -539,7 +552,7 @@ const bed = z
  * the tabs have. Each list sends its own fields: admissions (`inpatient`) their ward, bed, the
  * doctor who asked for the bed, latest vitals, ongoing medications and admission note; open
  * check-ins (`outpatient`) their nurse/doctor stage, latest vitals and any bed request;
- * closed check-ins who closed them and when; discharges the ward, bed, who signed the discharge
+ * closed check-ins when they were opened, who closed them and when; discharges the ward, bed, who signed the discharge
  * and the discharge forms. The vitals, medications, notes and forms have no column, so they
  * aren't read. A dependant's `patient_info` has no `email` key.
  */
@@ -618,7 +631,7 @@ export function toPatientVisit(tab: PatientTab, row: PatientRow, now: number): P
         status: "checked_out",
         visitType: null,
         checkedOutBy: row.closed_by_info,
-        checkedInAt: null,
+        checkedInAt: row.created_at ?? null,
         checkedOutAt: row.closed_at ?? null,
       };
     case "discharged":
@@ -686,11 +699,12 @@ export const visitMetricsSchema = z.object({
   last_visit: dateTime.nullish(),
   last_check_in: dateTime.nullish(),
   upcoming_appointment: z.object({ scheduled_time: dateTime }).nullish(),
-  // `email` is null for a dependant; `acct_type` repeats the record's payment type.
-  patient_info: z.object({ email: optionalText }),
 });
 
-/** `GET /api/patients/{hin}/guardianship`: the patient's guardians or dependants. */
+/**
+ * `GET /api/patients/{hin}/guardianship`: the patient's guardians (`direction: "guardian"`) and
+ * dependants (`"dependant"`).
+ */
 export const guardianshipPageSchema = paginated(
   z
     .object({
@@ -700,16 +714,21 @@ export const guardianshipPageSchema = paginated(
       dob: z.string().nullish(),
       gender: optionalText,
       last_visit: dateTime.nullish(),
+      direction: z.enum(["guardian", "dependant"]),
     })
-    .transform((linked): LinkedPatient => ({
-      id: linked.hin,
-      name: fullName(linked.firstname, linked.lastname) || linked.hin,
-      hin: linked.hin,
-      dateOfBirth: linked.dob ?? null,
-      sex: sexOf(linked.gender),
-      lastVisitAt: linked.last_visit ?? null,
+    .transform((linked) => ({
+      direction: linked.direction,
+      patient: {
+        id: linked.hin,
+        name: fullName(linked.firstname, linked.lastname) || linked.hin,
+        hin: linked.hin,
+        dateOfBirth: linked.dob ?? null,
+        sex: sexOf(linked.gender),
+        lastVisitAt: linked.last_visit ?? null,
+      } satisfies LinkedPatient,
     })),
 );
+type LinkedRow = z.infer<typeof guardianshipPageSchema>["items"][number];
 
 /** An appointment's free-text type ("follow-up", "Emergency") as a visit type, if it is one. */
 function visitTypeOf(type: string | null): VisitType | null {
@@ -769,7 +788,7 @@ export const visitTimelinePageSchema = paginated(
 export const toPatientDetail = (
   patient: PatientRecord,
   metrics: z.infer<typeof visitMetricsSchema>,
-  linked: LinkedPatient[],
+  linked: LinkedRow[],
   visits: (PatientDetail["visits"][number] | null)[],
 ): PatientDetail => ({
   id: patient.id,
@@ -789,8 +808,12 @@ export const toPatientDetail = (
   upcomingAppointmentAt: metrics.upcoming_appointment?.scheduled_time ?? null,
   visits: visits.filter((visit) => visit !== null),
   linked: {
-    relation: metrics.patient_info.email === null ? "guardians" : "dependants",
-    patients: linked,
+    guardians: linked.flatMap(({ direction, patient }) =>
+      direction === "guardian" ? [patient] : [],
+    ),
+    dependants: linked.flatMap(({ direction, patient }) =>
+      direction === "dependant" ? [patient] : [],
+    ),
   },
 });
 
@@ -896,32 +919,50 @@ export const subscriptionPlansSchema = z.array(
     })),
 );
 
-export type CurrentSubscription = { planName: string | null; status: string | null } | null;
+/** `SubscriptionStatusEnum`. */
+const subscriptionStatus = z.enum([
+  "pending",
+  "active",
+  "attention",
+  "non_renewing",
+  "completed",
+  "cancelled",
+]);
+type SubscriptionStatus = z.infer<typeof subscriptionStatus>;
+
+export type CurrentSubscription = {
+  planName: string;
+  status: SubscriptionStatus;
+  /** "month", "year"… */
+  per: string;
+} | null;
 
 /**
- * The hospital's subscription, from `GET /api/auth/facility`. TODO(api): typed as a string but
- * read as `{status, plan_name}` by v1; `null` while there's none (the free plan).
+ * The hospital's subscription (`FacilitySubscription`), from `GET /api/auth/facility`; `null`
+ * while there's none (the free plan).
  */
 export const facilitySubscriptionSchema = z
   .object({
     hospital_profile: z
       .object({
         subscription: z
-          .union([z.object({ plan_name: optionalText, status: optionalText }).loose(), z.string()])
+          .object({ status: subscriptionStatus, plan_name: text, plan_interval: text })
           .nullish(),
       })
-      .loose()
       .nullish(),
   })
-  .loose()
   .transform(({ hospital_profile }): CurrentSubscription => {
     const subscription = hospital_profile?.subscription;
     if (!subscription) return null;
-    if (typeof subscription === "string") return { planName: subscription, status: null };
-    return { planName: subscription.plan_name, status: subscription.status };
+    return {
+      planName: subscription.plan_name,
+      status: subscription.status,
+      per: planIntervalLabels[subscription.plan_interval] ?? subscription.plan_interval,
+    };
   });
 
-/** `POST /api/payments/subscribe`; the Paystack checkout link, if the API sends one. */
-export const subscribeResponseSchema = z
-  .object({ authorization_url: z.url().nullish(), status: optionalText })
-  .loose();
+/** `POST /api/payments/subscribe` (`SubscriptionStarted`): the Paystack checkout link. */
+export const subscribeResponseSchema = z.object({
+  authorization_url: z.url(),
+  status: subscriptionStatus,
+});

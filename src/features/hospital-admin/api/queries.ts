@@ -26,7 +26,6 @@ import {
   staffDetailSchema,
   type StaffFilter,
   type StaffList,
-  type StaffMember,
   staffPageSchema,
   staffRoleCountsSchema,
   subscriptionPlansSchema,
@@ -34,7 +33,6 @@ import {
   toPatientVisit,
   toQueueEntry,
   toStaffDetail,
-  toStaffMember,
   visitMetricsSchema,
   visitTimelinePageSchema,
   wardBedsSchema,
@@ -134,40 +132,39 @@ export const patientQueueQuery = (search: string) =>
 
 export const STAFF_PAGE_SIZE = 10;
 
-/** Every staff member matching `search`, a page of 100 at a time. */
-async function allStaff(search: string): Promise<StaffMember[]> {
-  const members: StaffMember[] = [];
-  for (let page = 1; ; page++) {
-    const { results, next } = await request(staffPageSchema, {
-      url: STAFF_URL,
-      params: { search: search || undefined, page, size: 100 },
-    });
-    members.push(...results.map(toStaffMember));
-    if (!next || results.length === 0) return members;
-  }
-}
+/** The staff list's filters for each of the page's choices. */
+const staffFilterParams = {
+  all: {},
+  // `is_active=false` is deactivated staff; removed members are never in the list.
+  on_team: { is_active: true },
+  removed: { is_active: false },
+  admins: { is_admin: true },
+} as const satisfies Record<StaffFilter, Record<string, boolean>>;
 
-/**
- * A page of the team. TODO(api): the staff list can't filter by status or admin access, so the
- * whole team is read and filtered here; "Admins" waits on the API saying who's an admin.
- */
+/** A page of the team matching `search` (a name or email) and `filter`. */
 export const staffListQuery = (search: string, page: number, filter: StaffFilter = "all") =>
   queryOptions({
     queryKey: hospitalAdminKeys.staff(search, page, filter),
     queryFn: async (): Promise<StaffList> => {
-      if (filter === "admins") throw new NotAvailableYetError("Showing only admins");
-      const [members, staff, { administrators }] = await Promise.all([
-        allStaff(search),
+      const [list, staff, { administrators }] = await Promise.all([
+        request(staffPageSchema, {
+          url: STAFF_URL,
+          params: {
+            search: search || undefined,
+            ...staffFilterParams[filter],
+            page,
+            size: STAFF_PAGE_SIZE,
+          },
+        }),
         countStaff(),
         administrationMetrics(),
       ]);
-      const matching = filter === "all" ? members : members.filter((m) => m.status === filter);
       return {
-        total: matching.length,
+        total: list.count,
         summary: { staff, admins: administrators },
         page,
         pageSize: STAFF_PAGE_SIZE,
-        items: matching.slice((page - 1) * STAFF_PAGE_SIZE, page * STAFF_PAGE_SIZE),
+        items: list.results,
       };
     },
     placeholderData: keepPreviousData,
@@ -175,22 +172,24 @@ export const staffListQuery = (search: string, page: number, filter: StaffFilter
 
 /**
  * One staff member's profile and their activity in `period` (a 404 for someone this admin can't
- * see). Their phone number and team status are only in the staff list, so that's read too.
+ * see). Their phone number, team status and admin access are only in the staff list, so their row
+ * there is found by their email.
  */
 export const staffDetailQuery = (id: string, period: Period) =>
   queryOptions({
     queryKey: hospitalAdminKeys.staffMember(id, period),
     queryFn: async (): Promise<StaffDetail> => {
-      const [detail, team] = await Promise.all([
-        request(staffDetailSchema, {
-          url: `/api/hospital-ops/staff/${encodeURIComponent(id)}`,
-          params: { period: apiPeriod[period] },
-        }),
-        allStaff(""),
-      ]);
+      const detail = await request(staffDetailSchema, {
+        url: `/api/hospital-ops/staff/${encodeURIComponent(id)}`,
+        params: { period: apiPeriod[period] },
+      });
+      const { results } = await request(staffPageSchema, {
+        url: STAFF_URL,
+        params: { search: detail.staff_info.email || undefined, page: 1, size: 10 },
+      });
       return toStaffDetail(
         detail,
-        team.find((member) => member.id === id),
+        results.find((member) => member.id === id),
       );
     },
   });
@@ -208,14 +207,29 @@ export const patientStatsQuery = (period: Period) =>
 
 export const PATIENTS_PAGE_SIZE = 6;
 
-/** The filters the patient lists can't apply yet, and what to call them. TODO(api). */
+/**
+ * The filters the patient lists can't apply yet, and what to call them. TODO(api): the API
+ * filters by ward on admissions only, and has no doctor or visit type filter, nor a sort by name.
+ */
 function unsupportedFilter(params: PatientListParams) {
-  if (params.ward !== "all") return "Filtering patients by ward";
+  if (params.ward !== "all" && params.tab !== "admitted") return "Filtering these patients by ward";
   if (params.doctor !== "all") return "Filtering patients by doctor";
   if (params.visitType !== "all") return "Filtering patients by visit type";
-  if (params.sort !== "latest") return "Sorting patients";
+  if (params.sort === "name") return "Sorting patients by name";
   return null;
 }
+
+/** The date each tab is dated (and so sorted) by. */
+const dateFieldOfTab = {
+  admitted: "created_at",
+  checked_in: "created_at",
+  checked_out: "closed_at",
+  discharged: "discharge_date",
+} as const satisfies Record<PatientTab, string>;
+
+/** The API's `ordering`: the tab's date, newest first unless `oldest`. */
+const orderingOf = ({ tab, sort }: PatientListParams) =>
+  sort === "oldest" ? dateFieldOfTab[tab] : `-${dateFieldOfTab[tab]}`;
 
 /** The date filter as the API's `period`; each list filters on its own date. */
 const datePeriod = {
@@ -240,7 +254,10 @@ export const patientListQuery = (params: PatientListParams) =>
           params: {
             status: patientStatusOfTab[params.tab],
             period: datePeriod[params.date],
+            // A name, email or HIN.
             search: params.search || undefined,
+            ward: params.ward === "all" ? undefined : params.ward,
+            ordering: orderingOf(params),
             page: params.page,
             size: PATIENTS_PAGE_SIZE,
           },
@@ -279,7 +296,7 @@ export const patientFilterOptionsQuery = () =>
         request(wardPageSchema, { url: WARDS_URL, params: { page: 1, size: 100 } }),
         request(staffPageSchema, {
           url: STAFF_URL,
-          params: { role: "doctor", page: 1, size: 100 },
+          params: { role: "doctor", is_active: true, page: 1, size: 100 },
         }),
       ]);
       return {

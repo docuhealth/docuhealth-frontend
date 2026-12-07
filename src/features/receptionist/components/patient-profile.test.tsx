@@ -138,6 +138,10 @@ describe("PatientProfile", () => {
           dob: "2015-06-01",
           gender: "male",
           last_visit: "2026-11-25T10:14:08.081427Z",
+          direction: "dependant",
+          relationship: "mother",
+          is_primary_contact: true,
+          can_consent: true,
         },
       ],
     });
@@ -173,6 +177,10 @@ describe("PatientProfile", () => {
           dob: "1988-04-12",
           gender: "female",
           last_visit: null,
+          direction: "guardian",
+          relationship: "mother",
+          is_primary_contact: true,
+          can_consent: true,
         },
       ],
     });
@@ -183,8 +191,7 @@ describe("PatientProfile", () => {
     expect(screen.queryByText(/Patient$/, { selector: "span" })).not.toBeInTheDocument();
     const proxies = screen.getByRole("list", { name: "Proxy Account" });
     expect(within(proxies).getByText("Amaka Okafor")).toBeInTheDocument();
-    // TODO(api): the relationship isn't returned.
-    expect(within(proxies).getAllByText("—")).toHaveLength(1);
+    expect(within(proxies).getByText("Mother")).toBeInTheDocument();
   });
 
   it("works with the mock API's own records", async () => {

@@ -24,6 +24,19 @@ describe("TestOrders", () => {
     expect(within(cards).getAllByRole("link", { name: /View details of/ })).toHaveLength(4);
   });
 
+  it("searches the tab's orders on the server, counting each tab's tests", async () => {
+    const { user } = renderWithRouter(<TestOrders period="week" onPeriodChange={() => {}} />);
+    // In progress counts tests with their sample in and those still waiting for it.
+    expect(await screen.findByRole("tab", { name: /In-Progress Test\s*4/ })).toBeInTheDocument();
+    await screen.findByText("Showing 1 to 7 of 20 entries");
+
+    await user.type(screen.getByRole("searchbox", { name: "Search test records" }), "Okafor");
+    expect(await screen.findByText("Showing 1 to 1 of 1 entries")).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /Chidi Okafor/ })).toBeInTheDocument();
+    // The counts stay the tabs' own, whatever the search.
+    expect(screen.getByRole("tab", { name: /Pending Test\s*20/ })).toBeInTheDocument();
+  });
+
   it("has no Result Approval tab for a lab scientist", async () => {
     renderWithRouter(<TestOrders period="week" onPeriodChange={() => {}} />);
     expect(await screen.findByRole("tab", { name: /Pending Test/ })).toBeInTheDocument();

@@ -167,12 +167,16 @@ export function PatientProfile({ patientId }: { patientId: string }) {
 
         <CheckInHistory visits={visits} counts={counts} now={now} />
 
-        {patient.linked.patients.length > 0 && (
-          <LinkedPatients
-            relation={patient.linked.relation}
-            patients={patient.linked.patients}
-            now={now}
-          />
+        {(["guardians", "dependants"] as const).map(
+          (relation) =>
+            patient.linked[relation].length > 0 && (
+              <LinkedPatients
+                key={relation}
+                relation={relation}
+                patients={patient.linked[relation]}
+                now={now}
+              />
+            ),
         )}
       </div>
     </div>

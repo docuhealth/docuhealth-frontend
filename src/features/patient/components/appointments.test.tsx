@@ -56,9 +56,6 @@ const detail = (appointmentId: string, fields: object) => ({
   reason: null,
   clinicianRole: null,
   clinicianPhoto: null,
-  facilityArea: "Ikeja",
-  facilityAddress: null,
-  facilityPhoto: null,
   clinic: "Clinic 3",
   minutes: 30,
   fee: 15000,
@@ -75,7 +72,6 @@ const demoExtras = {
     detail("appt-2", {
       department: "Internal Medicine",
       clinicianRole: "Consultant Physician",
-      facilityAddress: "14 Obafemi Awolowo Way, Ikeja, Lagos",
     }),
     detail("appt-eye", { department: "Ophthalmology", reason: "Eye check" }),
     detail("appt-past", {
@@ -152,7 +148,7 @@ describe("Appointments", () => {
     );
 
     const eye = screen.getByRole("article", { name: "Ophthalmology clinic" });
-    expect(eye).toHaveTextContent("Eye check · Reddington Hospital, Ikeja");
+    expect(eye).toHaveTextContent("Eye check · Reddington Hospital, Victoria Island");
     expect(eye).toHaveTextContent("Pending");
     // TODO(api): no patient endpoint to confirm attendance; it says so off the mock server.
     await user.click(within(eye).getByRole("button", { name: "Confirm attendance" }));
@@ -192,7 +188,8 @@ describe("Appointments", () => {
       await within(details).findByText("Choose where you’d like to be seen"),
     ).toBeInTheDocument();
     await user.click(within(details).getByRole("combobox", { name: /Where would you like/ }));
-    await pickOption("ABC Hospital");
+    // Each hospital with where it is.
+    await pickOption("ABC Hospital · Ikeja, Lagos");
     await user.click(within(details).getByRole("button", { name: "Continue" }));
     expect(await within(details).findByText("Choose who you’d like to see")).toBeInTheDocument();
     await user.click(within(details).getByRole("combobox", { name: /Who would you like/ }));
@@ -223,7 +220,7 @@ describe("Appointments", () => {
     await user.click(await screen.findByRole("button", { name: "Book appointment" }));
     const details = await screen.findByRole("dialog", { name: "Book appointment" });
     await user.click(within(details).getByRole("combobox", { name: /Where would you like/ }));
-    await pickOption("LUTH");
+    await pickOption("LUTH · Idi-Araba, Lagos");
     expect(
       await within(details).findByText(/No one at this hospital can be booked yet. Try another/),
     ).toBeInTheDocument();
@@ -266,7 +263,7 @@ describe("Appointment detail", () => {
     );
     const details = screen.getByLabelText("Details");
     expect(details).toHaveTextContent("Follow-up · Ophthalmology clinic");
-    expect(details).toHaveTextContent("Reddington Hospital, Ikeja · Clinic 3");
+    expect(details).toHaveTextContent("Reddington Hospital, Victoria Island · Clinic 3");
     expect(details).toHaveTextContent("My eyes have been watering for two weeks.");
     expect(screen.getByRole("region", { name: "Reminders on" })).toHaveTextContent(
       "We’ll remind you 1 day before by push and SMS, and 2 hours before by push.",
@@ -299,9 +296,11 @@ describe("Appointment detail", () => {
     pending.extras = demoExtras;
     renderWithRouter(<AppointmentDetails appointmentId="appt-2" />);
     expect(await screen.findByText("Consultant Physician · Internal Medicine")).toBeInTheDocument();
+    // The hospital's address, from the public hospitals list.
+    expect(screen.getByText("14 Allen Avenue, Ikeja, Lagos")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Get directions" })).toHaveAttribute(
       "href",
-      expect.stringContaining("google.com/maps"),
+      expect.stringContaining("google.com/maps/search/?api=1&query=14%20Allen%20Avenue"),
     );
   });
 

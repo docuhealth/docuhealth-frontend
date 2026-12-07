@@ -7,7 +7,7 @@ import {
   anyResponseSchema,
   type CancellationReason,
   cancellationReasonLabels,
-  confirmedAppointmentSchema,
+  appointmentDetailReadSchema,
   createdDependantSchema,
   type DependentLinked,
   type GuardianVerification,
@@ -185,7 +185,7 @@ export function useConfirmAppointment() {
 
   return useMutation({
     mutationFn: ({ id, staffId }: { id: string; staffId: string }) =>
-      request(confirmedAppointmentSchema, {
+      request(appointmentDetailReadSchema, {
         method: "POST",
         url: appointmentUrl(id, "confirm"),
         data: { staff: staffId },
