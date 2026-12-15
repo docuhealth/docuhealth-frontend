@@ -4,6 +4,14 @@ How to test the v2 web app on the live test site: setup, one full patient journe
 role, then a checklist for each dashboard. Each section ends with **Known gaps**: things that are
 missing because the backend doesn't have them yet. Don't report those as bugs.
 
+**New since 4 Dec (test these first):**
+
+- Patient notifications: the bell's inbox, opening a notification, the notification settings,
+  and push notifications on desktop, Android and iPhone (section 3, **Patient**).
+- Vitals notes now show wherever vitals do (doctor, nurse, pharmacist, patient).
+- Lab: uploading a result after the sample time was logged works again.
+- Facility registration from the email link: refreshing the page part-way carries on.
+
 ## 1. Setup
 
 ### Where to test
@@ -21,7 +29,8 @@ rather than filing a bug: it's the backend's website allow-list (CORS), not the 
 ### Accounts
 
 Ask the team lead for the staging test accounts: one per role (hospital admin, receptionist,
-doctor, nurse, lab scientist, lab admin, pharmacist, radiologist, DocuHealth admin).
+doctor, nurse, lab scientist, lab admin, pharmacist, radiologist, DocuHealth admin), and a test
+patient with a login (for notifications, the patient should be the one the journey below uses).
 
 **One login per browser.** Since 26 Nov the session is kept in the API's cookies, which every
 DocuHealth site in the same browser shares (patient, hospital, admin, and v1). Logging in as
@@ -142,7 +151,8 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
 
 - [ ] Overview: waiting patients, appointments, referrals, admissions, monthly chart.
 - [ ] Doctor Encounter: Waiting / In consultation / Seen; see a patient, end, resume, check out.
-- [ ] Patient page: details, latest vitals, drugs, visit records, encounter notes, lab results.
+- [ ] Patient page: details, latest vitals (with the note the nurse wrote, under the readings),
+      drugs, visit records, encounter notes, lab results.
 - [ ] Orders: lab test (a repeat order shows a warning you can confirm), scan, prescription,
       admission and transfer, referral to another hospital.
 - [ ] Request vitals from a nurse.
@@ -154,7 +164,8 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
       where the buttons would be.
 - **Known gaps:** charts, care plans and vitals history aren't readable by doctors (the API
   refuses); lab results on the Results page show "Patient —"; patients can't be found by HIN in
-  the lists.
+  the lists. Results → Scan reports has no "All your scans" choice like Lab results' "All your lab
+  tests": the API has no list of the scans a doctor ordered.
 
 ### Nurse
 
@@ -167,6 +178,9 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
       reopen.
 - [ ] Tasks: claim, record each task type, confirm a medication, release, escalate, mark missed.
 - [ ] Admission's Notes tab: admission note, case notes, care plans, vitals, progress notes.
+- [ ] Vitals with a note (Record vitals, or taking vitals a doctor asked for): the note shows
+      with the readings in the Notes tab, in Charts → Vital signs (open the entry), and on the
+      doctor's Latest vitals.
 - [ ] Charts and today's fluid balance.
 - [ ] Appointments: assign an appointment to a doctor.
 - [ ] Discharge checklist (journey, step 17).
@@ -177,6 +191,9 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
 
 - [ ] Overview counts.
 - [ ] Test orders: four tabs; open an order; accept or reject; sample time; send results per test.
+- [ ] Log the sample time, then upload the result: it goes through ("Result uploaded!").
+- [ ] Once the sample time is logged, **Log sample collection** is no longer offered (the API
+      can't change it afterwards).
 - [ ] Lab admin only: a fifth tab, **Result Approval**, lists the orders with results waiting for
       their approval (a lab scientist doesn't see it).
 - [ ] Book an appointment.
@@ -188,7 +205,8 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
 - [ ] Unfinished orders (pending, in progress, sample collected, rejected) have no Print or
       Download; an order whose results aren't in yet shows them greyed out with the reason.
 - [ ] Each print or download appears in the lab admin's **Audit logs**.
-- **Known gaps:** approved and returning-patient figures, date filters, patient lookup by HIN.
+- **Known gaps:** approved and returning-patient figures, date filters, patient lookup by HIN; a
+  logged sample time can't be corrected.
   The report shows the hospital's initials, not its logo, and not who uploaded the result (the
   API doesn't send either).
 
@@ -226,6 +244,39 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
 - **Known gaps:** the top bar shows the email used to log in (the API sends no name); "reviewed
   by" is empty on applications.
 
+### Patient (notifications)
+
+Log in as the test patient on https://v2.docuhealthservices.net. Use Chrome or Edge on a computer
+or Android phone, and Safari on an iPhone.
+
+- [ ] **Bell:** shows how many are unread. Its list groups notifications by day, with the
+      patient's name at the start of each; the All / Clinical / Appointments / Financial chips
+      filter it; **Mark all as read** clears the count.
+- [ ] **Opening one:** a lab result, scan, consultation note or discharge opens a page with what
+      it's about; an appointment opens the appointment; a failed payment opens Bills. It's then
+      marked read (the count drops).
+- [ ] **Home page card** "Get notified about results and appointments": **Turn on** asks the
+      browser's permission; allowing it hides the card. **Not now** hides it for good (Settings
+      still has it).
+- [ ] **Settings → Notifications:** "This browser" with Turn on (or "on", or "blocked" if
+      permission was refused); then the Push switch and the event switches. A change saves at
+      once; with Push off the event switches are greyed out; **Reset to defaults** turns them all
+      back on.
+- [ ] **A push:** with notifications on, have staff do something for this patient (confirm or
+      reschedule an appointment, approve a lab result as the doctor, write a consultation note).
+      With the tab open: a small message with **View**. With the tab or browser closed: a system
+      notification; clicking it opens the right page. Each push arrives once, and the bell has it.
+- [ ] **iPhone or iPad in Safari:** the card says to add DocuHealth to the home screen, and **Show
+      me how** gives the three steps (Share → Add to Home Screen → open it from there). Opened
+      from the home-screen icon, sign in and **Turn on** works as above (iOS 16.4 or later).
+- [ ] **Log out:** pushes stop coming to that browser.
+- [ ] Switching off "Diagnostic results available": a new result still shows under the bell, but
+      no push comes.
+- **Known gaps:** email and SMS notifications, reminders, bills, refunds and security alerts don't
+  exist yet (no switches for them); a proxy is told but sees "This record can't be opened here";
+  a prescription notification opens Medications (there's no prescription page yet). The same push
+  can occasionally come twice from the backend; the app shows it once.
+
 ### Public site
 
 - [ ] Home page, navbar and footer links, and the mobile menu (it jumps to the section you tap).
@@ -234,6 +285,9 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
 - [ ] Mission, Vision, News, DocuHealth API, Privacy, Terms (patient and hospital tabs), API terms,
       Legal notice.
 - [ ] Patient sign-up and login; hospital registration (`hospital.` → Register).
+- [ ] Facility registration, from the emailed link: fill the admin's details, then **refresh** (or
+      turn the network off and on and refresh). It carries on at the same step, not "Verification
+      failed". Opening the link again after the documents were sent says **Already submitted**.
 - [ ] Patient sign-up asks for a phone number (Nigerian: 0 and ten digits, e.g. 0803 123 4567;
       anything else is refused with that example) and an email, both required. The code is texted
       to the phone; **Use email instead** sends it to the email. The next step says "sent by SMS
@@ -243,13 +297,16 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
 - [ ] Every sign-up step has "Already have an account? Log in" under its button (the facility form:
       "Already registered your facility?").
 - **Known gaps:** the contact form and newsletter have no endpoint; the newsletter says sign-up
-  isn't available yet.
+  isn't available yet. Opening the facility link on another device starts again at the admin's
+  details (the API can't say how far an application got).
 
 ---
 
 ## 4. Also check
 
 - [ ] Phone width (about 375 px): menus, tables and dialogs fit without sideways scrolling.
+- [ ] Add to home screen (Android: Chrome menu → Add to Home screen / Install; iPhone: Share → Add
+      to Home Screen): the icon is the DocuHealth logo and it opens without the browser's bars.
 - [ ] Slow network (DevTools → Network → Slow 4G): while data loads, tables show grey
       placeholder rows in their columns' shape, cards and lists show placeholder blocks, and a
       dashboard page that takes a moment shows a placeholder page (a login or sign-up page shows a

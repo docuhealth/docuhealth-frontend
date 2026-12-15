@@ -2,16 +2,17 @@
 
 From the frontend team, while connecting the v2 dashboards to `https://api-staging.docuhealthservices.net`.
 Each item says what we found, how to check it, and what we need. Items are added as each
-dashboard is connected; the newest are at the bottom.
+dashboard is connected; the newest are at the bottom. Last updated 15 Dec 2026 (notifications,
+PR #107, wired; new items under "Found while testing (15 Dec)", item 7).
 
 | #   | Issue                                                                 | Severity                  | Endpoint(s)                           |
 | --- | --------------------------------------------------------------------- | ------------------------- | ------------------------------------- |
 | 1   | ~~CORS blocks the v2 sites~~ Fixed on 26 Nov                          | Settled                   | All endpoints                         |
-| 2   | Staging still serves Django debug pages (incl. the URL list)          | High (security)           | All endpoints                         |
+| 2   | ~~Django debug pages~~ Off by 15 Dec; 404s are still HTML, not JSON   | Low                       | All endpoints                         |
 | 3   | 15 GET endpoints have no response schema in the OpenAPI doc           | Medium                    | Dashboards, charts, events and more   |
 | 4   | Old `api/hospitals/*` paths are gone: is production the same?         | Needs an answer           | `api/hospitals/*` → `api/auth/staff…` |
 | 5   | Staff list filters work but aren't in the schema                      | Low                       | `GET /api/auth/staff`                 |
-| 6   | No endpoint for unread notification and message counts                | Medium                    | Top bar and sidebar badges            |
+| 6   | Unread counts: patients settled (PR #107); staff and messages not yet | Medium                    | Top bar and sidebar badges            |
 | 7   | Each dashboard's missing endpoints and fields (receptionist to admin) | Blocker for those screens | Every dashboard and the public site   |
 
 ---
@@ -61,6 +62,9 @@ the API from `*.v2.docuhealthservices.net`, and the super admin dashboard (`admi
 ---
 
 ## 2. Staging still serves Django debug pages
+
+> **Mostly fixed (checked 15 Dec 2026).** An unknown path now returns a plain "Not Found" page,
+> with no URL list. It's still HTML, so the ask for a JSON 404 stays open.
 
 Any unknown path, for example `GET /api/zz-not-a-route`, returns Django's debug 404 page. It lists
 the server's URL patterns. A 500 returns the full stack trace. Still the case on 24 Nov 2026.
@@ -120,6 +124,11 @@ The Health Personnel page filters the staff list with `?search=` (name or email)
 ---
 
 ## 6. Unread counts for the top bar and sidebar
+
+> **Patients: settled 8 Dec (PR #107).** `GET /api/notifications/unread-count` drives the patient's
+> bell, and the inbox is wired (see item 18 under the patient dashboard). **Still open:** staff
+> and hospital accounts have no notifications (every notification endpoint is a 403 for them), and
+> there's no messages endpoint, so the staff dashboards still show 0.
 
 Every dashboard shows a bell with the number of unread notifications, and a badge on Messages
 with unread messages. Neither number is in `GET /api/auth/staff/profile`, and there's no
