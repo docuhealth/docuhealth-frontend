@@ -102,22 +102,6 @@ const activity: Activity[] = [
 
 let security = { biometrics: true, passkey: true, autoLock: "5m" };
 
-let notifications = {
-  channels: { push: true, sms: true, email: false },
-  topics: {
-    appointmentReminders: true,
-    appointmentRescheduled: true,
-    appointmentCancelled: false,
-    newBills: true,
-    refundUpdates: false,
-    paymentReminders: false,
-    newRecords: true,
-    labResults: false,
-    recordUpdates: false,
-    recordShared: false,
-  },
-};
-
 let profile = {
   ninLastFour: "4821",
   ninVerified: true,
@@ -152,7 +136,6 @@ export const patientSettingsHandlers = [
   http.get(pending("/devices"), () => HttpResponse.json(devices)),
   http.get(pending("/activity"), () => HttpResponse.json(activity)),
   http.get(pending("/security"), () => HttpResponse.json(security)),
-  http.get(pending("/notifications"), () => HttpResponse.json(notifications)),
   http.post(pending("/devices/sign-out-others"), () => {
     devices = devices.filter((device) => device.current);
     return HttpResponse.json({ detail: "Signed out." });
@@ -172,10 +155,6 @@ export const patientSettingsHandlers = [
   http.post(pending("/security"), async ({ request }) => {
     security = (await request.json()) as typeof security;
     return HttpResponse.json(security);
-  }),
-  http.post(pending("/notifications"), async ({ request }) => {
-    notifications = (await request.json()) as typeof notifications;
-    return HttpResponse.json(notifications);
   }),
   http.patch(`${env.VITE_API_URL}/api/patients/profile`, async ({ request }) => {
     const body = (await request.json()) as Record<string, string>;

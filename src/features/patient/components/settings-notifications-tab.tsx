@@ -1,113 +1,130 @@
-import { CheckIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
+import { EmptyState } from "@/components/empty-state";
 import { Switch } from "@/components/ui/switch";
 import {
-  defaultNotificationSettings,
-  type NotificationSettings,
-  notificationSettingsQuery,
-  useSaveNotificationSettings,
-} from "@/features/patient/api/pending-settings";
+  userSettingsQuery,
+  useResetSettings,
+  useUpdateSettings,
+} from "@/features/patient/api/user-settings";
+import { PushBrowserRow } from "@/features/patient/components/push-browser-row";
 import { SectionLabel } from "@/features/patient/components/patient-ui";
-import { notificationChannels, notificationGroups } from "@/features/patient/lib/settings";
+import { notificationSwitches } from "@/features/patient/lib/settings";
 import { getErrorMessage } from "@/lib/api";
-import { cn } from "@/lib/utils";
-
-// TODO(api): no notification preferences in the API yet; see `pending-settings.ts`.
 
 /**
- * Notifications: the channels (push, SMS, email) as chips, then a card of switches per area.
- * Account & security alerts are always on.
+ * Notifications, from the account's settings (`GET /api/auth/settings`): this browser, the Push
+ * switch, then a card of switches per area. Every notification still lands in the bell's list;
+ * the switches only choose which are also pushed.
  */
 export function SettingsNotificationsTab() {
-  const { data: settings, isError } = useQuery(notificationSettingsQuery());
-  const save = useSaveNotificationSettings();
+  const { data: settings, isError, error } = useQuery(userSettingsQuery());
+  const update = useUpdateSettings();
+  const reset = useResetSettings();
 
-  if (!settings && !isError) return <ListSkeleton />;
-  const current = settings ?? defaultNotificationSettings;
+  if (isError) {
+    return (
+      <EmptyState
+        compact
+        title="We couldn’t load your settings."
+        description={getErrorMessage(error)}
+      />
+    );
+  }
+  if (!settings) return <ListSkeleton />;
+
   // While a change saves, show where it's going.
-  const shown = save.isPending && save.variables ? save.variables : current;
+  const pending = update.isPending ? (update.variables ?? {}) : {};
+  const shown = settings.map((setting) =>
+    setting.key in pending ? { ...setting, value: pending[setting.key] } : setting,
+  );
+  const { push, groups } = notificationSwitches(shown);
+  const busy = update.isPending || reset.isPending;
 
-  const change = (next: NotificationSettings) =>
-    save.mutate(next, {
-      onSuccess: () => toast.success("Your notification settings are saved."),
-      onError: (error) => toast.error(getErrorMessage(error)),
+  const change = (key: string, value: boolean) =>
+    update.mutate(
+      { [key]: value },
+      {
+        onSuccess: () => toast.success("Your notification settings are saved."),
+        onError: (failure) => toast.error(getErrorMessage(failure)),
+      },
+    );
+
+  const rowsOf = (rows: { key: string; title: string; text: string; on: boolean }[]) =>
+    rows.map((row) => {
+      const id = `notify-${row.key}`;
+      return (
+        <li key={row.key} className="flex items-center gap-4 px-4 py-3">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <label htmlFor={id} className="type-body-sm-medium text-fg-heading">
+              {row.title}
+            </label>
+            {row.text && (
+              <p id={`${id}-text`} className="type-caption text-fg-caption">
+                {row.text}
+              </p>
+            )}
+          </div>
+          <Switch
+            id={id}
+            aria-describedby={row.text ? `${id}-text` : undefined}
+            checked={row.on}
+            disabled={busy || (row.key !== push?.key && push?.on === false)}
+            onCheckedChange={(checked) => change(row.key, checked)}
+          />
+        </li>
+      );
     });
-
-  const columns = [notificationGroups.slice(0, 2), notificationGroups.slice(2)];
 
   return (
     <div className="flex flex-col gap-6">
-      <section aria-label="Channels" className="flex flex-col gap-2">
-        <SectionLabel>Channels</SectionLabel>
-        <div className="flex flex-wrap gap-2">
-          {notificationChannels.map((channel) => {
-            const on = shown.channels[channel.key];
-            return (
-              <button
-                key={channel.key}
-                type="button"
-                aria-pressed={on}
-                disabled={save.isPending}
-                onClick={() =>
-                  change({ ...current, channels: { ...current.channels, [channel.key]: !on } })
-                }
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full px-4 py-2 transition-colors disabled:opacity-60",
-                  on
-                    ? "bg-fg-heading type-body-sm-medium text-white"
-                    : "bg-card type-body-sm-regular text-fg-heading ring-1 ring-line hover:ring-fg-caption/40",
-                )}
-              >
-                {on && <CheckIcon aria-hidden weight="bold" className="size-3.5" />}
-                {channel.label}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+      <PushBrowserRow />
+
+      {push && (
+        <section aria-label="Push notifications" className="flex flex-col gap-2">
+          <SectionLabel>Push notifications</SectionLabel>
+          <ul className="flex flex-col divide-y rounded-xl border bg-card">
+            {rowsOf([
+              {
+                key: push.key,
+                title: "Push notifications",
+                text: "Appointment confirmations and failed payments always come when this is on.",
+                on: push.on,
+              },
+            ])}
+          </ul>
+        </section>
+      )}
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        {columns.map((groups, column) => (
-          <div key={column} className="flex flex-col gap-6">
-            {groups.map((group) => (
-              <section key={group.title} aria-label={group.title} className="flex flex-col gap-2">
-                <SectionLabel>{group.title}</SectionLabel>
-                <ul className="flex flex-col divide-y rounded-xl border bg-card">
-                  {group.rows.map((row) => {
-                    const id = `notify-${row.topic ?? row.title.replaceAll(" ", "-")}`;
-                    const topic = row.topic;
-                    return (
-                      <li key={row.title} className="flex items-center gap-4 px-4 py-3">
-                        <div className="flex min-w-0 flex-1 flex-col">
-                          <label htmlFor={id} className="type-body-sm-medium text-fg-heading">
-                            {row.title}
-                          </label>
-                          <p id={`${id}-text`} className="type-caption text-fg-caption">
-                            {row.text}
-                          </p>
-                        </div>
-                        <Switch
-                          id={id}
-                          aria-describedby={`${id}-text`}
-                          checked={topic ? shown.topics[topic] : true}
-                          disabled={!topic || save.isPending}
-                          onCheckedChange={(checked) =>
-                            topic &&
-                            change({ ...current, topics: { ...current.topics, [topic]: checked } })
-                          }
-                          // Always on: shown as on, not greyed out like a disabled switch.
-                          className={cn(!topic && "data-disabled:opacity-100")}
-                        />
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ))}
-          </div>
+        {groups.map((group) => (
+          <section key={group.title} aria-label={group.title} className="flex flex-col gap-2">
+            <SectionLabel>{group.title}</SectionLabel>
+            <ul className="flex flex-col divide-y rounded-xl border bg-card">
+              {rowsOf(group.rows)}
+            </ul>
+          </section>
         ))}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="type-caption text-fg-caption">
+          Every notification still shows under the bell; these choose which are also pushed.
+        </p>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() =>
+            reset.mutate("notifications", {
+              onSuccess: () => toast.success("Notification settings are back to their defaults."),
+              onError: (failure) => toast.error(getErrorMessage(failure)),
+            })
+          }
+          className="type-link-sm text-primary hover:underline disabled:opacity-60"
+        >
+          Reset to defaults
+        </button>
       </div>
     </div>
   );

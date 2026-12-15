@@ -1,16 +1,18 @@
 import type {
   NotificationCategory,
   PatientNotification,
-} from "@/features/patient/api/pending-notifications";
+} from "@/features/patient/api/notifications";
 import { formatDay, formatDayMonth } from "@/lib/format";
 
-/** The popover's filter chips, in order. */
+/**
+ * The popover's filter chips, in order. No "Security": the API has that category but no event
+ * uses it yet, so it would always be empty.
+ */
 export const notificationFilters: { value: NotificationCategory | "all"; label: string }[] = [
   { value: "all", label: "All" },
   { value: "clinical", label: "Clinical" },
   { value: "appointments", label: "Appointments" },
   { value: "financial", label: "Financial" },
-  { value: "security", label: "Security" },
 ];
 
 /** How many the popover shows before "View all". */
@@ -52,7 +54,3 @@ export function groupNotifications(items: PatientNotification[], now = new Date(
   }
   return groups;
 }
-
-/** How many haven't been read, for the bell's dot. */
-export const unreadCount = (items: PatientNotification[]) =>
-  items.filter((item) => !item.read).length;

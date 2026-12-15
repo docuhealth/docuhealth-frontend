@@ -69,6 +69,24 @@ another patient.
 - The demo patient Yemi Ojo (admission-1) has no admission note, so the nurse's admission note
   notice shows when you open them.
 
+## Patient notifications and push
+
+The bell, the inbox and the Notifications settings work on the mock server with no setup: the
+demo patient has a few notifications, and tapping one opens what it's about.
+
+**A pretend push (no Firebase needed).** Signed in as a patient on `npm run dev`, open the
+browser console and run `docuhealthPush()`. It adds a notification, as the backend would, and
+shows it as a push arriving while the tab is open: a toast with "View". Pick the kind with
+`docuhealthPush("scan_result_ready")`, `"appointment_confirmed"`, `"new_medical_record"` or
+`"payment_failed"`.
+
+**Real pushes (Firebase).** Put the Firebase web config and the Web Push key in `.env.local`,
+the six `VITE_FIREBASE_*` lines listed in `.env.example`. They must be the Firebase project of
+the backend in `VITE_API_URL`. Restart the dev server, then Settings → Notifications → "This
+browser" → Turn on. The browser asks for permission there, never on its own. Pushes then arrive
+with the tab in the background too (the service worker is `public/firebase-messaging-sw.js`).
+Staging's values go in `.env.staging`; production's in Vercel's environment variables.
+
 ## Automated tests
 
 ```bash

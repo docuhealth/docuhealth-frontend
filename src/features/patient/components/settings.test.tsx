@@ -186,7 +186,7 @@ describe("Settings", () => {
     await user.click(screen.getByRole("tab", { name: "Security & devices" }));
     expect(await screen.findByText("Face ID / fingerprint")).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Notifications" }));
-    expect(await screen.findByText("Appointment reminders")).toBeInTheDocument();
+    expect(await screen.findByText("Rescheduled appointments")).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Language" }));
     expect(screen.getByRole("radio", { name: "Use app language" })).toBeChecked();
   });
@@ -395,17 +395,30 @@ describe("Settings", () => {
     expect(await screen.findByText(/Confirming a sign-in isn’t available yet/)).toBeInTheDocument();
   });
 
-  it("shows notification settings, with security alerts always on", async () => {
+  it("builds the notification switches from the account's settings, and saves and resets them", async () => {
     const { user } = renderPage("notifications");
-    const push = await screen.findByRole("button", { name: "Push" });
-    expect(push).toHaveAttribute("aria-pressed", "true");
-    const suspicious = screen.getByRole("switch", { name: "Suspicious login attempts" });
-    expect(suspicious).toBeChecked();
-    expect(suspicious).toBeDisabled();
-    await user.click(screen.getByRole("switch", { name: "Lab results available" }));
+    const push = await screen.findByRole("switch", { name: "Push notifications" });
+    expect(push).toBeChecked();
+    // Only switches the API has; email and SMS do nothing yet, so they're hidden.
+    expect(screen.queryByText("Appointment reminders")).not.toBeInTheDocument();
+    expect(screen.queryByText(/SMS|Email/)).not.toBeInTheDocument();
+    const results = screen.getByRole("switch", { name: "Diagnostic results available" });
+    expect(results).toBeChecked();
+
+    await user.click(results);
+    expect(await screen.findByText("Your notification settings are saved.")).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Diagnostic results available" })).not.toBeChecked();
+
+    // With Push off, the event switches can't change (nothing would be pushed).
+    await user.click(push);
+    expect(await screen.findByRole("switch", { name: "Rescheduled appointments" })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Reset to defaults" }));
     expect(
-      await screen.findByText(/Changing notification settings isn’t available yet/),
+      await screen.findByText("Notification settings are back to their defaults."),
     ).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Push notifications" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "Diagnostic results available" })).toBeChecked();
   });
 
   it("keeps the language choice", async () => {

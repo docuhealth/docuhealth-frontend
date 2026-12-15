@@ -1,25 +1,13 @@
 import { screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import type * as Pending from "@/features/patient/api/pending-notifications";
-import type { PatientNotification } from "@/features/patient/api/pending-notifications";
+import { HttpResponse, http } from "msw";
+import { describe, expect, it } from "vitest";
+import { env } from "@/env";
 import { NotificationsPopover } from "@/features/patient/components/notifications-popover";
-import { renderWithRouter } from "@/test/render";
 import { notificationTime } from "@/features/patient/lib/notifications";
+import { server } from "@/mocks/node";
+import { renderWithRouter } from "@/test/render";
 
-// Notifications are TODO(api) and empty off the mock dev server, so the demo ones are handed to
-// the pending query here. Marking them read isn't faked, so it fails as it would on staging.
-const pending = vi.hoisted(() => ({ items: [] as unknown[] }));
-
-vi.mock("@/features/patient/api/pending-notifications", async (importOriginal) => {
-  const actual = await importOriginal<typeof Pending>();
-  return {
-    ...actual,
-    notificationsQuery: () => ({
-      ...actual.notificationsQuery(),
-      queryFn: () => Promise.resolve(pending.items as PatientNotification[]),
-    }),
-  };
-});
+const api = (path: string) => `${env.VITE_API_URL}${path}`;
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 // 15 minutes ago, unless that's yesterday (just after midnight): then halfway since midnight.
@@ -30,26 +18,55 @@ const labAt = new Date(
   fifteenAgo >= midnight.getTime() ? fifteenAgo : (midnight.getTime() + Date.now()) / 2,
 ).toISOString();
 
-const demo: PatientNotification[] = [
+/** `NotificationRead` rows, as the API sends them. */
+const rows = [
   {
-    id: "n-lab",
+    sqid: "n-lab",
+    event: "lab_result_ready",
     category: "clinical",
-    kind: "lab_result",
-    title: "New lab result",
-    text: "Full Blood Count from ABC Hospital is ready.",
-    at: labAt,
-    read: false,
+    title: "Test result available",
+    body: "Ada Obi: Your Full Blood Count result from ABC Hospital is available.",
+    target_type: "lab_result",
+    target_id: "item-1",
+    patient_hin: "1234567890123",
+    created_at: labAt,
+    read_at: null,
   },
   {
-    id: "n-bill",
+    sqid: "n-pay",
+    event: "payment_failed",
     category: "financial",
-    kind: "bill",
-    title: "New bill",
-    text: "₦25,000 from ABC Hospital",
-    at: ago(60 * 24 * 3),
-    read: true,
+    title: "Payment failed",
+    body: "Ada Obi: Your payment for the Family plan failed.",
+    target_type: "billing",
+    target_id: "",
+    patient_hin: "1234567890123",
+    created_at: ago(60 * 24 * 3),
+    read_at: ago(60 * 24 * 3),
   },
 ];
+
+/** The inbox and its count from `list`, filtered by category as the API does. */
+function serve(list: typeof rows) {
+  let current = list.map((row) => ({ ...row }));
+  server.use(
+    http.get(api("/api/notifications"), ({ request }) => {
+      const category = new URL(request.url).searchParams.get("category");
+      const results = current.filter((row) => !category || row.category === category);
+      return HttpResponse.json({ count: results.length, next: null, previous: null, results });
+    }),
+    http.get(api("/api/notifications/unread-count"), () =>
+      HttpResponse.json({ unread: current.filter((row) => !row.read_at).length }),
+    ),
+    http.post(api("/api/notifications/read-all"), () => {
+      current = current.map((row) => ({
+        ...row,
+        read_at: row.read_at ?? new Date().toISOString(),
+      }));
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+}
 
 const renderPopover = () =>
   renderWithRouter(
@@ -58,12 +75,9 @@ const renderPopover = () =>
     </NotificationsPopover>,
   );
 
-beforeEach(() => {
-  pending.items = [];
-});
-
 describe("Notifications popover", () => {
   it("says when there's nothing new", async () => {
+    serve([]);
     const { user } = renderPopover();
     await user.click(await screen.findByRole("button", { name: "Bell" }));
     const popover = await screen.findByRole("dialog", { name: "Notifications" });
@@ -75,25 +89,27 @@ describe("Notifications popover", () => {
     );
   });
 
-  it("lists notifications by day and filters them", async () => {
-    pending.items = demo;
+  it("lists notifications by day, filters them by category, and marks them all read", async () => {
+    serve(rows);
     const { user } = renderPopover();
     await user.click(await screen.findByRole("button", { name: "Bell" }));
     const popover = await screen.findByRole("dialog", { name: "Notifications" });
     const today = await within(popover).findByRole("region", { name: "Today" });
-    expect(today).toHaveTextContent("New lab result");
+    expect(today).toHaveTextContent("Test result available");
+    expect(today).toHaveTextContent("Ada Obi: Your Full Blood Count");
     expect(today).toHaveTextContent(notificationTime(labAt));
     expect(today).toHaveTextContent("Unread");
-    expect(popover).toHaveTextContent("New bill");
+    expect(popover).toHaveTextContent("Payment failed");
+    // Security has no events yet, so it isn't offered.
+    expect(within(popover).queryByRole("button", { name: "Security" })).toBeNull();
 
     await user.click(within(popover).getByRole("button", { name: "Financial" }));
-    expect(popover).not.toHaveTextContent("New lab result");
-    await user.click(within(popover).getByRole("button", { name: "Security" }));
-    expect(within(popover).getByText("You’re all caught up!")).toBeInTheDocument();
+    expect(await within(popover).findByText("Payment failed")).toBeInTheDocument();
+    expect(popover).not.toHaveTextContent("Test result available");
 
     await user.click(within(popover).getByRole("button", { name: "Mark all as read" }));
-    expect(
-      await screen.findByText(/Marking notifications read isn’t available yet/),
-    ).toBeInTheDocument();
+    expect(await within(popover).findByRole("button", { name: "Financial" })).toBeInTheDocument();
+    await screen.findByRole("dialog", { name: "Notifications" });
+    expect(within(popover).queryByRole("button", { name: "Mark all as read" })).toBeNull();
   });
 });

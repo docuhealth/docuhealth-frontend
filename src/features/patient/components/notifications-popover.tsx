@@ -8,57 +8,44 @@ import {
   type NotificationCategory,
   notificationsQuery,
   type PatientNotification,
+  unreadNotificationsQuery,
   useMarkAllNotificationsRead,
-  useMarkNotificationRead,
-} from "@/features/patient/api/pending-notifications";
+} from "@/features/patient/api/notifications";
 import { NotificationRow } from "@/features/patient/components/notification-row";
 import { NotificationsEmpty } from "@/features/patient/components/notifications-empty";
 import {
   groupNotifications,
   NOTIFICATIONS_SHOWN,
   notificationFilters,
-  unreadCount,
 } from "@/features/patient/lib/notifications";
 import { getErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 /**
- * The top bar's notifications, opened by `children` (the bell button): filter chips, the latest
- * grouped by day, "Mark all as read", and links to the Notifications settings and to all of them.
- * TODO(api): from `pending-notifications.ts`, empty off the mock server.
+ * The top bar's notifications, opened by `children` (the bell button): filter chips (asked of the
+ * API by category), the latest grouped by day, "Mark all as read", and links to the Notifications
+ * settings and to all of them. A row opens what it's about through `/patient/notifications/open`,
+ * which marks it read: the same page a tapped push opens.
  */
 export function NotificationsPopover({ children }: { children: ReactElement }) {
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState<NotificationCategory | "all">("all");
   const [showAll, setShowAll] = useState(false);
-  const { data, isError } = useQuery(notificationsQuery());
-  const markRead = useMarkNotificationRead();
+  const { data, isError } = useQuery({ ...notificationsQuery(filter), enabled: open });
+  const unread = useQuery(unreadNotificationsQuery()).data ?? 0;
   const markAll = useMarkAllNotificationsRead();
   const navigate = useNavigate();
 
-  const items = data ?? (isError ? [] : undefined);
-  const filtered = items?.filter((item) => filter === "all" || item.category === filter) ?? [];
+  const filtered = data ?? [];
+  const loading = !data && !isError;
   const shown = showAll ? filtered : filtered.slice(0, NOTIFICATIONS_SHOWN);
-  const unread = items ? unreadCount(items) : 0;
 
   const openOne = (item: PatientNotification) => {
-    // Opening it matters more than marking it read, which isn't in the API yet.
-    if (!item.read) markRead.mutate(item.id);
     setOpen(false);
-    switch (item.kind) {
-      case "lab_result":
-        return void navigate({ to: "/patient/health/results" });
-      case "scan_report":
-        return void navigate({ to: "/patient/health/scans" });
-      case "sign_in":
-        return void navigate({ to: "/patient/settings", search: { tab: "security" } });
-      case "appointment":
-        return void navigate({ to: "/patient/appointments" });
-      case "bill":
-        return void navigate({ to: "/patient/bills" });
-      case "record_shared":
-        return void navigate({ to: "/patient/sharing" });
-    }
+    void navigate({
+      to: "/patient/notifications/open",
+      search: { type: item.target ?? "", id: item.targetId ?? "", notification: item.id },
+    });
   };
 
   return (
@@ -118,7 +105,7 @@ export function NotificationsPopover({ children }: { children: ReactElement }) {
         </header>
 
         <div className="max-h-[min(28rem,60svh)] overflow-y-auto">
-          {!items ? (
+          {loading ? (
             <ListSkeleton rows={3} className="p-4" />
           ) : shown.length === 0 ? (
             <NotificationsEmpty />

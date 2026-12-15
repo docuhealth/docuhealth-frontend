@@ -451,7 +451,8 @@ export const doctorHandlers = [
     const { soap_note, note } = (await request.json()) as { soap_note: string; note: string };
     const found = [...notes.values()].flat().find(({ sqid }) => sqid === soap_note);
     if (!found) return notFound();
-    const added = { id: Date.now(), soap_note, note, created_at: new Date().toISOString() };
+    // The reply names a note by `sqid` since the notifications release (no `id`).
+    const added = { sqid: `added-${Date.now()}`, note, created_at: new Date().toISOString() };
     found.additional_notes.push(added);
     return HttpResponse.json(added, { status: 201 });
   }),

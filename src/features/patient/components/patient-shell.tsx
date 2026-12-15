@@ -6,6 +6,7 @@ import { PatientSidebar } from "@/features/patient/components/patient-sidebar";
 import { PatientTopBar } from "@/features/patient/components/patient-top-bar";
 import { ProfileBanner } from "@/features/patient/components/profile-banner";
 import { ProfilePageGuard } from "@/features/patient/components/profile-page-guard";
+import { PushListener } from "@/features/patient/components/push-listener";
 import { isOther } from "@/features/patient/lib/profiles";
 import { usePatient } from "@/features/patient/lib/use-patient";
 import { useActiveProfile, useViewedPerson } from "@/features/patient/lib/use-viewed-person";
@@ -34,6 +35,7 @@ export function PatientShell({ pathname, children }: { pathname: string; childre
 
   return (
     <SidebarProvider>
+      <PushListener />
       <PatientSidebar />
       <SidebarInset className="min-w-0 bg-background">
         <PatientHeadingProvider

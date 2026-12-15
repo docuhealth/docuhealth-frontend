@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { queryOptions } from "@tanstack/react-query";
 import { paginated, request } from "@/lib/api";
 import {
@@ -49,6 +50,28 @@ export const appointmentsQuery = () =>
         params: PAGE,
       }),
     select: (page) => [...page.items].sort((a, b) => compareTimes(a.at, b.at)),
+  });
+
+/**
+ * One appointment by id (`GET /api/hospital-ops/appointments/mine/{sqid}`): the patient's own, or
+ * a dependant's they're the guardian of, which the list above leaves out (backend known gap 73).
+ * The read names the hospital `facility_info` where the list says `hospital_info`.
+ */
+export const appointmentByIdQuery = (id: string) =>
+  queryOptions({
+    queryKey: [...patientKeys.appointments(), "one", id] as const,
+    queryFn: () =>
+      request(
+        z.preprocess(
+          (body) =>
+            body && typeof body === "object" && "facility_info" in body
+              ? { ...body, hospital_info: body.facility_info }
+              : body,
+          appointmentSchema,
+        ),
+        { url: `/api/hospital-ops/appointments/mine/${encodeURIComponent(id)}` },
+      ),
+    retry: false,
   });
 
 /** The patient's drug records, newest first. */

@@ -1052,6 +1052,72 @@
         }
       }
     },
+    "/api/auth/facilities/{sqid}/staff": {
+      "get": {
+        "operationId": "api_auth_facilities_staff_list",
+        "description": "Patients only. The people working at the hospital, laboratory or radiology unit with this sqid, sorted by first name, showing only their sqid, names, role and specialization. Only the facility's own staff are listed: a hospital's laboratory or radiology arm is a facility of its own, booked with its own sqid. Use `search` to match part of a first name, last name or specialization. Pass a staff member's `sqid` as `staff` when requesting an appointment. Get the facility's sqid from `GET /api/auth/facilities/public`. An unknown or inactive facility, or one of another type, is a 404.",
+        "summary": "List the staff a patient can book with at a facility",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of a staff member's first name, last name or specialization."
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Facility Profile"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedStaffMembershipBasicInfoList"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/auth/facilities/hospitals": {
       "get": {
         "operationId": "api_auth_facilities_hospitals_list",
@@ -1101,11 +1167,11 @@
         }
       }
     },
-    "/api/auth/facilities/hospitals/public": {
+    "/api/auth/facilities/public": {
       "get": {
-        "operationId": "api_auth_facilities_hospitals_public_list",
-        "description": "Patients only. Every active hospital, sorted by name, with its logo (`profile_image`) and background image (`bg_image`) URLs or null. Use `search` to match part of the hospital's name. Pass a hospital's `sqid` as `hospital` when requesting an appointment.",
-        "summary": "List hospitals a patient can book at",
+        "operationId": "api_auth_facilities_public_list",
+        "description": "Patients only. Every active facility, sorted by name, with its `type`, logo (`profile_image`) and background image (`bg_image`) URLs or null. Filter with `type`: hospital, laboratory, radiology, pharmacy or observation. Leave it out for all; any other value is a 400. Use `search` to match part of the facility's name. Pass a hospital's `sqid` as `facility` when requesting an appointment.",
+        "summary": "List facilities a patient can go to",
         "parameters": [
           {
             "name": "page",
@@ -1122,7 +1188,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Part of the hospital's name."
+            "description": "Part of the facility's name."
           },
           {
             "name": "size",
@@ -1131,6 +1197,20 @@
             "description": "Number of results to return per page.",
             "schema": {
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hospital",
+                "laboratory",
+                "observation",
+                "pharmacy",
+                "radiology"
+              ]
             }
           }
         ],
@@ -1150,7 +1230,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PaginatedPublicHospitalList"
+                  "$ref": "#/components/schemas/PaginatedPublicFacilityList"
                 }
               }
             },
@@ -1537,6 +1617,56 @@
         "responses": {
           "200": {
             "description": "No response body"
+          }
+        }
+      }
+    },
+    "/api/auth/facility/arms/active": {
+      "get": {
+        "operationId": "api_auth_facility_arms_active_list",
+        "description": "Anyone who works at the hospital itself, whatever their role. The laboratory, radiology unit, pharmacy and so on that are attached to your hospital now and switched on, sorted by name, with each one's `sqid` and `type`. Staff of an arm get a 403. Paginated with `page` and `size`.",
+        "summary": "List the hospital's active arms",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "tags": [
+          "Facility Arms"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedArmInfoList"
+                }
+              }
+            },
+            "description": ""
           }
         }
       }
@@ -3260,72 +3390,6 @@
         }
       }
     },
-    "/api/hospital-ops/{hospital_sqid}/staff": {
-      "get": {
-        "operationId": "api_hospital_ops_staff_list",
-        "description": "Patients only. The people working at the hospital with this sqid, sorted by first name, showing only their sqid, names, role and specialization. Use `search` to match part of a first name, last name or specialization. Pass a staff member's `sqid` as `staff` when requesting an appointment. Get the hospital's sqid from the list of hospitals a patient can book at. An unknown or inactive hospital is a 404.",
-        "summary": "List the staff a patient can book with at a hospital",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "hospital_sqid",
-            "schema": {
-              "type": "string"
-            },
-            "required": true
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "A page number within the paginated result set.",
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Part of a staff member's first name, last name or specialization."
-          },
-          {
-            "name": "size",
-            "required": false,
-            "in": "query",
-            "description": "Number of results to return per page.",
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "tags": [
-          "Appointments"
-        ],
-        "security": [
-          {
-            "cookieAuth": []
-          },
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PaginatedStaffMembershipBasicInfoList"
-                }
-              }
-            },
-            "description": ""
-          }
-        }
-      }
-    },
     "/api/hospital-ops/administration-metrics": {
       "get": {
         "operationId": "api_hospital_ops_administration_metrics_retrieve",
@@ -3439,7 +3503,7 @@
     "/api/hospital-ops/admissions/{admission_sqid}/doctor-discharge-form": {
       "post": {
         "operationId": "api_hospital_ops_admissions_doctor_discharge_form_create",
-        "description": "Creates Doctor dicharge note/summary for an In-patient. During this process,An In-patient Nurse discharge note/summary task is also created",
+        "description": "Creates Doctor dicharge note/summary for an In-patient. During this process,An In-patient Nurse discharge note/summary task is also created. The patient, and the guardians and proxies who may view their records, get an inbox notification and a push saying a discharge summary was added and where. It never carries the diagnosis. The nurse's discharge form tells nobody.",
         "summary": "Create a Doctor dicharge note/summary for an admitted patient",
         "parameters": [
           {
@@ -3829,7 +3893,8 @@
     "/api/hospital-ops/appointments": {
       "get": {
         "operationId": "api_hospital_ops_appointments_list",
-        "summary": "List all appointments for the hospital",
+        "description": "Every appointment at the caller's hospital and its active laboratory and radiology arms, for the hospital's desk: its admin and receptionists. Laboratories and radiology units list theirs through their own app.",
+        "summary": "List all appointments at the facility",
         "parameters": [
           {
             "name": "page",
@@ -3872,7 +3937,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Search appointments by patient's first name, last name, middle name, email, HIN or phone number"
+            "description": "Search appointments by patient's first name, last name, middle name, email or HIN"
           },
           {
             "name": "size",
@@ -3892,10 +3957,11 @@
                 "cancelled",
                 "completed",
                 "confirmed",
+                "missed",
                 "pending"
               ]
             },
-            "description": "Return appointments with this status\n\n* `pending` - Pending\n* `confirmed` - Confirmed\n* `cancelled` - Cancelled\n* `completed` - Completed"
+            "description": "Return appointments with this status\n\n* `pending` - Pending\n* `confirmed` - Confirmed\n* `cancelled` - Cancelled\n* `completed` - Completed\n* `missed` - Missed"
           },
           {
             "in": "query",
@@ -3941,7 +4007,7 @@
     "/api/hospital-ops/appointments-overview": {
       "get": {
         "operationId": "api_hospital_ops_appointments_overview_retrieve",
-        "description": "Receptionists only. Appointment counts, in-progress consultations and cancelled appointments for a period.",
+        "description": "Receptionists only. Appointment counts, appointments a patient was checked in from, and cancelled appointments for a period, at your facility and, at a hospital, at its active laboratory and radiology arms.",
         "summary": "Appointments overview",
         "parameters": [
           {
@@ -3986,7 +4052,7 @@
     "/api/hospital-ops/appointments/{sqid}": {
       "get": {
         "operationId": "api_hospital_ops_appointments_retrieve",
-        "description": "A receptionist or hospital admin can read any appointment at their hospital. Lab scientists and radiologists can read any appointment at their hospital booked with a staff member of their role. Any other staff member can read only an appointment booked with them. These are the appointments the matching list shows. Anything else is a 404.",
+        "description": "Returns one appointment by its sqid. A hospital's admin and receptionists get any appointment at the hospital and its active laboratory and radiology arms. Any other staff member gets only an appointment booked with them, the ones `GET /api/hospital-ops/appointments/staff` lists. Laboratories and radiology units get theirs through their own app.",
         "summary": "Get one appointment",
         "parameters": [
           {
@@ -4072,7 +4138,7 @@
                 }
               }
             },
-            "description": "No appointment with this sqid that you can read."
+            "description": "No appointment with this sqid that you can see: one at your hospital or its active arms at the desk, or one booked with you as other staff."
           }
         }
       }
@@ -4221,7 +4287,7 @@
     "/api/hospital-ops/appointments/{sqid}/cancel": {
       "post": {
         "operationId": "api_hospital_ops_appointments_cancel_create",
-        "description": "Cancels a pending or confirmed appointment. `cancellation_reason` is optional. A receptionist can cancel any appointment at their hospital. A patient can cancel only their own appointments.",
+        "description": "Cancels a pending or confirmed appointment. `cancellation_reason` is optional. Available to hospital receptionists only: they cancel any appointment at the hospital and its active laboratory and radiology arms. The patient and the people who act for them (guardians and proxies who may view or book) get an inbox notification and a push. Patients cancel their own appointments at `/appointments/mine/<sqid>/cancel`. Laboratories and radiology units cancel through their own app.",
         "summary": "Cancel an appointment",
         "parameters": [
           {
@@ -4347,40 +4413,7 @@
                 }
               }
             },
-            "description": "No appointment with this sqid that you can change: your own as a patient, or one at your hospital as a receptionist."
-          }
-        }
-      }
-    },
-    "/api/hospital-ops/appointments/{sqid}/close": {
-      "post": {
-        "operationId": "api_hospital_ops_appointments_close_create",
-        "description": "Marks an appointment as completed, which is how the system learns the patient was seen and when their last visit was. Nothing clinical is recorded here; write the clinical record as usual, then close the appointment when you are finished. Any staff member at the hospital can close an appointment, as long as they hold the same role as the staff member the appointment was booked for. The appointment must not already be closed.",
-        "summary": "Close an appointment to show the patient was seen",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "sqid",
-            "schema": {
-              "type": "string"
-            },
-            "required": true
-          }
-        ],
-        "tags": [
-          "Appointments"
-        ],
-        "security": [
-          {
-            "cookieAuth": []
-          },
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "No response body"
+            "description": "No appointment with this sqid that you can change: your own as a patient, or one at your hospital or its active arms as a receptionist."
           }
         }
       }
@@ -4388,7 +4421,7 @@
     "/api/hospital-ops/appointments/{sqid}/confirm": {
       "post": {
         "operationId": "api_hospital_ops_appointments_confirm_create",
-        "description": "Moves a pending appointment to `confirmed`, for example after a patient books one. Send `staff`, the sqid of the staff member at your hospital who will see the patient; it replaces any staff member already on the appointment. Only receptionists can confirm, and only appointments at their hospital. Any other status is refused.",
+        "description": "Moves a pending appointment to `confirmed`. Send `staff`, the sqid of the staff member who will see the patient; it replaces any staff member already on the appointment. They work at the appointment's facility itself: the hospital for one at the hospital, the arm for one at an arm. A hospital's receptionists confirm appointments at the hospital and its active laboratory and radiology arms. Any status other than `pending` is refused. The patient and the people who act for them (guardians and proxies who may view or book) get an inbox notification and a push. Laboratories and radiology units confirm through their own app.",
         "summary": "Confirm an appointment",
         "parameters": [
           {
@@ -4441,6 +4474,105 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                },
+                "examples": {
+                  "MissingStaff": {
+                    "value": {
+                      "staff": [
+                        "This field is required."
+                      ]
+                    },
+                    "summary": "Missing staff"
+                  },
+                  "StaffAtAnotherFacility": {
+                    "value": {
+                      "staff": [
+                        "Staff not found at this facility."
+                      ]
+                    },
+                    "summary": "Staff at another facility"
+                  },
+                  "UnknownStaff": {
+                    "value": {
+                      "staff": [
+                        "Object with sqid=abc1234 does not exist."
+                      ]
+                    },
+                    "summary": "Unknown staff"
+                  },
+                  "NotPending": {
+                    "value": {
+                      "appointment": [
+                        "Only a pending appointment can be confirmed"
+                      ]
+                    },
+                    "summary": "Not pending"
+                  }
+                }
+              }
+            },
+            "description": "The request was refused. Each key names the field at fault."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotFound": {
+                    "value": {
+                      "detail": "No Appointment matches the given query."
+                    },
+                    "summary": "Not found"
+                  }
+                }
+              }
+            },
+            "description": "No appointment with this sqid that you can change: your own as a patient, or one at your hospital or its active arms as a receptionist."
           }
         }
       }
@@ -4448,7 +4580,7 @@
     "/api/hospital-ops/appointments/{sqid}/reschedule": {
       "patch": {
         "operationId": "api_hospital_ops_appointments_reschedule_partial_update",
-        "description": "Moves a pending or confirmed appointment to a new time. Send the new `scheduled_time`, which must differ from the current one, and optionally a new `type` or `note`, and a `reschedule_reason`. The `note` changes only when you send one. A receptionist can reschedule any appointment at their hospital and the status stays the same. A patient can reschedule only their own appointments, and a confirmed appointment goes back to `pending` so the hospital confirms the new time.",
+        "description": "Moves a pending or confirmed appointment to a new time. Send the new `scheduled_time`, which must differ from the current one, and optionally a new `type` or `note`, and a `reschedule_reason`. The `note` changes only when you send one. A hospital's receptionists reschedule any appointment at the hospital and its active laboratory and radiology arms. A receptionist's move keeps the status. The patient and the people who act for them (guardians and proxies who may view or book) get an inbox notification and a push. Patients reschedule their own appointments at `/appointments/mine/<sqid>/reschedule`. Laboratories and radiology units reschedule through their own app.",
         "summary": "Reschedule an appointment",
         "parameters": [
           {
@@ -4613,7 +4745,7 @@
                 }
               }
             },
-            "description": "No appointment with this sqid that you can change: your own as a patient, or one at your hospital as a receptionist."
+            "description": "No appointment with this sqid that you can change: your own as a patient, or one at your hospital or its active arms as a receptionist."
           }
         }
       }
@@ -4621,7 +4753,7 @@
     "/api/hospital-ops/appointments/book": {
       "post": {
         "operationId": "api_hospital_ops_appointments_book_create",
-        "description": "Receptionists only. Send the patient's HIN as `patient`, the sqid of a staff member at your hospital as `staff`, and a `scheduled_time` in the future. The appointment is booked at your hospital and starts as `pending`.",
+        "description": "Receptionists of a hospital only. Send the patient's HIN as `patient`, the sqid of the facility to book at as `facility`, the sqid of a staff member at that facility as `staff`, and a `scheduled_time` in the future. The facility is your hospital or one of its active laboratory or radiology arms (get their sqids from `GET /api/auth/facility/arms/active`). The appointment starts as `pending`. Laboratories and radiology units book through their own app.",
         "summary": "Book an appointment for a patient",
         "tags": [
           "Appointments"
@@ -4678,30 +4810,44 @@
                       "patient": [
                         "This field is required."
                       ],
+                      "facility": [
+                        "This field is required."
+                      ],
                       "staff": [
                         "This field is required."
                       ]
                     },
                     "summary": "Missing fields"
                   },
-                  "StaffAtAnotherHospital": {
+                  "FacilityYouCannotBookAt": {
                     "value": {
-                      "staff": [
-                        "Staff not found at this hospital."
+                      "facility": [
+                        "Facility not found."
                       ]
                     },
-                    "summary": "Staff at another hospital"
+                    "summary": "Facility you cannot book at"
                   },
-                  "UnknownPatientOrStaff": {
+                  "StaffAtAnotherFacility": {
+                    "value": {
+                      "staff": [
+                        "Staff not found at this facility."
+                      ]
+                    },
+                    "summary": "Staff at another facility"
+                  },
+                  "UnknownPatient,FacilityOrStaff": {
                     "value": {
                       "patient": [
                         "Object with hin=DH00000000 does not exist."
+                      ],
+                      "facility": [
+                        "Object with sqid=abc1234 does not exist."
                       ],
                       "staff": [
                         "Object with sqid=abc1234 does not exist."
                       ]
                     },
-                    "summary": "Unknown patient or staff"
+                    "summary": "Unknown patient, facility or staff"
                   },
                   "TimeInThePast": {
                     "value": {
@@ -4763,11 +4909,78 @@
         }
       }
     },
+    "/api/hospital-ops/appointments/due/{hin}": {
+      "get": {
+        "operationId": "api_hospital_ops_appointments_due_list",
+        "description": "Lists the patient's pending and confirmed appointments at the caller's hospital itself, not its laboratory and radiology arms, scheduled from 30 minutes ago to 1 hour ahead and not yet checked in from, soonest first. An unknown HIN is not found.",
+        "summary": "List a patient's appointments due now, before checking them in",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "hin",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "tags": [
+          "Receptionist"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedHospitalAppointmentList"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/hospital-ops/appointments/mine": {
       "get": {
         "operationId": "api_hospital_ops_appointments_mine_list",
+        "description": "Your appointments, or with `X-Acting-For` header, those of a dependant you are a guardian of or a patient whose proxy grant gives you `view` or `book`.",
         "summary": "List appointments for the patient",
         "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
           {
             "name": "page",
             "required": false,
@@ -4812,11 +5025,446 @@
         }
       }
     },
+    "/api/hospital-ops/appointments/mine/{sqid}": {
+      "get": {
+        "operationId": "api_hospital_ops_appointments_mine_retrieve",
+        "description": "Opens one appointment by its sqid, the id the appointment notifications carry. Your own appointment, or with `X-Acting-For` header, one of a dependant you are a guardian of or a patient whose proxy grant gives you `view` or `book`. Anything else is a 404.",
+        "summary": "Read one of the patient's appointments",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Patient"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientAppointment"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotFound": {
+                    "value": {
+                      "detail": "No Appointment matches the given query."
+                    },
+                    "summary": "Not found"
+                  }
+                }
+              }
+            },
+            "description": "No appointment with this sqid that you can act for."
+          }
+        }
+      }
+    },
+    "/api/hospital-ops/appointments/mine/{sqid}/cancel": {
+      "post": {
+        "operationId": "api_hospital_ops_appointments_mine_cancel_create",
+        "description": "Cancels a pending or confirmed appointment. `cancellation_reason` is optional. You cancel your own appointments or, with `X-Acting-For`, those of a dependant you are a guardian of or a patient whose proxy grant gives you `book`. Everyone on the appointment is told except you.",
+        "summary": "Cancel your appointment",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Appointments"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelAppointmentWrite"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelAppointmentWrite"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelAppointmentWrite"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelAppointmentRead"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                },
+                "examples": {
+                  "CancelledOrCompleted": {
+                    "value": {
+                      "appointment": [
+                        "Only a pending or confirmed appointment can be cancelled"
+                      ]
+                    },
+                    "summary": "Cancelled or completed"
+                  }
+                }
+              }
+            },
+            "description": "The request was refused. Each key names the field at fault."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotFound": {
+                    "value": {
+                      "detail": "No Appointment matches the given query."
+                    },
+                    "summary": "Not found"
+                  }
+                }
+              }
+            },
+            "description": "No appointment with this sqid that you can change: your own as a patient, or one at your hospital or its active arms as a receptionist."
+          }
+        }
+      }
+    },
+    "/api/hospital-ops/appointments/mine/{sqid}/reschedule": {
+      "patch": {
+        "operationId": "api_hospital_ops_appointments_mine_reschedule_partial_update",
+        "description": "Moves a pending or confirmed appointment to a new time. Send the new `scheduled_time`, which must differ from the current one, and optionally a new `type` or `note`, and a `reschedule_reason`. The `note` changes only when you send one. You reschedule your own appointments or, with `X-Acting-For`, those of a dependant you are a guardian of or a patient whose proxy grant gives you `book`. The move sends a confirmed appointment back to `pending` so the facility confirms the new time. Everyone on the appointment is told except you.",
+        "summary": "Reschedule your appointment",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Appointments"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scheduled_time": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "The new time. Must be in the future and differ from the current one."
+                  },
+                  "type": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "nullable": true
+                  },
+                  "note": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Replaces the note only when sent."
+                  },
+                  "reschedule_reason": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Why the time moved."
+                  }
+                },
+                "required": [
+                  "scheduled_time"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RescheduleAppointmentRead"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                },
+                "examples": {
+                  "NoNewTime": {
+                    "value": {
+                      "scheduled_time": [
+                        "This field is required."
+                      ]
+                    },
+                    "summary": "No new time"
+                  },
+                  "SameTime": {
+                    "value": {
+                      "scheduled_time": [
+                        "The appointment is already at this time. Choose a different time."
+                      ]
+                    },
+                    "summary": "Same time"
+                  },
+                  "TimeInThePast": {
+                    "value": {
+                      "scheduled_time": [
+                        "Choose a time in the future."
+                      ]
+                    },
+                    "summary": "Time in the past"
+                  },
+                  "CancelledOrCompleted": {
+                    "value": {
+                      "appointment": [
+                        "Only a pending or confirmed appointment can be rescheduled"
+                      ]
+                    },
+                    "summary": "Cancelled or completed"
+                  }
+                }
+              }
+            },
+            "description": "The request was refused. Each key names the field at fault."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotFound": {
+                    "value": {
+                      "detail": "No Appointment matches the given query."
+                    },
+                    "summary": "Not found"
+                  }
+                }
+              }
+            },
+            "description": "No appointment with this sqid that you can change: your own as a patient, or one at your hospital or its active arms as a receptionist."
+          }
+        }
+      }
+    },
     "/api/hospital-ops/appointments/request": {
       "post": {
         "operationId": "api_hospital_ops_appointments_request_create",
-        "description": "Patients only. Book an appointment for yourself: send the hospital's sqid as `hospital`, the sqid of a staff member at that hospital as `staff`, and a `scheduled_time` in the future. The appointment starts as `pending` until the hospital confirms it.",
+        "description": "Patients only. Book an appointment for yourself or, with `X-Acting-For`, for a dependant you are a guardian of or a patient whose proxy grant gives you `book`. Send the sqid of a hospital, laboratory or radiology unit as `facility`, the sqid of a staff member of that facility as `staff`, and a `scheduled_time` in the future. A hospital's laboratory or radiology arm is booked with the arm's own sqid. The appointment starts as `pending` until the facility confirms it.",
         "summary": "Request an appointment",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          }
+        ],
         "tags": [
           "Appointments"
         ],
@@ -4869,7 +5517,7 @@
                 "examples": {
                   "MissingFields": {
                     "value": {
-                      "hospital": [
+                      "facility": [
                         "This field is required."
                       ],
                       "staff": [
@@ -4878,21 +5526,21 @@
                     },
                     "summary": "Missing fields"
                   },
-                  "StaffNotAtThatHospital": {
+                  "StaffNotAtThatFacility": {
                     "value": {
                       "staff": [
-                        "Staff not found at this hospital."
+                        "Staff not found at this facility."
                       ]
                     },
-                    "summary": "Staff not at that hospital"
+                    "summary": "Staff not at that facility"
                   },
-                  "UnknownHospital": {
+                  "UnknownFacility,OrOnePatientsCannotBookAt": {
                     "value": {
-                      "hospital": [
+                      "facility": [
                         "Object with sqid=abc1234 does not exist."
                       ]
                     },
-                    "summary": "Unknown hospital"
+                    "summary": "Unknown facility, or one patients cannot book at"
                   },
                   "TimeInThePast": {
                     "value": {
@@ -4949,7 +5597,7 @@
     "/api/hospital-ops/appointments/staff": {
       "get": {
         "operationId": "api_hospital_ops_appointments_staff_list",
-        "description": "Returns the appointments for the logged-in staff member. Lab scientists and radiologists see every appointment assigned to any staff member with their role, within their own hospital. All other staff see only their own appointments.",
+        "description": "Returns the appointments booked with the logged-in staff member at their hospital. For every appointment at the hospital, the desk uses `GET /api/hospital-ops/appointments` instead. Staff of a laboratory or radiology unit list theirs through their own app.",
         "summary": "List appointments assigned to this staff",
         "parameters": [
           {
@@ -4993,7 +5641,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Search appointments by patient's first name, last name, middle name, email, HIN or phone number"
+            "description": "Search appointments by patient's first name, last name, middle name, email or HIN"
           },
           {
             "name": "size",
@@ -5013,10 +5661,11 @@
                 "cancelled",
                 "completed",
                 "confirmed",
+                "missed",
                 "pending"
               ]
             },
-            "description": "Return appointments with this status\n\n* `pending` - Pending\n* `confirmed` - Confirmed\n* `cancelled` - Cancelled\n* `completed` - Completed"
+            "description": "Return appointments with this status\n\n* `pending` - Pending\n* `confirmed` - Confirmed\n* `cancelled` - Cancelled\n* `completed` - Completed\n* `missed` - Missed"
           },
           {
             "in": "query",
@@ -5061,6 +5710,7 @@
     "/api/hospital-ops/check-ins": {
       "post": {
         "operationId": "api_hospital_ops_check_ins_create",
+        "description": "Starts a visit for the patient named by `patient`, their HIN. Send `appointment`, the sqid of the appointment the patient came for, to check them in from it: it is recorded on the check-in and closed as completed. It must be one `GET /api/hospital-ops/appointments/due/<hin>` lists, pending or confirmed. When the patient has an appointment due and you send none, the request fails with a 400 whose `due_appointments` lists them. Send `skip_appointment` as true to check the patient in anyway: the appointment is left as it is and the missed job closes it 30 minutes after its time. With none due, send neither. `checked_in_by_info` is the receptionist who made the check-in.",
         "summary": "Initiate a check-in for a patient",
         "tags": [
           "Receptionist"
@@ -5182,7 +5832,7 @@
     "/api/hospital-ops/check-ins/{sqid}/close": {
       "post": {
         "operationId": "api_hospital_ops_check_ins_close_create",
-        "description": "Ends a patient's visit by closing their check-in. Any consultation still in progress is completed first, so a patient who left before their consultation finished is closed cleanly. The visit's own record is the SOAP note already written during the visit; nothing clinical is recorded here. The check-in must not already be closed.",
+        "description": "Ends a patient's visit by closing their check-in, whatever its status. Any consultation still in progress is completed first, so a patient who left before their consultation finished is closed cleanly. The visit's own record is the SOAP note already written during the visit; nothing clinical is recorded here. Only a receptionist at the check-in's hospital can close it, and the check-in must not already be closed.",
         "summary": "Close a check-in to end a patient's visit",
         "parameters": [
           {
@@ -5195,7 +5845,7 @@
           }
         ],
         "tags": [
-          "Doctor"
+          "Receptionist"
         ],
         "security": [
           {
@@ -6010,7 +6660,7 @@
     "/api/hospital-ops/operation-metrics": {
       "get": {
         "operationId": "api_hospital_ops_operation_metrics_retrieve",
-        "description": "Receptionists only. Check-in and appointment metrics for a period. `check_ins_this_hour` ignores the period: it counts check-ins in the current clock hour, and `change` is the percent change from the previous hour (null when the previous hour had none).",
+        "description": "Receptionists only. Check-in and appointment metrics for a period. Appointments count those at your facility and, at a hospital, at its active laboratory and radiology arms. `check_ins_this_hour` ignores the period: it counts check-ins in the current clock hour, and `change` is the percent change from the previous hour (null when the previous hour had none).",
         "summary": "Receptionist operation metrics",
         "parameters": [
           {
@@ -6221,7 +6871,7 @@
     "/api/hospital-ops/patients-check-ins": {
       "get": {
         "operationId": "api_hospital_ops_patients_check_ins_list",
-        "description": "Receptionists and hospital admins. Check-ins at your hospital, newest first. Supports search and pagination.",
+        "description": "Receptionists and hospital admins. Check-ins at your hospital, newest first. Supports search and pagination. `appointments_requests` lists the pending follow-up appointments a doctor booked during the check-in, soonest first.",
         "summary": "Hospital check-in list",
         "parameters": [
           {
@@ -6345,6 +6995,7 @@
     "/api/hospital-ops/soap-notes": {
       "post": {
         "operationId": "api_hospital_ops_soap_notes_create",
+        "description": "The patient, and the guardians and proxies who may view their records, get an inbox notification and a push saying a consultation note was added and where. It never carries what the note says.",
         "summary": "Create soap note with medications and files",
         "tags": [
           "Records - Soap Note"
@@ -6922,7 +7573,7 @@
     "/api/inpatients/admissions/{sqid}/tasks": {
       "post": {
         "operationId": "api_inpatients_admissions_tasks_create",
-        "description": "Creates a care task for a patient who is currently admitted to the doctor's hospital. The first scheduled occurrences are created together with the task, so the task appears on the nurse side immediately. The request must include the task type, when it starts, and a 'config' object with details specific to the task type: a procedure name for procedure tasks, the vital signs to monitor for vital signs tasks, an intake/output tracking mode for input/output tasks, a monitoring schedule for glucose tasks, and the fluid details (solution, additives, bag volume, total volume, and rate) for IV fluid tasks. A medication task request carries the drug order inside its config: the order is created and sent to the pharmacy together with the tasks, one task per drug, and the response is a list of tasks. Other task types return a single task object. The 'frequency' and 'duration' values for medication tasks come from each drug's entry, not from the top-level request.",
+        "description": "Creates a care task for a patient who is currently admitted to the doctor's hospital. The first scheduled occurrences are created together with the task, so the task appears on the nurse side immediately. The request must include the task type, when it starts, and a 'config' object with details specific to the task type: a procedure name for procedure tasks, the vital signs to monitor for vital signs tasks, an intake/output tracking mode for input/output tasks, a monitoring schedule for glucose tasks, and the fluid details (solution, additives, bag volume, total volume, and rate) for IV fluid tasks. A medication task request carries the drug order inside its config: the order is created and sent to the pharmacy together with the tasks, one task per drug, and the response is a list of tasks. Other task types return a single task object. The 'frequency' and 'duration' values for medication tasks come from each drug's entry, not from the top-level request. A medication task's drug order tells the patient, and the guardians and proxies who may view their records, once that a prescription was added.",
         "summary": "Create a task for an admitted patient",
         "parameters": [
           {
@@ -7474,6 +8125,968 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PaginatedPatientTaskReadList"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/lab/appointments": {
+      "get": {
+        "operationId": "api_lab_appointments_list",
+        "description": "Every appointment at the caller's laboratory, for its desk: the laboratory's admin and receptionists.",
+        "summary": "List all appointments at your laboratory",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "patient",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Return appointments for the patient with this HIN"
+          },
+          {
+            "in": "query",
+            "name": "scheduled_time_gte",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Return appointments scheduled on or after this datetime (ISO 8601 format)"
+          },
+          {
+            "in": "query",
+            "name": "scheduled_time_lte",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Return appointments scheduled on or before this datetime (ISO 8601 format)"
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search appointments by patient's first name, last name, middle name, email or HIN"
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "cancelled",
+                "completed",
+                "confirmed",
+                "missed",
+                "pending"
+              ]
+            },
+            "description": "Return appointments with this status\n\n* `pending` - Pending\n* `confirmed` - Confirmed\n* `cancelled` - Cancelled\n* `completed` - Completed\n* `missed` - Missed"
+          },
+          {
+            "in": "query",
+            "name": "timeframe",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "history",
+                "today",
+                "tomorrow",
+                "upcoming"
+              ]
+            },
+            "description": "Which appointments to return: 'today', 'tomorrow', 'upcoming' (after tomorrow) or 'history'. A day runs from midnight to midnight in Lagos time.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "Appointments"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedHospitalAppointmentList"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/lab/appointments/{sqid}": {
+      "get": {
+        "operationId": "api_lab_appointments_retrieve",
+        "description": "Returns one appointment at the caller's laboratory by its sqid. For the laboratory's admin and receptionists.",
+        "summary": "Get one appointment at your laboratory",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Appointments"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HospitalAppointment"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotFound": {
+                    "value": {
+                      "detail": "No Appointment matches the given query."
+                    },
+                    "summary": "Not found"
+                  }
+                }
+              }
+            },
+            "description": "No appointment with this sqid at your laboratory."
+          }
+        }
+      }
+    },
+    "/api/lab/appointments/{sqid}/cancel": {
+      "post": {
+        "operationId": "api_lab_appointments_cancel_create",
+        "description": "Cancels a pending or confirmed appointment at your laboratory. `cancellation_reason` is optional. For the laboratory's admin and receptionists.",
+        "summary": "Cancel an appointment at your laboratory",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Appointments"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelAppointmentWrite"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelAppointmentWrite"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelAppointmentWrite"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelAppointmentRead"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                },
+                "examples": {
+                  "CancelledOrCompleted": {
+                    "value": {
+                      "appointment": [
+                        "Only a pending or confirmed appointment can be cancelled"
+                      ]
+                    },
+                    "summary": "Cancelled or completed"
+                  }
+                }
+              }
+            },
+            "description": "The request was refused. Each key names the field at fault."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotFound": {
+                    "value": {
+                      "detail": "No Appointment matches the given query."
+                    },
+                    "summary": "Not found"
+                  }
+                }
+              }
+            },
+            "description": "No appointment with this sqid at your laboratory."
+          }
+        }
+      }
+    },
+    "/api/lab/appointments/{sqid}/close": {
+      "post": {
+        "operationId": "api_lab_appointments_close_create",
+        "description": "Marks an appointment as completed, which is how the system learns the patient was seen and when their last visit was. Nothing clinical is recorded here; write the clinical record as usual, then close the appointment when you are finished. A laboratory's staff (its lab scientists, admin and receptionists) close an appointment at their laboratory or, when it is a hospital's arm, at the hospital, booked with a staff member of their own role. Only a confirmed appointment can be closed.",
+        "summary": "Close an appointment at your laboratory to show the patient was seen",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Appointments"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        }
+      }
+    },
+    "/api/lab/appointments/{sqid}/confirm": {
+      "post": {
+        "operationId": "api_lab_appointments_confirm_create",
+        "description": "Moves a pending appointment at your laboratory to `confirmed`. Send `staff`, the sqid of a staff member of the laboratory who will see the patient; it replaces any staff member already on the appointment. Any status other than `pending` is refused. For the laboratory's admin and receptionists.",
+        "summary": "Confirm an appointment at your laboratory",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Appointments"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmAppointment"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmAppointment"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmAppointment"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HospitalAppointment"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                },
+                "examples": {
+                  "MissingStaff": {
+                    "value": {
+                      "staff": [
+                        "This field is required."
+                      ]
+                    },
+                    "summary": "Missing staff"
+                  },
+                  "StaffAtAnotherFacility": {
+                    "value": {
+                      "staff": [
+                        "Staff not found at this facility."
+                      ]
+                    },
+                    "summary": "Staff at another facility"
+                  },
+                  "UnknownStaff": {
+                    "value": {
+                      "staff": [
+                        "Object with sqid=abc1234 does not exist."
+                      ]
+                    },
+                    "summary": "Unknown staff"
+                  },
+                  "NotPending": {
+                    "value": {
+                      "appointment": [
+                        "Only a pending appointment can be confirmed"
+                      ]
+                    },
+                    "summary": "Not pending"
+                  }
+                }
+              }
+            },
+            "description": "The request was refused. Each key names the field at fault."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotFound": {
+                    "value": {
+                      "detail": "No Appointment matches the given query."
+                    },
+                    "summary": "Not found"
+                  }
+                }
+              }
+            },
+            "description": "No appointment with this sqid at your laboratory."
+          }
+        }
+      }
+    },
+    "/api/lab/appointments/{sqid}/reschedule": {
+      "patch": {
+        "operationId": "api_lab_appointments_reschedule_partial_update",
+        "description": "Moves a pending or confirmed appointment at your laboratory to a new time. Send the new `scheduled_time`, which must differ from the current one, and optionally a new `type` or `note`, and a `reschedule_reason`. The `note` changes only when you send one. The status is kept. For the laboratory's admin and receptionists.",
+        "summary": "Reschedule an appointment at your laboratory",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Appointments"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scheduled_time": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "The new time. Must be in the future and differ from the current one."
+                  },
+                  "type": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "nullable": true
+                  },
+                  "note": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Replaces the note only when sent."
+                  },
+                  "reschedule_reason": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Why the time moved."
+                  }
+                },
+                "required": [
+                  "scheduled_time"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RescheduleAppointmentRead"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                },
+                "examples": {
+                  "NoNewTime": {
+                    "value": {
+                      "scheduled_time": [
+                        "This field is required."
+                      ]
+                    },
+                    "summary": "No new time"
+                  },
+                  "SameTime": {
+                    "value": {
+                      "scheduled_time": [
+                        "The appointment is already at this time. Choose a different time."
+                      ]
+                    },
+                    "summary": "Same time"
+                  },
+                  "TimeInThePast": {
+                    "value": {
+                      "scheduled_time": [
+                        "Choose a time in the future."
+                      ]
+                    },
+                    "summary": "Time in the past"
+                  },
+                  "CancelledOrCompleted": {
+                    "value": {
+                      "appointment": [
+                        "Only a pending or confirmed appointment can be rescheduled"
+                      ]
+                    },
+                    "summary": "Cancelled or completed"
+                  }
+                }
+              }
+            },
+            "description": "The request was refused. Each key names the field at fault."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotFound": {
+                    "value": {
+                      "detail": "No Appointment matches the given query."
+                    },
+                    "summary": "Not found"
+                  }
+                }
+              }
+            },
+            "description": "No appointment with this sqid at your laboratory."
+          }
+        }
+      }
+    },
+    "/api/lab/appointments/book": {
+      "post": {
+        "operationId": "api_lab_appointments_book_create",
+        "description": "A laboratory's admin and receptionists. Send the patient's HIN as `patient` and a `scheduled_time` in the future. The appointment is always booked at your own laboratory, so no facility is sent. `staff` is optional: send the sqid of a staff member of your laboratory to name who will see the patient. The appointment starts as `pending`.",
+        "summary": "Book an appointment at your laboratory",
+        "tags": [
+          "Appointments"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookUnitAppointmentWrite"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/BookUnitAppointmentWrite"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/BookUnitAppointmentWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookAppointmentRead"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                },
+                "examples": {
+                  "MissingPatient": {
+                    "value": {
+                      "patient": [
+                        "This field is required."
+                      ]
+                    },
+                    "summary": "Missing patient"
+                  },
+                  "StaffAtAnotherFacility": {
+                    "value": {
+                      "staff": [
+                        "Staff not found at this facility."
+                      ]
+                    },
+                    "summary": "Staff at another facility"
+                  },
+                  "UnknownPatientOrStaff": {
+                    "value": {
+                      "patient": [
+                        "Object with hin=DH00000000 does not exist."
+                      ],
+                      "staff": [
+                        "Object with sqid=abc1234 does not exist."
+                      ]
+                    },
+                    "summary": "Unknown patient or staff"
+                  },
+                  "TimeInThePast": {
+                    "value": {
+                      "scheduled_time": [
+                        "Choose a time in the future."
+                      ]
+                    },
+                    "summary": "Time in the past"
+                  },
+                  "TypeTooLong": {
+                    "value": {
+                      "type": [
+                        "Ensure this field has no more than 20 characters."
+                      ]
+                    },
+                    "summary": "Type too long"
+                  }
+                }
+              }
+            },
+            "description": "The request was refused. Each key names the field at fault."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          }
+        }
+      }
+    },
+    "/api/lab/appointments/staff": {
+      "get": {
+        "operationId": "api_lab_appointments_staff_list",
+        "description": "Returns the appointments booked with the logged-in staff member at their laboratory and, when it is a hospital's arm, at the hospital. For every appointment at the laboratory, the desk uses `GET /api/lab/appointments` instead.",
+        "summary": "List appointments assigned to this staff at your laboratory",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "patient",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Return appointments for the patient with this HIN"
+          },
+          {
+            "in": "query",
+            "name": "scheduled_time_gte",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Return appointments scheduled on or after this datetime (ISO 8601 format)"
+          },
+          {
+            "in": "query",
+            "name": "scheduled_time_lte",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Return appointments scheduled on or before this datetime (ISO 8601 format)"
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search appointments by patient's first name, last name, middle name, email or HIN"
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "cancelled",
+                "completed",
+                "confirmed",
+                "missed",
+                "pending"
+              ]
+            },
+            "description": "Return appointments with this status\n\n* `pending` - Pending\n* `confirmed` - Confirmed\n* `cancelled` - Cancelled\n* `completed` - Completed\n* `missed` - Missed"
+          },
+          {
+            "in": "query",
+            "name": "timeframe",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "history",
+                "today",
+                "upcoming"
+              ]
+            },
+            "description": "Which appointments to return: 'upcoming' for appointments later today or on a future day, 'today' for appointments scheduled for the rest of today, 'history' for appointments that have already passed. A day runs from midnight to midnight in Lagos time.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "Appointments"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedHospitalAppointmentList"
                 }
               }
             },
@@ -8216,6 +9829,101 @@
         }
       }
     },
+    "/api/lab/test-order-items/mine/{sqid}": {
+      "get": {
+        "operationId": "api_lab_test_order_items_mine_retrieve",
+        "description": "Opens one ordered test by the sqid of the order item, the id the lab result notification carries. Your own test, or with the `X-Acting-For` header one of a dependant you are a guardian of or a patient whose proxy grant gives you `view`. `result_info` is empty until a doctor has accepted a result from a check-in. Anything else is a 404.",
+        "summary": "Read one of the patient's lab tests with its result",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Patient"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabTestOrderItemRead"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": "No test with this sqid that you can act for."
+          }
+        }
+      }
+    },
     "/api/lab/test-orders": {
       "get": {
         "operationId": "api_lab_test_orders_list",
@@ -8701,6 +10409,7 @@
     "/api/lab/test-orders/items/{item_sqid}/result/approve-by-doctor": {
       "patch": {
         "operationId": "api_lab_test_orders_items_result_approve_by_doctor_partial_update",
+        "description": "The doctor's approval makes the result available to the patient. The patient, and the guardians and proxies who may view their records, get an inbox notification and a push saying which test is ready. It never carries the result. The lab admin's approval, which comes first, tells nobody.",
         "summary": "Approve a lab test result for an item by a doctor only after the lab admin approval",
         "parameters": [
           {
@@ -9096,6 +10805,256 @@
         }
       }
     },
+    "/api/notifications": {
+      "get": {
+        "operationId": "api_notifications_list",
+        "description": "For a signed-in patient account: its own inbox, newest first, in pages. Pass `category` (`clinical`, `appointments`, `financial` or `security`) to see one kind only; any other value is a 400. Each row says what happened, its category, what it opens (`target_type` and `target_id`), and `read_at`, null while unread. Proxies and guardians see their own notifications here, never the patient's inbox.",
+        "summary": "List my notifications",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "appointments",
+                "clinical",
+                "financial",
+                "security"
+              ]
+            },
+            "description": "Only this kind of notification."
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "tags": [
+          "Notifications"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedNotificationReadList"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/notifications/{sqid}/read": {
+      "post": {
+        "operationId": "api_notifications_read_create",
+        "description": "For a signed-in patient account. Marks one of its own notifications read and answers with it. Marking it again changes nothing. Someone else's notification is a 404.",
+        "summary": "Mark one notification read",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Notifications"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationRead"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/notifications/devices/register": {
+      "post": {
+        "operationId": "api_notifications_devices_register_create",
+        "description": "For a signed-in patient account. Send the `token` Firebase gave this phone or browser and its `platform` (`android`, `ios` or `web`). Phones also send the `device_id` from native sign-in; it must be one of this account's active sign-ins, or the answer is a 400 on `device_id`. Call it after sign-in, when Firebase issues a new token, and on every app open: a known token is switched back on, a token used by another account moves to this one, and a phone that sends a new token for the same `device_id` keeps one entry. A phone stops getting pushes once its sign-in ends. Answers with the device.",
+        "summary": "Register this phone or browser for pushes",
+        "tags": [
+          "Notifications"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterPushDevice"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterPushDevice"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterPushDevice"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushDeviceRead"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/notifications/devices/remove": {
+      "post": {
+        "operationId": "api_notifications_devices_remove_create",
+        "description": "For a signed-in patient account. Send the `token` of one of this account's devices; it gets no more pushes until it is registered again. The web app calls this at sign-out. Removing a device already removed is fine. A token that is not one of this account's devices is a 404.",
+        "summary": "Stop pushes to this browser or phone",
+        "tags": [
+          "Notifications"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemovePushDevice"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/RemovePushDevice"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/RemovePushDevice"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          }
+        }
+      }
+    },
+    "/api/notifications/read-all": {
+      "post": {
+        "operationId": "api_notifications_read_all_create",
+        "description": "For a signed-in patient account. Marks every unread notification in its own inbox read.",
+        "summary": "Mark all my notifications read",
+        "tags": [
+          "Notifications"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No response body"
+          }
+        }
+      }
+    },
+    "/api/notifications/unread-count": {
+      "get": {
+        "operationId": "api_notifications_unread_count_retrieve",
+        "description": "For a signed-in patient account: how many of its own notifications are unread, for the bell badge.",
+        "summary": "Count my unread notifications",
+        "tags": [
+          "Notifications"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCount"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/patients/{hin}/dependants": {
       "post": {
         "operationId": "api_patients_dependants_create_2",
@@ -9475,8 +11434,18 @@
     "/api/patients/dashboard": {
       "get": {
         "operationId": "api_patients_dashboard_retrieve",
-        "description": "A page of the patient's SOAP notes (`medical_records`, paginated with `page` and `size`) and their profile (`patient_info`).",
+        "description": "A page of the patient's SOAP notes (`medical_records`, paginated with `page` and `size`) and their profile (`patient_info`). Yours, or with `X-Acting-For` those of a dependant you are a guardian of or a patient whose proxy grant gives you `view`.",
         "summary": "Get the patient's dashboard",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          }
+        ],
         "tags": [
           "Patient"
         ],
@@ -9626,6 +11595,17 @@
     "/api/patients/emergency": {
       "patch": {
         "operationId": "api_patients_emergency_partial_update",
+        "description": "Switches emergency access on or off for you, or with `X-Acting-For` for a dependant you are a guardian of or a patient whose proxy grant gives you `manage`.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          }
+        ],
         "tags": [
           "Patient"
         ],
@@ -9723,6 +11703,17 @@
     "/api/patients/id-card": {
       "post": {
         "operationId": "api_patients_id_card_create",
+        "description": "Makes an ID card for you, or with `X-Acting-For` for a dependant you are a guardian of or a patient whose proxy grant gives you `view`.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          }
+        ],
         "tags": [
           "Patient"
         ],
@@ -9821,7 +11812,18 @@
     "/api/patients/profile": {
       "patch": {
         "operationId": "api_patients_profile_partial_update",
+        "description": "Changes your name and phone number, or with `X-Acting-For` those of a dependant you are a guardian of or a patient whose proxy grant gives you `manage`.",
         "summary": "Update patient name and phone number",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          }
+        ],
         "tags": [
           "Patient"
         ],
@@ -10186,8 +12188,18 @@
     "/api/patients/visit-metrics": {
       "get": {
         "operationId": "api_patients_visit_metrics_retrieve",
-        "description": "A visit is a check-in, or an appointment that was confirmed or completed. `total_visits` counts them at every hospital. `last_visit` is the latest of them: an appointment's scheduled time or a check-in's time. `last_check_in` is the time of the latest check-in. `upcoming_appointment` is the pending appointment scheduled soonest from now, or null. `patient_info.acct_type` is null here, because you pay differently at each hospital.",
+        "description": "Your numbers or, with `X-Acting-For`, those of a dependant you are a guardian of or a patient whose proxy grant gives you `view`. A visit is a check-in, or an appointment that was confirmed or completed. `total_visits` counts them at every hospital. `last_visit` is the latest of them: an appointment's scheduled time or a check-in's time. `last_check_in` is the time of the latest check-in. `upcoming_appointment` is the pending or confirmed appointment scheduled soonest from now, or null. `patient_info.acct_type` is null here, because you pay differently at each hospital.",
         "summary": "Get your visit numbers",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          }
+        ],
         "tags": [
           "Patient"
         ],
@@ -10216,9 +12228,17 @@
     "/api/patients/visits": {
       "get": {
         "operationId": "api_patients_visits_list",
-        "description": "Your check-ins and appointments at every hospital, newest first. With `type=check-ins` or `type=appointments`, each row is a check-in or an appointment. Without `type`, each row is a timeline entry: `type` ('appointment' or 'check-in'), `time` (an appointment's scheduled time or a check-in's time) and the `appointment` or `check_in` itself, the other null. Appointments of every status are listed.",
+        "description": "Your check-ins and appointments at every hospital, newest first, or with `X-Acting-For` those of a dependant you are a guardian of or a patient whose proxy grant gives you `view`. With `type=check-ins` or `type=appointments`, each row is a check-in or an appointment. Without `type`, each row is a timeline entry: `type` ('appointment' or 'check-in'), `time` (an appointment's scheduled time or a check-in's time) and the `appointment` or `check_in` itself, the other null. Appointments of every status are listed.",
         "summary": "List your visits",
         "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
           {
             "name": "page",
             "required": false,
@@ -10818,6 +12838,7 @@
     "/api/pharmacy/orders/create": {
       "post": {
         "operationId": "api_pharmacy_orders_create_create",
+        "description": "One order tells the patient, and the guardians and proxies who may view their records, once, however many drugs it holds: an inbox notification and a push saying a prescription was added and where. It never names a drug.",
         "summary": "Create a new drug order",
         "tags": [
           "Pharmacy"
@@ -10958,8 +12979,17 @@
     "/api/pharmacy/patients/drug-records": {
       "get": {
         "operationId": "api_pharmacy_patients_drug_records_list",
+        "description": "Your medicines, or with the `X-Acting-For` header those of a dependant you are a guardian of or a patient whose proxy grant gives you `view`.",
         "summary": "Get all drug records for a patient",
         "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
           {
             "name": "page",
             "required": false,
@@ -11083,6 +13113,968 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RadiologyActivityChart"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/radiology/appointments": {
+      "get": {
+        "operationId": "api_radiology_appointments_list",
+        "description": "Every appointment at the caller's radiology unit, for its desk: the radiology unit's admin and receptionists.",
+        "summary": "List all appointments at your radiology unit",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "patient",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Return appointments for the patient with this HIN"
+          },
+          {
+            "in": "query",
+            "name": "scheduled_time_gte",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Return appointments scheduled on or after this datetime (ISO 8601 format)"
+          },
+          {
+            "in": "query",
+            "name": "scheduled_time_lte",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Return appointments scheduled on or before this datetime (ISO 8601 format)"
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search appointments by patient's first name, last name, middle name, email or HIN"
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "cancelled",
+                "completed",
+                "confirmed",
+                "missed",
+                "pending"
+              ]
+            },
+            "description": "Return appointments with this status\n\n* `pending` - Pending\n* `confirmed` - Confirmed\n* `cancelled` - Cancelled\n* `completed` - Completed\n* `missed` - Missed"
+          },
+          {
+            "in": "query",
+            "name": "timeframe",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "history",
+                "today",
+                "tomorrow",
+                "upcoming"
+              ]
+            },
+            "description": "Which appointments to return: 'today', 'tomorrow', 'upcoming' (after tomorrow) or 'history'. A day runs from midnight to midnight in Lagos time.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "Appointments"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedHospitalAppointmentList"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/radiology/appointments/{sqid}": {
+      "get": {
+        "operationId": "api_radiology_appointments_retrieve",
+        "description": "Returns one appointment at the caller's radiology unit by its sqid. For the radiology unit's admin and receptionists.",
+        "summary": "Get one appointment at your radiology unit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Appointments"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HospitalAppointment"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotFound": {
+                    "value": {
+                      "detail": "No Appointment matches the given query."
+                    },
+                    "summary": "Not found"
+                  }
+                }
+              }
+            },
+            "description": "No appointment with this sqid at your radiology unit."
+          }
+        }
+      }
+    },
+    "/api/radiology/appointments/{sqid}/cancel": {
+      "post": {
+        "operationId": "api_radiology_appointments_cancel_create",
+        "description": "Cancels a pending or confirmed appointment at your radiology unit. `cancellation_reason` is optional. For the radiology unit's admin and receptionists.",
+        "summary": "Cancel an appointment at your radiology unit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Appointments"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelAppointmentWrite"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelAppointmentWrite"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelAppointmentWrite"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelAppointmentRead"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                },
+                "examples": {
+                  "CancelledOrCompleted": {
+                    "value": {
+                      "appointment": [
+                        "Only a pending or confirmed appointment can be cancelled"
+                      ]
+                    },
+                    "summary": "Cancelled or completed"
+                  }
+                }
+              }
+            },
+            "description": "The request was refused. Each key names the field at fault."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotFound": {
+                    "value": {
+                      "detail": "No Appointment matches the given query."
+                    },
+                    "summary": "Not found"
+                  }
+                }
+              }
+            },
+            "description": "No appointment with this sqid at your radiology unit."
+          }
+        }
+      }
+    },
+    "/api/radiology/appointments/{sqid}/close": {
+      "post": {
+        "operationId": "api_radiology_appointments_close_create",
+        "description": "Marks an appointment as completed, which is how the system learns the patient was seen and when their last visit was. Nothing clinical is recorded here; write the clinical record as usual, then close the appointment when you are finished. A radiology unit's staff (its radiologists, admin and receptionists) close an appointment at their radiology unit or, when it is a hospital's arm, at the hospital, booked with a staff member of their own role. Only a confirmed appointment can be closed.",
+        "summary": "Close an appointment at your radiology unit to show the patient was seen",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Appointments"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No response body"
+          }
+        }
+      }
+    },
+    "/api/radiology/appointments/{sqid}/confirm": {
+      "post": {
+        "operationId": "api_radiology_appointments_confirm_create",
+        "description": "Moves a pending appointment at your radiology unit to `confirmed`. Send `staff`, the sqid of a staff member of the radiology unit who will see the patient; it replaces any staff member already on the appointment. Any status other than `pending` is refused. For the radiology unit's admin and receptionists.",
+        "summary": "Confirm an appointment at your radiology unit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Appointments"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmAppointment"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmAppointment"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmAppointment"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HospitalAppointment"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                },
+                "examples": {
+                  "MissingStaff": {
+                    "value": {
+                      "staff": [
+                        "This field is required."
+                      ]
+                    },
+                    "summary": "Missing staff"
+                  },
+                  "StaffAtAnotherFacility": {
+                    "value": {
+                      "staff": [
+                        "Staff not found at this facility."
+                      ]
+                    },
+                    "summary": "Staff at another facility"
+                  },
+                  "UnknownStaff": {
+                    "value": {
+                      "staff": [
+                        "Object with sqid=abc1234 does not exist."
+                      ]
+                    },
+                    "summary": "Unknown staff"
+                  },
+                  "NotPending": {
+                    "value": {
+                      "appointment": [
+                        "Only a pending appointment can be confirmed"
+                      ]
+                    },
+                    "summary": "Not pending"
+                  }
+                }
+              }
+            },
+            "description": "The request was refused. Each key names the field at fault."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotFound": {
+                    "value": {
+                      "detail": "No Appointment matches the given query."
+                    },
+                    "summary": "Not found"
+                  }
+                }
+              }
+            },
+            "description": "No appointment with this sqid at your radiology unit."
+          }
+        }
+      }
+    },
+    "/api/radiology/appointments/{sqid}/reschedule": {
+      "patch": {
+        "operationId": "api_radiology_appointments_reschedule_partial_update",
+        "description": "Moves a pending or confirmed appointment at your radiology unit to a new time. Send the new `scheduled_time`, which must differ from the current one, and optionally a new `type` or `note`, and a `reschedule_reason`. The `note` changes only when you send one. The status is kept. For the radiology unit's admin and receptionists.",
+        "summary": "Reschedule an appointment at your radiology unit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Appointments"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scheduled_time": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "The new time. Must be in the future and differ from the current one."
+                  },
+                  "type": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "nullable": true
+                  },
+                  "note": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Replaces the note only when sent."
+                  },
+                  "reschedule_reason": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Why the time moved."
+                  }
+                },
+                "required": [
+                  "scheduled_time"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RescheduleAppointmentRead"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                },
+                "examples": {
+                  "NoNewTime": {
+                    "value": {
+                      "scheduled_time": [
+                        "This field is required."
+                      ]
+                    },
+                    "summary": "No new time"
+                  },
+                  "SameTime": {
+                    "value": {
+                      "scheduled_time": [
+                        "The appointment is already at this time. Choose a different time."
+                      ]
+                    },
+                    "summary": "Same time"
+                  },
+                  "TimeInThePast": {
+                    "value": {
+                      "scheduled_time": [
+                        "Choose a time in the future."
+                      ]
+                    },
+                    "summary": "Time in the past"
+                  },
+                  "CancelledOrCompleted": {
+                    "value": {
+                      "appointment": [
+                        "Only a pending or confirmed appointment can be rescheduled"
+                      ]
+                    },
+                    "summary": "Cancelled or completed"
+                  }
+                }
+              }
+            },
+            "description": "The request was refused. Each key names the field at fault."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotFound": {
+                    "value": {
+                      "detail": "No Appointment matches the given query."
+                    },
+                    "summary": "Not found"
+                  }
+                }
+              }
+            },
+            "description": "No appointment with this sqid at your radiology unit."
+          }
+        }
+      }
+    },
+    "/api/radiology/appointments/book": {
+      "post": {
+        "operationId": "api_radiology_appointments_book_create",
+        "description": "A radiology unit's admin and receptionists. Send the patient's HIN as `patient` and a `scheduled_time` in the future. The appointment is always booked at your own radiology unit, so no facility is sent. `staff` is optional: send the sqid of a staff member of your unit to name who will see the patient. The appointment starts as `pending`.",
+        "summary": "Book an appointment at your radiology unit",
+        "tags": [
+          "Appointments"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookUnitAppointmentWrite"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/BookUnitAppointmentWrite"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/BookUnitAppointmentWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookAppointmentRead"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                },
+                "examples": {
+                  "MissingPatient": {
+                    "value": {
+                      "patient": [
+                        "This field is required."
+                      ]
+                    },
+                    "summary": "Missing patient"
+                  },
+                  "StaffAtAnotherFacility": {
+                    "value": {
+                      "staff": [
+                        "Staff not found at this facility."
+                      ]
+                    },
+                    "summary": "Staff at another facility"
+                  },
+                  "UnknownPatientOrStaff": {
+                    "value": {
+                      "patient": [
+                        "Object with hin=DH00000000 does not exist."
+                      ],
+                      "staff": [
+                        "Object with sqid=abc1234 does not exist."
+                      ]
+                    },
+                    "summary": "Unknown patient or staff"
+                  },
+                  "TimeInThePast": {
+                    "value": {
+                      "scheduled_time": [
+                        "Choose a time in the future."
+                      ]
+                    },
+                    "summary": "Time in the past"
+                  },
+                  "TypeTooLong": {
+                    "value": {
+                      "type": [
+                        "Ensure this field has no more than 20 characters."
+                      ]
+                    },
+                    "summary": "Type too long"
+                  }
+                }
+              }
+            },
+            "description": "The request was refused. Each key names the field at fault."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          }
+        }
+      }
+    },
+    "/api/radiology/appointments/staff": {
+      "get": {
+        "operationId": "api_radiology_appointments_staff_list",
+        "description": "Returns the appointments booked with the logged-in staff member at their radiology unit and, when it is a hospital's arm, at the hospital. For every appointment at the radiology unit, the desk uses `GET /api/radiology/appointments` instead.",
+        "summary": "List appointments assigned to this staff at your radiology unit",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "patient",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Return appointments for the patient with this HIN"
+          },
+          {
+            "in": "query",
+            "name": "scheduled_time_gte",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Return appointments scheduled on or after this datetime (ISO 8601 format)"
+          },
+          {
+            "in": "query",
+            "name": "scheduled_time_lte",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Return appointments scheduled on or before this datetime (ISO 8601 format)"
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search appointments by patient's first name, last name, middle name, email or HIN"
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "cancelled",
+                "completed",
+                "confirmed",
+                "missed",
+                "pending"
+              ]
+            },
+            "description": "Return appointments with this status\n\n* `pending` - Pending\n* `confirmed` - Confirmed\n* `cancelled` - Cancelled\n* `completed` - Completed\n* `missed` - Missed"
+          },
+          {
+            "in": "query",
+            "name": "timeframe",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "history",
+                "today",
+                "upcoming"
+              ]
+            },
+            "description": "Which appointments to return: 'upcoming' for appointments later today or on a future day, 'today' for appointments scheduled for the rest of today, 'history' for appointments that have already passed. A day runs from midnight to midnight in Lagos time.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "Appointments"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedHospitalAppointmentList"
                 }
               }
             },
@@ -11512,6 +14504,101 @@
         }
       }
     },
+    "/api/radiology/orders/items/mine/{item_sqid}": {
+      "get": {
+        "operationId": "api_radiology_orders_items_mine_retrieve",
+        "description": "Opens one ordered scan by the sqid of the order item, the id the scan result notification carries. Your own scan, or with the `X-Acting-For` header one of a dependant you are a guardian of or a patient whose proxy grant gives you `view`. `result_info` is empty until a doctor has approved the result. Anything else is a 404.",
+        "summary": "Read one of the patient's scans with its result",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
+          {
+            "in": "path",
+            "name": "item_sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Patient"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanOrderItemWithResultRead"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": "No scan with this sqid that you can act for."
+          }
+        }
+      }
+    },
     "/api/radiology/patients": {
       "get": {
         "operationId": "api_radiology_patients_list",
@@ -11614,6 +14701,7 @@
     "/api/radiology/results": {
       "post": {
         "operationId": "api_radiology_results_create",
+        "description": "A result on a scan the radiologist ordered themselves is approved at once, and the patient, with the guardians and proxies who may view their records, get an inbox notification and a push saying which scan is ready. A result that waits for a doctor tells nobody until the doctor approves it.",
         "summary": "Upload a scan result with media attachments",
         "tags": [
           "Radiology"
@@ -11658,6 +14746,7 @@
     "/api/radiology/results/{result_sqid}/accept": {
       "patch": {
         "operationId": "api_radiology_results_accept_partial_update",
+        "description": "The doctor's approval makes the result available to the patient. The patient, and the guardians and proxies who may view their records, get an inbox notification and a push saying which scan is ready. It never carries the result.",
         "summary": "Accept a scan result",
         "parameters": [
           {
@@ -12331,6 +15420,101 @@
               }
             },
             "description": ""
+          }
+        }
+      }
+    },
+    "/api/records/discharge-forms/mine/{sqid}": {
+      "get": {
+        "operationId": "api_records_discharge_forms_mine_retrieve",
+        "description": "Opens the doctor's discharge form by its sqid, the id the new-record notification carries. It shows the follow-up (clinic, date, time and instructions), who wrote the form and when, and nothing of the clinical content. Your own form, or with the `X-Acting-For` header one of a dependant you are a guardian of or a patient whose proxy grant gives you `view`. The nurse's discharge form is not for patients. Anything else is a 404.",
+        "summary": "Read one of the patient's discharge forms",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Patient"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientDischargeFormRead"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": "No discharge form with this sqid that you can act for."
           }
         }
       }
@@ -13089,7 +16273,7 @@
     "/api/records/soap-note/additional-notes": {
       "post": {
         "operationId": "api_records_soap_note_additional_notes_create",
-        "description": "Send the SOAP note's sqid in `soap_note`. The note must belong to your hospital.",
+        "description": "Send the SOAP note's sqid in `soap_note`. The note must belong to your hospital. The note keeps who wrote it. The patient, and the guardians and proxies who may view their records, get an inbox notification and a push saying a record was updated and where. It never carries what the note says.",
         "summary": "Create additional notes for a SOAP note",
         "tags": [
           "Records - Soap Note"
@@ -13139,9 +16323,17 @@
     "/api/records/soap-notes": {
       "get": {
         "operationId": "api_records_soap_notes_list",
-        "description": "A patient sees their own SOAP notes. A hospital account sees the notes of its hospital. Anyone else is refused.",
+        "description": "A patient sees their own SOAP notes, or with the `X-Acting-For` header those of a dependant they are a guardian of or a patient whose proxy grant gives them `view`. A hospital account sees the notes of its hospital. Anyone else is refused.",
         "summary": "List Soap Notes for a patient",
         "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
           {
             "name": "page",
             "required": false,
@@ -13186,39 +16378,31 @@
         }
       }
     },
-    "/api/records/soap-notes/subaccounts/{hin}": {
+    "/api/records/soap-notes/mine/{sqid}": {
       "get": {
-        "operationId": "api_records_soap_notes_subaccounts_list",
+        "operationId": "api_records_soap_notes_mine_retrieve",
+        "description": "Opens one SOAP note by its sqid, the id the new-record and record-updated notifications carry. Your own note, or with the `X-Acting-For` header one of a dependant you are a guardian of or a patient whose proxy grant gives you `view`. Anything else is a 404.",
+        "summary": "Read one of the patient's SOAP notes",
         "parameters": [
           {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
+          {
             "in": "path",
-            "name": "hin",
+            "name": "sqid",
             "schema": {
               "type": "string"
             },
             "required": true
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "A page number within the paginated result set.",
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "size",
-            "required": false,
-            "in": "query",
-            "description": "Number of results to return per page.",
-            "schema": {
-              "type": "integer"
-            }
           }
         ],
         "tags": [
-          "Soap Notes"
+          "Patient"
         ],
         "security": [
           {
@@ -13233,28 +16417,75 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PaginatedSoapNoteReadList"
+                  "$ref": "#/components/schemas/SoapNoteRead"
                 }
               }
             },
             "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": "No note with this sqid that you can act for."
           }
         }
       }
     },
-    "/api/records/summaries/{hin}": {
+    "/api/records/summaries": {
       "get": {
         "operationId": "api_records_summaries_list",
-        "description": "The HIN must be the logged-in patient's own, or one of their dependants. Any other HIN returns 404.",
+        "description": "Your own medical summary, or with the `X-Acting-For` header that of a dependant you are a guardian of or a patient whose proxy grant gives you `view`.",
         "summary": "Get a patient's medical summary",
         "parameters": [
           {
-            "in": "path",
-            "name": "hin",
+            "in": "header",
+            "name": "X-Acting-For",
             "schema": {
               "type": "string"
             },
-            "required": true
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
           },
           {
             "in": "query",
@@ -13311,8 +16542,17 @@
     "/api/records/vital-signs/mine": {
       "get": {
         "operationId": "api_records_vital_signs_mine_list",
+        "description": "Your vital signs, or with the `X-Acting-For` header those of a dependant you are a guardian of or a patient whose proxy grant gives you `view`. The signed-in account needs a plan, as for your own.",
         "summary": "List patient vital signs",
         "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
           {
             "name": "page",
             "required": false,
@@ -14175,7 +17415,7 @@
           "status": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/StatusEf0Enum"
+                "$ref": "#/components/schemas/StatusD30Enum"
               }
             ],
             "readOnly": true
@@ -14198,7 +17438,7 @@
           "appointments_booked": {
             "$ref": "#/components/schemas/DashboardCountWithPercentChange"
           },
-          "in_progress_appointments": {
+          "checked_in_appointments": {
             "type": "integer"
           },
           "cancelled_appointments": {
@@ -14208,7 +17448,7 @@
         "required": [
           "appointments_booked",
           "cancelled_appointments",
-          "in_progress_appointments"
+          "checked_in_appointments"
         ]
       },
       "ApproveFacilityApplication": {
@@ -14287,6 +17527,45 @@
         ],
         "type": "string",
         "description": "* `laboratory` - laboratory\n* `radiology` - radiology\n* `pharmacy` - pharmacy"
+      },
+      "ArmInfo": {
+        "type": "object",
+        "description": "One of a hospital's arms, as its staff see it.",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TypeB40Enum"
+              }
+            ],
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "readOnly": true,
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "email",
+          "name",
+          "phone",
+          "sqid",
+          "type"
+        ]
       },
       "ArmLink": {
         "type": "object",
@@ -14441,7 +17720,7 @@
           "target_type": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/TargetTypeEnum"
+                "$ref": "#/components/schemas/AuditLogTargetTypeEnum"
               }
             ],
             "readOnly": true
@@ -14485,6 +17764,16 @@
         "type": "string",
         "description": "* `test_order_created` - Test Order Created\n* `test_order_item_accepted` - Test Order Item Accepted\n* `test_order_item_rejected` - Test Order Item Rejected\n* `test_specimen_collection_recorded` - Test Specimen Collection Recorded\n* `test_result_submitted` - Test Result Submitted\n* `test_result_resubmitted` - Test Result Resubmitted\n* `test_result_approved_by_lab_admin` - Test Result Approved by Lab Admin\n* `test_result_approved_by_doctor` - Test Result Approved by Doctor\n* `test_result_rejected_by_lab_admin` - Test Result Rejected by Lab Admin\n* `test_result_rejected_by_doctor` - Test Result Rejected by Doctor\n* `test_result_downloaded` - Test Result Downloaded\n* `scan_result_downloaded` - Scan Result Downloaded"
       },
+      "AuditLogTargetTypeEnum": {
+        "enum": [
+          "lab_test_order",
+          "lab_test_order_item",
+          "lab_test_result",
+          "scan_result"
+        ],
+        "type": "string",
+        "description": "* `lab_test_order` - Test Order\n* `lab_test_order_item` - Test Order Item\n* `lab_test_result` - Test Result\n* `scan_result` - Scan Result"
+      },
       "AuditLogTypeEnum": {
         "enum": [
           "laboratory",
@@ -14520,7 +17809,8 @@
                 "$ref": "#/components/schemas/StaffMembershipInfo"
               }
             ],
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "patient_info": {
             "allOf": [
@@ -14545,13 +17835,13 @@
             "format": "date-time",
             "readOnly": true
           },
-          "hospital": {
+          "facility": {
             "type": "string",
             "readOnly": true
           }
         },
         "required": [
-          "hospital",
+          "facility",
           "note",
           "patient_info",
           "scheduled_time",
@@ -14561,7 +17851,44 @@
       },
       "BookAppointmentWrite": {
         "type": "object",
-        "description": "A receptionist books a patient with a staff member of their own hospital.\nThe appointment is always at the receptionist's hospital.",
+        "description": "A receptionist books a patient with a staff member at their own facility or,\nfor a hospital, at one of its active laboratory or radiology arms.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "scheduled_time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "patient": {
+            "type": "string",
+            "description": "The patient's HIN."
+          },
+          "facility": {
+            "type": "string",
+            "description": "The sqid of your facility or of one of your hospital's active arms."
+          },
+          "staff": {
+            "type": "string",
+            "description": "The sqid of a staff member at that facility."
+          }
+        },
+        "required": [
+          "facility",
+          "patient",
+          "scheduled_time",
+          "staff"
+        ]
+      },
+      "BookUnitAppointmentWrite": {
+        "type": "object",
+        "description": "Laboratory or radiology staff book a patient at their own unit. The unit is\nnot sent: it is the caller's facility of the type the view puts in the context\nas `facility_type`.",
         "properties": {
           "type": {
             "type": "string",
@@ -14582,13 +17909,13 @@
           },
           "staff": {
             "type": "string",
-            "description": "The sqid of a staff member at your hospital."
+            "nullable": true,
+            "description": "Optional. The sqid of a staff member at your unit."
           }
         },
         "required": [
           "patient",
-          "scheduled_time",
-          "staff"
+          "scheduled_time"
         ]
       },
       "CancelAppointmentRead": {
@@ -14611,7 +17938,7 @@
           "status": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/StatusEf0Enum"
+                "$ref": "#/components/schemas/StatusD30Enum"
               }
             ],
             "readOnly": true
@@ -14845,6 +18172,16 @@
           "staff_info"
         ]
       },
+      "CategoryEnum": {
+        "enum": [
+          "clinical",
+          "appointments",
+          "financial",
+          "security"
+        ],
+        "type": "string",
+        "description": "* `clinical` - Clinical\n* `appointments` - Appointments\n* `financial` - Financial\n* `security` - Security"
+      },
       "CategoryTypeEnum": {
         "enum": [
           "hmo",
@@ -14941,6 +18278,24 @@
             ],
             "readOnly": true
           },
+          "appointment": {
+            "type": "string",
+            "nullable": true
+          },
+          "skip_appointment": {
+            "type": "boolean",
+            "writeOnly": true,
+            "default": false,
+            "description": "Check the patient in without their due appointment. The appointment is left as it is and closes as missed 30 minutes after its time."
+          },
+          "checked_in_by_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StaffMembershipBasicInfo"
+              }
+            ],
+            "readOnly": true
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -14960,6 +18315,7 @@
           }
         },
         "required": [
+          "checked_in_by_info",
           "closed_at",
           "created_at",
           "escalated_at",
@@ -15276,6 +18632,7 @@
       },
       "ConfirmAppointment": {
         "type": "object",
+        "description": "Confirms the appointment given as the instance with the staff member who\nwill see the patient. They must work at the appointment's facility itself,\nas when booking: a hospital's arm is a facility of its own.",
         "properties": {
           "staff": {
             "type": "string",
@@ -17180,11 +20537,15 @@
           "sqid": {
             "type": "string",
             "readOnly": true
+          },
+          "type": {
+            "$ref": "#/components/schemas/TypeB40Enum"
           }
         },
         "required": [
           "name",
-          "sqid"
+          "sqid",
+          "type"
         ]
       },
       "FacilityDetails": {
@@ -17930,7 +21291,7 @@
           "status": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/StatusEf0Enum"
+                "$ref": "#/components/schemas/StatusD30Enum"
               }
             ],
             "readOnly": true
@@ -17946,7 +21307,8 @@
                 "$ref": "#/components/schemas/StaffMembershipBasicInfo"
               }
             ],
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "patient": {
             "allOf": [
@@ -17981,12 +21343,17 @@
             "readOnly": true,
             "nullable": true
           },
-          "hospital_info": {
+          "facility_info": {
             "allOf": [
               {
                 "$ref": "#/components/schemas/FacilityBasicInfo"
               }
             ],
+            "readOnly": true
+          },
+          "check_in_status": {
+            "type": "string",
+            "nullable": true,
             "readOnly": true
           },
           "closed_at": {
@@ -18006,9 +21373,10 @@
         },
         "required": [
           "cancellation_reason",
+          "check_in_status",
           "closed_at",
           "closed_by_info",
-          "hospital_info",
+          "facility_info",
           "id",
           "last_visited",
           "note",
@@ -18088,9 +21456,17 @@
             "type": "string",
             "format": "date-time",
             "readOnly": true
+          },
+          "appointments_requests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppointmentSummary"
+            },
+            "readOnly": true
           }
         },
         "required": [
+          "appointments_requests",
           "created_at",
           "patient_info",
           "sqid",
@@ -19610,6 +22986,68 @@
           "test_info"
         ]
       },
+      "LabTestOrderItemRead": {
+        "type": "object",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "order_sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "test": {
+            "type": "integer"
+          },
+          "test_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabTest"
+              }
+            ],
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatusDfcEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "specimen_collected_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "rejection_reason": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "result_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabTestResultRead"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          }
+        },
+        "required": [
+          "order_sqid",
+          "rejection_reason",
+          "result_info",
+          "specimen_collected_at",
+          "sqid",
+          "status",
+          "test",
+          "test_info"
+        ]
+      },
       "LabTestOrderItemStatusCounts": {
         "type": "object",
         "description": "How many ordered tests the laboratory has in each status.",
@@ -20247,8 +23685,8 @@
             "format": "date-time",
             "readOnly": true
           },
-          "id": {
-            "type": "integer",
+          "sqid": {
+            "type": "string",
             "readOnly": true
           },
           "additional_notes": {
@@ -20286,12 +23724,12 @@
           "created_at",
           "drug_orders_info",
           "hospital_info",
-          "id",
           "investigation_docs",
           "lab_tests_info",
           "patient_info",
           "primary_diagnosis",
           "scans_info",
+          "sqid",
           "staff_info",
           "vital_signs_info"
         ]
@@ -20494,7 +23932,7 @@
             "maxLength": 100
           },
           "platform": {
-            "$ref": "#/components/schemas/PlatformEnum"
+            "$ref": "#/components/schemas/NativeLoginPlatformEnum"
           },
           "identifier": {
             "type": "string",
@@ -20523,6 +23961,14 @@
           "platform"
         ]
       },
+      "NativeLoginPlatformEnum": {
+        "enum": [
+          "android",
+          "ios"
+        ],
+        "type": "string",
+        "description": "* `android` - Android\n* `ios` - iOS"
+      },
       "NativeRefresh": {
         "type": "object",
         "properties": {
@@ -20533,6 +23979,80 @@
         "required": [
           "refresh"
         ]
+      },
+      "NotificationRead": {
+        "type": "object",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "event": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "category": {
+            "$ref": "#/components/schemas/CategoryEnum"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string"
+          },
+          "target_type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotificationReadTargetTypeEnum"
+              }
+            ],
+            "description": "What it opens: one of appointment, lab_result, scan_result, soap_note, inpatient_discharge, prescription, billing.\n\n* `appointment` - Appointment\n* `lab_result` - Lab result\n* `scan_result` - Scan result\n* `soap_note` - SOAP note\n* `inpatient_discharge` - Inpatient discharge\n* `prescription` - Prescription\n* `billing` - Billing"
+          },
+          "target_id": {
+            "type": "string",
+            "description": "The public id of what it opens. Empty for billing.",
+            "maxLength": 50
+          },
+          "patient_hin": {
+            "type": "string",
+            "description": "The HIN of the patient it belongs to. Send it as X-Acting-For when it is not yours. Empty for billing.",
+            "maxLength": 20
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "read_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When it was read. Null while unread."
+          }
+        },
+        "required": [
+          "body",
+          "category",
+          "created_at",
+          "event",
+          "sqid",
+          "target_type",
+          "title"
+        ]
+      },
+      "NotificationReadTargetTypeEnum": {
+        "enum": [
+          "appointment",
+          "lab_result",
+          "scan_result",
+          "soap_note",
+          "inpatient_discharge",
+          "prescription",
+          "billing"
+        ],
+        "type": "string",
+        "description": "* `appointment` - Appointment\n* `lab_result` - Lab result\n* `scan_result` - Scan result\n* `soap_note` - SOAP note\n* `inpatient_discharge` - Inpatient discharge\n* `prescription` - Prescription\n* `billing` - Billing"
       },
       "NullEnum": {
         "enum": [
@@ -21339,6 +24859,37 @@
           }
         }
       },
+      "PaginatedArmInfoList": {
+        "type": "object",
+        "required": [
+          "count",
+          "results"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "example": 123
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=4"
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=2"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArmInfo"
+            }
+          }
+        }
+      },
       "PaginatedAuditLogList": {
         "type": "object",
         "required": [
@@ -22052,6 +25603,37 @@
           }
         }
       },
+      "PaginatedNotificationReadList": {
+        "type": "object",
+        "required": [
+          "count",
+          "results"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "example": 123
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=4"
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=2"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationRead"
+            }
+          }
+        }
+      },
       "PaginatedNurseCheckInQueueList": {
         "type": "object",
         "required": [
@@ -22300,7 +25882,7 @@
           }
         }
       },
-      "PaginatedPublicHospitalList": {
+      "PaginatedPublicFacilityList": {
         "type": "object",
         "required": [
           "count",
@@ -22326,7 +25908,7 @@
           "results": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/PublicHospital"
+              "$ref": "#/components/schemas/PublicFacility"
             }
           }
         }
@@ -23307,6 +26889,114 @@
           }
         }
       },
+      "PatientAppointment": {
+        "type": "object",
+        "description": "The appointment as its patient reads it: the sqid is the only id.",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatusD30Enum"
+              }
+            ],
+            "readOnly": true
+          },
+          "scheduled_time": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "staff": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StaffMembershipBasicInfo"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "patient": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PatientFullInfo"
+              }
+            ],
+            "readOnly": true
+          },
+          "last_visited": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "note": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "type": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "cancellation_reason": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "reschedule_reason": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "facility_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FacilityBasicInfo"
+              }
+            ],
+            "readOnly": true
+          },
+          "check_in_status": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true
+          },
+          "closed_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "closed_by_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StaffMembershipBasicInfo"
+              }
+            ],
+            "readOnly": true
+          }
+        },
+        "required": [
+          "cancellation_reason",
+          "check_in_status",
+          "closed_at",
+          "closed_by_info",
+          "facility_info",
+          "last_visited",
+          "note",
+          "patient",
+          "reschedule_reason",
+          "scheduled_time",
+          "sqid",
+          "staff",
+          "status",
+          "type"
+        ]
+      },
       "PatientBasicInfo": {
         "type": "object",
         "properties": {
@@ -23401,7 +27091,8 @@
           },
           "email": {
             "type": "string",
-            "format": "email"
+            "format": "email",
+            "readOnly": true
           },
           "phone_num": {
             "type": "string"
@@ -23426,6 +27117,61 @@
           "id_card",
           "lastname",
           "subscription"
+        ]
+      },
+      "PatientDischargeFormRead": {
+        "type": "object",
+        "description": "What a patient sees of the doctor's discharge form: when and with whom to follow\nup, and who wrote it. The clinical content stays with the staff.",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "follow_up_clinic": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "follow_up_date": {
+            "type": "string",
+            "format": "date",
+            "readOnly": true,
+            "nullable": true
+          },
+          "follow_up_time": {
+            "type": "string",
+            "format": "time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "follow_up_instructions": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "discharged_by_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StaffMembershipBasicInfo"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "created_at",
+          "discharged_by_info",
+          "follow_up_clinic",
+          "follow_up_date",
+          "follow_up_instructions",
+          "follow_up_time",
+          "sqid"
         ]
       },
       "PatientDrugRecord": {
@@ -24067,13 +27813,14 @@
         "type": "string",
         "description": "* `frothing` - Frothing/Foaming\n* `tongue_biting` - Tongue Biting\n* `eye_rolling` - Eye rolling\n* `incontinence` - Incontinence"
       },
-      "PlatformEnum": {
+      "Platform617Enum": {
         "enum": [
           "android",
-          "ios"
+          "ios",
+          "web"
         ],
         "type": "string",
-        "description": "* `android` - Android\n* `ios` - iOS"
+        "description": "* `android` - Android\n* `ios` - iOS\n* `web` - Web"
       },
       "PostProcedureStatusEnum": {
         "enum": [
@@ -24458,12 +28205,20 @@
           "status"
         ]
       },
-      "PublicHospital": {
+      "PublicFacility": {
         "type": "object",
-        "description": "A hospital as a patient sees it when choosing where to book.",
+        "description": "A facility as a patient sees it when choosing where to go.",
         "properties": {
           "sqid": {
             "type": "string",
+            "readOnly": true
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TypeB40Enum"
+              }
+            ],
             "readOnly": true
           },
           "name": {
@@ -24523,7 +28278,32 @@
           "profile_image",
           "sqid",
           "state",
-          "street"
+          "street",
+          "type"
+        ]
+      },
+      "PushDeviceRead": {
+        "type": "object",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Platform617Enum"
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "last_seen_at",
+          "platform",
+          "sqid"
         ]
       },
       "RadiologyActivityChart": {
@@ -24849,6 +28629,29 @@
           "sqid"
         ]
       },
+      "RegisterPushDevice": {
+        "type": "object",
+        "description": "Ensures that serializers only accept known fields.\nRaises a ValidationError if unknown fields are provided.",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The token Firebase gave this phone or browser.",
+            "maxLength": 500
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Platform617Enum"
+          },
+          "device_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The `device_id` from native sign-in. Phones send it; the web leaves it out."
+          }
+        },
+        "required": [
+          "platform",
+          "token"
+        ]
+      },
       "RejectFacilityApplication": {
         "type": "object",
         "properties": {
@@ -24903,6 +28706,19 @@
           "fields"
         ]
       },
+      "RemovePushDevice": {
+        "type": "object",
+        "description": "Ensures that serializers only accept known fields.\nRaises a ValidationError if unknown fields are provided.",
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
       "RepeatUntilEnum": {
         "enum": [
           "duration",
@@ -24913,7 +28729,7 @@
       },
       "RequestAppointmentWrite": {
         "type": "object",
-        "description": "A patient books for themselves at a hospital they choose, with a staff member\nof that hospital.",
+        "description": "A patient books for themselves at a hospital, laboratory or radiology unit\nthey choose, with a staff member of that facility itself. A hospital's arm is\nbooked with its own sqid, not through the hospital.",
         "properties": {
           "type": {
             "type": "string",
@@ -24928,17 +28744,17 @@
             "type": "string",
             "format": "date-time"
           },
-          "hospital": {
+          "facility": {
             "type": "string",
-            "description": "The hospital's sqid."
+            "description": "The sqid of the hospital, laboratory or radiology unit."
           },
           "staff": {
             "type": "string",
-            "description": "The sqid of a staff member at that hospital."
+            "description": "The sqid of a staff member at that facility."
           }
         },
         "required": [
-          "hospital",
+          "facility",
           "scheduled_time",
           "staff"
         ]
@@ -24973,7 +28789,7 @@
           "status": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/StatusEf0Enum"
+                "$ref": "#/components/schemas/StatusD30Enum"
               }
             ],
             "readOnly": true
@@ -25312,7 +29128,12 @@
             "nullable": true
           },
           "result_info": {
-            "type": "string",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ScanResultRead"
+              }
+            ],
+            "nullable": true,
             "readOnly": true
           }
         },
@@ -26173,8 +29994,8 @@
           "note": {
             "type": "string"
           },
-          "id": {
-            "type": "integer",
+          "sqid": {
+            "type": "string",
             "readOnly": true
           },
           "created_at": {
@@ -26185,9 +30006,9 @@
         },
         "required": [
           "created_at",
-          "id",
           "note",
-          "soap_note"
+          "soap_note",
+          "sqid"
         ]
       },
       "SoapNoteMultipartRequest": {
@@ -27109,6 +30930,17 @@
         "type": "string",
         "description": "* `submitted` - Submitted\n* `email_verified` - Email Verified\n* `in_review` - In Review\n* `approved` - Approved\n* `rejected` - Rejected"
       },
+      "StatusD30Enum": {
+        "enum": [
+          "pending",
+          "confirmed",
+          "cancelled",
+          "completed",
+          "missed"
+        ],
+        "type": "string",
+        "description": "* `pending` - Pending\n* `confirmed` - Confirmed\n* `cancelled` - Cancelled\n* `completed` - Completed\n* `missed` - Missed"
+      },
       "StatusD8fEnum": {
         "enum": [
           "active",
@@ -27130,16 +30962,6 @@
         ],
         "type": "string",
         "description": "* `pending` - Pending\n* `sample_collected` - Sample Collected\n* `in_progress` - In Progress\n* `result_ready` - Result Ready\n* `result_accepted_by_lab_admin` - Result Accepted By Lab Admin\n* `result_accepted_by_doctor` - Result Accepted By Doctor\n* `rejected` - Rejected"
-      },
-      "StatusEf0Enum": {
-        "enum": [
-          "pending",
-          "confirmed",
-          "cancelled",
-          "completed"
-        ],
-        "type": "string",
-        "description": "* `pending` - Pending\n* `confirmed` - Confirmed\n* `cancelled` - Cancelled\n* `completed` - Completed"
       },
       "SubAccountStat": {
         "type": "object",
@@ -27484,16 +31306,6 @@
           "total_users"
         ]
       },
-      "TargetTypeEnum": {
-        "enum": [
-          "lab_test_order",
-          "lab_test_order_item",
-          "lab_test_result",
-          "scan_result"
-        ],
-        "type": "string",
-        "description": "* `lab_test_order` - Test Order\n* `lab_test_order_item` - Test Order Item\n* `lab_test_result` - Test Result\n* `scan_result` - Scan Result"
-      },
       "TaskCreate": {
         "type": "object",
         "properties": {
@@ -27798,6 +31610,17 @@
         ],
         "type": "string",
         "description": "* `mg_dl` - mg/dL\n* `mmol_l` - mmol/L"
+      },
+      "UnreadCount": {
+        "type": "object",
+        "properties": {
+          "unread": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "unread"
+        ]
       },
       "UpdateEmail": {
         "type": "object",

@@ -163,7 +163,7 @@ const encounterNoteSchema = z
     is_shared: z.boolean().nullish(),
     next_appointment_info: z.object({ scheduled_time: dateTime }).loose().nullish().catch(null),
     additional_notes: z
-      .array(z.object({ id: z.union([z.number(), z.string()]), note: text, created_at: dateTime }))
+      .array(z.object({ sqid: z.string(), note: text, created_at: dateTime }))
       .catch([]),
     ...Object.fromEntries(soapSectionLabels.map(([key]) => [key, noteText])),
   })
@@ -181,7 +181,7 @@ const encounterNoteSchema = z
       ),
       nextAppointment: note.next_appointment_info?.scheduled_time ?? null,
       additionalNotes: note.additional_notes.map((added) => ({
-        id: String(added.id),
+        id: added.sqid,
         at: added.created_at,
         note: added.note,
       })),

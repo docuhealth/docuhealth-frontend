@@ -21,6 +21,32 @@ const envSchema = z.object({
     .enum(["true", "false"])
     .default("false")
     .transform((v) => v === "true"),
+  // Firebase web config and Web Push key, for patient push notifications. All public; all empty =
+  // push off (src/features/patient/lib/push.ts). See .env.example.
+  VITE_FIREBASE_API_KEY: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined),
+  VITE_FIREBASE_AUTH_DOMAIN: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined),
+  VITE_FIREBASE_PROJECT_ID: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined),
+  VITE_FIREBASE_MESSAGING_SENDER_ID: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined),
+  VITE_FIREBASE_APP_ID: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined),
+  VITE_FIREBASE_VAPID_KEY: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined),
   // Dev server only: send API calls to the page's own origin, which proxies /api to VITE_API_URL
   // (vite.config.ts). The API's CORS then doesn't matter, so every *.localhost section works.
   VITE_API_PROXY: z

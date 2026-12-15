@@ -26,7 +26,7 @@ import {
   visitLine,
 } from "@/features/patient/lib/appointments";
 import { formatNaira } from "@/features/patient/lib/lab-results";
-import { useAppointments } from "@/features/patient/lib/use-appointments";
+import { useAppointment } from "@/features/patient/lib/use-appointments";
 import { formatDateDotTime } from "@/lib/format";
 
 const headings = {
@@ -38,8 +38,7 @@ const headings = {
 
 /** One appointment: when, who and where, and cancelling, rescheduling or booking again. */
 export function AppointmentDetails({ appointmentId }: { appointmentId: string }) {
-  const { data, isError } = useAppointments();
-  const appointment = data?.find((each) => each.id === appointmentId);
+  const { data: appointment, isError } = useAppointment(appointmentId);
 
   return (
     <div className="flex flex-col gap-6">
@@ -47,7 +46,7 @@ export function AppointmentDetails({ appointmentId }: { appointmentId: string })
         title="Appointment detail"
         back={{ to: "/patient/appointments", label: "Back to Appointments" }}
       />
-      {!data && !isError ? (
+      {appointment === undefined && !isError ? (
         <ListSkeleton />
       ) : appointment ? (
         <AppointmentScreen appointment={appointment} />

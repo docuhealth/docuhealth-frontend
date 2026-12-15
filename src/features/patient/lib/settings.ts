@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { UserSetting } from "@/features/patient/api/user-settings";
 import {
   type AccountProfile,
   type Activity,
@@ -6,8 +7,6 @@ import {
   type Device,
   type Gender,
   genders,
-  type NotificationChannel,
-  type NotificationTopic,
 } from "@/features/patient/api/pending-settings";
 import { formatDay, formatTime } from "@/lib/format";
 
@@ -85,72 +84,90 @@ export function signInDetails(activity: Activity, now = new Date()): [string, st
   ];
 }
 
-type TopicRow = { title: string; text: string };
+/** The Push switch: off, no push reaches any of this account's browsers or phones. */
+const PUSH_SETTING = "notifications.channel.push";
 
 /**
- * The Notifications tab's cards, in the design's order (left column, then right). A row with no
- * `topic` is always on.
+ * Stored by the API but doing nothing yet (no email or SMS notifications exist): not shown, as
+ * the notifications handoff allows (design change 4).
  */
-export const notificationGroups: {
-  title: string;
-  rows: (TopicRow & { topic: NotificationTopic | null })[];
-}[] = [
-  {
-    title: "Appointment",
-    rows: [
-      {
-        topic: "appointmentReminders",
-        title: "Appointment reminders",
-        text: "A day and 2 hours before each visit",
-      },
-      {
-        topic: "appointmentRescheduled",
-        title: "Rescheduled appointments",
-        text: "When a facility changes your time",
-      },
-      {
-        topic: "appointmentCancelled",
-        title: "Cancelled appointments",
-        text: "When an appointment is cancelled",
-      },
-    ],
-  },
-  {
-    title: "Billing & payment",
-    rows: [
-      { topic: "newBills", title: "New bills", text: "When a facility sends you a bill" },
-      { topic: "refundUpdates", title: "Refund updates", text: "When a refund is processed" },
-      { topic: "paymentReminders", title: "Payment reminders", text: "Before a bill is due" },
-    ],
-  },
-  {
-    title: "Account & security",
-    rows: [
-      { topic: null, title: "New device sign-ins", text: "Always on to keep you safe" },
-      { topic: null, title: "Password changes", text: "Always on to keep you safe" },
-      { topic: null, title: "Suspicious login attempts", text: "Always on to keep you safe" },
-    ],
-  },
-  {
-    title: "Medical record",
-    rows: [
-      { topic: "newRecords", title: "New medical records", text: "When a new record is added" },
-      { topic: "labResults", title: "Lab results available", text: "When a lab result is ready" },
-      { topic: "recordUpdates", title: "Record updates", text: "When a record is corrected" },
-      {
-        topic: "recordShared",
-        title: "Record shared",
-        text: "When someone views a record you shared",
-      },
-    ],
-  },
-];
+const HIDDEN_SETTINGS = new Set(["notifications.channel.email", "notifications.channel.sms"]);
 
-export const notificationChannels: { key: NotificationChannel; label: string }[] = [
-  { key: "push", label: "Push" },
-  { key: "sms", label: "SMS" },
-  { key: "email", label: "Email" },
-];
+const EVENT_PREFIX = "notifications.event.";
+
+/** The switches the API has, in the design's cards. Any other event switch goes under "Other". */
+const eventRows: Record<string, { group: string; title: string; text: string }> = {
+  appointment_rescheduled: {
+    group: "Appointment",
+    title: "Rescheduled appointments",
+    text: "When a facility changes your time",
+  },
+  appointment_cancelled: {
+    group: "Appointment",
+    title: "Cancelled appointments",
+    text: "When a facility cancels an appointment",
+  },
+  new_medical_record: {
+    group: "Medical record",
+    title: "New medical records",
+    text: "Consultation notes, discharge summaries and prescriptions",
+  },
+  diagnostic_result_ready: {
+    group: "Medical record",
+    title: "Diagnostic results available",
+    text: "When a lab or scan result is ready",
+  },
+  record_updated: {
+    group: "Medical record",
+    title: "Record updates",
+    text: "When a note is added to a record",
+  },
+};
+
+export type NotificationSwitch = { key: string; title: string; text: string; on: boolean };
+
+/**
+ * The Notifications tab, from `GET /api/auth/settings`: the Push switch, then a card per group of
+ * event switches. A row in the designs with no key in the API (reminders, bills, refunds,
+ * security alerts) isn't shown.
+ */
+export function notificationSwitches(settings: UserSetting[]) {
+  const isOn = (setting: UserSetting) => setting.value === true;
+  const push = settings.find((setting) => setting.key === PUSH_SETTING);
+  const groups = new Map<string, NotificationSwitch[]>();
+  for (const setting of settings) {
+    if (!setting.key.startsWith(EVENT_PREFIX) || HIDDEN_SETTINGS.has(setting.key)) continue;
+    const event = setting.key.slice(EVENT_PREFIX.length);
+    const known = eventRows[event];
+    const group = known?.group ?? "Other";
+    const row = {
+      key: setting.key,
+      title: known?.title ?? sentenceCase(event),
+      text: known?.text ?? "",
+      on: isOn(setting),
+    };
+    groups.set(group, [...(groups.get(group) ?? []), row]);
+  }
+  const order = ["Appointment", "Medical record", "Other"];
+  return {
+    push: push ? { key: push.key, on: isOn(push) } : null,
+    groups: [...groups]
+      .sort(([a], [b]) => order.indexOf(a) - order.indexOf(b))
+      .map(([title, rows]) => ({
+        title,
+        rows: rows.toSorted(
+          (a, b) =>
+            Object.keys(eventRows).indexOf(a.key.slice(EVENT_PREFIX.length)) -
+            Object.keys(eventRows).indexOf(b.key.slice(EVENT_PREFIX.length)),
+        ),
+      })),
+  };
+}
+
+const sentenceCase = (key: string) => {
+  const words = key.replaceAll("_", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
 
 /** "•••• ••• 4821": only a NIN's last four digits are ever shown. */
 export const maskedNin = (lastFour: string) => `•••• ••• ${lastFour}`;

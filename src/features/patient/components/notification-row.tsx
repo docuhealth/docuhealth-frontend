@@ -1,24 +1,29 @@
 import {
+  BellIcon,
   CalendarCheckIcon,
   FileTextIcon,
+  PillIcon,
   ReceiptIcon,
-  ShareNetworkIcon,
-  ShieldWarningIcon,
+  ScanIcon,
   TestTubeIcon,
 } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import type { PatientNotification } from "@/features/patient/api/pending-notifications";
+import type { NotificationTarget, PatientNotification } from "@/features/patient/api/notifications";
 import { notificationTime } from "@/features/patient/lib/notifications";
 import { cn } from "@/lib/utils";
 
-const looks: Record<PatientNotification["kind"], { icon: ReactNode; tile: string }> = {
-  lab_result: { icon: <TestTubeIcon />, tile: "bg-info-100 text-info-600" },
-  scan_report: { icon: <FileTextIcon />, tile: "bg-info-100 text-info-600" },
-  sign_in: { icon: <ShieldWarningIcon />, tile: "bg-error-100 text-error-500" },
+const looks: Record<NotificationTarget, { icon: ReactNode; tile: string }> = {
   appointment: { icon: <CalendarCheckIcon />, tile: "bg-purple-500/10 text-purple-500" },
-  bill: { icon: <ReceiptIcon />, tile: "bg-warning-100 text-warning-700" },
-  record_shared: { icon: <ShareNetworkIcon />, tile: "bg-success-100 text-success-700" },
+  lab_result: { icon: <TestTubeIcon />, tile: "bg-info-100 text-info-600" },
+  scan_result: { icon: <ScanIcon />, tile: "bg-info-100 text-info-600" },
+  soap_note: { icon: <FileTextIcon />, tile: "bg-success-100 text-success-700" },
+  inpatient_discharge: { icon: <FileTextIcon />, tile: "bg-success-100 text-success-700" },
+  prescription: { icon: <PillIcon />, tile: "bg-success-100 text-success-700" },
+  billing: { icon: <ReceiptIcon />, tile: "bg-warning-100 text-warning-700" },
 };
+
+/** An event the app doesn't know yet still shows, with a plain bell. */
+const anyLook = { icon: <BellIcon />, tile: "bg-surface text-fg-body" };
 
 /** One notification: a tinted icon, title, line, how long ago, and a dot while it's unread. */
 export function NotificationRow({
@@ -28,7 +33,7 @@ export function NotificationRow({
   notification: PatientNotification;
   onOpen: () => void;
 }) {
-  const look = looks[notification.kind];
+  const look = notification.target ? looks[notification.target] : anyLook;
   return (
     <li>
       <button

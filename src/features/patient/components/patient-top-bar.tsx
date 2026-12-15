@@ -12,12 +12,11 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import { useSidebar } from "@/components/ui/sidebar";
-import { notificationsQuery } from "@/features/patient/api/pending-notifications";
+import { unreadNotificationsQuery } from "@/features/patient/api/notifications";
 import { NotificationsPopover } from "@/features/patient/components/notifications-popover";
 import type { PageHeadingValue } from "@/features/patient/components/page-heading";
 import { WhoseRecordMenu } from "@/features/patient/components/whose-record-menu";
 import { notYet } from "@/features/patient/lib/not-yet";
-import { unreadCount } from "@/features/patient/lib/notifications";
 import { isOther, type ViewedState } from "@/features/patient/lib/profiles";
 import { useLogOut } from "@/hooks/use-log-out";
 import type { ActiveProfile } from "@/stores/active-profile-store";
@@ -48,7 +47,7 @@ export function PatientTopBar({
 }) {
   const logOut = useLogOut();
   const { toggleSidebar } = useSidebar();
-  const unread = unreadCount(useQuery(notificationsQuery()).data ?? []);
+  const unread = useQuery(unreadNotificationsQuery()).data ?? 0;
 
   return (
     <header className="sticky top-0 z-10 flex h-20 items-center gap-3 bg-card px-4 sm:px-8">

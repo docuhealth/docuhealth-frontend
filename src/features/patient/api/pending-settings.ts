@@ -119,49 +119,6 @@ export const securitySettingsQuery = () =>
     queryFn: () => pendingRequest(securitySettingsSchema, "/security", defaultSecuritySettings),
   });
 
-/** What the patient can be told about. Account & security alerts are always on. */
-export const notificationTopics = [
-  "appointmentReminders",
-  "appointmentRescheduled",
-  "appointmentCancelled",
-  "newBills",
-  "refundUpdates",
-  "paymentReminders",
-  "newRecords",
-  "labResults",
-  "recordUpdates",
-  "recordShared",
-] as const;
-export type NotificationTopic = (typeof notificationTopics)[number];
-
-const channelsSchema = z.object({ push: z.boolean(), sms: z.boolean(), email: z.boolean() });
-export type NotificationChannel = keyof z.output<typeof channelsSchema>;
-
-const notificationSettingsSchema = z.object({
-  /** How notifications reach the patient. */
-  channels: channelsSchema,
-  /** Which topics they want, by `notificationTopics`. */
-  topics: z.record(z.enum(notificationTopics), z.boolean()),
-});
-export type NotificationSettings = z.output<typeof notificationSettingsSchema>;
-
-/** What shows until the saved choices load, and off the mock server: everything on. */
-export const defaultNotificationSettings: NotificationSettings = {
-  channels: { push: true, sms: true, email: true },
-  topics: Object.fromEntries(notificationTopics.map((topic) => [topic, true])) as Record<
-    NotificationTopic,
-    boolean
-  >,
-};
-
-/** How, and about what, the patient is notified. */
-export const notificationSettingsQuery = () =>
-  queryOptions({
-    queryKey: settingsKeys.of("notifications"),
-    queryFn: () =>
-      pendingRequest(notificationSettingsSchema, "/notifications", defaultNotificationSettings),
-  });
-
 /** Save the sign-in choices. */
 export function useSaveSecuritySettings() {
   const queryClient = useQueryClient();
@@ -169,21 +126,6 @@ export function useSaveSecuritySettings() {
     mutationFn: (settings: SecuritySettings) =>
       pendingAction(securitySettingsSchema, "Changing sign-in settings", "/security", settings),
     onSuccess: (saved) => queryClient.setQueryData(settingsKeys.of("security"), saved),
-  });
-}
-
-/** Save the notification choices. */
-export function useSaveNotificationSettings() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (settings: NotificationSettings) =>
-      pendingAction(
-        notificationSettingsSchema,
-        "Changing notification settings",
-        "/notifications",
-        settings,
-      ),
-    onSuccess: (saved) => queryClient.setQueryData(settingsKeys.of("notifications"), saved),
   });
 }
 

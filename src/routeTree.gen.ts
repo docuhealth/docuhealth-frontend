@@ -126,6 +126,7 @@ import { Route as PatientHealthTrendsRouteImport } from './routes/patient/health
 import { Route as PatientHelpIndexRouteImport } from './routes/patient/help/index'
 import { Route as PatientHelpFaqsRouteImport } from './routes/patient/help/faqs'
 import { Route as PatientHelpReportRouteImport } from './routes/patient/help/report'
+import { Route as PatientNotificationsOpenRouteImport } from './routes/patient/notifications/open'
 import { Route as PatientSharingIndexRouteImport } from './routes/patient/sharing/index'
 import { Route as PatientSharingTabRouteImport } from './routes/patient/sharing/$tab'
 import { Route as PatientSharingRevokedRouteImport } from './routes/patient/sharing/revoked'
@@ -793,6 +794,12 @@ const PatientHelpReportRoute = PatientHelpReportRouteImport.update({
   path: '/help/report',
   getParentRoute: () => PatientRoute,
 } as any)
+const PatientNotificationsOpenRoute =
+  PatientNotificationsOpenRouteImport.update({
+    id: '/notifications/open',
+    path: '/notifications/open',
+    getParentRoute: () => PatientRoute,
+  } as any)
 const PatientSharingIndexRoute = PatientSharingIndexRouteImport.update({
   id: '/sharing/',
   path: '/sharing/',
@@ -1174,6 +1181,7 @@ export interface FileRoutesByFullPath {
   '/patient/health/trends': typeof PatientHealthTrendsRoute
   '/patient/help/faqs': typeof PatientHelpFaqsRoute
   '/patient/help/report': typeof PatientHelpReportRoute
+  '/patient/notifications/open': typeof PatientNotificationsOpenRoute
   '/patient/sharing/$tab': typeof PatientSharingTabRoute
   '/patient/sharing/revoked': typeof PatientSharingRevokedRoute
   '/admin/': typeof AdminDashboardIndexRoute
@@ -1329,6 +1337,7 @@ export interface FileRoutesByTo {
   '/patient/health/trends': typeof PatientHealthTrendsRoute
   '/patient/help/faqs': typeof PatientHelpFaqsRoute
   '/patient/help/report': typeof PatientHelpReportRoute
+  '/patient/notifications/open': typeof PatientNotificationsOpenRoute
   '/patient/sharing/$tab': typeof PatientSharingTabRoute
   '/patient/sharing/revoked': typeof PatientSharingRevokedRoute
   '/hospital/admin': typeof HospitalAdminIndexRoute
@@ -1495,6 +1504,7 @@ export interface FileRoutesById {
   '/patient/health/trends': typeof PatientHealthTrendsRoute
   '/patient/help/faqs': typeof PatientHelpFaqsRoute
   '/patient/help/report': typeof PatientHelpReportRoute
+  '/patient/notifications/open': typeof PatientNotificationsOpenRoute
   '/patient/sharing/$tab': typeof PatientSharingTabRoute
   '/patient/sharing/revoked': typeof PatientSharingRevokedRoute
   '/admin/_dashboard/': typeof AdminDashboardIndexRoute
@@ -1661,6 +1671,7 @@ export interface FileRouteTypes {
     | '/patient/health/trends'
     | '/patient/help/faqs'
     | '/patient/help/report'
+    | '/patient/notifications/open'
     | '/patient/sharing/$tab'
     | '/patient/sharing/revoked'
     | '/admin/'
@@ -1816,6 +1827,7 @@ export interface FileRouteTypes {
     | '/patient/health/trends'
     | '/patient/help/faqs'
     | '/patient/help/report'
+    | '/patient/notifications/open'
     | '/patient/sharing/$tab'
     | '/patient/sharing/revoked'
     | '/hospital/admin'
@@ -1981,6 +1993,7 @@ export interface FileRouteTypes {
     | '/patient/health/trends'
     | '/patient/help/faqs'
     | '/patient/help/report'
+    | '/patient/notifications/open'
     | '/patient/sharing/$tab'
     | '/patient/sharing/revoked'
     | '/admin/_dashboard/'
@@ -2893,6 +2906,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PatientHelpReportRouteImport
       parentRoute: typeof PatientRoute
     }
+    '/patient/notifications/open': {
+      id: '/patient/notifications/open'
+      path: '/notifications/open'
+      fullPath: '/patient/notifications/open'
+      preLoaderRoute: typeof PatientNotificationsOpenRouteImport
+      parentRoute: typeof PatientRoute
+    }
     '/patient/sharing/': {
       id: '/patient/sharing/'
       path: '/sharing'
@@ -3256,6 +3276,7 @@ interface PatientRouteChildren {
   PatientHealthTrendsRoute: typeof PatientHealthTrendsRoute
   PatientHelpFaqsRoute: typeof PatientHelpFaqsRoute
   PatientHelpReportRoute: typeof PatientHelpReportRoute
+  PatientNotificationsOpenRoute: typeof PatientNotificationsOpenRoute
   PatientSharingTabRoute: typeof PatientSharingTabRoute
   PatientSharingRevokedRoute: typeof PatientSharingRevokedRoute
   PatientAppointmentsIndexRoute: typeof PatientAppointmentsIndexRoute
@@ -3307,6 +3328,7 @@ const PatientRouteChildren: PatientRouteChildren = {
   PatientHealthTrendsRoute: PatientHealthTrendsRoute,
   PatientHelpFaqsRoute: PatientHelpFaqsRoute,
   PatientHelpReportRoute: PatientHelpReportRoute,
+  PatientNotificationsOpenRoute: PatientNotificationsOpenRoute,
   PatientSharingTabRoute: PatientSharingTabRoute,
   PatientSharingRevokedRoute: PatientSharingRevokedRoute,
   PatientAppointmentsIndexRoute: PatientAppointmentsIndexRoute,

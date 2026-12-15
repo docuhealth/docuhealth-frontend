@@ -1,17 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { PatientNotification } from "@/features/patient/api/pending-notifications";
-import {
-  groupNotifications,
-  notificationTime,
-  unreadCount,
-} from "@/features/patient/lib/notifications";
+import type { PatientNotification } from "@/features/patient/api/notifications";
+import { groupNotifications, notificationTime } from "@/features/patient/lib/notifications";
 
 const now = new Date("2026-11-26T12:00:00");
 
 const item = (id: string, at: string, read = true): PatientNotification => ({
   id,
+  event: "lab_result_ready",
   category: "clinical",
-  kind: "lab_result",
+  target: "lab_result",
+  targetId: "item-1",
   title: id,
   text: "",
   at,
@@ -41,9 +39,5 @@ describe("notifications", () => {
       ["Yesterday", ["yesterday"]],
       ["20 Nov 2026", ["old"]],
     ]);
-  });
-
-  it("counts unread", () => {
-    expect(unreadCount([item("a", "", false), item("b", ""), item("c", "", false)])).toBe(2);
   });
 });

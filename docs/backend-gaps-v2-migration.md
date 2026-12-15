@@ -456,9 +456,14 @@ designs:
       removing a profile photo.
     - **Devices and sign-ins.** Signed-in devices, signing out one or all others, recent sign-in
       activity, and confirming or rejecting a new sign-in ("Not you? Secure your account").
-18. **Notifications.** A list (category, title, text, time, read), mark one or all as read, the
-    unread count for the bell, preferences per channel (push, SMS, email) and per kind (appointments,
-    billing, account and security, medical record), and the language preference.
+18. ~~**Notifications.**~~ **Settled 8 Dec (PR #107), wired in the app:** the inbox, unread
+    count, mark one or all read, the notification settings (`/api/auth/settings`), web push
+    (register, remove before log-out, tap to open) and the four records a notification opens.
+    Still open: email and SMS (the switches do nothing), reminders, bills, refunds, security
+    alerts and the `security` category, a patient read for a prescription, and proxies opening
+    the records (known gap 71). Staging also accepts an `X-Acting-For` header on the patient's
+    appointment routes (acting for a dependant or a proxy grant), which item 16 asked for: please
+    say which other routes take it, so the app can use it for viewing someone else's record.
 19. **Help and support.** Sending a support message or a report (app issue with where and device
     details; wrong information with the record and what's wrong; unexpected access with which access
     and what to do), with attachments; listing them with a reference (SP-/RP-), status and progress

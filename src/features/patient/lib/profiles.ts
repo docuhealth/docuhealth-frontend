@@ -111,7 +111,13 @@ export function bannerLine(person: ViewedPerson, now = new Date()) {
 export type PageAccess = "show" | "not-yet" | "not-shared";
 
 /** Pages that are the signed-in patient's own account, whoever's record is showing. */
-const ACCOUNT_PAGES = ["/patient/family", "/patient/settings", "/patient/help"];
+const ACCOUNT_PAGES = [
+  "/patient/family",
+  "/patient/settings",
+  "/patient/help",
+  // The signed-in person's own notifications, whoever's record is open.
+  "/patient/notifications",
+];
 
 /**
  * Record pages that read only data fetched by HIN, which the API serves for a dependant: visit
