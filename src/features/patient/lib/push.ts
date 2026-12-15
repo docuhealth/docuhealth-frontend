@@ -17,13 +17,25 @@ const firebaseConfig = {
   appId: env.VITE_FIREBASE_APP_ID,
 };
 
-/** All the config a push needs is set. */
-export const pushConfigured =
+/** All the config a real push needs is set. */
+const firebaseReady =
   !!firebaseConfig.apiKey &&
   !!firebaseConfig.projectId &&
   !!firebaseConfig.messagingSenderId &&
   !!firebaseConfig.appId &&
   !!env.VITE_FIREBASE_VAPID_KEY;
+
+/**
+ * The demo server (`npm run dev`, mock API, no Firebase): push is pretended, so "Turn on" and the
+ * iPhone steps can be tried. Nothing is asked of the browser; "on" is remembered in this browser
+ * (clear `docuhealth.demo-push` from localStorage to start again). `docuhealthPush()` in the
+ * console then shows a pretend push.
+ */
+const demo = !firebaseReady && import.meta.env.DEV && env.VITE_ENABLE_MOCKS;
+const DEMO_KEY = "docuhealth.demo-push";
+
+/** Push can be offered here: Firebase is set up, or it's the demo server. */
+export const pushConfigured = firebaseReady || demo;
 
 /** The token last given to the backend from this browser, so log-out can remove it. */
 const TOKEN_KEY = "docuhealth.push-token";
@@ -65,7 +77,7 @@ let messagingPromise: Promise<Messaging | null> | null = null;
 /** Firebase messaging, or null where push can't work (no config, or the browser lacks it). */
 function messaging() {
   messagingPromise ??= (async () => {
-    if (!pushConfigured || typeof window === "undefined") return null;
+    if (!firebaseReady || typeof window === "undefined") return null;
     if (!("Notification" in window) || !("serviceWorker" in navigator)) return null;
     if (!(await isSupported().catch(() => false))) return null;
     const app = getApps()[0] ?? initializeApp(firebaseConfig);
@@ -78,6 +90,7 @@ function messaging() {
 export async function pushState(): Promise<PushState> {
   if (!pushConfigured) return "off";
   if (isAppleMobile() && !fromHomeScreen()) return "install";
+  if (demo) return localStorage.getItem(DEMO_KEY) === "on" ? "on" : "ask";
   if (!(await messaging())) return "unsupported";
   if (Notification.permission === "denied") return "blocked";
   if (Notification.permission === "granted") return "on";
@@ -128,6 +141,10 @@ export async function syncPushDevice() {
 
 /** "Turn on notifications": ask the browser, then register. Never asked on its own on load. */
 export async function enablePush(): Promise<PushState> {
+  if (demo) {
+    localStorage.setItem(DEMO_KEY, "on");
+    return "on";
+  }
   if (!(await messaging())) return pushState();
   const answer = await Notification.requestPermission();
   if (answer !== "granted") return pushState();

@@ -6,6 +6,7 @@ import { appointmentsQuery, drugsQuery, visitsQuery } from "@/features/patient/a
 import { HealthSnapshot } from "@/features/patient/components/health-snapshot";
 import { NeedsAttention } from "@/features/patient/components/needs-attention";
 import { PageHeading } from "@/features/patient/components/page-heading";
+import { PushPromptCard } from "@/features/patient/components/push-prompt-card";
 import { UpcomingAppointmentCard } from "@/features/patient/components/upcoming-appointment-card";
 import { attentionItems, proxyRequestItems } from "@/features/patient/lib/attention";
 import { nextAppointment } from "@/features/patient/lib/records";
@@ -34,6 +35,7 @@ export function PatientHome() {
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_22rem]">
       <PageHeading title={`Welcome, ${firstName}`} subtitle={hin ? `HIN · ${hin}` : null} />
       <div className="flex min-w-0 flex-col gap-6">
+        <PushPromptCard />
         <UpcomingAppointmentCard
           appointment={appointmentList ? nextAppointment(appointmentList) : undefined}
         />

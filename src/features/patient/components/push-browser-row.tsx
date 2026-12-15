@@ -1,10 +1,8 @@
 import { BellRingingIcon } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { HomeScreenSteps } from "@/features/patient/components/home-screen-steps";
-import { enablePush, pushConfigured, pushState, type PushState } from "@/features/patient/lib/push";
-import { getErrorMessage } from "@/lib/api";
+import type { PushState } from "@/features/patient/lib/push";
+import { usePush } from "@/features/patient/lib/use-push";
 
 const lines: Record<Exclude<PushState, "off">, string> = {
   ask: "Get a notification on this browser when something happens in your care.",
@@ -19,25 +17,8 @@ const lines: Record<Exclude<PushState, "off">, string> = {
  * is pressed, never on load), or why they can't be. Hidden where push isn't set up.
  */
 export function PushBrowserRow() {
-  const [state, setState] = useState<PushState | null>(null);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    void pushState().then(setState);
-  }, []);
-  if (!pushConfigured || !state || state === "off") return null;
-
-  const turnOn = async () => {
-    setBusy(true);
-    try {
-      const next = await enablePush();
-      setState(next);
-      if (next === "on") toast.success("Notifications are on for this browser.");
-    } catch (error) {
-      toast.error(getErrorMessage(error));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { state, busy, turnOn } = usePush();
+  if (!state || state === "off") return null;
 
   return (
     <div className="flex flex-wrap items-center gap-4 rounded-xl border bg-card px-4 py-3">

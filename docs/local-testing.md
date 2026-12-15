@@ -74,6 +74,12 @@ another patient.
 The bell, the inbox and the Notifications settings work on the mock server with no setup: the
 demo patient has a few notifications, and tapping one opens what it's about.
 
+**Turning push on (pretend).** With no Firebase values, the demo server pretends push is set
+up, so the home page's "Get notified about results and appointments" card and Settings →
+Notifications → "This browser" both offer Turn on (the browser isn't asked anything). To see it
+all again, clear `docuhealth.demo-push` and `docuhealth.push-prompt-dismissed` from localStorage.
+On an iPhone or iPad in a browser tab, both show the "Add to Home Screen" steps instead.
+
 **A pretend push (no Firebase needed).** Signed in as a patient on `npm run dev`, open the
 browser console and run `docuhealthPush()`. It adds a notification, as the backend would, and
 shows it as a push arriving while the tab is open: a toast with "View". Pick the kind with
