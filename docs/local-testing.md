@@ -80,12 +80,13 @@ shows it as a push arriving while the tab is open: a toast with "View". Pick the
 `docuhealthPush("scan_result_ready")`, `"appointment_confirmed"`, `"new_medical_record"` or
 `"payment_failed"`.
 
-**Real pushes (Firebase).** Put the Firebase web config and the Web Push key in `.env.local`,
-the six `VITE_FIREBASE_*` lines listed in `.env.example`. They must be the Firebase project of
-the backend in `VITE_API_URL`. Restart the dev server, then Settings → Notifications → "This
-browser" → Turn on. The browser asks for permission there, never on its own. Pushes then arrive
-with the tab in the background too (the service worker is `public/firebase-messaging-sw.js`).
-Staging's values go in `.env.staging`; production's in Vercel's environment variables.
+**Real pushes (Firebase).** The staging Firebase project (`docuhealth-staging`) is already set
+in `.env.staging`, so run `npm run dev:staging` in Chrome or Edge, log in as a staging patient,
+then Settings → Notifications → "This browser" → Turn on. The browser asks for permission there,
+never on its own. Pushes then arrive with the tab open (a toast with "View") and with it in the
+background (the service worker is `public/firebase-messaging-sw.js`). The demo server (`npm run
+dev`) has no Firebase values, on purpose: use `docuhealthPush()` there. Production needs the
+production Firebase project's six `VITE_FIREBASE_*` values in Vercel's environment variables.
 
 ## Automated tests
 
