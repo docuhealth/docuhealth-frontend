@@ -44,8 +44,21 @@ const saveToken = (token: string | null) => {
   }
 };
 
-/** Where this browser stands: what the settings row shows. */
-export type PushState = "off" | "unsupported" | "ask" | "blocked" | "on";
+/**
+ * Where this browser stands: what the settings row shows. "install" is an iPhone or iPad in a
+ * browser tab: web push there only works in DocuHealth added to the home screen (iOS 16.4+).
+ */
+export type PushState = "off" | "install" | "unsupported" | "ask" | "blocked" | "on";
+
+/** An iPhone or iPad (iPadOS reports itself as a Mac with a touch screen). */
+const isAppleMobile = () =>
+  /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1);
+
+/** Opened from the home screen, not in a browser tab. */
+const fromHomeScreen = () =>
+  window.matchMedia("(display-mode: standalone)").matches ||
+  (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
 let messagingPromise: Promise<Messaging | null> | null = null;
 
@@ -64,6 +77,7 @@ function messaging() {
 /** Where this browser stands now, without asking anything. */
 export async function pushState(): Promise<PushState> {
   if (!pushConfigured) return "off";
+  if (isAppleMobile() && !fromHomeScreen()) return "install";
   if (!(await messaging())) return "unsupported";
   if (Notification.permission === "denied") return "blocked";
   if (Notification.permission === "granted") return "on";

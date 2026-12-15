@@ -88,6 +88,11 @@ background (the service worker is `public/firebase-messaging-sw.js`). The demo s
 dev`) has no Firebase values, on purpose: use `docuhealthPush()` there. Production needs the
 production Firebase project's six `VITE_FIREBASE_*` values in Vercel's environment variables.
 
+**iPhone and iPad.** Apple shows web push only to a site added to the home screen (iOS 16.4+), so
+in a Safari or Chrome tab the "This browser" row shows the three steps to add DocuHealth instead
+of "Turn on". Opened from the home screen, it offers "Turn on" as usual. This needs HTTPS, so try
+it on a Vercel deploy, not on localhost from a phone.
+
 ## Automated tests
 
 ```bash
