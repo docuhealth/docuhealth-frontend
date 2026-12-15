@@ -583,8 +583,9 @@ export const labScientistHandlers = [
       const found = findItem(
         params.sqid,
         params.item,
-        ["in_progress", "sample_collected"],
-        "Only an accepted test's sample can be logged.",
+        // As staging: only before the sample is logged, not to correct it afterwards.
+        ["in_progress"],
+        "Specimen can only be collected for items in progress.",
       );
       if (found.error) return found.error;
       const { specimen_collected_at } = (await request.json()) as { specimen_collected_at: string };

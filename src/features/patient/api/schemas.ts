@@ -141,6 +141,7 @@ export const vitalReadingSchema = z
     weight: number,
     spo2: number,
     bmi: number,
+    notes: optionalText,
     staff_info: clinician,
     hospital_info: facility,
   })
@@ -155,6 +156,7 @@ export const vitalReadingSchema = z
     weight: reading.weight,
     spo2: reading.spo2,
     bmi: reading.bmi,
+    notes: reading.notes,
     recordedBy: reading.staff_info?.name ?? null,
     facility: reading.hospital_info,
   }));

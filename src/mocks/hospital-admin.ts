@@ -525,7 +525,14 @@ export const hospitalAdminHandlers = [
         { status: 404 },
       );
     }
-    return HttpResponse.json({ patient_info: patient, latest_vitals: null, ongoing_drugs: [] });
+    return HttpResponse.json({
+      patient_info: patient,
+      latest_vitals: {
+        ...vitals(hoursAgo(2), patient),
+        notes: "Taken after the evening dose; patient settled.",
+      },
+      ongoing_drugs: [],
+    });
   }),
   http.get(api("/api/hospital-ops/wards/manage"), ({ request }) =>
     HttpResponse.json(page(wards.map(readWard), request)),

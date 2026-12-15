@@ -37,7 +37,7 @@ const vitals = (minutes: number) => ({
   height: null,
   weight: null,
   pain_score: 3,
-  notes: null,
+  notes: "Feverish and a little breathless on arrival; rechecked after paracetamol.",
   bmi: null,
 });
 

@@ -238,7 +238,9 @@ const labOrder = z
   ]);
 
 const vitalsSection = (title: string, vitals: z.infer<typeof vitalSignsSchema> | null) =>
-  section(title, vitals?.readings ?? [], { empty: "No vitals recorded with it." });
+  section(title, [...(vitals?.readings ?? []), ...fields([["Notes", vitals?.notes]])], {
+    empty: "No vitals recorded with it.",
+  });
 
 const nursingAssessment = z
   .object({
@@ -269,7 +271,7 @@ const nursingAssessment = z
 
 /** `VitalSignsRead`; one without its time isn't read as vitals. */
 const vitalSigns = z
-  .object({ notes: maybeText, note: maybeText })
+  .object({ note: maybeText })
   .loose()
   .transform((record, context) => {
     const vitals = vitalSignsSchema.safeParse(record);
@@ -284,7 +286,7 @@ const vitalSigns = z
           ...vitals.data.readings,
           ...fields([
             ["Taken", when(vitals.data.at)],
-            ["Notes", record.notes ?? record.note],
+            ["Notes", vitals.data.notes ?? record.note],
           ]),
         ],
         { empty: "No readings recorded." },

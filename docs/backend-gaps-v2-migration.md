@@ -536,3 +536,23 @@ care record (`records/events/{sqid}`), and finishing an old v1 sign-up (`auth/re
 5. **Old sign-ups:** `signup/verify-otp` is documented as returning only `{ email }`, so the app
    sends the person to log in afterwards; if it starts a session, say so. Please also say whether
    a too-early `resend-otp` is a 429 or a silent 200.
+
+### Found while testing (15 Dec)
+
+1. **A doctor's own scans.** Lab has `GET /api/lab/doctor-test-order-items` (the tests this doctor
+   ordered, any status), which the Results page's "All your lab tests" uses. Scans have nothing
+   like it: `radiology/results/pending` is only what waits for the doctor, and
+   `radiology/orders/items` is the whole hospital's (it needs `status`). So the Scan reports tab
+   has no "All your scans" choice. Please add the doctor's own scan items, any status.
+2. **A doctor can't read a patient's vitals.** `GET /api/records/patients/{hin}/vital-signs` is a
+   403 for a doctor, so a doctor sees only a visit's latest vitals (with their notes), not the
+   history a nurse sees.
+3. **A logged sample time can't be corrected.** `specimen-collection-time` is refused once the
+   test is `sample_collected` ("Specimen can only be collected for items in progress"), so the
+   lab can log the time once but not fix a mistake. Say if a correction should be allowed.
+4. **Facility sign-up after a refresh.** `facility-applications/verify-email` refuses a second
+   call ("This application is email_verified, not submitted.") and there's no read of where an
+   application is, so the page keeps its progress for the tab and reads the stage from that
+   message. A read (`GET` with `application` and `token`: status, facility type, name, whether the
+   admin's email is verified) would let anyone carry on from any device, and an error `type`
+   would be safer than matching words.

@@ -27,6 +27,7 @@ import {
   DrugStatusPill,
   PrescriptionStatusPill,
 } from "@/features/pharmacy/components/prescription-status";
+import { VitalsReadings } from "@/components/dashboard/vitals-readings";
 import { getErrorMessage } from "@/lib/api";
 import { ageOn, formatDateCommaTime } from "@/lib/format";
 
@@ -221,17 +222,11 @@ export function PrescriptionDetails({ prescriptionId }: { prescriptionId: string
                 : "As recorded at the hospital."
             }
           >
-            {!prescription.vitals || prescription.vitals.readings.length === 0 ? (
+            {!prescription.vitals ||
+            (prescription.vitals.readings.length === 0 && !prescription.vitals.notes) ? (
               <p className="py-2 type-body-sm-regular text-fg-caption">No vitals recorded.</p>
             ) : (
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 py-2 sm:grid-cols-3">
-                {prescription.vitals.readings.map(({ label, value }) => (
-                  <div key={label} className="flex flex-col gap-0.5">
-                    <dt className="type-caption text-fg-caption">{label}</dt>
-                    <dd className="type-body-sm-medium text-fg-heading">{value}</dd>
-                  </div>
-                ))}
-              </dl>
+              <VitalsReadings vitals={prescription.vitals} />
             )}
           </ProfileCard>
         </div>

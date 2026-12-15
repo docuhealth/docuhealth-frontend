@@ -200,9 +200,12 @@ function StageButtons({ order, onOpen }: { order: TestOrder; onOpen: (dialog: Di
     case "in_progress":
       return (
         <>
-          <Button variant="outline" className={outlineButton} onClick={() => onOpen("sample")}>
-            {order.sampleCollectedAt ? "Edit sample collection info" : "Log sample collection"}
-          </Button>
+          {/* The API takes the time only before a test's sample is logged, never to change it. */}
+          {order.items.some((item) => item.status === "in_progress") && (
+            <Button variant="outline" className={outlineButton} onClick={() => onOpen("sample")}>
+              Log sample collection
+            </Button>
+          )}
           <Button className={primaryButton} onClick={() => onOpen("upload")}>
             <UploadIcon data-icon="inline-start" className="size-5" />
             Upload test result

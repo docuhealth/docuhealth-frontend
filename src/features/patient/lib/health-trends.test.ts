@@ -20,6 +20,7 @@ const reading: VitalReading = {
   id: "r1",
   at: "2026-09-25T10:00:00",
   bloodPressure: "128/80",
+  notes: null,
   temperature: null,
   breathingRate: null,
   heartRate: null,

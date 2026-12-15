@@ -28,6 +28,7 @@ const visit = (id: string, fields: Partial<VisitSummary> = {}): VisitSummary => 
 const reading = (at: string, bloodPressure: string | null): VitalReading => ({
   id: `vitals-${at}`,
   at,
+  notes: null,
   bloodPressure,
   temperature: null,
   breathingRate: null,

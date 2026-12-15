@@ -76,9 +76,17 @@ const vitalLabels = [
   ["pain_score", "Pain score", " /10"],
 ] as const;
 
-export type VitalSigns = { at: string; readings: { label: string; value: string }[] };
+export type VitalSigns = {
+  at: string;
+  readings: { label: string; value: string }[];
+  /** What the nurse wrote with the readings, or null. */
+  notes: string | null;
+};
 
-/** `VitalSignsRead`: one set of vital signs, as label and value, leaving out what wasn't taken. */
+/**
+ * `VitalSignsRead`: one set of vital signs, as label and value, leaving out what wasn't taken, and
+ * the notes written with them.
+ */
 export const vitalSignsSchema = z
   .object({
     created_at: z.iso.datetime({ offset: true }),
@@ -91,9 +99,11 @@ export const vitalSignsSchema = z
     weight: reading,
     bmi: reading,
     pain_score: reading,
+    notes: z.string().nullish().catch(null),
   })
   .transform((vitals): VitalSigns => ({
     at: vitals.created_at,
+    notes: vitals.notes?.trim() || null,
     readings: vitalLabels.flatMap(([key, label, unit]) => {
       const value = vitals[key];
       return value == null || value === "" ? [] : [{ label, value: `${value}${unit}` }];

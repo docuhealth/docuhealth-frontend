@@ -34,9 +34,11 @@ describe("TestOrderDetails", () => {
     await user.type(time, `${pad(taken.getHours())}:${pad(taken.getMinutes())}`);
     await user.click(within(sample).getByRole("button", { name: /Submit entry/ }));
 
-    expect(
-      await screen.findByRole("button", { name: "Edit sample collection info" }),
-    ).toBeInTheDocument();
+    // Logged: the API won't change it, so it's no longer offered.
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Log sample collection" })).toBeNull(),
+    );
+    expect(screen.getByRole("button", { name: "Upload test result" })).toBeInTheDocument();
   });
 
   it("rejects a pending order with a note, which the page then shows", async () => {

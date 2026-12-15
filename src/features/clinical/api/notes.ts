@@ -85,7 +85,11 @@ const admissionNote = z
       ["Skin", note.skin_assessment],
       [
         "Vital signs",
-        note.vital_signs_info?.readings.map(({ label, value }) => `${label}: ${value}`).join("\n"),
+        note.vital_signs_info &&
+          [
+            ...note.vital_signs_info.readings.map(({ label, value }) => `${label}: ${value}`),
+            ...(note.vital_signs_info.notes ? [`Notes: ${note.vital_signs_info.notes}`] : []),
+          ].join("\n"),
       ],
     ]),
   }));
@@ -165,7 +169,7 @@ const carePlan = z
   }));
 
 const vitalsRecord = z
-  .object({ sqid: z.string(), staff_info: personSchema, notes: optionalText })
+  .object({ sqid: z.string(), staff_info: personSchema })
   .loose()
   .transform((record, context): Note => {
     const parsed = vitalSignsSchema.safeParse(record);
@@ -185,7 +189,7 @@ const vitalsRecord = z
       admissionId: null,
       sections: [
         ...parsed.data.readings.map(({ label, value }) => ({ label, text: value })),
-        ...sections([["Notes", record.notes]]),
+        ...sections([["Notes", parsed.data.notes]]),
       ],
     };
   });

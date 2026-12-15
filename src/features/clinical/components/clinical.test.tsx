@@ -38,7 +38,11 @@ describe("PatientPage", () => {
     expect(await screen.findByRole("heading", { name: "Yemi Ojo" })).toBeInTheDocument();
     expect(screen.getByText("Admitted", { selector: "span *, span" })).toBeInTheDocument();
     expect(screen.getByText("24 Allen Avenue, Ikeja, Lagos, Nigeria")).toBeInTheDocument();
-    expect(await screen.findByText("No vitals recorded.")).toBeInTheDocument();
+    // The latest vitals, with the note the nurse wrote with them.
+    expect(
+      await screen.findByText("Taken after the evening dose; patient settled."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("120/80")).toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "Visit records" }));
     await user.click(await screen.findByRole("button", { name: /Progress note/ }));

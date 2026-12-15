@@ -61,9 +61,14 @@ export function useRejectTestOrder(order: TestOrder) {
   });
 }
 
+/**
+ * Log when the sample was taken, for the order's tests still waiting for it. The API takes this
+ * only while a test is `in_progress`: once its sample is logged (`sample_collected`) it refuses
+ * ("Specimen can only be collected for items in progress"), so those are left alone.
+ */
 function logCollection(order: TestOrder, collectedAt: string) {
   return Promise.all(
-    itemsAt(order).map((item) =>
+    itemsAt(order, "in_progress").map((item) =>
       request(anyResponseSchema, {
         method: "PATCH",
         url: `${itemUrl(order, item.id)}/specimen-collection-time`,
@@ -73,7 +78,7 @@ function logCollection(order: TestOrder, collectedAt: string) {
   );
 }
 
-/** Log (or correct) when the order's sample was taken, for each of its tests. */
+/** Log when the order's sample was taken, for each of its tests still waiting for it. */
 export function useLogSampleCollection(order: TestOrder) {
   return useMutation({
     mutationFn: ({ date, time }: SampleCollectionValues) =>
@@ -83,7 +88,8 @@ export function useLogSampleCollection(order: TestOrder) {
 }
 
 /**
- * Upload the order's results: the collection time, then each test's values (sent against its
+ * Upload the order's results: the collection time (for tests that don't have it yet), then each
+ * test's values (sent against its
  * parameters, as text) with the interpretation and clinical correlation. Each result then waits
  * for the lab admin's approval before the doctor sees it.
  */

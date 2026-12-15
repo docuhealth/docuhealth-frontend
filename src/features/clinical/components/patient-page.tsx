@@ -17,6 +17,7 @@ import { VisitStatus } from "@/features/clinical/components/clinical-patients";
 import { VisitRecords } from "@/features/clinical/components/visit-records";
 import { ageOn, formatDate, formatDateCommaTime } from "@/lib/format";
 import { CardSkeleton } from "@/components/dashboard/skeletons";
+import { VitalsReadings } from "@/components/dashboard/vitals-readings";
 
 const coverageLabels = { hmo: "HMO Patient", private: "Private Patient" } as const;
 
@@ -179,17 +180,11 @@ function PatientDetails({ visit, now }: { visit: Visit; now: Date }) {
             </p>
           ) : !info ? (
             <CardSkeleton lines={3} />
-          ) : !info.latestVitals || info.latestVitals.readings.length === 0 ? (
+          ) : !info.latestVitals ||
+            (info.latestVitals.readings.length === 0 && !info.latestVitals.notes) ? (
             <p className="py-2 type-body-sm-regular text-fg-caption">No vitals recorded.</p>
           ) : (
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 py-2 sm:grid-cols-3">
-              {info.latestVitals.readings.map(({ label, value }) => (
-                <div key={label} className="flex flex-col gap-0.5">
-                  <dt className="type-caption text-fg-caption">{label}</dt>
-                  <dd className="type-body-sm-medium text-fg-heading">{value}</dd>
-                </div>
-              ))}
-            </dl>
+            <VitalsReadings vitals={info.latestVitals} />
           )}
         </ProfileCard>
 
