@@ -26,3 +26,6 @@ dist/
 # editor / OS
 .DS_Store
 .idea
+
+# The router tool's temporary files
+.tanstack/
