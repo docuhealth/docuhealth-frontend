@@ -4,7 +4,21 @@ How to test the v2 web app on the live test site: setup, one full patient journe
 role, then a checklist for each dashboard. Each section ends with **Known gaps**: things that are
 missing because the backend doesn't have them yet. Don't report those as bugs.
 
-**New since 4 Dec (test these first):**
+**New since 15 Dec (test these first):**
+
+- Front desk **Check in** (Patient Mgt., or a patient's profile): an appointment that's due now is
+  offered first, or "Here for something else"; then the queue (section 3, **Receptionist**).
+- Booking at the front desk now asks **Where**: the hospital, or its lab or radiology unit, with
+  that unit's own staff.
+- The front desk's appointment statuses come from the check-in (Checked In, In-Progress, Past),
+  and **Missed** is a status everywhere, the patient app included.
+- The hospital's Appointments page has no **Close** (a visit ends with its check-in); the lab's
+  and radiology's do. Doctors no longer **Check out** a patient (Seen offers only Resume).
+- Patients viewing a dependant's record, or someone's as their proxy, now see their appointments,
+  visits, medicines, vitals, results and timeline; booking for them needs the **Book** power.
+- Opening a notification about a dependant switches to their record and opens it.
+
+**New since 4 Dec:**
 
 - Patient notifications: the bell's inbox, opening a notification, the notification settings,
   and push notifications on desktop, Android and iPhone (section 3, **Patient**).
@@ -63,25 +77,25 @@ required.`), copy it exactly.
 This is the main flow to test, with one test patient, agreed with the team. Log in as each role in
 turn.
 
-| Step | Role             | Where                                 | Do this                                                                             | Expect                                                          |
-| ---- | ---------------- | ------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| 1    | Receptionist     | Patient Mgt.                          | Find the patient by HIN (or register a new one), open their profile, **Check in**   | The patient appears in the reception queue                      |
-| 2    | Nurse            | Nursing Encounter → Pending           | Claim the patient, record vitals and triage, **send to doctor**                     | Moves to "Sent to doctor"                                       |
-| 3    | Doctor           | Doctor Encounter → Waiting            | **See patient**, then open their page                                               | Moves to "In consultation"                                      |
-| 4    | Doctor           | Patient page                          | Write an encounter note (two steps); order a lab test, a scan and a prescription    | Each shows a success message and appears on the patient's page  |
-| 5    | Lab scientist    | Test orders                           | Open the order, accept it, record the sample time, enter and send the result        | The order moves through the tabs; the result waits for approval |
-| 6    | Lab admin        | Test orders → Result Approval         | Open the order; approve the result (or return it with a reason)                     | Approved results go to the doctor                               |
-| 7    | Radiologist      | Scan orders                           | Accept the scan, set the imaging time, upload the report                            | The order moves to completed                                    |
-| 8    | Doctor           | Results                               | Approve the lab result; reject the scan report with a reason (a reason is required) | Each leaves the list with a confirmation message                |
-| 9    | Pharmacist       | Prescriptions → Pending               | Open the prescription, tick drugs to dispense, mark one unavailable with a reason   | It moves to Settled                                             |
-| 10   | Doctor           | Patient page                          | Request admission (pick a ward, then a free bed)                                    | A pending admission request                                     |
-| 11   | Receptionist     | Admissions → Pending                  | Admit the patient                                                                   | Moves to Admitted                                               |
-| 12   | Nurse            | Patient Mgt. → Admitted → the patient | A notice asks for the admission note: **Write admission note**, fill it, save       | Until it's written, the admission's tasks can't be worked       |
-| 13   | Doctor           | Admitted patient → Care tasks         | Add a care task (e.g. vital signs every 4 hours)                                    | The task appears for the nurses                                 |
-| 14   | Nurse            | Tasks                                 | Claim the task and record it                                                        | It moves out of Pending                                         |
-| 15   | Doctor and nurse | Patient page → Hand over              | Hand the patient over to a colleague with a note                                    | It shows under Handover notes for both                          |
-| 16   | Doctor           | Admitted patient → Discharge          | Fill both steps (summary; condition, instructions, take-home drugs, follow-up)      | The nurses get a discharge checklist task                       |
-| 17   | Nurse            | The patient's page                    | Record the discharge checklist (final vitals, checks, condition, education)         | The patient shows as discharged                                 |
+| Step | Role             | Where                                 | Do this                                                                                                    | Expect                                                            |
+| ---- | ---------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 1    | Receptionist     | Patient Mgt.                          | Find the patient by HIN (or register a new one), **Check in** (pick the due appointment if one is offered) | "… is checked in." and the patient appears in the reception queue |
+| 2    | Nurse            | Nursing Encounter → Pending           | Claim the patient, record vitals and triage, **send to doctor**                                            | Moves to "Sent to doctor"                                         |
+| 3    | Doctor           | Doctor Encounter → Waiting            | **See patient**, then open their page                                                                      | Moves to "In consultation"                                        |
+| 4    | Doctor           | Patient page                          | Write an encounter note (two steps); order a lab test, a scan and a prescription                           | Each shows a success message and appears on the patient's page    |
+| 5    | Lab scientist    | Test orders                           | Open the order, accept it, record the sample time, enter and send the result                               | The order moves through the tabs; the result waits for approval   |
+| 6    | Lab admin        | Test orders → Result Approval         | Open the order; approve the result (or return it with a reason)                                            | Approved results go to the doctor                                 |
+| 7    | Radiologist      | Scan orders                           | Accept the scan, set the imaging time, upload the report                                                   | The order moves to completed                                      |
+| 8    | Doctor           | Results                               | Approve the lab result; reject the scan report with a reason (a reason is required)                        | Each leaves the list with a confirmation message                  |
+| 9    | Pharmacist       | Prescriptions → Pending               | Open the prescription, tick drugs to dispense, mark one unavailable with a reason                          | It moves to Settled                                               |
+| 10   | Doctor           | Patient page                          | Request admission (pick a ward, then a free bed)                                                           | A pending admission request                                       |
+| 11   | Receptionist     | Admissions → Pending                  | Admit the patient                                                                                          | Moves to Admitted                                                 |
+| 12   | Nurse            | Patient Mgt. → Admitted → the patient | A notice asks for the admission note: **Write admission note**, fill it, save                              | Until it's written, the admission's tasks can't be worked         |
+| 13   | Doctor           | Admitted patient → Care tasks         | Add a care task (e.g. vital signs every 4 hours)                                                           | The task appears for the nurses                                   |
+| 14   | Nurse            | Tasks                                 | Claim the task and record it                                                                               | It moves out of Pending                                           |
+| 15   | Doctor and nurse | Patient page → Hand over              | Hand the patient over to a colleague with a note                                                           | It shows under Handover notes for both                            |
+| 16   | Doctor           | Admitted patient → Discharge          | Fill both steps (summary; condition, instructions, take-home drugs, follow-up)                             | The nurses get a discharge checklist task                         |
+| 17   | Nurse            | The patient's page                    | Record the discharge checklist (final vitals, checks, condition, education)                                | The patient shows as discharged                                   |
 
 ---
 
@@ -135,22 +149,28 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
 - [ ] Dashboard: the four cards (total check-ins, waiting this hour vs last hour, waiting for a
       nurse, appointments with their change) follow the period; the queue (search by name, HIN
       or phone); check a patient out.
-- [ ] Patient Mgt.: HIN lookup, profile, **Check in**, register a patient (with date of birth),
-      add a dependant.
+- [ ] Patient Mgt.: HIN lookup, profile, register a patient (with date of birth), add a dependant.
+- [ ] **Check in** (under a found patient, or on their profile). With an appointment due now
+      (book one for 20 minutes from now first): it's listed and picked; **Check in** uses it, and
+      the appointment shows **Checked In**. Choosing "Here for something else" checks them in
+      as a walk-in. With nothing due: "No appointment is due now…". A patient already in the
+      queue: the API's reason shows in red.
 - [ ] Appointments: the cards (booked, checked in, cancelled, with changes) for this day /
-      week / month; Today / Tomorrow / Upcoming tabs, search, calendar, open an appointment,
-      book one.
+      week / month; Today / Tomorrow / Upcoming tabs, search, calendar, open an appointment.
+- [ ] Book an appointment: **Where** lists the hospital, then its lab and radiology units; picking
+      a unit changes "Who they'll see" to that unit's staff. Booking works at either.
+- [ ] Statuses follow the visit: Checked In, then In-Progress once the nurse or doctor has them,
+      Past once it's closed; a missed one says **Missed**.
 - [ ] A patient's profile: total visits, last visit and check-in, upcoming appointment,
       payment type, visit history, dependants or guardians.
 - [ ] Admissions: Pending / Admitted / Rejected, search, admit, reject with a reason.
-- **Known gaps:** check-in reason, reschedule and cancel, follow-up requests, linking an
-  existing child. **Booking** fails with `staff: This field is required.` until the backend
-  changes it.
+- **Known gaps:** check-in reason, follow-up requests, linking an existing child.
 
 ### Doctor
 
 - [ ] Overview: waiting patients, appointments, referrals, admissions, monthly chart.
-- [ ] Doctor Encounter: Waiting / In consultation / Seen; see a patient, end, resume, check out.
+- [ ] Doctor Encounter: Waiting / In consultation / Seen; see a patient, end, resume. There's no
+      **Check out** any more (the front desk or nurse closes the visit).
 - [ ] Patient page: details, latest vitals (with the note the nurse wrote, under the readings),
       drugs, visit records, encounter notes, lab results.
 - [ ] Orders: lab test (a repeat order shows a warning you can confirm), scan, prescription,
@@ -196,7 +216,8 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
       can't change it afterwards).
 - [ ] Lab admin only: a fifth tab, **Result Approval**, lists the orders with results waiting for
       their approval (a lab scientist doesn't see it).
-- [ ] Book an appointment.
+- [ ] Book an appointment: it shows in the lab's appointments.
+- [ ] Appointments: **Close** shows only on a confirmed appointment with someone booked.
 - [ ] Lab admin only: Awaiting Approval, approve or return results, Audit logs in the sidebar.
 - [ ] A finished order (results ready or approved): **Print** opens the print dialog with the
       official report; **Download** saves an A4 PDF named `patient_test_hospital.pdf`. The report
@@ -215,6 +236,7 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
 - [ ] Overview counts.
 - [ ] Scan orders: four tabs; open an order; accept or reject; imaging time; upload the report.
 - [ ] Schedule and book an appointment.
+- [ ] Appointments: **Close** shows only on a confirmed appointment with someone booked.
 - [ ] A completed scan with a report: **Print** and **Download** (A4 PDF) of the official report:
       findings, impression, recommendations, who reported it, and the attached files' names. Each
       attached file can also be downloaded on its own.
@@ -230,6 +252,7 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
 - [ ] Prescriptions: Pending / Settled, sort Latest or Oldest; open one; dispense or mark
       unavailable.
 - **Known gaps:** no walk-in drug order (not built: the API needs a visit for every order).
+  Appointments says it isn't available for pharmacies yet (the API has no pharmacy appointments).
 
 ### DocuHealth admin (`admin.` login)
 
@@ -272,10 +295,25 @@ or Android phone, and Safari on an iPhone.
 - [ ] **Log out:** pushes stop coming to that browser.
 - [ ] Switching off "Diagnostic results available": a new result still shows under the bell, but
       no push comes.
+- [ ] **About someone else:** a notification about a dependant (or someone you're proxy for)
+      starts with their name; opening it switches to their record (the banner says whose) and
+      shows the result or appointment.
 - **Known gaps:** email and SMS notifications, reminders, bills, refunds and security alerts don't
-  exist yet (no switches for them); a proxy is told but sees "This record can't be opened here";
-  a prescription notification opens Medications (there's no prescription page yet). The same push
+  exist yet (no switches for them); a prescription notification opens Medications (there's no prescription page yet). The same push
   can occasionally come twice from the backend; the app shows it once.
+
+### Patient (appointments and other people's records)
+
+- [ ] **Appointments:** book (pick a hospital, lab or radiology unit, then who), reschedule and
+      cancel. A missed appointment shows **Missed** and sits under Past.
+- [ ] **Whose record?** (top bar): switch to a dependant. Home shows their next appointment; their
+      Appointments, Visits, Conditions, Medications, Results, Scans, Vitals, Timeline and Trends show
+      their records, never yours.
+- [ ] As a proxy with **View** only: their records show, but no Book, Reschedule or Cancel. With
+      **Book**: those are offered. Without **Pay**: Bills says it wasn't shared.
+- [ ] Switch back: your own records come back.
+- **Known gaps:** allergies, care plans, immunizations, documents, facilities, bills, messages and
+  sharing say "not available yet" for someone else.
 
 ### Public site
 

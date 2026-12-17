@@ -2,8 +2,9 @@
 
 From the frontend team, while connecting the v2 dashboards to `https://api-staging.docuhealthservices.net`.
 Each item says what we found, how to check it, and what we need. Items are added as each
-dashboard is connected; the newest are at the bottom. Last updated 15 Dec 2026 (notifications,
-PR #107, wired; new items under "Found while testing (15 Dec)", item 7).
+dashboard is connected; the newest are at the bottom. Last updated 17 Dec 2026 (the 15 Dec
+appointments and acting-for handoff, PRs 108 and 110, wired; new items under "Found while
+wiring the 15 Dec handoff (17 Dec)", item 7).
 
 | #   | Issue                                                                 | Severity                  | Endpoint(s)                           |
 | --- | --------------------------------------------------------------------- | ------------------------- | ------------------------------------- |
@@ -308,17 +309,16 @@ except where said:
    fields when there's nothing to choose).
 3. **Confirming attendance.** `POST …/{sqid}/confirm` is the front desk's; a patient has no way to
    say they'll come. The patient app's "Confirm attendance" says it isn't available yet.
-4. **Closing without staff.** `POST …/{sqid}/close` answers a `500` with no usable body when the
-   appointment has no staff member (older ones). The app shows its own message; please return a
-   `400` (`{"appointment": ["…"]}`) instead.
+4. ~~**Closing without staff.**~~ **Settled 15 Dec (PR 110):** the hospital close is gone (a visit
+   ends with its check-in); the lab's and radiology's close needs a confirmed appointment with
+   staff, and the app only offers Close then.
 5. **`timeframe` errors.** A missing or unknown `timeframe` on `GET /` and `GET /staff` is a `400`
    with a plain string (`{"timeframe": "This query parameter is required."}`), not DRF's list, and
    the same message for a wrong value. Please make it a list and say which values are allowed.
 6. ~~**Search.**~~ **Settled 4 Dec (PR 106), wired in the app.** `search` on the appointment lists is the patient's name or email, not their HIN or
    phone (receptionist item 9). The staff Appointments page now says "name or email".
-7. **Booking by the lab and radiology.** `POST …/book` is the front desk's only, but the lab
-   scientist's and radiologist's dashboards book patients in with themselves through it (a `403`
-   on staging). Please let them, or say which endpoint they should use.
+7. ~~**Booking by the lab and radiology.**~~ **Settled 15 Dec (PR 110), wired in the app:** they
+   use `/api/lab/appointments/…` and `/api/radiology/appointments/…`.
 8. **Who's told.** The handoff doesn't say whether the patient is notified when the front desk
    reschedules, cancels or confirms; the receptionist's "Patient Notified!" message assumes so.
 
@@ -454,6 +454,12 @@ designs:
     header) that checks the grant's powers (`view`, `book`, `pay`, `message`, `share`), and serve a
     dependant's appointments, medicines, vitals, immunizations, allergies and growth (with head
     circumference and the WHO ranges).
+    **Mostly settled 15 Dec (PR 108), wired in the app:** the `X-Acting-For` header works on
+    summaries, appointments, drug records, vital signs, check-ins and visit metrics, so a
+    dependant's and a proxy's (with `view`) appointments, visits, conditions, results, scans,
+    medicines, vitals, timeline and trends now show. Still open: immunizations, allergies, care
+    plans, documents, facilities, growth (head circumference and WHO ranges), bills, messages and
+    sharing for someone else; the app says "not available yet" there.
 17. **Account and security.**
     - **Delete account must check the password.** `DELETE /api/patients/delete` takes no password,
       so anyone holding the session can delete the account. The app asks for the password, but
@@ -469,10 +475,9 @@ designs:
     count, mark one or all read, the notification settings (`/api/auth/settings`), web push
     (register, remove before log-out, tap to open) and the four records a notification opens.
     Still open: email and SMS (the switches do nothing), reminders, bills, refunds, security
-    alerts and the `security` category, a patient read for a prescription, and proxies opening
-    the records (known gap 71). Staging also accepts an `X-Acting-For` header on the patient's
-    appointment routes (acting for a dependant or a proxy grant), which item 16 asked for: please
-    say which other routes take it, so the app can use it for viewing someone else's record.
+    alerts and the `security` category, and a patient read for a prescription. ~~Proxies opening
+    the records (known gap 71)~~ settled 15 Dec: the app sends the notification's `patient_hin` as
+    `X-Acting-For`, after switching to that person's record.
 19. **Help and support.** Sending a support message or a report (app issue with where and device
     details; wrong information with the record and what's wrong; unexpected access with which access
     and what to do), with attachments; listing them with a reference (SP-/RP-), status and progress
@@ -565,3 +570,25 @@ care record (`records/events/{sqid}`), and finishing an old v1 sign-up (`auth/re
    message. A read (`GET` with `application` and `token`: status, facility type, name, whether the
    admin's email is verified) would let anyone carry on from any device, and an error `type`
    would be safer than matching words.
+
+### Found while wiring the 15 Dec handoff (17 Dec)
+
+1. **Pharmacy appointments.** The lab and radiology have their own appointment routes, but
+   `pharmacist` gets a `403` on all three (hospital, lab, radiology) and there's no
+   `/api/pharmacy/appointments`. The pharmacy's Appointments page says "not available yet".
+2. **Changing phone and email now need the password.** `PATCH /api/patients/profile` no longer
+   takes `phone_num`; a new phone goes through `POST /api/auth/phone/send-otp` (`new_phone`,
+   `password`) and `PATCH /api/auth/phone/verify-otp` (`otp`), and email `send-otp` now requires
+   `password` too. The app still sends only `new_email`, so email change fails on staging until the
+   patient's settings ask for the password (a follow-up on our side). Please confirm both flows
+   are final.
+3. **Gone routes.** `GET /api/auth/facilities/hospitals/public` and `PATCH /api/patients/update`
+   are `404` now; the app uses `GET /api/auth/facilities/public?type=…` and
+   `PATCH /api/patients/profile`. Please say if anything else from before 15 Dec was removed.
+4. **Summaries still say `hospital_info`.** Appointment rows now carry `facility_info` (with
+   `type`), but `MedicalSummary` still has `hospital_info`. The app reads both; please align them.
+5. **A desk's due list is paginated.** `GET /api/hospital-ops/appointments/due/{hin}` is a page;
+   the check-in dialog reads the first. Say if more than a handful can ever be due at once.
+6. **Notifications' `patient_hin` only after marking read.** A push carries `type`, `id` and
+   `notification_id` but not whose record it is, so the app must mark it read before it knows
+   which record to open. Adding `patient_hin` to the push data would open it a little faster.
