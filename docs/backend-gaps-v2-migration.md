@@ -2,9 +2,9 @@
 
 From the frontend team, while connecting the v2 dashboards to `https://api-staging.docuhealthservices.net`.
 Each item says what we found, how to check it, and what we need. Items are added as each
-dashboard is connected; the newest are at the bottom. Last updated 17 Dec 2026 (the 15 Dec
-appointments and acting-for handoff, PRs 108 and 110, wired; new items under "Found while
-wiring the 15 Dec handoff (17 Dec)", item 7).
+dashboard is connected; the newest are at the bottom. Last updated 17 Dec 2026 (the 16 Dec
+sign-in and account handoff, PR 109, wired after the 15 Dec appointments one, PRs 108 and 110;
+new items under "Sign-in and account handoff (PR 109, 17 Dec)", item 7).
 
 | #   | Issue                                                                 | Severity                  | Endpoint(s)                           |
 | --- | --------------------------------------------------------------------- | ------------------------- | ------------------------------------- |
@@ -576,12 +576,9 @@ care record (`records/events/{sqid}`), and finishing an old v1 sign-up (`auth/re
 1. **Pharmacy appointments.** The lab and radiology have their own appointment routes, but
    `pharmacist` gets a `403` on all three (hospital, lab, radiology) and there's no
    `/api/pharmacy/appointments`. The pharmacy's Appointments page says "not available yet".
-2. **Changing phone and email now need the password.** `PATCH /api/patients/profile` no longer
-   takes `phone_num`; a new phone goes through `POST /api/auth/phone/send-otp` (`new_phone`,
-   `password`) and `PATCH /api/auth/phone/verify-otp` (`otp`), and email `send-otp` now requires
-   `password` too. The app still sends only `new_email`, so email change fails on staging until the
-   patient's settings ask for the password (a follow-up on our side). Please confirm both flows
-   are final.
+2. ~~**Changing phone and email now need the password.**~~ Wired 17 Dec with PR 109: the
+   patient's settings and the staff Change email send `password`; the phone uses
+   `/api/auth/phone/send-otp` and `verify-otp`.
 3. **Gone routes.** `GET /api/auth/facilities/hospitals/public` and `PATCH /api/patients/update`
    are `404` now; the app uses `GET /api/auth/facilities/public?type=…` and
    `PATCH /api/patients/profile`. Please say if anything else from before 15 Dec was removed.
@@ -592,3 +589,38 @@ care record (`records/events/{sqid}`), and finishing an old v1 sign-up (`auth/re
 6. **Notifications' `patient_hin` only after marking read.** A push carries `type`, `id` and
    `notification_id` but not whose record it is, so the app must mark it read before it knows
    which record to open. Adding `patient_hin` to the push data would open it a little faster.
+
+### Sign-in and account handoff (PR 109, 17 Dec)
+
+Wired on the web: one contact at sign-up (patient and front desk) with the address and emergency
+contact; the verify banner from `phone_verified` / `email_verified`; phone change and email change
+with the password; the profile lock, emergency contact and picture; `contact_email` removed; staff
+see the emergency contact; desk search sends `+234…`. The "my sign-ins" screen is the app's only.
+
+1. **No `GET` of the patient's own profile.** The dashboard's `patient_info` gives the date of
+   birth, photo and emergency contact, but not the sex, address (street, city, state, country) or
+   NIN (last four, verified). Settings → Account still can't show those until the patient saves
+   them once. A `GET /api/patients/profile` returning the `PATCH` fields plus `nin_verified` would
+   fix it.
+2. **Is the NIN verified?** The lock depends on it, but nothing the patient reads says so. The
+   web shows the sex as locked only when it knows (today, from the demo data); on staging the
+   patient can try to change it and the API refuses with "Locked once the NIN is verified…", which
+   the form shows on the field. Please add `nin_verified` to the dashboard or `/me`.
+3. **HEIC and location data** (known from the handoff). The web uploads JPEG, PNG and WebP only,
+   because Chrome, Edge and Firefox can't show HEIC; a HEIC uploaded from the app won't show on
+   the website for most people. Photos also keep their location data in public storage. Could the
+   API convert to JPEG and strip the metadata on upload?
+4. **`email_required` at subscribe.** The patient web app has no subscribe flow (only the hospital
+   admin subscribes), so there's nothing to change. Say if patients will subscribe on the web.
+5. **Dependant upgrade.** The handoff's step 1 change (`dependant` plus one contact) has no web
+   screen: upgrading a dependant is the app's only. Confirm.
+6. **Proxy `manage`.** The web's proxy grant already offers `manage` among its powers. The web
+   edits only the signed-in patient's own profile and picture (no `X-Acting-For`); say if a
+   guardian or a `manage` proxy should be able to edit someone else's on the web too.
+7. **Security emails for phone-only patients** (known gap 78) and **releasing a v1 phone someone
+   else claims** (known gap 79): the web says only "This phone number can’t be used". Tell us
+   when either changes so the wording can say what to do.
+8. **New endpoints seen in the refreshed schema, not yet used:** `GET /api/records/admissions/mine`,
+   `…/check-ins/mine/{sqid}/records`, `…/facilities/mine`, `…/timeline/mine` and `…/trends/mine`.
+   Please say what they replace (the patient's Visits, Facilities, Timeline and Trends read other
+   routes today) and whether they take `X-Acting-For`.

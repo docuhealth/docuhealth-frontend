@@ -4,7 +4,18 @@ How to test the v2 web app on the live test site: setup, one full patient journe
 role, then a checklist for each dashboard. Each section ends with **Known gaps**: things that are
 missing because the backend doesn't have them yet. Don't report those as bugs.
 
-**New since 15 Dec (test these first):**
+**New since 16 Dec (test these first):**
+
+- Sign-up (patient, and the front desk's Register patient) asks for **one** contact, a phone or
+  an email, then the address and an emergency contact (section 3, **Patient (sign-up and
+  account)**).
+- Patient **Settings → Account**: change or verify the phone and email with your password and a
+  code; the emergency contact; the profile picture; the name, date of birth and sex are locked once
+  the NIN is verified.
+- A patient whose phone isn't verified sees **Verify your phone number** on Home.
+- Staff Change email asks for the password; staff see a patient's emergency contact.
+
+**New since 15 Dec:**
 
 - Front desk **Check in** (Patient Mgt., or a patient's profile): an appointment that's due now is
   offered first, or "Here for something else"; then the queue (section 3, **Receptionist**).
@@ -150,6 +161,12 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
       nurse, appointments with their change) follow the period; the queue (search by name, HIN
       or phone); check a patient out.
 - [ ] Patient Mgt.: HIN lookup, profile, register a patient (with date of birth), add a dependant.
+- [ ] Register patient asks for **one** contact (phone, or **Use email instead**), not both. The
+      last step, **Address & account details**, needs the address and an emergency contact (name
+      and phone, any country) as well as the NIN and password.
+- [ ] A patient's profile shows their **Emergency contact** (read-only); patients from before
+      16 Dec show "—".
+- [ ] The queue's search finds a patient by phone typed as 0803 123 4567 or +234 803 123 4567.
 - [ ] **Check in** (under a found patient, or on their profile). With an appointment due now
       (book one for 20 minutes from now first): it's listed and picked; **Check in** uses it, and
       the appointment shows **Checked In**. Choosing "Here for something else" checks them in
@@ -302,6 +319,27 @@ or Android phone, and Safari on an iPhone.
   exist yet (no switches for them); a prescription notification opens Medications (there's no prescription page yet). The same push
   can occasionally come twice from the backend; the app shows it once.
 
+### Patient (sign-up and account)
+
+- [ ] Sign up with a phone only, then log in: Settings → Account shows the email as "Not added";
+      **Add email** sends a code to it after your password.
+- [ ] A phone another account already has: sign-up goes back to the first step and says "This
+      phone number can’t be used. Try another one." on the phone field (it doesn't say whose).
+- [ ] **Change phone number** / **Change email**: the new one and your password, then the code. A
+      wrong password says so on the password field. After the code the row shows the new one and
+      you stay logged in (other devices too); the old one no longer logs in.
+- [ ] A phone carried over from v1 that was never verified: Home shows **Verify your phone
+      number**; **Verify now** opens Settings, where the phone row says **Not verified** and opens
+      "Verify your phone number" with it filled in. After the code the banner is gone.
+- [ ] **Edit details:** name, NIN, date of birth are locked; once the NIN is verified the sex is
+      too, with "Ask the front desk to correct them". Address and emergency contact save.
+- [ ] **Change picture:** a JPG, PNG or WebP up to 5 MB shows at once; a big phone photo is shrunk
+      first and still uploads; **Remove this Photo** brings the initials back. A GIF is refused.
+- [ ] Staff and admins: **Change email** asks for the password as well.
+- **Known gaps:** a patient with only a phone gets no security emails (no SMS version yet); a v1
+  phone that someone else claims can't be released yet (support handles it); no desk screen
+  corrects a locked name or date of birth; the "my sign-ins" list is the mobile app's only.
+
 ### Patient (appointments and other people's records)
 
 - [ ] **Appointments:** book (pick a hospital, lab or radiology unit, then who), reschedule and
@@ -326,11 +364,12 @@ or Android phone, and Safari on an iPhone.
 - [ ] Facility registration, from the emailed link: fill the admin's details, then **refresh** (or
       turn the network off and on and refresh). It carries on at the same step, not "Verification
       failed". Opening the link again after the documents were sent says **Already submitted**.
-- [ ] Patient sign-up asks for a phone number (Nigerian: 0 and ten digits, e.g. 0803 123 4567;
-      anything else is refused with that example) and an email, both required. The code is texted
-      to the phone; **Use email instead** sends it to the email. The next step says "sent by SMS
-      to …" or "sent by email to …", with "Send again" counting down and "Edit number" (or "Edit
-      email") going back.
+- [ ] Patient sign-up asks for **one** contact: a phone number (Nigerian: 0 and ten digits, e.g.
+      0803 123 4567; anything else is refused with that example), or with **Use email instead**
+      an email. Only that one is shown and sent. The next step says "sent by SMS to …" or "sent by
+      email to …", with "Send again" counting down and "Edit number" (or "Edit email") going back.
+- [ ] After the code: **Address & emergency contact** (all required; the emergency phone can be
+      from any country), then **Account details** (NIN and password). Four steps in all.
 - [ ] Sign-up's Terms and Privacy links open the right pages.
 - [ ] Every sign-up step has "Already have an account? Log in" under its button (the facility form:
       "Already registered your facility?").
