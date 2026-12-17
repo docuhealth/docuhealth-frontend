@@ -4,17 +4,22 @@ import { toast } from "sonner";
 import { FormDialog, FormDialogBody, FormDialogHeader } from "@/components/dashboard/form-dialog";
 import { Button } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
-import { useRemovePhoto, useUploadPhoto } from "@/features/patient/api/pending-settings";
+import { useRemovePhoto, useUploadPhoto } from "@/features/patient/api/account";
 import { RecordList } from "@/features/patient/components/patient-ui";
 import { SettingRow } from "@/features/patient/components/setting-row";
 import { WideDialogFooter } from "@/features/patient/components/wide-dialog-footer";
-import { getErrorMessage } from "@/lib/api";
+import { fieldErrorMessage, getErrorMessage } from "@/lib/api";
+import { fitImage } from "@/lib/fit-image";
 
-const MAX_BYTES = 10 * 1024 * 1024;
+/** The API's limit. */
+const MAX_BYTES = 5 * 1024 * 1024;
+/** What the API takes, less HEIC: most browsers can't show it (iPhones send a JPEG here). */
+const PHOTO_TYPES = "image/jpeg,image/png,image/webp";
 
 /**
- * "Change Picture": take a photo, pick one from the library or a file, or remove it.
- * TODO(api): no profile photos for patients yet (see `pending-settings.ts`).
+ * "Change Picture": take a photo, pick one from the library or a file, or remove it
+ * (`PUT` / `DELETE /api/patients/profile/picture`). A photo over 5 MB, as phone cameras make, is
+ * shrunk first.
  */
 export function ChangePictureDialog({
   hasPhoto,
@@ -34,15 +39,20 @@ export function ChangePictureDialog({
       toast.success(message);
       onClose();
     },
-    onError: (error: unknown) => toast.error(getErrorMessage(error)),
+    onError: (error: unknown) =>
+      toast.error(fieldErrorMessage(error, "profile_image") ?? getErrorMessage(error)),
   });
 
-  const picked = (event: ChangeEvent<HTMLInputElement>) => {
+  const picked = async (event: ChangeEvent<HTMLInputElement>) => {
     const chosen = event.target.files?.[0];
     event.target.value = "";
     if (!chosen) return;
-    if (chosen.size > MAX_BYTES) return void toast.error("Choose a picture up to 10 MB.");
-    upload.mutate(chosen, done("Your picture is changed."));
+    if (!PHOTO_TYPES.split(",").includes(chosen.type)) {
+      return void toast.error("Choose a JPG, PNG or WebP picture.");
+    }
+    const photo = chosen.size > MAX_BYTES ? await fitImage(chosen, MAX_BYTES) : chosen;
+    if (!photo) return void toast.error("Choose a picture up to 5 MB.");
+    upload.mutate(photo, done("Your picture is changed."));
   };
 
   return (
@@ -59,13 +69,13 @@ export function ChangePictureDialog({
           <SettingRow
             icon={<ImageIcon />}
             title="Choose from Library"
-            detail="JPG or PNG from your gallery"
+            detail="JPG, PNG or WebP from your gallery"
             onClick={() => library.current?.click()}
           />
           <SettingRow
             icon={<FileImageIcon />}
             title="Choose a file"
-            detail="JPG or PNG, up to 10 MB"
+            detail="JPG, PNG or WebP, up to 5 MB"
             onClick={() => file.current?.click()}
           />
           {hasPhoto && (
@@ -84,23 +94,23 @@ export function ChangePictureDialog({
           accept="image/*"
           capture="user"
           hidden
-          onChange={picked}
+          onChange={(event) => void picked(event)}
           aria-label="Take a photo"
         />
         <input
           ref={library}
           type="file"
-          accept="image/jpeg,image/png"
+          accept={PHOTO_TYPES}
           hidden
-          onChange={picked}
+          onChange={(event) => void picked(event)}
           aria-label="Choose from library"
         />
         <input
           ref={file}
           type="file"
-          accept="image/jpeg,image/png"
+          accept={PHOTO_TYPES}
           hidden
-          onChange={picked}
+          onChange={(event) => void picked(event)}
           aria-label="Choose a file"
         />
       </FormDialogBody>

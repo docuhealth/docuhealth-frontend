@@ -9,6 +9,7 @@ import {
   genders,
 } from "@/features/patient/api/pending-settings";
 import { formatDay, formatTime } from "@/lib/format";
+import { homeContactShape } from "@/lib/home-contact";
 import { isNigerianMobile, NIGERIAN_MOBILE_MESSAGE } from "@/lib/phone";
 
 /** The Settings page's tabs, in order. */
@@ -196,7 +197,17 @@ export const detailsSchema = z.object({
   street: required("Enter your street address").max(120, "Keep this to 120 characters"),
   city: required("Enter your city or town").max(20, "Keep this to 20 characters"),
   state: required("Choose your state"),
+  /** Who to call in an emergency (16 Dec handoff): any country, never texted, can't be cleared. */
+  emergencyName: homeContactShape.emergencyName,
+  emergencyPhone: homeContactShape.emergencyPhone,
 });
+
+/** Only the details that differ from `initial`, so locked or untouched ones aren't sent. */
+export function changedDetails(values: DetailsValues, initial: Partial<DetailsValues>) {
+  return Object.fromEntries(
+    Object.entries(values).filter(([key, value]) => initial[key as keyof DetailsValues] !== value),
+  ) as Partial<DetailsValues>;
+}
 export type DetailsValues = z.infer<typeof detailsSchema>;
 
 /**

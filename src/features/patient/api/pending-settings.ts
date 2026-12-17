@@ -183,10 +183,12 @@ const accountProfileSchema = z.object({
   city: z.string().nullable(),
   state: z.string().nullable(),
   photoUrl: z.string().nullable(),
+  emergencyName: z.string().nullable(),
+  emergencyPhone: z.string().nullable(),
 });
 export type AccountProfile = z.output<typeof accountProfileSchema>;
 
-const noProfile: AccountProfile = {
+export const noProfile: AccountProfile = {
   ninLastFour: null,
   ninVerified: false,
   dob: null,
@@ -195,49 +197,44 @@ const noProfile: AccountProfile = {
   city: null,
   state: null,
   photoUrl: null,
+  emergencyName: null,
+  emergencyPhone: null,
 };
 
+/** What the dashboard (`GET /api/patients/dashboard`) says about the patient themself. */
+const dashboardInfoSchema = z.looseObject({
+  patient_info: z
+    .looseObject({
+      dob: z.string().nullish(),
+      profile_image: z.string().nullish(),
+      emergency_contact_name: z.string().nullish(),
+      emergency_contact_phone: z.string().nullish(),
+    })
+    .nullish(),
+});
+
 /**
- * The Account tab's details beyond the session's name, email and phone. TODO(api): the patient
- * can change these (`PATCH /api/patients/profile`, whose reply fills this in) but can't read them:
- * there's no `GET` of their own profile, NIN or photo. Off the mock server they're blank until a
- * save.
+ * The Account tab's details beyond the session's name, email and phone. The date of birth, photo
+ * and emergency contact are real, from the dashboard (16 Dec handoff); a blank emergency contact
+ * (patients from before it was asked) is `null`. TODO(api): there's still no `GET` of the NIN,
+ * sex or address: off the mock server they're blank until a save (whose reply fills them in).
  */
 export const accountProfileQuery = () =>
   queryOptions({
     queryKey: settingsKeys.of("profile"),
-    queryFn: () => pendingRequest(accountProfileSchema, "/profile", noProfile),
+    queryFn: async (): Promise<AccountProfile> => {
+      const [pending, dashboard] = await Promise.all([
+        pendingRequest(accountProfileSchema, "/profile", noProfile),
+        request(dashboardInfoSchema, { url: "/api/patients/dashboard" }).catch(() => null),
+      ]);
+      const info = dashboard?.patient_info;
+      if (!info) return pending;
+      return {
+        ...pending,
+        dob: info.dob || pending.dob,
+        photoUrl: info.profile_image ?? null,
+        emergencyName: info.emergency_contact_name || null,
+        emergencyPhone: info.emergency_contact_phone || null,
+      };
+    },
   });
-
-/**
- * A new profile photo. TODO(api): no profile photos for patients yet. On the mock server the
- * picked file shows until the page reloads.
- */
-export function useUploadPhoto() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (file: File) =>
-      pendingAction(z.unknown(), "Changing your picture", "/profile/photo", {
-        name: file.name,
-        type: file.type,
-        size: file.size,
-      }),
-    onSuccess: (_, file) =>
-      queryClient.setQueryData(settingsKeys.of("profile"), (profile: AccountProfile | undefined) =>
-        profile ? { ...profile, photoUrl: URL.createObjectURL(file) } : profile,
-      ),
-  });
-}
-
-/** Remove the profile photo. TODO(api): no profile photos for patients yet. */
-export function useRemovePhoto() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () =>
-      pendingAction(z.unknown(), "Removing your picture", "/profile/photo/remove", {}),
-    onSuccess: () =>
-      queryClient.setQueryData(settingsKeys.of("profile"), (profile: AccountProfile | undefined) =>
-        profile ? { ...profile, photoUrl: null } : profile,
-      ),
-  });
-}

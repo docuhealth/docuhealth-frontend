@@ -87,36 +87,89 @@ const savedProfileSchema = z.looseObject({
   street: z.string().nullish(),
   city: z.string().nullish(),
   state: z.string().nullish(),
+  emergency_contact_name: z.string().nullish(),
+  emergency_contact_phone: z.string().nullish(),
 });
 
 /** `UpdatePatientBasicInfo`: the saved details, flat. */
 const updatedPatientSchema = savedProfileSchema;
 
 /**
- * Change the sex and address (`PATCH /api/patients/profile`; `/api/patients/update` is gone). The
- * signed-in patient's own: no `X-Acting-For`. The name, NIN and date of birth are locked in the
- * design. The reply fills in the Account tab, which has nothing else to read it from (see
- * `accountProfileQuery`).
+ * Change the details (`PATCH /api/patients/profile`), sending only what changed. The signed-in
+ * patient's own: no `X-Acting-For`. Once the NIN is verified the names, date of birth and sex are
+ * locked (a changed one is a 400 on it), so the dialog doesn't offer them. The API keeps the
+ * emergency phone in `+234…` form. The reply fills in the Account tab.
  */
 export function useUpdateDetails() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ gender, street, city, state }: DetailsValues) =>
+    mutationFn: (changed: Partial<DetailsValues>) =>
       request(updatedPatientSchema, {
         method: "PATCH",
         url: "/api/patients/profile",
-        data: { gender, street, city, state },
+        data: {
+          gender: changed.gender,
+          street: changed.street,
+          city: changed.city,
+          state: changed.state,
+          emergency_contact_name: changed.emergencyName,
+          emergency_contact_phone: changed.emergencyPhone,
+        },
       }),
-    onSuccess: (saved, values) =>
+    onSuccess: (saved, changed) =>
       queryClient.setQueryData(
         accountProfileQuery().queryKey,
         (profile: AccountProfile | undefined) =>
           profile && {
             ...profile,
-            ...values,
+            ...changed,
             ...(saved?.dob && { dob: saved.dob }),
+            ...(saved?.emergency_contact_phone && {
+              emergencyPhone: saved.emergency_contact_phone,
+            }),
           },
       ),
+  });
+}
+
+const pictureSchema = z.looseObject({ profile_image: z.string().nullish() });
+
+/** Put the new photo in the Account tab (`null` once removed). */
+function setPhoto(queryClient: ReturnType<typeof useQueryClient>, photoUrl: string | null) {
+  queryClient.setQueryData(accountProfileQuery().queryKey, (profile: AccountProfile | undefined) =>
+    profile ? { ...profile, photoUrl } : profile,
+  );
+}
+
+/**
+ * A new profile photo (`PUT /api/patients/profile/picture`, multipart `profile_image`): a JPEG,
+ * PNG, WebP or HEIC up to 5 MB, judged by its contents (anything else is a 400 on
+ * `profile_image`). The reply is its public URL.
+ */
+export function useUploadPhoto() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (file: Blob) => {
+      const data = new FormData();
+      data.append("profile_image", file, file instanceof File ? file.name : "photo.jpg");
+      return request(pictureSchema, {
+        method: "PUT",
+        url: "/api/patients/profile/picture",
+        data,
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+    },
+    onSuccess: (saved) => setPhoto(queryClient, saved.profile_image ?? null),
+  });
+}
+
+/** Remove the profile photo (`DELETE /api/patients/profile/picture`); initials show instead. */
+export function useRemovePhoto() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      request(pictureSchema, { method: "DELETE", url: "/api/patients/profile/picture" }),
+    onSuccess: () => setPhoto(queryClient, null),
   });
 }
 

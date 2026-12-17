@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CardSkeleton } from "@/components/dashboard/skeletons";
 import { PersonAvatar } from "@/components/dashboard/person-avatar";
 import { Button } from "@/components/ui/button";
-import { accountProfileQuery } from "@/features/patient/api/pending-settings";
+import { accountProfileQuery, noProfile } from "@/features/patient/api/pending-settings";
 import { AccountRow } from "@/features/patient/components/account-row";
 import { ChangePasswordDialog } from "@/features/patient/components/change-password-dialog";
 import { ChangePictureDialog } from "@/features/patient/components/change-picture-dialog";
@@ -36,16 +36,7 @@ export function SettingsAccountTab() {
   const close = () => setDialog(null);
 
   if (!profile && !isError) return <CardSkeleton lines={6} />;
-  const details = profile ?? {
-    ninLastFour: null,
-    ninVerified: false,
-    dob: null,
-    gender: null,
-    street: null,
-    city: null,
-    state: null,
-    photoUrl: null,
-  };
+  const details = profile ?? noProfile;
 
   return (
     <section aria-label="Account" className="flex max-w-4xl flex-col gap-4">
@@ -117,6 +108,14 @@ export function SettingsAccountTab() {
         <AccountRow
           label="Address"
           value={addressLine(details)}
+          onClick={() => setDialog("details")}
+        />
+        <AccountRow
+          label="Emergency contact"
+          value={
+            details.emergencyName &&
+            [details.emergencyName, details.emergencyPhone].filter(Boolean).join(" · ")
+          }
           onClick={() => setDialog("details")}
         />
         <AccountRow

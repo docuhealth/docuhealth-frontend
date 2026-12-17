@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as Pending from "@/features/patient/api/pending-settings";
@@ -11,6 +11,7 @@ import type {
 } from "@/features/patient/api/pending-settings";
 import { SettingsPage } from "@/features/patient/components/settings-page";
 import type { SettingsTab } from "@/features/patient/lib/settings";
+import { server } from "@/mocks/node";
 import { useAuthStore } from "@/stores/auth-store";
 import { renderWithRouter } from "@/test/render";
 
@@ -124,6 +125,8 @@ const profile: AccountProfile = {
   city: "Lekki",
   state: "Lagos",
   photoUrl: null,
+  emergencyName: "Ngozi Okafor",
+  emergencyPhone: "+2348029876543",
 };
 
 const typePasswords = async (
@@ -235,14 +238,31 @@ describe("Settings", () => {
     expect(within(dialog).getByLabelText(/^Full Name/)).toBeDisabled();
     expect(within(dialog).getByLabelText(/^NIN/)).toHaveValue("•••• ••• 4821");
     expect(within(dialog).getByLabelText(/^Date of birth/)).toBeDisabled();
+    // The NIN is verified, so the sex is locked too.
+    expect(within(dialog).getByLabelText(/^Gender/)).toBeDisabled();
+    expect(dialog).toHaveTextContent("Ask the front desk to correct them");
+    const sent: unknown[] = [];
+    server.events.on("request:start", async ({ request }) => {
+      if (request.method === "PATCH" && request.url.endsWith("/api/patients/profile")) {
+        sent.push(await request.clone().json());
+      }
+    });
     const street = within(dialog).getByLabelText(/^Street address/);
     await user.clear(street);
     await user.type(street, "5 Bourdillon Road");
+    const phone = within(dialog).getByLabelText(/Emergency contact’s phone/);
+    await user.clear(phone);
+    await user.type(phone, "0805 111 2222");
     await user.click(within(dialog).getByRole("button", { name: "Save Changes" }));
     expect(await screen.findByText("Your details are updated.")).toBeInTheDocument();
-    expect(await screen.findByRole("list", { name: "Your details" })).toHaveTextContent(
-      "5 Bourdillon Road, Lekki, Lagos",
-    );
+    // Only what changed is sent: nothing locked, nothing untouched.
+    expect(sent).toEqual([
+      { street: "5 Bourdillon Road", emergency_contact_phone: "0805 111 2222" },
+    ]);
+    server.events.removeAllListeners();
+    const details = await screen.findByRole("list", { name: "Your details" });
+    expect(details).toHaveTextContent("5 Bourdillon Road, Lekki, Lagos");
+    expect(details).toHaveTextContent("Ngozi Okafor · +2348051112222");
   });
 
   it("changes the email with the password and a code", async () => {
@@ -333,11 +353,27 @@ describe("Settings", () => {
     const dialog = await screen.findByRole("dialog", { name: "Change Picture" });
     expect(within(dialog).getByRole("button", { name: /Take a photo/ })).toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: /Remove this Photo/ })).toBeNull();
-    const file = new File(["photo"], "me.png", { type: "image/png" });
-    await user.upload(within(dialog).getByLabelText("Choose a file"), file);
-    expect(
-      await screen.findByText(/Changing your picture isn’t available yet/),
-    ).toBeInTheDocument();
+    // A file that isn't really a picture is refused by the API, said in its words.
+    await user.upload(
+      within(dialog).getByLabelText("Choose a file"),
+      new File(["<svg/>"], "fake.png", { type: "image/png" }),
+    );
+    expect(await screen.findByText("Upload a JPEG, PNG, WebP or HEIC image.")).toBeInTheDocument();
+    await user.upload(
+      within(dialog).getByLabelText("Choose a file"),
+      new File(["photo"], "me.png", { type: "image/png" }),
+    );
+    expect(await screen.findByText("Your picture is changed.")).toBeInTheDocument();
+  });
+
+  it("refuses a picture type the web can't show before uploading it", async () => {
+    const { user } = renderPage();
+    await user.click(await screen.findByRole("button", { name: "Change picture" }));
+    const dialog = await screen.findByRole("dialog", { name: "Change Picture" });
+    fireEvent.change(within(dialog).getByLabelText("Choose a file"), {
+      target: { files: [new File(["gif"], "me.gif", { type: "image/gif" })] },
+    });
+    expect(await screen.findByText("Choose a JPG, PNG or WebP picture.")).toBeInTheDocument();
   });
 
   it("says when there are no devices or activity", async () => {

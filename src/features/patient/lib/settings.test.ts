@@ -97,14 +97,21 @@ describe("settings", () => {
   });
 
   it("checks the forms", () => {
-    expect(
-      detailsSchema.safeParse({ gender: "male", street: "1 Way", city: "Lekki", state: "Lagos" })
-        .success,
-    ).toBe(true);
-    expect(
-      detailsSchema.safeParse({ gender: "male", street: "", city: "Lekki", state: "Lagos" })
-        .success,
-    ).toBe(false);
+    const details = (fields: Record<string, string>) =>
+      detailsSchema.safeParse({
+        gender: "male",
+        street: "1 Way",
+        city: "Lekki",
+        state: "Lagos",
+        emergencyName: "Ngozi Okafor",
+        emergencyPhone: "+44 20 7946 0958",
+        ...fields,
+      }).success;
+    // The emergency phone can be from any country.
+    expect(details({})).toBe(true);
+    expect(details({ street: "" })).toBe(false);
+    expect(details({ emergencyName: "" })).toBe(false);
+    expect(details({ emergencyPhone: "call me" })).toBe(false);
     const phone = (value: string, password = "secret") =>
       contactChangeSchemas.phone.safeParse({ value, password }).success;
     expect(phone("+234 803 123 4567")).toBe(true);

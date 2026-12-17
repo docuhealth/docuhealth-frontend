@@ -12,3 +12,12 @@ export const NIGERIAN_MOBILE_MESSAGE = "Enter a Nigerian phone number, e.g. 0803
 
 /** Placeholder for a Nigerian number field. */
 export const NIGERIAN_MOBILE_PLACEHOLDER = "0803 123 4567";
+
+/**
+ * A Nigerian mobile number in the `+234…` form the API stores (`0803 123 4567` →
+ * `+2348031234567`), e.g. to search by it. Anything else comes back trimmed, as typed.
+ */
+export function toNigerianE164(value: string) {
+  const digits = value.replace(/[\s\-()]/g, "");
+  return isNigerianMobile(digits) ? `+234${digits.slice(-10)}` : value.trim();
+}

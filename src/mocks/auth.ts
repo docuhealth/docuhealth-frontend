@@ -120,9 +120,9 @@ export function oneSignupContact(body: { email?: string; phone?: string }): stri
 }
 
 /** A phone another account holds, in the mock: any ending 9999. */
-export const heldPhone = (phone: string) => phone.replace(/\D/g, "").endsWith("9999");
+const heldPhone = (phone: string) => phone.replace(/\D/g, "").endsWith("9999");
 
-export const phoneCantBeUsed = () =>
+const phoneCantBeUsed = () =>
   HttpResponse.json(
     { phone: ["This phone number cannot be used. Try another one."] },
     { status: 400 },

@@ -19,20 +19,32 @@ import { useUpdateDetails } from "@/features/patient/api/account";
 import type { AccountProfile } from "@/features/patient/api/pending-settings";
 import { WideDialogFooter } from "@/features/patient/components/wide-dialog-footer";
 import {
+  changedDetails,
   type DetailsValues,
   detailsSchema,
   formatBirthDate,
   genderLabels,
   maskedNin,
 } from "@/features/patient/lib/settings";
-import { getErrorMessage } from "@/lib/api";
+import { fieldErrorMessage, getErrorMessage } from "@/lib/api";
 import { NIGERIA_STATES } from "@/lib/locations";
 
 const stateItems = Object.fromEntries(NIGERIA_STATES.map((state) => [state, state]));
 
+/** The form's fields, by the API field a 400 names. */
+const apiFields = {
+  gender: "gender",
+  street: "street",
+  city: "city",
+  state: "state",
+  emergency_contact_name: "emergencyName",
+  emergency_contact_phone: "emergencyPhone",
+} as const satisfies Record<string, keyof DetailsValues>;
+
 /**
- * "Edit details": the name, NIN and date of birth are locked; the sex and address can change
- * (`PATCH /api/patients/update`).
+ * "Edit details" (`PATCH /api/patients/profile`, only what changed): the name, NIN and date of
+ * birth are locked, and so is the sex once the NIN is verified (the front desk corrects them).
+ * The address and emergency contact can change.
  */
 export function EditDetailsDialog({
   name,
@@ -44,15 +56,20 @@ export function EditDetailsDialog({
   onClose: () => void;
 }) {
   const update = useUpdateDetails();
+  const initial = {
+    gender: profile.gender ?? undefined,
+    street: profile.street ?? "",
+    city: profile.city ?? "",
+    state: profile.state ?? "",
+    emergencyName: profile.emergencyName ?? "",
+    emergencyPhone: profile.emergencyPhone ?? "",
+  };
   const form = useForm<DetailsValues>({
     resolver: zodResolver(detailsSchema),
-    defaultValues: {
-      gender: profile.gender ?? undefined,
-      street: profile.street ?? "",
-      city: profile.city ?? "",
-      state: profile.state ?? "",
-    },
+    defaultValues: initial,
   });
+  // A verified NIN locks the sex too; a blank one (not read back yet) can still be chosen.
+  const sexLocked = profile.ninVerified && !!profile.gender;
   const { errors } = form.formState;
 
   const locked = (id: string, label: string, value: string) => (
@@ -112,13 +129,19 @@ export function EditDetailsDialog({
     />
   );
 
-  const text = (field: "street" | "city", label: string, autoComplete: string) => (
+  const text = (
+    field: "street" | "city" | "emergencyName" | "emergencyPhone",
+    label: string,
+    autoComplete: string,
+    type = "text",
+  ) => (
     <Field data-invalid={!!errors[field]}>
       <FieldLabel htmlFor={`details-${field}`} className="gap-1">
         {label} <RequiredMark />
       </FieldLabel>
       <Input
         id={`details-${field}`}
+        type={type}
         autoComplete={autoComplete}
         aria-invalid={!!errors[field]}
         className="bg-card"
@@ -133,15 +156,24 @@ export function EditDetailsDialog({
       <form
         noValidate
         className="flex min-h-0 flex-1 flex-col"
-        onSubmit={form.handleSubmit((values) =>
-          update.mutate(values, {
+        onSubmit={form.handleSubmit((values) => {
+          const changed = changedDetails(values, initial);
+          if (!Object.keys(changed).length) return onClose();
+          update.mutate(changed, {
             onSuccess: () => {
               toast.success("Your details are updated.");
               onClose();
             },
-            onError: (error) => toast.error(getErrorMessage(error)),
-          }),
-        )}
+            onError: (error) => {
+              const refused = Object.entries(apiFields).filter(([apiField, field]) => {
+                const message = fieldErrorMessage(error, apiField);
+                if (message) form.setError(field, { message });
+                return !!message;
+              });
+              if (!refused.length) toast.error(getErrorMessage(error));
+            },
+          });
+        })}
       >
         <FormDialogHeader title="Edit details" description="Update your personal details." />
         <FormDialogBody>
@@ -154,12 +186,25 @@ export function EditDetailsDialog({
               "Date of birth",
               profile.dob ? formatBirthDate(profile.dob) : "",
             )}
-            {select("gender", "Gender", genderLabels, "Select")}
+            {sexLocked && profile.gender
+              ? locked("details-gender", "Gender", genderLabels[profile.gender])
+              : select("gender", "Gender", genderLabels, "Select")}
           </div>
+          {profile.ninVerified && (
+            <p className="type-caption text-fg-caption">
+              Your name, date of birth and sex are locked once your NIN is verified. Ask the front
+              desk to correct them.
+            </p>
+          )}
           {text("street", "Street address", "street-address")}
           <div className="grid gap-5 sm:grid-cols-2">
             {text("city", "City / town", "address-level2")}
             {select("state", "State", stateItems, "Select state")}
+          </div>
+          <h3 className="type-heading-sm text-fg-heading">In an emergency</h3>
+          <div className="grid gap-5 sm:grid-cols-2">
+            {text("emergencyName", "Emergency contact’s name", "off")}
+            {text("emergencyPhone", "Emergency contact’s phone", "off", "tel")}
           </div>
         </FormDialogBody>
         <WideDialogFooter>
