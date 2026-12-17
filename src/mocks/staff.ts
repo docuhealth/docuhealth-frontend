@@ -297,6 +297,8 @@ const notFound = () =>
 
 /** Codes the mock always rejects, to try the error path. */
 const WRONG_CODE = "000000";
+/** A new sign-in phone waiting for its code. */
+let pendingPhone: string | null = null;
 
 export const staffHandlers = [
   http.get(api("/api/auth/facility/arms/active"), () =>
@@ -321,10 +323,47 @@ export const staffHandlers = [
     });
     return HttpResponse.json(body);
   }),
+  // Changing the sign-in email or phone needs the password (16 Dec handoff). "wrong-password" is
+  // refused; a phone ending 9999 is held by another account.
   http.post(api("/api/auth/email/send-otp"), async ({ request }) => {
-    const { new_email } = (await request.json()) as { new_email: string };
+    const { new_email, password } = (await request.json()) as {
+      new_email: string;
+      password?: string;
+    };
+    if (!password)
+      return HttpResponse.json({ password: ["This field is required."] }, { status: 400 });
+    if (password === "wrong-password") {
+      return HttpResponse.json({ password: ["Incorrect password."] }, { status: 400 });
+    }
     pendingEmail = new_email;
     return HttpResponse.json({ new_email });
+  }),
+  http.post(api("/api/auth/phone/send-otp"), async ({ request }) => {
+    const { new_phone, password } = (await request.json()) as {
+      new_phone: string;
+      password?: string;
+    };
+    if (!password)
+      return HttpResponse.json({ password: ["This field is required."] }, { status: 400 });
+    if (password === "wrong-password") {
+      return HttpResponse.json({ password: ["Incorrect password."] }, { status: 400 });
+    }
+    if (new_phone.replace(/\D/g, "").endsWith("9999")) {
+      return HttpResponse.json(
+        { new_phone: ["This phone number cannot be used. Try another one."] },
+        { status: 400 },
+      );
+    }
+    pendingPhone = new_phone;
+    return HttpResponse.json({ new_phone });
+  }),
+  http.patch(api("/api/auth/phone/verify-otp"), async ({ request }) => {
+    const { otp } = (await request.json()) as { otp: string };
+    if (otp === WRONG_CODE || !pendingPhone) {
+      return HttpResponse.json({ code: ["Invalid OTP"] }, { status: 400 });
+    }
+    pendingPhone = null;
+    return HttpResponse.json({ otp });
   }),
   http.patch(api("/api/auth/email/verify-otp"), async ({ request }) => {
     const me = accountFor(request);

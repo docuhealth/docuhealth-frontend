@@ -10,8 +10,8 @@ import { request } from "@/lib/api";
 import { useAuthStore } from "@/stores/auth-store";
 import { PASSWORD_CHANGED, useLogOut } from "@/hooks/use-log-out";
 
-// The Account tab's real endpoints. Changing the email checks a code sent to the new address;
-// the phone (`PATCH /api/patients/profile`) isn't checked by the API.
+// The Account tab's real endpoints. A new phone or email is checked with a code sent to it, and
+// both need the account's password (16 Dec handoff).
 
 /**
  * Change the password (`PATCH /api/auth/password`); the API checks the current one. It signs the
@@ -34,46 +34,50 @@ export function useChangePassword() {
 }
 
 /** Patch the signed-in user as the session holds them, e.g. after a new email or phone. */
-function updateSessionUser(fields: { email?: string; phone?: string }) {
+function updateSessionUser(fields: Partial<NonNullable<ReturnType<typeof currentUser>>>) {
   const { session, setSession } = useAuthStore.getState();
   if (session) setSession({ ...session, user: { ...session.user, ...fields } });
 }
+const currentUser = () => useAuthStore.getState().session?.user;
 
-/** Change the phone number (`PATCH /api/patients/profile`). */
-export function useUpdatePhone() {
-  return useMutation({
-    mutationFn: (phone: string) =>
-      request(z.unknown(), {
-        method: "PATCH",
-        url: "/api/patients/profile",
-        data: { phone_num: phone },
-      }),
-    onSuccess: (_, phone) => updateSessionUser({ phone }),
-  });
-}
+/** The sign-in phone or email (16 Dec handoff): both change the same way. */
+export type ContactKind = "phone" | "email";
 
-/** Send a code to a new email (`POST /api/auth/email/send-otp`), the first step of changing it. */
-export function useSendEmailCode() {
+/**
+ * Send a code to a new phone or email (`POST /api/auth/<kind>/send-otp`), with the account's
+ * current password. The same number or address proves one that was never verified (e.g. a phone
+ * from old data). A wrong password is a 400 on `password`; a number or address another account
+ * holds, or a phone we can't text, a 400 on `new_phone` / `new_email`; too soon again a 429.
+ */
+export function useSendContactCode(kind: ContactKind) {
   return useMutation({
-    mutationFn: (newEmail: string) =>
+    mutationFn: ({ value, password }: { value: string; password: string }) =>
       request(z.unknown(), {
         method: "POST",
-        url: "/api/auth/email/send-otp",
-        data: { new_email: newEmail },
+        url: `/api/auth/${kind}/send-otp`,
+        data: { [kind === "phone" ? "new_phone" : "new_email"]: value, password },
       }),
   });
 }
 
-/** Confirm the code (`PATCH /api/auth/email/verify-otp`): the account's email becomes `email`. */
-export function useVerifyEmailCode() {
+/**
+ * Confirm the code (`PATCH /api/auth/<kind>/verify-otp`): `value` becomes the sign-in phone or
+ * email, proven, and the old one stops working. Other devices stay signed in.
+ */
+export function useVerifyContactCode(kind: ContactKind) {
   return useMutation({
-    mutationFn: ({ code }: { code: string; email: string }) =>
+    mutationFn: ({ code }: { code: string; value: string }) =>
       request(z.unknown(), {
         method: "PATCH",
-        url: "/api/auth/email/verify-otp",
+        url: `/api/auth/${kind}/verify-otp`,
         data: { otp: code },
       }),
-    onSuccess: (_, { email }) => updateSessionUser({ email }),
+    onSuccess: (_, { value }) =>
+      updateSessionUser(
+        kind === "phone"
+          ? { phone: value, phoneVerified: true }
+          : { email: value, emailVerified: true },
+      ),
   });
 }
 

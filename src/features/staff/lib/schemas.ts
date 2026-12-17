@@ -14,7 +14,11 @@ export const editProfileSchema = z.object({
 export type EditProfileValues = z.infer<typeof editProfileSchema>;
 
 /** Step 1 of Change email: where the code goes. */
-export const newEmailSchema = z.object({ email: z.email("Enter a valid email address") });
+/** Step 1 of Change email: the new address and, since 16 Dec, the account's password. */
+export const newEmailSchema = z.object({
+  email: z.email("Enter a valid email address"),
+  password: z.string().min(1, "Enter your password"),
+});
 export type NewEmailValues = z.infer<typeof newEmailSchema>;
 
 /** How many digits the emailed code has. */

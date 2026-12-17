@@ -8,7 +8,7 @@ import {
   deviceLine,
   otherDevices,
   passwordSchema,
-  contactSchema,
+  contactChangeSchemas,
   detailsSchema,
   addressLine,
   maskedNin,
@@ -105,10 +105,17 @@ describe("settings", () => {
       detailsSchema.safeParse({ gender: "male", street: "", city: "Lekki", state: "Lagos" })
         .success,
     ).toBe(false);
-    expect(contactSchema.safeParse({ email: "a@b.co", phone: "+234 803 123 4567" }).success).toBe(
+    const phone = (value: string, password = "secret") =>
+      contactChangeSchemas.phone.safeParse({ value, password }).success;
+    expect(phone("+234 803 123 4567")).toBe(true);
+    expect(phone("+44 20 7946 0958")).toBe(false);
+    expect(phone("0803 123 4567", "")).toBe(false);
+    expect(contactChangeSchemas.email.safeParse({ value: "a@b.co", password: "x" }).success).toBe(
       true,
     );
-    expect(contactSchema.safeParse({ email: "a@b.co", phone: "abc" }).success).toBe(false);
+    expect(contactChangeSchemas.email.safeParse({ value: "a@", password: "x" }).success).toBe(
+      false,
+    );
     const password = (
       currentPassword: string,
       newPassword: string,

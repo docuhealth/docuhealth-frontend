@@ -9,6 +9,7 @@ import {
   genders,
 } from "@/features/patient/api/pending-settings";
 import { formatDay, formatTime } from "@/lib/format";
+import { isNigerianMobile, NIGERIAN_MOBILE_MESSAGE } from "@/lib/phone";
 
 /** The Settings page's tabs, in order. */
 export const settingsTabs = ["account", "security", "notifications", "language"] as const;
@@ -198,15 +199,21 @@ export const detailsSchema = z.object({
 });
 export type DetailsValues = z.infer<typeof detailsSchema>;
 
-/** Contact details: where the account's codes and messages go. */
-export const contactSchema = z.object({
-  email: z.email("Enter a valid email address"),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^\+?\d[\d\s-]{6,}$/, "Enter a valid phone number"),
-});
-export type ContactValues = z.infer<typeof contactSchema>;
+/**
+ * Changing (or verifying) the sign-in phone or email: the new one and the account's password. A
+ * phone must be Nigerian (the code is texted).
+ */
+export const contactChangeSchemas = {
+  phone: z.object({
+    value: z.string().trim().refine(isNigerianMobile, NIGERIAN_MOBILE_MESSAGE),
+    password: z.string().min(1, "Enter your password"),
+  }),
+  email: z.object({
+    value: z.email("Enter a valid email address"),
+    password: z.string().min(1, "Enter your password"),
+  }),
+};
+export type ContactChangeValues = z.infer<typeof contactChangeSchemas.phone>;
 
 /** The Change password checklist, ticked as the new password is typed. */
 export function passwordChecks({

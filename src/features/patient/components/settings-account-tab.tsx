@@ -8,7 +8,7 @@ import { accountProfileQuery } from "@/features/patient/api/pending-settings";
 import { AccountRow } from "@/features/patient/components/account-row";
 import { ChangePasswordDialog } from "@/features/patient/components/change-password-dialog";
 import { ChangePictureDialog } from "@/features/patient/components/change-picture-dialog";
-import { ContactDetailsDialog } from "@/features/patient/components/contact-details-dialog";
+import { ChangeContactDialog } from "@/features/patient/components/change-contact-dialog";
 import { DeleteAccountDialog } from "@/features/patient/components/delete-account-dialog";
 import { EditDetailsDialog } from "@/features/patient/components/edit-details-dialog";
 import { LogOutDialog } from "@/features/patient/components/log-out-dialog";
@@ -21,7 +21,7 @@ import {
 import { usePatient } from "@/features/patient/lib/use-patient";
 import { useAuthStore } from "@/stores/auth-store";
 
-type AccountDialog = "picture" | "details" | "contact" | "password" | "logOut" | "delete";
+type AccountDialog = "picture" | "details" | "phone" | "email" | "password" | "logOut" | "delete";
 
 /**
  * Account: the photo, the patient's details (each row opens the dialog that changes it), log out,
@@ -97,13 +97,17 @@ export function SettingsAccountTab() {
         />
         <AccountRow
           label="Email address"
-          value={user?.email || null}
-          onClick={() => setDialog("contact")}
+          value={
+            user?.email ? <ContactValue value={user.email} verified={user.emailVerified} /> : null
+          }
+          onClick={() => setDialog("email")}
         />
         <AccountRow
           label="Phone number"
-          value={user?.phone || null}
-          onClick={() => setDialog("contact")}
+          value={
+            user?.phone ? <ContactValue value={user.phone} verified={user.phoneVerified} /> : null
+          }
+          onClick={() => setDialog("phone")}
         />
         <AccountRow
           label="Sex"
@@ -135,9 +139,11 @@ export function SettingsAccountTab() {
         <ChangePictureDialog hasPhoto={!!details.photoUrl} onClose={close} />
       )}
       {dialog === "details" && <EditDetailsDialog name={name} profile={details} onClose={close} />}
-      {dialog === "contact" && (
-        <ContactDetailsDialog
-          initial={{ email: user?.email ?? "", phone: user?.phone ?? "" }}
+      {(dialog === "phone" || dialog === "email") && (
+        <ChangeContactDialog
+          kind={dialog}
+          current={(dialog === "phone" ? user?.phone : user?.email) ?? ""}
+          verified={dialog === "phone" ? user?.phoneVerified : user?.emailVerified}
           onClose={close}
         />
       )}
@@ -145,5 +151,19 @@ export function SettingsAccountTab() {
       {dialog === "logOut" && <LogOutDialog onClose={close} />}
       {dialog === "delete" && <DeleteAccountDialog onClose={close} />}
     </section>
+  );
+}
+
+/** A sign-in phone or email, with "Not verified" when no code has proven it. */
+function ContactValue({ value, verified }: { value: string; verified: boolean | undefined }) {
+  return (
+    <>
+      <span className="truncate">{value}</span>
+      {verified === false && (
+        <span className="shrink-0 rounded-full bg-warning-100 px-2 type-caption-medium text-warning-700">
+          Not verified
+        </span>
+      )}
+    </>
   );
 }

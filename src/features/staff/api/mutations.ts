@@ -22,14 +22,18 @@ export function useUpdateStaffProfile() {
   });
 }
 
-/** Email a code to `newEmail`, the first step of changing the account's email. */
+/**
+ * Email a code to `email`, the first step of changing the account's email. The API needs the
+ * account's password too (16 Dec handoff): a wrong one is a 400 on `password`, and an address
+ * another account has a 400 on `new_email`.
+ */
 export function useSendEmailChangeCode() {
   return useMutation({
-    mutationFn: (newEmail: string) =>
+    mutationFn: ({ email, password }: { email: string; password: string }) =>
       request(anyResponseSchema, {
         method: "POST",
         url: "/api/auth/email/send-otp",
-        data: { new_email: newEmail },
+        data: { new_email: email, password },
       }),
   });
 }

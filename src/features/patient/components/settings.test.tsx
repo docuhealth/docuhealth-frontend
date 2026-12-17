@@ -245,14 +245,16 @@ describe("Settings", () => {
     );
   });
 
-  it("changes the email with a code", async () => {
+  it("changes the email with the password and a code", async () => {
     const { user } = renderPage();
     await user.click(await screen.findByRole("button", { name: /^Email address/ }));
-    const dialog = await screen.findByRole("dialog", { name: "Contact details" });
-    const email = within(dialog).getByLabelText(/^Email address/);
-    expect(within(dialog).getByRole("button", { name: "Save changes" })).toBeInTheDocument();
-    await user.clear(email);
-    await user.type(email, "new@example.com");
+    const dialog = await screen.findByRole("dialog", { name: "Change email" });
+    await user.type(within(dialog).getByLabelText(/^New email/), "new@example.com");
+    await user.type(within(dialog).getByLabelText(/Your password/), "wrong-password");
+    await user.click(within(dialog).getByRole("button", { name: "Send code" }));
+    expect(await within(dialog).findByText("Incorrect password.")).toBeInTheDocument();
+    await user.clear(within(dialog).getByLabelText(/Your password/));
+    await user.type(within(dialog).getByLabelText(/Your password/), "my-password");
     await user.click(within(dialog).getByRole("button", { name: "Send code" }));
 
     const verify = await screen.findByRole("dialog", { name: "Verify account" });
@@ -260,8 +262,43 @@ describe("Settings", () => {
     expect(within(verify).getByRole("button", { name: /Send again in 1:00/ })).toBeDisabled();
     await user.type(within(verify).getByRole("textbox", { name: "Verification code" }), "123456");
     await user.click(within(verify).getByRole("button", { name: "Verify" }));
-    expect(await screen.findByText("Your contact details are updated.")).toBeInTheDocument();
+    expect(await screen.findByText("Your email is verified.")).toBeInTheDocument();
     expect(useAuthStore.getState().session?.user.email).toBe("new@example.com");
+  });
+
+  it("verifies a phone that was never proven, sending the same number", async () => {
+    useAuthStore.setState((state) => ({
+      session: state.session && {
+        ...state.session,
+        user: { ...state.session.user, phone: "+2348031234567", phoneVerified: false },
+      },
+    }));
+    const { user } = renderPage();
+    const row = await screen.findByRole("button", { name: /^Phone number/ });
+    expect(row).toHaveTextContent("Not verified");
+    await user.click(row);
+    const dialog = await screen.findByRole("dialog", { name: "Verify your phone number" });
+    expect(within(dialog).getByLabelText(/^Phone number/)).toHaveValue("+2348031234567");
+    await user.type(within(dialog).getByLabelText(/Your password/), "my-password");
+    await user.click(within(dialog).getByRole("button", { name: "Send code" }));
+
+    const verify = await screen.findByRole("dialog", { name: "Verify account" });
+    await user.type(within(verify).getByRole("textbox", { name: "Verification code" }), "123456");
+    await user.click(within(verify).getByRole("button", { name: "Verify" }));
+    expect(await screen.findByText("Your phone number is verified.")).toBeInTheDocument();
+    expect(useAuthStore.getState().session?.user.phoneVerified).toBe(true);
+  });
+
+  it("refuses a phone another account holds, on the phone field", async () => {
+    const { user } = renderPage();
+    await user.click(await screen.findByRole("button", { name: /^Phone number/ }));
+    const dialog = await screen.findByRole("dialog", { name: /phone number/ });
+    await user.type(within(dialog).getByLabelText(/^New phone/), "0803 000 9999");
+    await user.type(within(dialog).getByLabelText(/Your password/), "my-password");
+    await user.click(within(dialog).getByRole("button", { name: "Send code" }));
+    expect(
+      await within(dialog).findByText("This phone number cannot be used. Try another one."),
+    ).toBeInTheDocument();
   });
 
   it("asks before logging out", async () => {

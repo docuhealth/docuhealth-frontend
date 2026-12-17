@@ -35,7 +35,7 @@ import {
   newEmailSchema,
 } from "@/features/staff/lib/schemas";
 import { formatWait, useResendCooldown } from "@/hooks/use-resend-cooldown";
-import { getErrorMessage } from "@/lib/api";
+import { fieldErrorMessage, getErrorMessage } from "@/lib/api";
 
 type DialogProps = { open: boolean; onOpenChange: (open: boolean) => void };
 
@@ -146,19 +146,19 @@ export function ChangeEmailDialog({ open, onOpenChange }: DialogProps) {
 }
 
 function ChangeEmailSteps({ onDone }: { onDone: () => void }) {
-  const [sentTo, setSentTo] = useState<string | null>(null);
-  return sentTo ? (
-    <EmailCodeForm email={sentTo} onBack={() => setSentTo(null)} onDone={onDone} />
+  const [sent, setSent] = useState<NewEmailValues | null>(null);
+  return sent ? (
+    <EmailCodeForm sent={sent} onBack={() => setSent(null)} onDone={onDone} />
   ) : (
-    <NewEmailForm onSent={setSentTo} />
+    <NewEmailForm onSent={setSent} />
   );
 }
 
-function NewEmailForm({ onSent }: { onSent: (email: string) => void }) {
+function NewEmailForm({ onSent }: { onSent: (sent: NewEmailValues) => void }) {
   const send = useSendEmailChangeCode();
   const form = useForm<NewEmailValues>({
     resolver: zodResolver(newEmailSchema),
-    defaultValues: { email: "" },
+    defaultValues: { email: "", password: "" },
   });
   const { errors } = form.formState;
 
@@ -166,10 +166,16 @@ function NewEmailForm({ onSent }: { onSent: (email: string) => void }) {
     <form
       noValidate
       className="flex min-h-0 flex-1 flex-col"
-      onSubmit={form.handleSubmit(({ email }) =>
-        send.mutate(email, {
-          onSuccess: () => onSent(email),
-          onError: (error) => toast.error(getErrorMessage(error)),
+      onSubmit={form.handleSubmit((values) =>
+        send.mutate(values, {
+          onSuccess: () => onSent(values),
+          onError: (error) => {
+            const passwordError = fieldErrorMessage(error, "password");
+            const emailError = fieldErrorMessage(error, "new_email");
+            if (passwordError) form.setError("password", { message: passwordError });
+            else if (emailError) form.setError("email", { message: emailError });
+            else toast.error(getErrorMessage(error));
+          },
         }),
       )}
     >
@@ -194,6 +200,20 @@ function NewEmailForm({ onSent }: { onSent: (email: string) => void }) {
           />
           <FieldError errors={[errors.email]} />
         </Field>
+        <Field data-invalid={!!errors.password}>
+          <FieldLabel htmlFor="newEmailPassword" className="gap-1">
+            Your password <RequiredMark />
+          </FieldLabel>
+          <InputGroup className="bg-card">
+            <PasswordGroupInput
+              id="newEmailPassword"
+              autoComplete="current-password"
+              aria-invalid={!!errors.password}
+              {...form.register("password")}
+            />
+          </InputGroup>
+          <FieldError errors={[errors.password]} />
+        </Field>
       </FormDialogBody>
       <FormDialogFooter>
         <Button type="submit" loading={send.isPending} className="h-11 px-5 type-heading-sm">
@@ -205,14 +225,16 @@ function NewEmailForm({ onSent }: { onSent: (email: string) => void }) {
 }
 
 function EmailCodeForm({
-  email,
+  sent,
   onBack,
   onDone,
 }: {
-  email: string;
+  /** The new address, and the password it was sent with (a resend needs it again). */
+  sent: NewEmailValues;
   onBack: () => void;
   onDone: () => void;
 }) {
+  const { email } = sent;
   const verify = useVerifyEmailChangeCode();
   const resend = useSendEmailChangeCode();
   const cooldown = useResendCooldown();
@@ -281,7 +303,7 @@ function EmailCodeForm({
             type="button"
             disabled={resend.isPending || cooldown.secondsLeft > 0}
             onClick={() =>
-              resend.mutate(email, {
+              resend.mutate(sent, {
                 onSuccess: () => {
                   cooldown.started();
                   toast.success("We sent a new code.");

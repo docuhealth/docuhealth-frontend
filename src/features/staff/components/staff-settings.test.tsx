@@ -29,6 +29,14 @@ describe("StaffSettings", () => {
 
     let dialog = await screen.findByRole("dialog", { name: "Change email" });
     await user.type(within(dialog).getByLabelText(/New email address/), "kemi@new.example.com");
+    // The password is needed too, and a wrong one is said on its field.
+    await user.click(within(dialog).getByRole("button", { name: "Send code" }));
+    expect(await within(dialog).findByText("Enter your password")).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText(/Your password/), "wrong-password");
+    await user.click(within(dialog).getByRole("button", { name: "Send code" }));
+    expect(await within(dialog).findByText("Incorrect password.")).toBeInTheDocument();
+    await user.clear(within(dialog).getByLabelText(/Your password/));
+    await user.type(within(dialog).getByLabelText(/Your password/), "my-password");
     await user.click(within(dialog).getByRole("button", { name: "Send code" }));
 
     dialog = await screen.findByRole("dialog", { name: "Enter the code" });
