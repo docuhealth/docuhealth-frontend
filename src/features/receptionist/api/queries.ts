@@ -9,10 +9,13 @@ import {
   type AppointmentList,
   appointmentPageSchema,
   appointmentsOverviewSchema,
+  armPageSchema,
+  facilityStaffSchema,
   bookableStaffSchema,
   type CheckOutSummary,
   checkInPageSchema,
   countOnlySchema,
+  dueAppointmentPageSchema,
   guardianshipPageSchema,
   operationMetricsSchema,
   type PatientLookup,
@@ -49,7 +52,25 @@ export const receptionistKeys = {
   patient: (id: string) => [...receptionistKeys.all, "patient", id] as const,
   checkOut: (queueId: string) => [...receptionistKeys.all, "check-out", queueId] as const,
   staff: () => [...receptionistKeys.all, "staff"] as const,
+  due: (hin: string) => [...receptionistKeys.all, "due", hin] as const,
 };
+
+/**
+ * The patient's appointments due now, soonest first (`GET /api/hospital-ops/appointments/due/
+ * <hin>`), to check them in from one. Read fresh each time: the window moves with the clock.
+ */
+export const dueAppointmentsQuery = (hin: string) =>
+  queryOptions({
+    queryKey: receptionistKeys.due(hin),
+    queryFn: () =>
+      request(dueAppointmentPageSchema, {
+        url: `/api/hospital-ops/appointments/due/${encodeURIComponent(hin)}`,
+        params: { page: 1, size: 20 },
+      }),
+    select: ({ items }) => items,
+    staleTime: 0,
+    enabled: !!hin,
+  });
 
 const APPOINTMENTS_URL = "/api/hospital-ops/appointments";
 
@@ -70,17 +91,47 @@ export const receptionistProfileQuery = () =>
   });
 
 /**
- * Who a patient can be booked with: the hospital's active clinical staff. TODO(api): reads the
- * first 100 active members.
+ * Who a patient can be booked with: the hospital's active clinical staff or, with `facilityId`
+ * one of its units', that unit's own staff (`GET /api/auth/facilities/<sqid>/staff`): an
+ * appointment's staff must work at the facility it's booked at. TODO(api): reads the first 100.
  */
-export const bookableStaffQuery = () =>
+export const bookableStaffQuery = (facilityId?: string | null) =>
   queryOptions({
-    queryKey: receptionistKeys.staff(),
+    queryKey: [...receptionistKeys.staff(), facilityId ?? "hospital"] as const,
     queryFn: () =>
-      request(bookableStaffSchema, {
-        url: "/api/auth/staff",
-        params: { is_active: true, size: 100 },
-      }),
+      facilityId
+        ? request(facilityStaffSchema, {
+            url: `/api/auth/facilities/${encodeURIComponent(facilityId)}/staff`,
+            params: { page: 1, size: 100 },
+          })
+        : request(bookableStaffSchema, {
+            url: "/api/auth/staff",
+            params: { is_active: true, size: 100 },
+          }),
+    staleTime: 5 * 60_000,
+  });
+
+/**
+ * Where the front desk can book: the hospital itself, then its active lab and radiology units
+ * (`GET /api/auth/facility/arms/active`), each by sqid.
+ */
+export const bookingPlacesQuery = () =>
+  queryOptions({
+    queryKey: [...receptionistKeys.all, "booking-places"] as const,
+    queryFn: async () => {
+      const [profile, arms] = await Promise.all([
+        request(receptionistProfileSchema, { url: "/api/auth/staff/profile" }),
+        request(armPageSchema, { url: "/api/auth/facility/arms/active", params: { size: 50 } }),
+      ]);
+      return [
+        ...(profile.hospital.id
+          ? [{ id: profile.hospital.id, name: profile.hospital.name, type: "hospital" }]
+          : []),
+        ...arms.items
+          .filter((arm) => arm.type === "laboratory" || arm.type === "radiology")
+          .map((arm) => ({ id: arm.sqid, name: arm.name, type: arm.type ?? "" })),
+      ];
+    },
     staleTime: 5 * 60_000,
   });
 

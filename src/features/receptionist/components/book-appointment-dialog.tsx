@@ -1,9 +1,11 @@
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FormDialog, FormDialogHeader } from "@/components/dashboard/form-dialog";
 import { SuccessDialog } from "@/components/success-dialog";
 import { Button } from "@/components/ui/button";
 import { useBookAppointment } from "@/features/receptionist/api/mutations";
+import { bookingPlacesQuery } from "@/features/receptionist/api/queries";
 import { AppointmentForm } from "@/features/receptionist/components/appointment-form";
 import { FindPatientStep } from "@/features/receptionist/components/find-patient-step";
 import { RegisterPatientForm } from "@/features/receptionist/components/register-patient-form";
@@ -146,6 +148,7 @@ function BookAppointmentForm({
   onBooked: () => void;
 }) {
   const book = useBookAppointment();
+  const places = useQuery(bookingPlacesQuery()).data;
 
   return (
     <AppointmentForm
@@ -155,6 +158,7 @@ function BookAppointmentForm({
         ...slot,
       }}
       askStaff
+      places={places}
       submitLabel="Book Appointment"
       pending={book.isPending}
       patientAction={
@@ -169,9 +173,9 @@ function BookAppointmentForm({
           </Button>
         )
       }
-      onSubmit={({ at, note, staff }) =>
+      onSubmit={({ at, note, staff, facility }) =>
         book.mutate(
-          { patientId: patient.id, staffId: staff, at, note },
+          { patientId: patient.id, staffId: staff, facilityId: facility, at, note },
           { onSuccess: onBooked, onError: (error) => toast.error(getErrorMessage(error)) },
         )
       }

@@ -16,14 +16,17 @@ import { ageOn, formatHin, HIN_DIGITS } from "@/lib/format";
 
 /**
  * A HIN field and, once the HIN is complete, the patient it belongs to (a link to their
- * profile), or a prompt to register them if there's no one.
+ * profile, and with `onCheckIn` a Check in button), or a prompt to register them if there's no
+ * one.
  */
 export function PatientLookup({
   inputId,
   onRegisterPatient,
+  onCheckIn,
 }: {
   inputId: string;
   onRegisterPatient: () => void;
+  onCheckIn?: (patient: FoundPatient) => void;
 }) {
   const [hin, setHin] = useState(devPrefill?.checkIn.hin ?? "");
   const digits = hin.replace(/\D/g, "");
@@ -63,8 +66,17 @@ export function PatientLookup({
         ) : (
           <ul className="flex flex-col gap-3">
             {data.items.map((patient) => (
-              <li key={patient.id}>
+              <li key={patient.id} className="flex flex-col gap-2">
                 <PatientRow patient={patient} />
+                {onCheckIn && (
+                  <Button
+                    className="h-11 w-full px-5 type-body-sm-medium"
+                    aria-label={`Check in ${patient.name}`}
+                    onClick={() => onCheckIn(patient)}
+                  >
+                    Check in
+                  </Button>
+                )}
               </li>
             ))}
           </ul>

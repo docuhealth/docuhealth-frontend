@@ -36,6 +36,7 @@ import {
   visitStatusLabels,
 } from "@/features/receptionist/api/schemas";
 import { BookAppointmentDialog } from "@/features/receptionist/components/book-appointment-dialog";
+import { CheckInPatientDialog } from "@/features/receptionist/components/check-in-patient-dialog";
 import {
   ageOn,
   formatDate,
@@ -76,6 +77,7 @@ export function PatientProfile({ patientId }: { patientId: string }) {
   // When the page opened, for "Today" and the history's date range.
   const [now] = useState(() => new Date());
   const [booking, setBooking] = useState(false);
+  const [checkingIn, setCheckingIn] = useState(false);
   const birth = new Date(patient.dateOfBirth);
   const isDependent = patient.proxies.length > 0;
   const lastVisit = patient.lastVisit && formatDayAndTime(new Date(patient.lastVisit.at), now);
@@ -113,13 +115,23 @@ export function PatientProfile({ patientId }: { patientId: string }) {
           </div>
         </div>
 
-        <Button
-          className="h-12 w-full px-5 type-heading-sm sm:w-auto"
-          onClick={() => setBooking(true)}
-        >
-          Book an appointment
-        </Button>
+        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          <Button
+            variant="outline"
+            className="h-12 w-full bg-card px-5 type-heading-sm sm:w-auto"
+            onClick={() => setCheckingIn(true)}
+          >
+            Check in
+          </Button>
+          <Button
+            className="h-12 w-full px-5 type-heading-sm sm:w-auto"
+            onClick={() => setBooking(true)}
+          >
+            Book an appointment
+          </Button>
+        </div>
         <BookAppointmentDialog patient={patient} open={booking} onOpenChange={setBooking} />
+        <CheckInPatientDialog patient={patient} open={checkingIn} onOpenChange={setCheckingIn} />
       </div>
 
       <StatGrid>

@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
 import { codeSentResponseSchema, request } from "@/lib/api";
 import { NotAvailableYetError } from "@/lib/not-available";
 import { genderOf } from "@/lib/patient-record";
@@ -8,7 +9,10 @@ import {
   type CancellationReason,
   cancellationReasonLabels,
   appointmentDetailReadSchema,
+  createdCheckInSchema,
   createdDependantSchema,
+  type DueAppointment,
+  dueAppointmentListSchema,
   type DependentLinked,
   type GuardianVerification,
   guardianVerificationLabels,
@@ -22,6 +26,78 @@ import {
 
 // The front desk's actions on the real API. Those the design has but the API can't do yet fail
 // with NotAvailableYetError (TODO(api); see docs/backend-gaps-v2-migration.md, section 7).
+
+/**
+ * The check-in was refused because the patient has an appointment due now: check them in from
+ * one of `due`, or skip it (`error.type` "AppointmentDueError"; the rows are under
+ * `error.errors.due_appointments`).
+ */
+export class AppointmentDueError extends Error {
+  readonly due: DueAppointment[];
+
+  constructor(message: string, due: DueAppointment[]) {
+    super(message);
+    this.name = "AppointmentDueError";
+    this.due = due;
+  }
+}
+
+/** The `AppointmentDueError` in a refused check-in, if that's why it was refused. */
+function appointmentDueError(error: unknown) {
+  if (!isAxiosError(error) || error.response?.status !== 400) return null;
+  const body = error.response.data as {
+    message?: unknown;
+    error?: { type?: unknown; errors?: { due_appointments?: unknown } };
+  } | null;
+  if (body?.error?.type !== "AppointmentDueError") return null;
+  const due = dueAppointmentListSchema.safeParse(body.error.errors?.due_appointments ?? []);
+  return new AppointmentDueError(
+    typeof body.message === "string"
+      ? body.message
+      : "The patient has an appointment due. Check them in from it, or skip it.",
+    due.success ? due.data : [],
+  );
+}
+
+export type CheckInRequest = {
+  hin: string;
+  /**
+   * The sqid of the due appointment they came for; "skip" when they're here for something else;
+   * null with nothing due.
+   */
+  appointment: string | null;
+};
+
+/**
+ * Check a patient in (`POST /api/hospital-ops/check-ins`): from the due appointment they came
+ * for (which completes it), past it ("skip": it's left as it is, and becomes missed 30 minutes
+ * after its time), or with nothing due. If an appointment turned up due meanwhile, it fails with
+ * an `AppointmentDueError` carrying it.
+ */
+export function useCheckIn() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ hin, appointment }: CheckInRequest) => {
+      try {
+        return await request(createdCheckInSchema, {
+          method: "POST",
+          url: "/api/hospital-ops/check-ins",
+          data: {
+            patient: hin,
+            ...(appointment === "skip"
+              ? { skip_appointment: true }
+              : appointment
+                ? { appointment }
+                : {}),
+          },
+        });
+      } catch (error) {
+        throw appointmentDueError(error) ?? error;
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: receptionistKeys.all }),
+  });
+}
 
 /**
  * Check a patient in the queue out (close their check-in). Refreshes every receptionist query,
@@ -159,18 +235,27 @@ export function useBookAppointment() {
     mutationFn: ({
       patientId,
       staffId,
+      facilityId,
       at,
       note,
     }: {
       patientId: string;
       staffId: string;
+      /** The hospital's sqid, or one of its active units' (required since 15 Dec). */
+      facilityId: string;
       at: string;
       note: string;
     }) =>
       request(anyResponseSchema, {
         method: "POST",
         url: "/api/hospital-ops/appointments/book",
-        data: { patient: patientId, staff: staffId, scheduled_time: at, note: note || undefined },
+        data: {
+          patient: patientId,
+          staff: staffId,
+          facility: facilityId,
+          scheduled_time: at,
+          note: note || undefined,
+        },
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: receptionistKeys.all }),
   });

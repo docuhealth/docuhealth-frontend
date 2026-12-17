@@ -13,6 +13,7 @@ const chipTones = {
   checked_in: "border-success-500/30 bg-success-100 text-success-700",
   in_progress: "border-success-500/30 bg-success-100 text-success-700",
   cancelled: "border-line bg-surface text-fg-caption line-through",
+  missed: "border-error-500/30 bg-error-100 text-error-500",
 } as const satisfies Record<Appointment["status"], string>;
 
 /**

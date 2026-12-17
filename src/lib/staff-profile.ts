@@ -61,7 +61,7 @@ export type StaffMember = z.infer<typeof staffMemberSchema>;
 export const staffProfileSchema = z
   .object({
     staff_info: staffMemberSchema,
-    hospital_info: z.object({ name: text }).nullish(),
+    hospital_info: z.object({ name: text, sqid: optionalText, type: optionalText }).nullish(),
     hospital_theme: z
       .object({ profile_image: optionalText, bg_image: optionalText, name: optionalText })
       .nullish(),
@@ -69,6 +69,10 @@ export const staffProfileSchema = z
   .transform(({ staff_info, hospital_info, hospital_theme }) => ({
     user: staff_info,
     hospital: {
+      /** The facility's sqid: a hospital's, or a lab's or radiology unit's for its staff. */
+      id: hospital_info?.sqid ?? null,
+      /** "hospital", "laboratory", "radiology", "pharmacy" or "observation". */
+      type: hospital_info?.type ?? null,
       name: hospital_info?.name || hospital_theme?.name || "",
       logoUrl: hospital_theme?.profile_image ?? null,
       bannerUrl: hospital_theme?.bg_image ?? null,

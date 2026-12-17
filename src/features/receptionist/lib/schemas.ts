@@ -110,6 +110,8 @@ const appointmentFields = {
   note: z.string().trim().max(500, "Keep the note to 500 characters"),
   /** The sqid of the staff member the patient will see; only booking asks. */
   staff: z.string(),
+  /** Booking: the hospital's sqid, or one of its units'; "" for the hospital itself. */
+  facility: z.string().optional(),
 };
 
 /** The API only takes a time in the future. */

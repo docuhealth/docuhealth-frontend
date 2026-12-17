@@ -10,6 +10,7 @@ const statusTones = {
   checked_in: "bg-success-100 text-success-500",
   in_progress: "bg-info-100 text-info-500",
   cancelled: "bg-line text-fg-caption line-through",
+  missed: "bg-error-100 text-error-500",
 } as const satisfies Record<Appointment["status"], string>;
 
 /** An appointment's status as a small tinted pill. */

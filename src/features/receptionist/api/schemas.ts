@@ -18,7 +18,7 @@ const count = z.number().int().nonnegative();
  * message counts yet, so they're 0; the API has no title (e.g. "Dr.") either.
  */
 export const receptionistProfileSchema = staffProfileSchema.transform(({ user, hospital }) => ({
-  hospital: { name: hospital.name, bannerUrl: hospital.bannerUrl },
+  hospital: { id: hospital.id, name: hospital.name, bannerUrl: hospital.bannerUrl },
   user: { firstName: user.firstName, lastName: user.lastName, email: user.email, avatarUrl: null },
   unreadNotifications: 0,
   unreadMessages: 0,
@@ -57,6 +57,7 @@ export const appointmentStatusLabels = {
   checked_in: "Checked In",
   in_progress: "In-Progress",
   cancelled: "Cancelled",
+  missed: "Missed",
 } as const;
 type AppointmentStatus = keyof typeof appointmentStatusLabels;
 
@@ -542,7 +543,7 @@ export function toPatientProfile(
 }
 
 /** `HospitalAppointment`, as the API returns it. */
-const appointmentRead = z.object({
+export const appointmentRead = z.object({
   sqid: z.string(),
   status: z.string(),
   scheduled_time: dateTime,
@@ -551,6 +552,9 @@ const appointmentRead = z.object({
   cancellation_reason: optionalText,
   reschedule_reason: optionalText,
   staff: z.object({ sqid: optionalText, firstname: text, lastname: text }).nullish(),
+  /** The check-in made from it (null when nobody was checked in from it). */
+  check_in_status: optionalText,
+  facility_info: z.object({ name: text, type: optionalText }).nullish(),
   patient: z.object({
     hin: text,
     firstname: text,
@@ -563,6 +567,30 @@ const appointmentRead = z.object({
 });
 type AppointmentRead = z.infer<typeof appointmentRead>;
 
+/**
+ * An appointment the patient may have come for: `GET /api/hospital-ops/appointments/due/<hin>`,
+ * or the rows an `AppointmentDueError` carries. Due means pending or confirmed, at the hospital
+ * itself, from 30 minutes ago to an hour ahead, with nobody checked in from it yet.
+ */
+const dueAppointmentSchema = appointmentRead.transform((appointment) => ({
+  id: appointment.sqid,
+  at: appointment.scheduled_time,
+  reason: appointment.type ? sentence(appointment.type) : appointment.note?.trim() || "Appointment",
+  with: appointment.staff
+    ? fullName(appointment.staff.firstname, appointment.staff.lastname)
+    : null,
+}));
+export type DueAppointment = z.output<typeof dueAppointmentSchema>;
+
+export const dueAppointmentPageSchema = paginated(dueAppointmentSchema);
+export const dueAppointmentListSchema = z.array(dueAppointmentSchema);
+
+/** `CheckIn`: the check-in just made (201). */
+export const createdCheckInSchema = z.object({
+  sqid: z.string(),
+  appointment: z.string().nullish(),
+});
+
 export const appointmentPageSchema = z.object({
   count: count,
   results: z.array(appointmentRead),
@@ -572,13 +600,23 @@ export const appointmentPageSchema = z.object({
 export const countOnlySchema = z.object({ count: count }).transform(({ count }) => count);
 
 /**
- * The API's appointment status → the design's. Completed becomes "Checked In", cancelled stays
- * "Cancelled", and open appointments ("pending" / "confirmed") whose scheduled time has passed
- * show as "Past" instead of "Pending" / "Confirmed".
+ * The API's appointment status and its check-in's (`check_in_status`) → the design's. Checked in
+ * from: "Checked In" while the patient waits, "In-Progress" once a nurse or doctor has them,
+ * "Past" once the visit is closed. Cancelled and missed stay so, and open appointments
+ * ("pending" / "confirmed") whose time has passed show as "Past".
  */
-function statusOf(status: string, scheduledTime: string, now = Date.now()): AppointmentStatus {
+function statusOf(
+  status: string,
+  scheduledTime: string,
+  checkIn: string | null = null,
+  now = Date.now(),
+): AppointmentStatus {
+  if (checkIn === "pending") return "checked_in";
+  if (checkIn === "closed") return "past";
+  if (checkIn) return "in_progress";
   if (status === "completed") return "checked_in";
   if (status === "cancelled") return "cancelled";
+  if (status === "missed") return "missed";
   if (new Date(scheduledTime).getTime() < now) return "past";
   if (status === "confirmed") return "confirmed";
   return "pending";
@@ -595,7 +633,7 @@ export const toAppointment = (appointment: AppointmentRead): Appointment => ({
   },
   // Fall back to the booking note when no appointment type is set.
   reason: appointment.type ? sentence(appointment.type) : appointment.note?.trim() || "Appointment",
-  status: statusOf(appointment.status, appointment.scheduled_time),
+  status: statusOf(appointment.status, appointment.scheduled_time, appointment.check_in_status),
 });
 
 export const toCalendarAppointment = (appointment: AppointmentRead): CalendarAppointment => {
@@ -640,6 +678,37 @@ export const appointmentDetailReadSchema = appointmentRead.transform(toAppointme
  * `GET /api/auth/staff?is_active=true`: the hospital's active staff, for choosing who a patient
  * will see. Those with a clinical role only (not the front desk, nor an admin without a role).
  */
+/** `ArmInfo`: one of the hospital's active lab, radiology or other units. */
+export const armPageSchema = paginated(
+  z.object({ sqid: z.string(), type: optionalText, name: text }),
+);
+
+/** `StaffMembershipBasicInfo`: one of a facility's own staff, from its public staff list. */
+export const facilityStaffSchema = paginated(
+  z.object({
+    sqid: z.string(),
+    firstname: text,
+    lastname: text,
+    role: optionalText,
+    specialization: optionalText,
+  }),
+).transform(({ items }) =>
+  items
+    .filter(({ role }) => role !== "receptionist")
+    .map(({ sqid, firstname, lastname, role, specialization }) => {
+      const name = fullName(firstname, lastname);
+      return {
+        id: sqid,
+        name: role === "doctor" ? `Dr. ${name}` : name,
+        role:
+          specialization ||
+          (role && role in staffRoleLabels
+            ? staffRoleLabels[role as keyof typeof staffRoleLabels]
+            : null),
+      };
+    }),
+);
+
 export const bookableStaffSchema = paginated(staffMemberSchema).transform(({ items }) =>
   items
     .filter(({ role }) => role !== null && role !== "receptionist")

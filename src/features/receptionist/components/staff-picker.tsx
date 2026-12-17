@@ -8,21 +8,26 @@ import {
 } from "@/components/ui/select";
 import { bookableStaffQuery } from "@/features/receptionist/api/queries";
 
-/** Who the patient will see: one of the hospital's active clinical staff, by sqid. */
+/**
+ * Who the patient will see, by sqid: one of the hospital's active clinical staff or, with
+ * `facilityId`, one of that unit's own staff.
+ */
 export function StaffPicker({
   id,
   value,
   onChange,
   onBlur,
   invalid,
+  facilityId,
 }: {
   id: string;
   value: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
   invalid?: boolean;
+  facilityId?: string | null;
 }) {
-  const { data: staff, isError } = useQuery(bookableStaffQuery());
+  const { data: staff, isError } = useQuery(bookableStaffQuery(facilityId));
   const items = Object.fromEntries(
     (staff ?? []).map(({ id, name, role }) => [id, role ? `${name} · ${role}` : name]),
   );

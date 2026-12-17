@@ -56,6 +56,16 @@ const appointments: Appointment[] = (
   status,
 }));
 
+// Adeola Williams (HIN 123-345-678-90) has an appointment due in 20 minutes, so checking her in
+// asks which visit it is (the 15 Dec check-in flow).
+appointments.push({
+  id: "appointment-due-adeola",
+  at: new Date(Math.ceil((Date.now() + 20 * 60_000) / 60_000) * 60_000).toISOString(),
+  patient: { id: "registered-1", name: "Adeola Williams", phone: "08034567890", avatarUrl: null },
+  reason: "Follow-up",
+  status: "upcoming",
+});
+
 // A few months of history and bookings around today for the calendar, on top of the ones above
 // (which cover today and tomorrow on their own).
 const calendarNames = [
@@ -343,9 +353,20 @@ const apiStatuses: Record<Appointment["status"], string> = {
   past: "pending",
   arrived: "confirmed",
   checked_in: "completed",
-  in_progress: "confirmed",
+  // Checking in from an appointment completes it.
+  in_progress: "completed",
   cancelled: "cancelled",
+  missed: "missed",
 };
+/**
+ * The check-in made from an appointment, as `check_in_status`: one checked in from (the design's
+ * "Checked In") waits in the queue; "In-Progress" is with a doctor. Null when nobody was.
+ */
+const checkInFrom: Partial<Record<Appointment["status"], string>> = {
+  checked_in: "pending",
+  in_progress: "doctor_active",
+};
+
 const apiStatusOf = (appointment: Appointment) =>
   appointment.status === "upcoming" && appointmentExtras.get(appointment.id)?.confirmed
     ? "confirmed"
@@ -384,11 +405,28 @@ function readAppointment(appointment: Appointment) {
     cancellation_reason: extras?.cancellationReason ?? null,
     reschedule_reason: extras?.rescheduleReason ?? null,
     last_visited: null,
-    hospital_info: hospitalInfo,
+    facility_info: { ...hospitalInfo, type: "hospital" },
+    check_in_status: checkInFrom[appointment.status] ?? null,
     closed_at: null,
     closed_by_info: null,
   };
 }
+
+/** Due: pending or confirmed, from 30 minutes ago to an hour ahead, nobody checked in from it. */
+function isDue(appointment: Appointment, now = Date.now()) {
+  const time = new Date(appointment.at).getTime();
+  return (
+    ["pending", "confirmed"].includes(apiStatusOf(appointment)) &&
+    !checkInFrom[appointment.status] &&
+    time >= now - 30 * 60_000 &&
+    time <= now + 60 * 60_000
+  );
+}
+
+const dueFor = (hin: string) =>
+  appointments
+    .filter((appointment) => patientFacts(appointment.patient).hin === hin && isDue(appointment))
+    .sort((a, b) => a.at.localeCompare(b.at));
 
 /**
  * Whether an appointment falls in the API's `timeframe`: today, tomorrow, after tomorrow
@@ -659,9 +697,80 @@ export const receptionistHandlers = [
     });
   }),
 
-  // One appointment; `staff` and `mine` are other lists, answered elsewhere.
+  // The appointments due now that the patient may have come for.
+  http.get(api("/api/hospital-ops/appointments/due/:hin"), ({ params }) => {
+    const hin = String(params.hin);
+    const known =
+      registered.some((patient) => patient.hin === hin) ||
+      appointments.some((appointment) => patientFacts(appointment.patient).hin === hin);
+    if (!known) return HttpResponse.json({ detail: "Not found." }, { status: 404 });
+    const due = dueFor(hin).map(readAppointment);
+    return HttpResponse.json({ count: due.length, next: null, previous: null, results: due });
+  }),
+  // Check a patient in: from a due appointment (completing it), past it, or with nothing due.
+  http.post(api("/api/hospital-ops/check-ins"), async ({ request }) => {
+    const body = (await request.json()) as {
+      patient?: string;
+      appointment?: string | null;
+      skip_appointment?: boolean;
+    };
+    const hin = body.patient ?? "";
+    const patient = registered.find((each) => each.hin === hin);
+    if (!patient) return badRequest({ patient: [`Object with hin=${hin} does not exist.`] });
+    if (body.appointment && body.skip_appointment) {
+      return badRequest({ skip_appointment: ["Send either an appointment or skip it, not both."] });
+    }
+    if (queue.some((entry) => entry.patient.hin === hin)) {
+      return badRequest({ patient: ["This patient already has an open check-in."] });
+    }
+    const due = dueFor(hin);
+    let from: Appointment | undefined;
+    if (body.appointment) {
+      from = appointments.find(({ id }) => id === body.appointment);
+      if (!from) return badRequest({ appointment: ["This appointment does not exist."] });
+      if (!due.includes(from))
+        return badRequest({ appointment: ["This appointment is not due now."] });
+    } else if (!body.skip_appointment && due.length) {
+      const message = "The patient has an appointment due. Check them in from it, or skip it.";
+      return HttpResponse.json(
+        {
+          status: "error",
+          message,
+          error: {
+            type: "AppointmentDueError",
+            errors: { appointment: [message], due_appointments: due.map(readAppointment) },
+          },
+        },
+        { status: 400 },
+      );
+    }
+    if (from) from.status = "checked_in";
+    const id = `queue-${queue.length + closedCheckIns.length + 1}`;
+    queue.unshift({
+      id,
+      patient: { id: patient.id, name: patient.name, hin, avatarUrl: null },
+      reason: from?.reason ?? "Walk-in",
+      status: "pending",
+      waitMinutes: 0,
+    });
+    queueCheckedInAt.set(id, new Date().toISOString());
+    queuePhones.set(id, patient.phone ?? "");
+    return HttpResponse.json(
+      {
+        sqid: id,
+        status: "pending",
+        patient: hin,
+        appointment: from?.id ?? null,
+        created_at: new Date().toISOString(),
+      },
+      { status: 201 },
+    );
+  }),
+  // One appointment; `staff`, `mine` and `due` are other lists, answered elsewhere.
   http.get(api("/api/hospital-ops/appointments/:sqid"), ({ params }) => {
-    if (params.sqid === "staff" || params.sqid === "mine") return undefined;
+    if (params.sqid === "staff" || params.sqid === "mine" || params.sqid === "due") {
+      return undefined;
+    }
     const appointment = appointments.find(({ id }) => id === params.sqid);
     return appointment ? HttpResponse.json(readAppointment(appointment)) : notFound();
   }),

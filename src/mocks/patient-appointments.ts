@@ -343,6 +343,8 @@ export const patientAppointmentHandlers = [
     return HttpResponse.json({ count: results.length, next: null, previous: null, results });
   }),
   http.get(`${env.VITE_API_URL}/api/auth/facilities/:hospital/staff`, ({ params, request }) => {
+    // A hospital's units are answered by src/mocks/staff.ts.
+    if (String(params.hospital).startsWith("arm-")) return undefined;
     if (!hospitals.some(({ sqid }) => sqid === params.hospital)) {
       return HttpResponse.json({ detail: "No Facility matches the given query." }, { status: 404 });
     }

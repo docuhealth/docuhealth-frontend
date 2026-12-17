@@ -10,6 +10,36 @@ const hospital = {
   name: "Lagos University Teaching Hospital",
   email: "admin@luth.example.com",
   sqid: "pm9XGQd",
+  type: "hospital",
+};
+
+/** The hospital's active units (`GET /api/auth/facility/arms/active`), each with its own staff. */
+const arms = [
+  { sqid: "arm-lab", type: "laboratory", name: "LUTH Laboratory", email: null, phone: "" },
+  { sqid: "arm-rad", type: "radiology", name: "LUTH Radiology", email: null, phone: "" },
+];
+const armStaff: Record<
+  string,
+  { sqid: string; firstname: string; lastname: string; role: string; specialization: string }[]
+> = {
+  "arm-lab": [
+    {
+      sqid: "staff-lab-1",
+      firstname: "Kemi",
+      lastname: "Adebola",
+      role: "lab_scientist",
+      specialization: "",
+    },
+  ],
+  "arm-rad": [
+    {
+      sqid: "staff-rad-1",
+      firstname: "Obi",
+      lastname: "Nwankwo",
+      role: "radiologist",
+      specialization: "",
+    },
+  ],
 };
 
 /** The hospital's look, which the admin can change; every dashboard's profile shows it. */
@@ -269,6 +299,15 @@ const notFound = () =>
 const WRONG_CODE = "000000";
 
 export const staffHandlers = [
+  http.get(api("/api/auth/facility/arms/active"), () =>
+    HttpResponse.json({ count: arms.length, next: null, previous: null, results: arms }),
+  ),
+  // A unit's own staff (the hospitals' lists are src/mocks/patient-appointments.ts's).
+  http.get(api("/api/auth/facilities/:sqid/staff"), ({ params }) => {
+    const staff = armStaff[String(params.sqid)];
+    if (!staff) return undefined;
+    return HttpResponse.json({ count: staff.length, next: null, previous: null, results: staff });
+  }),
   http.get(api("/api/auth/staff/profile"), ({ request }) =>
     HttpResponse.json(profileOf(accountFor(request))),
   ),
@@ -335,6 +374,7 @@ export const staffHandlers = [
     const body = (await request.json()) as {
       patient: string;
       staff: string;
+      facility?: string;
       type?: string | null;
       note?: string | null;
       scheduled_time: string;
@@ -342,6 +382,24 @@ export const staffHandlers = [
     // As the API does: `staff` (who the appointment is with) is required.
     if (!body.staff)
       return HttpResponse.json({ staff: ["This field is required."] }, { status: 400 });
+    // `facility` is required since the 15 Dec handoff: the hospital, or one of its active units,
+    // whose own staff `staff` must be.
+    if (!body.facility) {
+      return HttpResponse.json({ facility: ["This field is required."] }, { status: 400 });
+    }
+    const arm = arms.find(({ sqid }) => sqid === body.facility);
+    if (body.facility !== hospital.sqid && !arm) {
+      return HttpResponse.json(
+        { facility: [`Object with sqid=${body.facility} does not exist.`] },
+        { status: 400 },
+      );
+    }
+    if (arm && !armStaff[arm.sqid]?.some(({ sqid }) => sqid === body.staff)) {
+      return HttpResponse.json(
+        { staff: ["This staff member doesn't work at this facility."] },
+        { status: 400 },
+      );
+    }
     if (!body.patient || !body.scheduled_time) {
       return HttpResponse.json(
         { detail: "patient and scheduled_time are required." },
