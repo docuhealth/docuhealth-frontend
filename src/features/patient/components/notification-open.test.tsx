@@ -1,10 +1,12 @@
 import { screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { env } from "@/env";
 import { NotificationOpen } from "@/features/patient/components/notification-open";
 import { server } from "@/mocks/node";
 import { renderWithRouter } from "@/test/render";
+import { useActiveProfileStore } from "@/stores/active-profile-store";
+import { useAuthStore } from "@/stores/auth-store";
 
 const api = (path: string) => `${env.VITE_API_URL}${path}`;
 
@@ -32,8 +34,36 @@ describe("Opening a notification", () => {
     expect(screen.getByText("Blood pressure normal on recheck.")).toBeInTheDocument();
   });
 
-  it("tells a proxy the record can't be opened (the API answers 404)", async () => {
+  it("says when a record can't be opened (the API answers 404)", async () => {
     renderWithRouter(<NotificationOpen type="scan_result" id="someone-else" notification="" />);
-    expect(await screen.findByText("This record can't be opened here")).toBeInTheDocument();
+    expect(await screen.findByText("You can’t open this record")).toBeInTheDocument();
+  });
+
+  describe("about a dependant", () => {
+    afterEach(() => useActiveProfileStore.getState().reset());
+
+    it("switches to their record and opens it with their HIN", async () => {
+      useAuthStore.getState().setSession({
+        accountType: "patient",
+        actingAs: [{ as: "self" }],
+        user: { id: "me", name: "Chinonso Okafor", email: "c@example.com", role: "patient" },
+      });
+      let sent: string | null = null;
+      server.events.on("request:start", ({ request }) => {
+        if (request.url.includes("/test-order-items/mine/")) {
+          sent = request.headers.get("X-Acting-For");
+        }
+      });
+      renderWithRouter(
+        <NotificationOpen type="lab_result" id="lab-item-dami" notification="n-dami-lab" />,
+      );
+      expect(await screen.findByRole("heading", { name: "Malaria Parasite" })).toBeInTheDocument();
+      expect(sent).toBe("55120934");
+      expect(useActiveProfileStore.getState().profile).toEqual({
+        kind: "dependant",
+        hin: "55120934",
+      });
+      server.events.removeAllListeners();
+    });
   });
 });

@@ -33,13 +33,15 @@ const row = (
     text: string;
   },
   read = false,
+  // Whose record it's about: the patient's own unless it's their son Damilola's.
+  whose: { name: string; hin: string } = { name: PATIENT, hin: "1234567890123" },
 ): Row => {
   const { text, ...rest } = fields;
   return {
     sqid,
     ...rest,
-    body: `${PATIENT}: ${text}`,
-    patient_hin: "1234567890123",
+    body: `${whose.name}: ${text}`,
+    patient_hin: whose.hin,
     created_at: ago(minutesAgo),
     read_at: read ? ago(minutesAgo - 1) : null,
   };
@@ -93,7 +95,23 @@ const events: Record<string, () => Made> = {
   }),
 };
 
+const DAMILOLA = { name: "Damilola Adeyemi", hin: "55120934" };
+
 let notifications: Row[] = [
+  row(
+    "n-dami-lab",
+    5,
+    {
+      event: "lab_result_ready",
+      category: "clinical",
+      title: "Test result available",
+      text: "Damilola's Malaria Parasite test result from LUTH is available.",
+      target_type: "lab_result",
+      target_id: "lab-item-dami",
+    },
+    false,
+    DAMILOLA,
+  ),
   row("n-lab", 15, {
     event: "lab_result_ready",
     category: "clinical",
@@ -175,8 +193,26 @@ const settingsList = () =>
       is_set: key in chosen,
     }));
 
+/** Whose each record is, when it isn't the signed-in patient's own. */
+const recordOwners: Record<string, string> = { "lab-item-dami": DAMILOLA.hin };
+
 /** The records a notification opens, by id. */
 const records: Record<string, unknown> = {
+  "lab-item-dami": {
+    sqid: "lab-item-dami",
+    order_sqid: "lab-order-dami",
+    test_info: { name: "Malaria Parasite" },
+    status: "result_accepted_by_doctor",
+    specimen_collected_at: ago(60 * 3),
+    rejection_reason: null,
+    result_info: {
+      interpretation: "No malaria parasites seen.",
+      comments: null,
+      parameters_info: [
+        { value: "Negative", parameter_info: { name: "Malaria parasite", unit: "" } },
+      ],
+    },
+  },
   "lab-item-fbc": {
     sqid: "lab-item-fbc",
     order_sqid: "lab-order-1",
@@ -236,9 +272,13 @@ const records: Record<string, unknown> = {
   },
 };
 
-const byId = (sqid: unknown) => {
-  const found = records[String(sqid)];
-  return found
+/** A record by id, for whoever `X-Acting-For` names (the patient themself without it). */
+const byId = (sqid: unknown, request: Request) => {
+  const who = actingFor(request);
+  if (!who) return notLinked();
+  const id = String(sqid);
+  const found = records[id];
+  return found && (recordOwners[id] ?? null) === (who.own ? null : who.hin)
     ? HttpResponse.json(found)
     : HttpResponse.json({ detail: "Not found." }, { status: 404 });
 };
@@ -318,10 +358,18 @@ export const patientNotificationHandlers = [
     return HttpResponse.json(settingsList());
   }),
 
-  http.get(api("/api/lab/test-order-items/mine/:sqid"), ({ params }) => byId(params.sqid)),
-  http.get(api("/api/radiology/orders/items/mine/:sqid"), ({ params }) => byId(params.sqid)),
-  http.get(api("/api/records/soap-notes/mine/:sqid"), ({ params }) => byId(params.sqid)),
-  http.get(api("/api/records/discharge-forms/mine/:sqid"), ({ params }) => byId(params.sqid)),
+  http.get(api("/api/lab/test-order-items/mine/:sqid"), ({ params, request }) =>
+    byId(params.sqid, request),
+  ),
+  http.get(api("/api/radiology/orders/items/mine/:sqid"), ({ params, request }) =>
+    byId(params.sqid, request),
+  ),
+  http.get(api("/api/records/soap-notes/mine/:sqid"), ({ params, request }) =>
+    byId(params.sqid, request),
+  ),
+  http.get(api("/api/records/discharge-forms/mine/:sqid"), ({ params, request }) =>
+    byId(params.sqid, request),
+  ),
   http.get(api("/api/hospital-ops/appointments/mine/:sqid"), ({ params, request }) => {
     const who = actingFor(request);
     if (!who) return notLinked();

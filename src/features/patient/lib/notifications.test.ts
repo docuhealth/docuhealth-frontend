@@ -10,6 +10,7 @@ const item = (id: string, at: string, read = true): PatientNotification => ({
   category: "clinical",
   target: "lab_result",
   targetId: "item-1",
+  patientHin: null,
   title: id,
   text: "",
   at,

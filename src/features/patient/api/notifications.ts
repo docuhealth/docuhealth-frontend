@@ -2,6 +2,7 @@ import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query
 import { z } from "zod";
 import { request } from "@/lib/api";
 import { fullName, optionalText, text } from "@/lib/staff-profile";
+import { actingHeaders } from "@/features/patient/lib/acting-for";
 
 // Patient notifications (backend notifications handoff, 8 Dec; PR #107): the in-app inbox
 // (`/api/notifications`), the bell's count, marking read, registering this browser for pushes,
@@ -37,6 +38,8 @@ const notificationSchema = z
     // An unknown target opens nothing rather than failing the inbox.
     target_type: z.enum(notificationTargets).nullable().catch(null),
     target_id: z.string().nullish(),
+    /** Whose record it's about: the signed-in patient, a dependant or someone they're proxy for. */
+    patient_hin: z.string().nullish(),
     created_at: dateTime,
     read_at: dateTime.nullish(),
   })
@@ -50,6 +53,7 @@ const notificationSchema = z
     text: row.body,
     target: row.target_type,
     targetId: row.target_id || null,
+    patientHin: row.patient_hin || null,
     at: row.created_at,
     read: !!row.read_at,
   }));
@@ -65,8 +69,8 @@ export const notificationKeys = {
   list: (category: NotificationCategory | "all") =>
     [...notificationKeys.all, "list", category] as const,
   unread: () => [...notificationKeys.all, "unread"] as const,
-  target: (target: NotificationTarget, id: string) =>
-    [...notificationKeys.all, "target", target, id] as const,
+  target: (target: NotificationTarget, id: string, actingFor: string | null) =>
+    [...notificationKeys.all, "target", target, id, actingFor ?? "own"] as const,
 };
 
 /** How many the inbox reads at once (the popover shows the first few, "View all" the rest). */
@@ -102,8 +106,9 @@ export const unreadNotificationsQuery = () =>
 export function useMarkNotificationRead() {
   const queryClient = useQueryClient();
   return useMutation({
+    // Answers with the notification, whose `patientHin` says whose record it opens.
     mutationFn: (id: string) =>
-      request(z.unknown(), {
+      request(notificationSchema, {
         method: "POST",
         url: `/api/notifications/${encodeURIComponent(id)}/read`,
       }),
@@ -356,15 +361,21 @@ export const isRecordTarget = (target: NotificationTarget | null): target is Rec
   !!target && target in recordReads;
 
 /**
- * The record a notification opens. A patient reads their own and their dependants'; anything
- * else, a proxy's included (backend known gap 71), is a 404.
+ * The record a notification opens: the signed-in patient's own, or with `actingFor` (the
+ * notification's `patient_hin`) a dependant's or the person they're proxy for, sent as
+ * `X-Acting-For`. One they can't open (no link, or a proxy without "view") is a 404 or 403.
  */
-export const notificationRecordQuery = (target: RecordTarget, id: string) =>
+export const notificationRecordQuery = (
+  target: RecordTarget,
+  id: string,
+  actingFor: string | null,
+) =>
   queryOptions({
-    queryKey: notificationKeys.target(target, id),
+    queryKey: notificationKeys.target(target, id, actingFor),
     queryFn: () =>
       request(recordReads[target].schema as z.ZodType<NotificationRecord>, {
         url: recordReads[target].url(encodeURIComponent(id)),
+        headers: actingHeaders(actingFor),
       }),
     retry: false,
   });

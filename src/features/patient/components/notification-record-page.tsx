@@ -18,26 +18,36 @@ const headings: Record<RecordTarget, string> = {
 
 /**
  * A result, consultation note or discharge summary a notification opened: what it is, who and
- * when, then its rows. Someone acting as a proxy can't open these yet (a 404): they're told so.
+ * when, then its rows. `actingFor` is the HIN of the dependant or person the patient is proxy
+ * for it's about; one they can't open (no longer linked, or not shared) says so.
  */
-export function NotificationRecordPage({ target, id }: { target: RecordTarget; id: string }) {
-  const { data, error } = useQuery(notificationRecordQuery(target, id));
+export function NotificationRecordPage({
+  target,
+  id,
+  actingFor = null,
+}: {
+  target: RecordTarget;
+  id: string;
+  actingFor?: string | null;
+}) {
+  const { data, error } = useQuery(notificationRecordQuery(target, id, actingFor));
   const heading = (
     <PageHeading title={headings[target]} back={{ to: "/patient", label: "Back to Home" }} />
   );
 
   if (error) {
-    const notFound = isAxiosError(error) && error.response?.status === 404;
+    const status = isAxiosError(error) ? error.response?.status : undefined;
+    const notFound = status === 404 || status === 403;
     return (
       <>
         {heading}
         <div className="rounded-xl border bg-card">
           <PatientEmpty
             icon={<FileTextIcon />}
-            title={notFound ? "This record can't be opened here" : "We couldn’t load this record"}
+            title={notFound ? "You can’t open this record" : "We couldn’t load this record"}
             description={
               notFound
-                ? "It may belong to someone whose care you help with. The notification says what happened."
+                ? "It may belong to someone who no longer shares their record with you. The notification says what happened."
                 : getErrorMessage(error)
             }
           />
