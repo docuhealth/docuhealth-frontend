@@ -44,7 +44,8 @@ export function useBookScanAppointment() {
       const profile = await queryClient.ensureQueryData(radiologistProfileQuery());
       return request(anyResponseSchema, {
         method: "POST",
-        url: "/api/hospital-ops/appointments/book",
+        // The radiology unit is the facility, so none is sent.
+        url: "/api/radiology/appointments/book",
         data: {
           patient: patientId,
           staff: profile.user.id,

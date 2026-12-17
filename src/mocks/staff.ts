@@ -14,11 +14,11 @@ const hospital = {
 };
 
 /** The hospital's active units (`GET /api/auth/facility/arms/active`), each with its own staff. */
-const arms = [
+export const arms = [
   { sqid: "arm-lab", type: "laboratory", name: "LUTH Laboratory", email: null, phone: "" },
   { sqid: "arm-rad", type: "radiology", name: "LUTH Radiology", email: null, phone: "" },
 ];
-const armStaff: Record<
+export const armStaff: Record<
   string,
   { sqid: string; firstname: string; lastname: string; role: string; specialization: string }[]
 > = {
@@ -368,51 +368,34 @@ export const staffHandlers = [
   // A lab's and a radiology unit's staff have their unit's own routes, with the same shapes.
   http.get(api("/api/lab/appointments/staff"), listAppointments),
   http.get(api("/api/radiology/appointments/staff"), listAppointments),
-  // The lab's and radiology's booking with themselves. TODO(api): the API lets only the front desk
-  // book (a 403 for anyone else), so these dashboards' booking fails on staging.
-  http.post(api("/api/hospital-ops/appointments/book"), async ({ request }) => {
+  // A lab's or radiology unit's own booking (BookUnitAppointmentWrite): no facility, it's theirs;
+  // `staff` is optional, and without it the appointment waits to be confirmed with someone.
+  http.post(api("/api/:unit/appointments/book"), async ({ params, request }) => {
+    if (params.unit !== "lab" && params.unit !== "radiology") return undefined;
     const body = (await request.json()) as {
-      patient: string;
-      staff: string;
-      facility?: string;
+      patient?: string;
+      staff?: string | null;
       type?: string | null;
       note?: string | null;
-      scheduled_time: string;
+      scheduled_time?: string;
     };
-    // As the API does: `staff` (who the appointment is with) is required.
-    if (!body.staff)
-      return HttpResponse.json({ staff: ["This field is required."] }, { status: 400 });
-    // `facility` is required since the 15 Dec handoff: the hospital, or one of its active units,
-    // whose own staff `staff` must be.
-    if (!body.facility) {
-      return HttpResponse.json({ facility: ["This field is required."] }, { status: 400 });
-    }
-    const arm = arms.find(({ sqid }) => sqid === body.facility);
-    if (body.facility !== hospital.sqid && !arm) {
+    const missing = (["patient", "scheduled_time"] as const).filter((key) => !body[key]);
+    if (missing.length > 0) {
       return HttpResponse.json(
-        { facility: [`Object with sqid=${body.facility} does not exist.`] },
-        { status: 400 },
-      );
-    }
-    if (arm && !armStaff[arm.sqid]?.some(({ sqid }) => sqid === body.staff)) {
-      return HttpResponse.json(
-        { staff: ["This staff member doesn't work at this facility."] },
-        { status: 400 },
-      );
-    }
-    if (!body.patient || !body.scheduled_time) {
-      return HttpResponse.json(
-        { detail: "patient and scheduled_time are required." },
+        Object.fromEntries(missing.map((key) => [key, ["This field is required."]])),
         { status: 400 },
       );
     }
     const me = accountFor(request);
+    const withMe = body.staff === me.sqid;
     appointments.push({
       id: 300 + appointments.length,
       sqid: `appointment-${appointments.length + 1}`,
-      status: "pending",
+      status: withMe ? "confirmed" : "pending",
       scheduled_time: body.scheduled_time,
-      staff: { sqid: me.sqid, firstname: me.firstname, lastname: me.lastname, role: me.role },
+      staff: body.staff
+        ? { sqid: me.sqid, firstname: me.firstname, lastname: me.lastname, role: me.role }
+        : null,
       patient: {
         firstname: "Booked",
         lastname: "Patient",
@@ -424,13 +407,14 @@ export const staffHandlers = [
       note: body.note ?? null,
       type: body.type ?? null,
       hospital_info: hospital,
+      check_in_status: null,
       closed_at: null,
       closed_by_info: null,
     } as unknown as (typeof appointments)[number]);
     return HttpResponse.json(
       {
         patient: body.patient,
-        staff: body.staff,
+        staff: body.staff ?? null,
         type: body.type,
         note: body.note,
         scheduled_time: body.scheduled_time,

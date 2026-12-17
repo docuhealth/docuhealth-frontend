@@ -129,8 +129,9 @@ export function useUploadTestResult(order: TestOrder) {
 }
 
 /**
- * Book a patient in for a test with the signed-in lab scientist. Refreshes every lab query,
- * since it adds to the upcoming appointments.
+ * Book a patient in for a test with the signed-in lab scientist, at their lab
+ * (`POST /api/lab/appointments/book`: the lab is the facility). Refreshes every lab query, since
+ * it adds to the upcoming appointments.
  */
 export function useBookTestAppointment() {
   const queryClient = useQueryClient();
@@ -147,7 +148,7 @@ export function useBookTestAppointment() {
       const profile = await queryClient.ensureQueryData(labProfileQuery());
       return request(anyResponseSchema, {
         method: "POST",
-        url: "/api/hospital-ops/appointments/book",
+        url: "/api/lab/appointments/book",
         data: {
           patient: patientId,
           staff: profile.user.id,

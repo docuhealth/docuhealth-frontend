@@ -1,7 +1,7 @@
 import { HttpResponse, http } from "msw";
 import { env } from "@/env";
 import { maskContact } from "@/mocks/auth";
-import { colleagues } from "@/mocks/staff";
+import { arms, armStaff, colleagues } from "@/mocks/staff";
 import type {
   AppointmentList,
   PatientProfile,
@@ -155,6 +155,8 @@ const appointmentExtras = new Map<
   {
     note?: string | null;
     staff?: StaffRef;
+    /** One of the hospital's units it's booked at; the hospital itself when unset. */
+    facility?: { name: string; email: null; sqid: string; type: string };
     confirmed?: boolean;
     cancellationReason?: string | null;
     rescheduleReason?: string | null;
@@ -405,7 +407,7 @@ function readAppointment(appointment: Appointment) {
     cancellation_reason: extras?.cancellationReason ?? null,
     reschedule_reason: extras?.rescheduleReason ?? null,
     last_visited: null,
-    facility_info: { ...hospitalInfo, type: "hospital" },
+    facility_info: extras?.facility ?? { ...hospitalInfo, type: "hospital" },
     check_in_status: checkInFrom[appointment.status] ?? null,
     closed_at: null,
     closed_by_info: null,
@@ -557,33 +559,37 @@ function scheduledTimeError(value: string | undefined) {
 }
 
 /** Whether the request comes from a dashboard that books with itself (lab, radiology). */
-const fromOwnBookingDashboard = (request: Request) =>
-  /\/(radiologist|lab-scientist)(?:[/?#]|$)/.test(
-    request.referrer ? new URL(request.referrer).pathname : "",
-  );
-
 export const receptionistHandlers = [
-  // Book at the desk. The lab's and radiology's own booking is src/mocks/staff.ts's.
+  // Book at the desk: at the hospital, or (since the 15 Dec handoff) one of its active units, with
+  // someone who works there. The lab's and radiology's own booking is src/mocks/staff.ts's.
   http.post(api("/api/hospital-ops/appointments/book"), async ({ request }) => {
-    if (fromOwnBookingDashboard(request)) return undefined;
-    // A copy, so the lab's and radiology's handler can still read the body if this one passes.
-    const body = (await request.clone().json()) as {
+    const body = (await request.json()) as {
       patient?: string;
       staff?: string;
+      facility?: string;
       scheduled_time?: string;
       type?: string | null;
       note?: string | null;
     };
-    const missing = (["patient", "staff", "scheduled_time"] as const).filter((key) => !body[key]);
+    const missing = (["patient", "staff", "facility", "scheduled_time"] as const).filter(
+      (key) => !body[key],
+    );
     if (missing.length > 0) {
       return badRequest(
         Object.fromEntries(missing.map((key) => [key, ["This field is required."]])),
       );
     }
-    const staff = staffRefOf(body.staff ?? "");
-    // Someone outside the front desk's staff list: the lab's or radiology's own booking (tests
-    // have no page to tell them apart), which src/mocks/staff.ts answers.
-    if (!staff) return undefined;
+    const arm = arms.find(({ sqid }) => sqid === body.facility);
+    if (body.facility !== hospitalInfo.sqid && !arm) {
+      return badRequest({ facility: [`Object with sqid=${body.facility} does not exist.`] });
+    }
+    const unitMember = arm && armStaff[arm.sqid]?.find(({ sqid }) => sqid === body.staff);
+    const staff: StaffRef | undefined = arm
+      ? unitMember && { ...unitMember, specialization: null }
+      : staffRefOf(body.staff ?? "");
+    if (!staff) {
+      return badRequest({ staff: ["This staff member doesn't work at this facility."] });
+    }
     const patient = registered.find(({ hin }) => hin === body.patient);
     if (!patient) {
       return badRequest({ patient: [`Object with hin=${body.patient} does not exist.`] });
@@ -602,7 +608,11 @@ export const receptionistHandlers = [
       status: "upcoming",
     });
     appointments.sort((a, b) => a.at.localeCompare(b.at));
-    appointmentExtras.set(id, { note: body.note ?? null, staff });
+    appointmentExtras.set(id, {
+      note: body.note ?? null,
+      staff,
+      facility: arm ? { name: arm.name, email: null, sqid: arm.sqid, type: arm.type } : undefined,
+    });
     return HttpResponse.json(
       {
         staff_info: { ...staff, phone_num: null, email: null, gender: null, is_active: true },

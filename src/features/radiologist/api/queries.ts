@@ -102,7 +102,7 @@ export const scanScheduleQuery = (period: Period) =>
       until.setHours(23, 59, 59, 999);
       const page = (timeframe: "today" | "upcoming") =>
         request(appointmentPageSchema, {
-          url: "/api/hospital-ops/appointments/staff",
+          url: "/api/radiology/appointments/staff",
           params: {
             timeframe,
             page: 1,
