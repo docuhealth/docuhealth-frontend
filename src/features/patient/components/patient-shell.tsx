@@ -7,6 +7,7 @@ import { PatientTopBar } from "@/features/patient/components/patient-top-bar";
 import { ProfileBanner } from "@/features/patient/components/profile-banner";
 import { ProfilePageGuard } from "@/features/patient/components/profile-page-guard";
 import { PushListener } from "@/features/patient/components/push-listener";
+import { useResetRecordsOnSwitch } from "@/features/patient/lib/acting-for";
 import { isOther } from "@/features/patient/lib/profiles";
 import { usePatient } from "@/features/patient/lib/use-patient";
 import { useActiveProfile, useViewedPerson } from "@/features/patient/lib/use-viewed-person";
@@ -26,6 +27,7 @@ export function PatientShell({ pathname, children }: { pathname: string; childre
   const viewed = useViewedPerson();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  useResetRecordsOnSwitch();
 
   // Each switch starts on that person's home page.
   const switchProfile = (profile: ActiveProfile) => {

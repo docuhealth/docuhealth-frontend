@@ -1,6 +1,6 @@
 # API endpoints
 
-From `https://api-staging.docuhealthservices.net/api/raw`, fetched 2026-12-15 by `npm run api:schema`.
+From `https://api-staging.docuhealthservices.net/api/raw`, fetched 2026-12-17 by `npm run api:schema`.
 Request and response shapes are in `openapi.json` (`components.schemas`).
 
 | Method | Path |
@@ -48,8 +48,14 @@ Request and response shapes are in `openapi.json` (`components.schemas`).
 | POST | `/api/auth/native/login` |
 | POST | `/api/auth/native/logout` |
 | POST | `/api/auth/native/refresh` |
+| GET | `/api/auth/native/sessions` |
+| POST | `/api/auth/native/sessions/{sqid}/confirm` |
+| POST | `/api/auth/native/sessions/{sqid}/sign-out` |
+| POST | `/api/auth/native/sessions/sign-out-others` |
 | POST | `/api/auth/nin/verify` |
 | PATCH | `/api/auth/password` |
+| POST | `/api/auth/phone/send-otp` |
+| PATCH | `/api/auth/phone/verify-otp` |
 | POST | `/api/auth/refresh` |
 | POST | `/api/auth/resend-otp` |
 | PATCH | `/api/auth/reset-password` |
@@ -203,13 +209,14 @@ Request and response shapes are in `openapi.json` (`components.schemas`).
 | POST | `/api/patients/id-card` |
 | GET | `/api/patients/payment-providers` |
 | PATCH | `/api/patients/profile` |
+| PUT | `/api/patients/profile/picture` |
+| DELETE | `/api/patients/profile/picture` |
 | GET | `/api/patients/proxies` |
 | POST | `/api/patients/proxies` |
 | POST | `/api/patients/proxies/{sqid}/accept` |
 | POST | `/api/patients/proxies/{sqid}/decline` |
 | POST | `/api/patients/proxies/{sqid}/end` |
 | GET | `/api/patients/proxies/held` |
-| PATCH | `/api/patients/update` |
 | GET | `/api/patients/visit-metrics` |
 | GET | `/api/patients/visits` |
 | POST | `/api/payments/cancel` |

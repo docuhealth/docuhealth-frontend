@@ -199,7 +199,7 @@ const noProfile: AccountProfile = {
 
 /**
  * The Account tab's details beyond the session's name, email and phone. TODO(api): the patient
- * can change these (`PATCH /api/patients/update`, whose reply fills this in) but can't read them:
+ * can change these (`PATCH /api/patients/profile`, whose reply fills this in) but can't read them:
  * there's no `GET` of their own profile, NIN or photo. Off the mock server they're blank until a
  * save.
  */

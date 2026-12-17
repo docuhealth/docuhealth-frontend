@@ -52,6 +52,7 @@ const booking: Appointment = {
   clinician: null,
   facility: "Reddington Hospital",
   facilityId: "hosp-red",
+  facilityType: "hospital",
 };
 
 describe("facilityViews", () => {
@@ -68,6 +69,7 @@ describe("facilityViews", () => {
       [
         {
           id: "hosp-red",
+          type: "hospital",
           name: "Reddington Hospital",
           phone: null,
           area: "Victoria Island",

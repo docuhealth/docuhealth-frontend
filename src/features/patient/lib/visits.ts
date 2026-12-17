@@ -94,7 +94,10 @@ function visitStatus(visit: VisitSummary, detail: VisitDetail | null): VisitStat
 /** Appointments still to come (not cancelled or done), soonest first. */
 function upcomingAppointments(appointments: Appointment[], now = new Date()) {
   return appointments
-    .filter((a) => new Date(a.at) >= now && a.status !== "cancelled" && a.status !== "completed")
+    .filter(
+      (a) =>
+        new Date(a.at) >= now && !["cancelled", "completed", "missed"].includes(a.status ?? ""),
+    )
     .toSorted((a, b) => compareTimes(a.at, b.at));
 }
 

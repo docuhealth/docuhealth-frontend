@@ -58,7 +58,7 @@ describe("Patient home, with nothing on record yet", () => {
   it("says nothing is booked, all is caught up and there are no readings", async () => {
     const empty = () => HttpResponse.json({ count: 0, next: null, previous: null, results: [] });
     server.use(
-      http.get(`${env.VITE_API_URL}/api/records/summaries/:hin`, empty),
+      http.get(`${env.VITE_API_URL}/api/records/summaries`, empty),
       http.get(`${env.VITE_API_URL}/api/hospital-ops/appointments/mine`, empty),
       http.get(`${env.VITE_API_URL}/api/pharmacy/patients/drug-records`, empty),
     );

@@ -1,6 +1,6 @@
 import { HttpResponse, http } from "msw";
 import { env } from "@/env";
-import { myAppointments } from "@/mocks/patient";
+import { actingFor, myAppointments, notLinked } from "@/mocks/patient";
 
 const api = (path: string) => `${env.VITE_API_URL}${path}`;
 
@@ -322,11 +322,13 @@ export const patientNotificationHandlers = [
   http.get(api("/api/radiology/orders/items/mine/:sqid"), ({ params }) => byId(params.sqid)),
   http.get(api("/api/records/soap-notes/mine/:sqid"), ({ params }) => byId(params.sqid)),
   http.get(api("/api/records/discharge-forms/mine/:sqid"), ({ params }) => byId(params.sqid)),
-  http.get(api("/api/hospital-ops/appointments/mine/:sqid"), ({ params }) => {
-    const found = myAppointments.find((appointment) => appointment.sqid === params.sqid);
+  http.get(api("/api/hospital-ops/appointments/mine/:sqid"), ({ params, request }) => {
+    const who = actingFor(request);
+    if (!who) return notLinked();
+    const list = who.own ? myAppointments : who.appointments;
+    const found = list.find((appointment) => appointment.sqid === params.sqid);
     if (!found) return HttpResponse.json({ detail: "Not found." }, { status: 404 });
-    const { hospital_info, ...rest } = found;
-    return HttpResponse.json({ ...rest, facility_info: hospital_info });
+    return HttpResponse.json(found);
   }),
 
   // Dev only: a stand-in for a push (see the top of this file).

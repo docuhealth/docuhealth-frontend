@@ -34,6 +34,7 @@ const okafor: Appointment = {
   clinician: { name: "Dr. Adaeze Okafor", specialty: "Internal Medicine" },
   facility: "ABC Hospital",
   facilityId: "hosp-abc",
+  facilityType: "hospital",
 };
 const detail = (appointmentId: string, fields: Partial<AppointmentDetail>): AppointmentDetail => ({
   appointmentId,
@@ -51,6 +52,7 @@ const detail = (appointmentId: string, fields: Partial<AppointmentDetail>): Appo
 
 const abc: BookableHospital = {
   id: "hosp-abc",
+  type: "hospital",
   name: "ABC Hospital",
   phone: null,
   area: "Ikeja",
@@ -74,6 +76,7 @@ const eye = mergeAppointments(
       clinician: null,
       facility: "Reddington Hospital",
       facilityId: "hosp-red",
+      facilityType: "hospital",
     },
   ],
   { details: [detail("b", { department: "Ophthalmology", reason: "Eye check" })] },

@@ -34,6 +34,7 @@ const headings = {
   pending: "Appointment pending",
   cancelled: "Appointment cancelled",
   completed: "Appointment completed",
+  missed: "Appointment missed",
 };
 
 /** One appointment: when, who and where, and cancelling, rescheduling or booking again. */

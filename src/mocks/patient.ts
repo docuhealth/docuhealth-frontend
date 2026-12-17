@@ -1,5 +1,6 @@
 import { HttpResponse, http } from "msw";
 import { env } from "@/env";
+import { otherRecords } from "@/mocks/patient-profiles";
 
 const api = (path: string) => `${env.VITE_API_URL}${path}`;
 
@@ -245,6 +246,7 @@ const appointmentDefaults = {
   reschedule_reason: null as string | null,
   last_visited: null as string | null,
   closed_at: null as string | null,
+  check_in_status: null as string | null,
 };
 
 const appointments = [
@@ -263,7 +265,7 @@ const appointments = [
       role: "doctor",
       specialization: "Internal Medicine",
     } as typeof okafor | null,
-    hospital_info: abc,
+    facility_info: { ...abc, type: "hospital" },
   },
   {
     ...appointmentDefaults,
@@ -273,7 +275,7 @@ const appointments = [
     scheduled_time: daysAhead(20, 10),
     type: "Follow-up",
     staff: okafor as typeof okafor | null,
-    hospital_info: abc,
+    facility_info: { ...abc, type: "hospital" },
   },
 ];
 type MockAppointment = (typeof appointments)[number];
@@ -295,7 +297,7 @@ export const myAppointments: MockAppointment[] = [
     type: "Follow-up",
     note: "My eyes have been watering for two weeks.",
     staff: null,
-    hospital_info: reddington,
+    facility_info: { ...reddington, type: "hospital" },
   },
   {
     ...appointmentDefaults,
@@ -306,7 +308,7 @@ export const myAppointments: MockAppointment[] = [
     type: "Follow-up",
     cancellation_reason: "I can’t make that time",
     staff: okafor,
-    hospital_info: abc,
+    facility_info: { ...abc, type: "hospital" },
   },
 ];
 
@@ -428,23 +430,84 @@ const visitMetrics = {
   patient_info: { ...patient, phone_num: "08031234567", email: "c@example.com", acct_type: null },
 };
 
+/**
+ * Whose record a patient call is about: the demo patient's with no `X-Acting-For` (or their own
+ * HIN), a dependant's or proxy patient's (src/mocks/patient-profiles.ts), else null, which the
+ * API answers with a 404 that doesn't say whether the HIN exists.
+ */
+export function actingFor(request: Request) {
+  const hin = request.headers.get("X-Acting-For");
+  if (!hin || hin === patient.hin) return { hin: patient.hin, own: true as const };
+  const other = otherRecords[hin];
+  return other ? { hin, own: false as const, ...other } : null;
+}
+
+export const notLinked = () =>
+  HttpResponse.json({ detail: "No patient with this HIN that you can act for." }, { status: 404 });
+
 export const patientHandlers = [
-  // Only the patient's own HIN (or a dependant's) answers; any other is a 404, as the API does.
-  http.get(api("/api/records/summaries/:hin"), ({ params }) =>
-    params.hin === patient.hin
-      ? HttpResponse.json(page(summaries))
-      : HttpResponse.json({ detail: "Not found." }, { status: 404 }),
+  // The old by-HIN route is gone (15 Dec handoff): a 404, as on the API.
+  http.get(api("/api/records/summaries/:hin"), () =>
+    HttpResponse.json({ detail: "Not found." }, { status: 404 }),
   ),
-  http.get(api("/api/hospital-ops/appointments/mine"), () =>
-    HttpResponse.json(page([...myAppointments].sort((a, b) => b.id - a.id))),
-  ),
-  http.get(api("/api/pharmacy/patients/drug-records"), () => HttpResponse.json(page(drugs))),
-  http.get(api("/api/records/vital-signs/mine"), () => HttpResponse.json(page(readings))),
+  http.get(api("/api/records/summaries"), ({ request }) => {
+    const who = actingFor(request);
+    if (!who) return notLinked();
+    return HttpResponse.json(page(who.own ? summaries : who.summaries));
+  }),
+  http.get(api("/api/hospital-ops/appointments/mine"), ({ request }) => {
+    const who = actingFor(request);
+    if (!who) return notLinked();
+    const list = who.own ? myAppointments : who.appointments;
+    return HttpResponse.json(page([...list].sort((a, b) => b.id - a.id)));
+  }),
+  http.get(api("/api/pharmacy/patients/drug-records"), ({ request }) => {
+    const who = actingFor(request);
+    if (!who) return notLinked();
+    return HttpResponse.json(page(who.own ? drugs : []));
+  }),
+  http.get(api("/api/records/vital-signs/mine"), ({ request }) => {
+    const who = actingFor(request);
+    if (!who) return notLinked();
+    return HttpResponse.json(page(who.own ? readings : []));
+  }),
   http.get(api("/api/patients/visits"), ({ request }) => {
+    const who = actingFor(request);
+    if (!who) return notLinked();
+    if (!who.own) {
+      return HttpResponse.json(
+        page(
+          who.appointments.map((each) => ({
+            type: "appointment",
+            time: each.scheduled_time,
+            appointment: each,
+            check_in: null,
+          })),
+        ),
+      );
+    }
     const type = new URL(request.url).searchParams.get("type");
     if (type === "check-ins") return HttpResponse.json(page(checkIns));
     if (type === "appointments") return HttpResponse.json(page(appointments));
     return HttpResponse.json(page(timeline));
   }),
-  http.get(api("/api/patients/visit-metrics"), () => HttpResponse.json(visitMetrics)),
+  http.get(api("/api/patients/visit-metrics"), ({ request }) => {
+    const who = actingFor(request);
+    if (!who) return notLinked();
+    if (who.own) return HttpResponse.json(visitMetrics);
+    const [first = "", last = ""] = who.name.split(" ");
+    return HttpResponse.json({
+      total_visits: who.summaries.length,
+      last_visit: null,
+      last_check_in: null,
+      upcoming_appointment: who.appointments[0]
+        ? {
+            sqid: who.appointments[0].sqid,
+            status: who.appointments[0].status,
+            scheduled_time: who.appointments[0].scheduled_time,
+          }
+        : null,
+      patient_info: { hin: who.hin, firstname: first, lastname: last },
+    });
+  }),
 ];

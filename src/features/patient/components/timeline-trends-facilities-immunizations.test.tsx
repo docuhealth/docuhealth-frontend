@@ -151,7 +151,7 @@ describe("Timeline", () => {
 
   it("says when there's nothing to show", async () => {
     server.use(
-      http.get(`${env.VITE_API_URL}/api/records/summaries/:hin`, empty),
+      http.get(`${env.VITE_API_URL}/api/records/summaries`, empty),
       http.get(`${env.VITE_API_URL}/api/records/vital-signs/mine`, empty),
       http.get(`${env.VITE_API_URL}/api/pharmacy/patients/drug-records`, empty),
     );
@@ -202,7 +202,7 @@ describe("Healthcare facilities", () => {
 
   it("says when there are none", async () => {
     server.use(
-      http.get(`${env.VITE_API_URL}/api/records/summaries/:hin`, empty),
+      http.get(`${env.VITE_API_URL}/api/records/summaries`, empty),
       http.get(`${env.VITE_API_URL}/api/hospital-ops/appointments/mine`, empty),
       http.get(`${env.VITE_API_URL}/api/patients/visits`, empty),
     );

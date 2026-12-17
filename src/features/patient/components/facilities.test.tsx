@@ -78,7 +78,7 @@ describe("Healthcare facilities list", () => {
 
   it("shows the HIN to give a facility when there are none", async () => {
     server.use(
-      http.get(`${env.VITE_API_URL}/api/records/summaries/:hin`, empty),
+      http.get(`${env.VITE_API_URL}/api/records/summaries`, empty),
       http.get(`${env.VITE_API_URL}/api/hospital-ops/appointments/mine`, empty),
       http.get(`${env.VITE_API_URL}/api/patients/visits`, empty),
     );

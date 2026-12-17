@@ -73,7 +73,7 @@ export function WhoseRecordMenu({
           tag={<Tag tone="brand">You help</Tag>}
           detail={grantLine(grant)}
           current={current.kind === "proxy" && current.grantId === grant.id}
-          onSelect={() => onSwitch({ kind: "proxy", grantId: grant.id })}
+          onSelect={() => onSwitch({ kind: "proxy", grantId: grant.id, hin: grant.patient.hin })}
         />
       ))}
       <DropdownMenuItem asChild className="justify-center py-2.5">

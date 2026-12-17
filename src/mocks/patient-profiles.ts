@@ -3,10 +3,10 @@ import { env } from "@/env";
 
 const api = (path: string) => `${env.VITE_API_URL}${path}`;
 
-// Switching whose record the demo patient views (src/features/patient/api/pending-profiles.ts):
-// Damilola Adeyemi (6, a dependant, HIN 55120934) and Grace Adeyemi (HIN 55190221, who asks the
-// demo patient to be her proxy in src/mocks/patient-family.ts). Damilola's visit summaries are
-// served by the real endpoint, which takes a dependant's HIN; the rest is TODO(api) pending data.
+// Switching whose record the demo patient views: Damilola Adeyemi (6, a dependant, HIN 55120934)
+// and Grace Adeyemi (HIN 55190221, whose proxy the demo patient is in src/mocks/patient-family.ts).
+// Their records are served by the real endpoints with `X-Acting-For` (`otherRecords`, read by
+// src/mocks/patient.ts); immunizations, growth and the like are TODO(api) pending data.
 
 const DAMILOLA = "55120934";
 const GRACE = "55190221";
@@ -114,13 +114,48 @@ const extras: Record<string, unknown> = {
   },
 };
 
-const page = <T>(results: T[]) =>
-  HttpResponse.json({ count: results.length, next: null, previous: null, results });
+const cardiologist = {
+  sqid: "staff-musa",
+  firstname: "Musa",
+  lastname: "Ibrahim",
+  role: "doctor",
+  specialization: "Cardiology",
+};
+
+const appointment = (sqid: string, at: string, staff: typeof paediatrician) => ({
+  id: 900 + sqid.length,
+  sqid,
+  status: "confirmed",
+  scheduled_time: at,
+  type: "Follow-up",
+  note: null,
+  cancellation_reason: null,
+  reschedule_reason: null,
+  last_visited: null,
+  closed_at: null,
+  check_in_status: null,
+  staff,
+  facility_info: { ...luth, type: "hospital" },
+});
+
+/** What the real endpoints answer with `X-Acting-For: <hin>` for each person. */
+export const otherRecords: Record<
+  string,
+  { name: string; summaries: unknown[]; appointments: ReturnType<typeof appointment>[] }
+> = {
+  [DAMILOLA]: {
+    name: "Damilola Adeyemi",
+    summaries: damilolaSummaries,
+    appointments: [appointment("appt-dami", daysFrom(12, 9), paediatrician)],
+  },
+  [GRACE]: {
+    name: "Grace Adeyemi",
+    summaries: [],
+    appointments: [appointment("appt-grace", daysFrom(10, 9), cardiologist)],
+  },
+};
 
 export const patientProfileHandlers = [
-  // The real endpoint takes a dependant's HIN; before the demo patient's handler (src/mocks/patient.ts).
-  http.get(api(`/api/records/summaries/${DAMILOLA}`), () => page(damilolaSummaries)),
-
   // TODO(api): pending data (src/features/patient/api/pending-profiles.ts).
   http.get(api("/api/pending/patient/profiles/:hin"), ({ params }) =>
     HttpResponse.json(

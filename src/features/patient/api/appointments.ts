@@ -2,13 +2,16 @@ import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query
 import { z } from "zod";
 import { appointmentExtrasQuery } from "@/features/patient/api/pending-appointments";
 import { appointmentsQuery } from "@/features/patient/api/queries";
+import { appointmentStatuses } from "@/features/patient/api/schemas";
+import { actingHeaders } from "@/features/patient/lib/acting-for";
 import { paginated, request } from "@/lib/api";
 import { optionalText, text } from "@/lib/staff-profile";
 
-// Booking, rescheduling and cancelling on the real API (`/api/hospital-ops/appointments/…`; see
-// the 26 Nov appointments handoff), with the hospitals and staff a patient can
-// book with (the 27 Nov booking handoff). Free times, departments and
-// fees are still TODO(api), in `pending-appointments.ts`.
+// Booking, rescheduling and cancelling on the real API (`/api/hospital-ops/appointments/request`
+// and `…/mine/<sqid>/…`; the 15 Dec appointments handoff), with the facilities (hospitals, labs
+// and radiology units) and staff a patient can book with. Each call is for whoever is being
+// viewed (`X-Acting-For`; a proxy needs the "book" power). Free times, departments and fees are
+// still TODO(api), in `pending-appointments.ts`.
 
 const APPOINTMENTS_URL = "/api/hospital-ops/appointments";
 
@@ -18,10 +21,14 @@ const addressOf = (parts: (string | null)[], country: string | null) =>
     .filter(Boolean)
     .join(", ") || null;
 
-/** `PublicHospital`: a hospital as a patient sees it when choosing where to book. */
+/** The kinds of facility a patient can book at. */
+const BOOKABLE_TYPES = ["hospital", "laboratory", "radiology"];
+
+/** `PublicFacility`: a facility as a patient sees it when choosing where to book. */
 const publicHospitalSchema = z
   .object({
     sqid: z.string(),
+    type: optionalText,
     name: text,
     phone: optionalText,
     street: optionalText,
@@ -33,6 +40,8 @@ const publicHospitalSchema = z
   })
   .transform((hospital) => ({
     id: hospital.sqid,
+    /** "hospital", "laboratory" or "radiology". */
+    type: hospital.type,
     name: hospital.name || hospital.sqid,
     phone: hospital.phone,
     /** The town: "ABC Hospital, Ikeja". */
@@ -46,20 +55,22 @@ const publicHospitalSchema = z
 export type BookableHospital = z.output<typeof publicHospitalSchema>;
 
 /**
- * `GET /api/auth/facilities/hospitals/public`: the active hospitals a patient can book at (not
- * their lab, pharmacy or radiology units), by name, with where they are. TODO(api): reads the
- * first 100; the list takes `search`, for when there are more.
+ * `GET /api/auth/facilities/public`: the active hospitals, labs and radiology units a patient can
+ * book at (not pharmacies), by name, with where they are. TODO(api): reads the first 100; the
+ * list takes `search`, for when there are more.
  */
 export const bookingFacilitiesQuery = () =>
   queryOptions({
     queryKey: ["patient", "booking-facilities"] as const,
     queryFn: () =>
       request(paginated(publicHospitalSchema), {
-        url: "/api/auth/facilities/hospitals/public",
+        url: "/api/auth/facilities/public",
         params: { page: 1, size: 100 },
       }),
     select: ({ items }): BookableHospital[] =>
-      items.toSorted((a, b) => a.name.localeCompare(b.name)),
+      items
+        .filter((facility) => !facility.type || BOOKABLE_TYPES.includes(facility.type))
+        .toSorted((a, b) => a.name.localeCompare(b.name)),
     staleTime: 5 * 60_000,
   });
 
@@ -94,16 +105,16 @@ const bookableStaffSchema = z.object({
 });
 
 /**
- * `GET /api/hospital-ops/<hospital>/staff`: the people a patient can book with at a hospital
- * (its lab, pharmacy and radiology units included), by first name. Everyone listed can be booked.
- * TODO(api): reads the first 100; the list takes `search` (name or specialization).
+ * `GET /api/auth/facilities/<sqid>/staff`: the people a patient can book with at a facility (its
+ * own staff only: a hospital's lab is booked through the lab's own sqid). TODO(api): reads the
+ * first 100; the list takes `search` (name or specialization).
  */
 export const bookableStaffQuery = (facilityId: string) =>
   queryOptions({
     queryKey: ["patient", "booking-staff", facilityId] as const,
     queryFn: () =>
       request(paginated(bookableStaffSchema), {
-        url: `/api/hospital-ops/${encodeURIComponent(facilityId)}/staff`,
+        url: `/api/auth/facilities/${encodeURIComponent(facilityId)}/staff`,
         params: { page: 1, size: 100 },
       }),
     select: ({ items }) =>
@@ -125,11 +136,11 @@ const bookingSchema = z.object({
   scheduled_time: z.string(),
   type: optionalText,
   note: optionalText,
-  hospital: z.string().nullish(),
+  facility: z.string().nullish(),
 });
 
 export type BookingRequest = {
-  /** The hospital's sqid. */
+  /** The facility's sqid. */
   facilityId: string;
   /** The sqid of the staff member to see; "" when none could be chosen. */
   staffId: string;
@@ -156,9 +167,9 @@ function useRefresh() {
 const sameTime = (a: string, b: string) => new Date(a).getTime() === new Date(b).getTime();
 
 /**
- * Book an appointment (`POST /request`) with someone from the hospital's staff list; it starts
- * `pending` until the hospital confirms it. The reply has no sqid, so the patient's appointments
- * are read again to find it.
+ * Book an appointment (`POST /request`) with someone from the facility's staff list; it starts
+ * `pending` until the facility confirms it. The reply has no sqid, so the appointments are read
+ * again to find it.
  */
 export function useBookAppointment() {
   const queryClient = useQueryClient();
@@ -168,8 +179,9 @@ export function useBookAppointment() {
       const booked = await request(bookingSchema, {
         method: "POST",
         url: `${APPOINTMENTS_URL}/request`,
+        headers: actingHeaders(),
         data: {
-          hospital: booking.facilityId,
+          facility: booking.facilityId,
           staff: booking.staffId,
           scheduled_time: booking.at,
           type: booking.reason.slice(0, 20) || undefined,
@@ -189,12 +201,12 @@ export function useBookAppointment() {
 
 const rescheduledSchema = z.object({
   sqid: z.string(),
-  status: z.enum(["pending", "confirmed", "cancelled", "completed"]),
+  status: z.enum(appointmentStatuses),
   scheduled_time: z.string(),
 });
 
 /**
- * Move an appointment to `at` (ISO). A confirmed one goes back to `pending`, for the hospital to
+ * Move an appointment to `at` (ISO). A confirmed one goes back to `pending`, for the facility to
  * confirm the new time. The booking's note is left as it is.
  */
 export function useRescheduleAppointment() {
@@ -202,7 +214,8 @@ export function useRescheduleAppointment() {
     mutationFn: ({ id, at, reason }: { id: string; at: string; reason?: string }) =>
       request(rescheduledSchema, {
         method: "PATCH",
-        url: `${APPOINTMENTS_URL}/${encodeURIComponent(id)}/reschedule`,
+        url: `${APPOINTMENTS_URL}/mine/${encodeURIComponent(id)}/reschedule`,
+        headers: actingHeaders(),
         data: { scheduled_time: at, reschedule_reason: reason || undefined },
       }),
     onSuccess: useRefresh(),
@@ -215,7 +228,8 @@ export function useCancelAppointment() {
     mutationFn: ({ id, reason }: { id: string; reason: string | null }) =>
       request(z.object({ sqid: z.string(), status: z.string() }), {
         method: "POST",
-        url: `${APPOINTMENTS_URL}/${encodeURIComponent(id)}/cancel`,
+        url: `${APPOINTMENTS_URL}/mine/${encodeURIComponent(id)}/cancel`,
+        headers: actingHeaders(),
         data: reason ? { cancellation_reason: reason } : {},
       }),
     onSuccess: useRefresh(),

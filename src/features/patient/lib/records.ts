@@ -104,7 +104,8 @@ export function nextAppointment(appointments: Appointment[], now = new Date()) {
       (appointment) =>
         new Date(appointment.at) >= now &&
         appointment.status !== "cancelled" &&
-        appointment.status !== "completed",
+        appointment.status !== "completed" &&
+        appointment.status !== "missed",
     ) ?? null
   );
 }

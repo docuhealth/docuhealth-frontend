@@ -263,7 +263,7 @@ describe("A dependant's growth", () => {
 describe("Acting as a proxy", () => {
   it("shows what the grant allows and hides what it doesn't", async () => {
     useHeld(heldGrant(["view", "message"]));
-    view({ kind: "proxy", grantId: "grant-grace" });
+    view({ kind: "proxy", grantId: "grant-grace", hin: "55190221" });
     renderWithRouter(
       <PatientShell pathname="/patient">
         <ProfileHome />
@@ -289,7 +289,7 @@ describe("Acting as a proxy", () => {
 
   it("offers Reschedule when the grant includes booking", async () => {
     useHeld(heldGrant(["view", "book", "pay"]));
-    view({ kind: "proxy", grantId: "grant-grace" });
+    view({ kind: "proxy", grantId: "grant-grace", hin: "55190221" });
     renderWithRouter(
       <PatientShell pathname="/patient">
         <ProfileHome />
@@ -302,7 +302,7 @@ describe("Acting as a proxy", () => {
 
   it("says a section wasn't shared when the grant lacks its power", async () => {
     useHeld(heldGrant(["view"]));
-    view({ kind: "proxy", grantId: "grant-grace" });
+    view({ kind: "proxy", grantId: "grant-grace", hin: "55190221" });
     renderWithRouter(
       <PatientShell pathname="/patient/bills">
         <p>The patient’s own bills</p>

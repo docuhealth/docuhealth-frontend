@@ -15,7 +15,7 @@ import { usePatient } from "@/features/patient/lib/use-patient";
 /** The patient's home: their next appointment, what needs attention, and a health snapshot. */
 export function PatientHome() {
   const { firstName, hin } = usePatient();
-  const visits = useQuery(visitsQuery(hin));
+  const visits = useQuery(visitsQuery());
   const appointments = useQuery(appointmentsQuery());
   const drugs = useQuery(drugsQuery());
   const held = useQuery(heldProxiesQuery());

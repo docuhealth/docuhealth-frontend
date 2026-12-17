@@ -956,7 +956,7 @@
     "/api/auth/email/send-otp": {
       "post": {
         "operationId": "api_auth_email_send_otp_create",
-        "description": "Send `new_email`. A 6-digit code goes to it, valid for 10 minutes. Asking again sends a fresh code after a wait (60, 120, 240, then 300 seconds) and at most 10 times in 24 hours; a wait is a 429 with `Retry-After`.",
+        "description": "Send `new_email` and the account's current `password` (a wrong one is a 400 on `password`). A 6-digit code goes to the new email, valid for 10 minutes. Asking again sends a fresh code after a wait (60, 120, 240, then 300 seconds) and at most 10 times in 24 hours; a wait is a 429 with `Retry-After`.",
         "summary": "Send a code to a new email",
         "tags": [
           "Auth"
@@ -2059,7 +2059,7 @@
     "/api/auth/native/login": {
       "post": {
         "operationId": "api_auth_native_login_create",
-        "description": "For the Android and iOS apps; the website uses `/api/auth/login`. Send `identifier`, `password` and `account_type` exactly as for web login, plus `install_name` (the device's name, such as \"Pixel 8\", up to 100 characters) and `platform` (`android` or `ios`). Nothing is set as a cookie. The answer has `access` (valid 5 minutes), `refresh` (valid about 30 days, and works once: see the native refresh route), `device_id` (identifies this install's session) and `data`, the same as web login and `GET /api/auth/me`. Send `access` in the header `Authorization: Bearer <access>` on every other request; no `X-Requested-With` header is needed. Keep all three values in secure storage. The session also ends 90 days after the password was last typed, however often it was refreshed. Failures, the new-login email and `next_step` are the same as web login. Every account type may sign in this way.",
+        "description": "For the Android and iOS apps; the website uses `/api/auth/login`. Send `identifier`, `password` and `account_type` exactly as for web login, plus `install_name` (the device's name, such as \"Pixel 8\", up to 100 characters) and `platform` (`android` or `ios`), and optionally `os_version` (such as \"iPadOS 26.1\") and `app_version` (such as \"1.4.0\"), shown in the list of signed-in devices. Each may be left out, blank or null (kept as empty), and one over 50 characters is cut to 50; none of these fails the sign-in. Nothing is set as a cookie. The answer has `access` (valid 5 minutes), `refresh` (valid about 30 days, and works once: see the native refresh route), `device_id` (identifies this install's session) and `data`, the same as web login and `GET /api/auth/me`. Send `access` in the header `Authorization: Bearer <access>` on every other request; no `X-Requested-With` header is needed. Keep all three values in secure storage. The session also ends 90 days after the password was last typed, however often it was refreshed. Failures, the new-login email and `next_step` are the same as web login. Every account type may sign in this way.",
         "summary": "Native app login",
         "tags": [
           "Auth"
@@ -2194,6 +2194,180 @@
         }
       }
     },
+    "/api/auth/native/sessions": {
+      "get": {
+        "operationId": "api_auth_native_sessions_list",
+        "description": "For patients, from the mobile app only (a web request is a 403). Lists the patient's app sign-ins, newest first: devices signed in now and sign-ins that ended in the last 90 days. `is_current_device` marks the device making the request. Send `status=active` for the devices screen, `status=ended` for past sign-ins, or nothing for both (recent activity). A sign-in with `confirmed_at` empty has not been answered \"Yes, it was me\" yet. `os_version` and `app_version` are what the app sent at sign-in, and can be empty. `sign_in_method` is `password`, and empty for older sign-ins. Web sign-ins are not listed.",
+        "summary": "List my signed-in devices and recent sign-ins",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "ended"
+              ]
+            },
+            "description": "active for the devices signed in now, ended for past sign-ins.\n\n* `active` - Active\n* `ended` - Ended"
+          }
+        ],
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedNativeSessionList"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/auth/native/sessions/{sqid}/confirm": {
+      "post": {
+        "operationId": "api_auth_native_sessions_confirm_create",
+        "description": "For patients, from the mobile app only. Records that the patient made the sign-in with this `sqid`, and answers with the sign-in, `confirmed_at` set. Only another device may answer: answering for the device making the request is a 403. Answering again keeps the first time. A sign-in that is not the patient's, or is already signed out, is a 404.",
+        "summary": "Answer \"Yes, it was me\" for a sign-in",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NativeSession"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/auth/native/sessions/{sqid}/sign-out": {
+      "post": {
+        "operationId": "api_auth_native_sessions_sign_out_create",
+        "description": "For patients, from the mobile app only. Signs out the device with this `sqid` (from the list of devices), as \"No, secure my account\" does. Its refresh token stops working at once; an access token it already holds works for up to 5 more minutes. A device that is not the patient's, or is already signed out, is a 404.",
+        "summary": "Sign out one of my devices",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/auth/native/sessions/sign-out-others": {
+      "post": {
+        "operationId": "api_auth_native_sessions_sign_out_others_create",
+        "description": "For patients, from the mobile app only. Signs out every device of the patient except the one making the request, and answers with how many (`signed_out`). Their access tokens work for up to 5 more minutes.",
+        "summary": "Sign out all my other devices",
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/auth/nin/verify": {
       "post": {
         "operationId": "api_auth_nin_verify_create",
@@ -2285,6 +2459,105 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UpdatePassword"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/auth/phone/send-otp": {
+      "post": {
+        "operationId": "api_auth_phone_send_otp_create",
+        "description": "For patients. Send `new_phone` and the account's current `password` (a wrong one is a 400 on `password`). A 6-digit code is texted to the number, valid for 10 minutes. A number in a country we cannot text, or one another patient account already uses, is a 400 on `new_phone`. Asking again sends a fresh code after a wait (60, 120, 240, then 300 seconds) and at most 10 times in 24 hours; a wait is a 429 with `Retry-After`. Asking for a different number makes the code sent to the earlier one stop working.",
+        "summary": "Send a code to a new phone number",
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePhone"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePhone"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePhone"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdatePhone"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/auth/phone/verify-otp": {
+      "patch": {
+        "operationId": "api_auth_phone_verify_otp_partial_update",
+        "description": "For patients. Send the 6-digit `otp` texted to the new number. The new number becomes the one the patient signs in with and resets their password with, and the old one stops working for both. A wrong, expired or used code is a 400 on `code`. After five wrong codes, ask for a new one. If another patient account took the number in the meantime, it is a 400 on `new_phone`.",
+        "summary": "Check the code sent to a new phone number",
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedVerifyPhoneOTP"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedVerifyPhoneOTP"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedVerifyPhoneOTP"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyPhoneOTP"
                 }
               }
             },
@@ -2582,7 +2855,7 @@
     "/api/auth/signup": {
       "post": {
         "operationId": "api_auth_signup_create",
-        "description": "Send names, gender, date of birth, and an `email`, a `phone`, or both. A 6-digit code goes to the contact named in `verify_by` (`email` or `phone`); without it, to the email if one was given, otherwise the phone. Only that contact becomes the login. The other one is saved on the patient's profile as contact details. No account is made yet. The answer is the same whether or not the contact already has an account: a code is sent either way, and `destination` names where it went, masked (`+234••••••1234` or `a***@example.com`). Sending again with the same contact sends a fresh code after a wait (60, 120, 240, then 300 seconds) and at most 10 times in 24 hours; a wait is a 429 with `Retry-After`. The code before it keeps working until it expires after 10 minutes. A 503 means the code could not be sent. A phone can be typed in any common form and is saved as `+2348031234567`; a value that is not a valid number is a 400 on `phone`. A phone the code goes to must be in a country codes can be sent to, Nigeria today (400 on `phone` otherwise); the other contact can be from any country.",
+        "description": "Send names, gender, date of birth, and one contact: an `email` or a `phone`, not both (a 400 on `email` if both or neither). A 6-digit code goes to it, and it becomes the login. The other kind of contact is added later, after sign-in, with a code of its own. No account is made yet. The answer is the same whether or not the contact already has an account: a code is sent either way, and `destination` names where it went, masked (`+234••••••1234` or `a***@example.com`). Sending again with the same contact sends a fresh code after a wait (60, 120, 240, then 300 seconds) and at most 10 times in 24 hours; a wait is a 429 with `Retry-After`. The code before it keeps working until it expires after 10 minutes. A 503 means the code could not be sent. A phone can be typed in any common form and is saved as `+2348031234567`; a value that is not a valid number is a 400 on `phone`. A phone must be in a country codes can be sent to, Nigeria today (400 on `phone` otherwise).",
         "summary": "Patient signup, step 1: details",
         "tags": [
           "Auth"
@@ -2627,7 +2900,7 @@
     "/api/auth/signup/complete": {
       "post": {
         "operationId": "api_auth_signup_complete_create",
-        "description": "Send `signup_token`, the 11-digit `nin` and a `password`. The NIN is checked, the account and the patient (with a HIN) are made, and it answers like login. Three NIN attempts a day, counted by the contact and by the NIN. A NIN another patient holds is refused. If something fails after the NIN was accepted, send the same request again: the NIN is not checked twice.",
+        "description": "Send `signup_token`, the 11-digit `nin`, a `password`, the home address (`street`, `city`, `state`, `country`) and an emergency contact (`emergency_contact_name` and `emergency_contact_phone`, a phone from any country), all required. The NIN is checked, the account and the patient (with a HIN) are made, and it answers like login. Three NIN attempts a day, counted by the contact and by the NIN. A NIN another patient holds is refused. If something fails after the NIN was accepted, send the same request again: the NIN is not checked twice.",
         "summary": "Patient signup, step 3: NIN and password",
         "tags": [
           "Auth"
@@ -2722,7 +2995,7 @@
     "/api/auth/signup/desk/complete": {
       "post": {
         "operationId": "api_auth_signup_desk_complete_create",
-        "description": "The same body and checks as patient signup step 3 (`/api/auth/signup/complete`). The patient gives their NIN and chooses a password. The account is made, but nobody is logged in: the answer is the new patient's `hin`, names, gender and date of birth. The patient logs in later on their own device.",
+        "description": "The same body and checks as patient signup step 3 (`/api/auth/signup/complete`). The patient gives their NIN, the home address and an emergency contact, and chooses a password. The account is made, but nobody is logged in: the answer is the new patient's `hin`, names, gender and date of birth. The patient logs in later on their own device.",
         "summary": "Register a patient at the desk, step 3: NIN and password",
         "tags": [
           "Auth"
@@ -2772,7 +3045,7 @@
     "/api/auth/signup/upgrade": {
       "post": {
         "operationId": "api_auth_signup_upgrade_create",
-        "description": "Sent by a guardian for one of their dependants (`dependant` is the dependant's HIN). Send the dependant's own `email`, `phone` or both, with `verify_by`, as in patient signup step 1. The code goes to that contact. The dependant then sends it to `/api/auth/signup/verify-code` and finishes at `/api/auth/signup/upgrade/complete`. The answer is always the same, and names the masked `destination`; a contact that already has an account is found out only at the code (409 `account_exists`).",
+        "description": "Sent by a guardian for one of their dependants (`dependant` is the dependant's HIN). Send the dependant's own `email` or `phone`, as in patient signup step 1. The code goes to that contact. The dependant then sends it to `/api/auth/signup/verify-code` and finishes at `/api/auth/signup/upgrade/complete`. The answer is always the same, and names the masked `destination`; a contact that already has an account is found out only at the code (409 `account_exists`).",
         "summary": "Give a dependant their own account, step 1: the contact",
         "tags": [
           "Auth"
@@ -2867,7 +3140,7 @@
     "/api/auth/signup/verify-code": {
       "post": {
         "operationId": "api_auth_signup_verify_code_create",
-        "description": "Send the same contact as step 1 (with `verify_by` if it was sent) and the code. Returns `signup_token` for step 3. Starting step 1 again makes the token stop working. A wrong, expired or used code is a 400 on `code`; after five wrong codes both the current and the earlier code stop working, so ask for a new one. If the contact already has a patient account, the right code gives no token: the answer is 409 with code `account_exists`, and the person should log in or reset their password.",
+        "description": "Send the same contact as step 1 and the code. Returns `signup_token` for step 3. Starting step 1 again makes the token stop working. A wrong, expired or used code is a 400 on `code`; after five wrong codes both the current and the earlier code stop working, so ask for a new one. If the contact already has a patient account, the right code gives no token: the answer is 409 with code `account_exists`, and the person should log in or reset their password.",
         "summary": "Patient signup, step 2: the code",
         "tags": [
           "Auth"
@@ -11812,8 +12085,8 @@
     "/api/patients/profile": {
       "patch": {
         "operationId": "api_patients_profile_partial_update",
-        "description": "Changes your name and phone number, or with `X-Acting-For` those of a dependant you are a guardian of or a patient whose proxy grant gives you `manage`.",
-        "summary": "Update patient name and phone number",
+        "description": "Send only the fields to change: `firstname`, `lastname`, `middlename`, `dob`, `gender`, `street`, `city`, `state`, `country`. The picture has its own route, `/api/patients/profile/picture`.\n\nNames, date of birth and gender are locked once the patient's NIN is verified: changing one is a 400 on that field (sending the value it already has is fine), and a wrong one is corrected at the front desk. A dependant is never verified, so their guardian can change theirs. To change the phone number use `/api/auth/phone/send-otp` and `/api/auth/phone/verify-otp`, and for the email `/api/auth/email/send-otp` and `/api/auth/email/verify-otp`. Any other field is a 400.\n\nWith `X-Acting-For` it changes a dependant you are a guardian of or a patient whose proxy grant gives you `manage`.",
+        "summary": "Update the patient's details",
         "parameters": [
           {
             "in": "header",
@@ -11864,6 +12137,111 @@
               }
             },
             "description": ""
+          }
+        }
+      }
+    },
+    "/api/patients/profile/picture": {
+      "put": {
+        "operationId": "api_patients_profile_picture_update",
+        "description": "Send `profile_image` as multipart: a JPEG, PNG, WebP or HEIC picture of at most 5 MB (judged by its contents, not its name or type; anything else is a 400 on `profile_image`). A new picture replaces the old one, and the old file is deleted. The answer is the picture's URL. With `X-Acting-For` it is the picture of a dependant you are a guardian of or a patient whose proxy grant gives you `manage`.",
+        "summary": "Upload or change the patient's profile picture",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          }
+        ],
+        "tags": [
+          "Patient"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientProfileImage"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientProfileImage"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "profile_image": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The picture's URL, or null."
+          }
+        }
+      },
+      "delete": {
+        "operationId": "api_patients_profile_picture_destroy",
+        "description": "No body. The picture is deleted and `profile_image` becomes null. Removing when there is no picture is also a 200.",
+        "summary": "Remove the patient's profile picture",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          }
+        ],
+        "tags": [
+          "Patient"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "profile_image": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The picture's URL, or null."
           }
         }
       }
@@ -12128,55 +12506,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PaginatedProxyGrantList"
-                }
-              }
-            },
-            "description": ""
-          }
-        }
-      }
-    },
-    "/api/patients/update": {
-      "patch": {
-        "operationId": "api_patients_update_partial_update",
-        "description": "Email and password are not accepted here. Change them through the Auth endpoints, which check an OTP or the old password first.",
-        "summary": "Update the patient's profile",
-        "tags": [
-          "Patient"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedUpdatePatient"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedUpdatePatient"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedUpdatePatient"
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "cookieAuth": []
-          },
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UpdatePatient"
                 }
               }
             },
@@ -12539,7 +12868,7 @@
     "/api/payments/subscribe": {
       "post": {
         "operationId": "api_payments_subscribe_create",
-        "description": "Send `plan`: the plan's `paystack_plan_code` from the plan list, not its sqid. The answer is the pending subscription and `authorization_url`, the Paystack page where the user pays.",
+        "description": "Send `plan`: the plan's `paystack_plan_code` from the plan list, not its sqid. The answer is the pending subscription and `authorization_url`, the Paystack page where the user pays. A patient with no verified email (one who signed up with a phone) gets a 400 with code `email_required`: they add one with `/api/auth/email/send-otp` and `/api/auth/email/verify-otp` first.",
         "summary": "Subscribe to a plan",
         "tags": [
           "Payments"
@@ -18608,6 +18937,7 @@
       },
       "CompletePatientSignup": {
         "type": "object",
+        "description": "Step 3: the NIN, a password, the home address in the profile's four parts and\nan emergency contact (a name and a phone, from any country: it is never texted).",
         "properties": {
           "signup_token": {
             "type": "string"
@@ -18618,6 +18948,29 @@
             "maxLength": 11,
             "minLength": 11
           },
+          "street": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "emergency_contact_name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "emergency_contact_phone": {
+            "type": "string"
+          },
           "password": {
             "type": "string",
             "writeOnly": true,
@@ -18625,9 +18978,15 @@
           }
         },
         "required": [
+          "city",
+          "country",
+          "emergency_contact_name",
+          "emergency_contact_phone",
           "nin",
           "password",
-          "signup_token"
+          "signup_token",
+          "state",
+          "street"
         ]
       },
       "ConfirmAppointment": {
@@ -20310,6 +20669,16 @@
         ],
         "type": "string",
         "description": "* `none` - None - Call Doctor STAT\n* `administer_supplemental_o2` - Administer Supplemental O2\n* `iv_diazepam` - IV Diazepam\n* `iv_midazolam` - IV Midazolam\n* `pr_diazepam_suppository` - PR Diazepam Suppository\n* `iv_magnesium_sulfate_4g` - IV Magnesium Sulfate 4g"
+      },
+      "EndedReasonEnum": {
+        "enum": [
+          "signed_out",
+          "token_reused",
+          "password_changed",
+          "expired"
+        ],
+        "type": "string",
+        "description": "* `signed_out` - Signed out\n* `token_reused` - Token reused\n* `password_changed` - Password changed\n* `expired` - Past its 90 days"
       },
       "ErrorDetail": {
         "type": "object",
@@ -23932,7 +24301,15 @@
             "maxLength": 100
           },
           "platform": {
-            "$ref": "#/components/schemas/NativeLoginPlatformEnum"
+            "$ref": "#/components/schemas/PlatformE5dEnum"
+          },
+          "os_version": {
+            "type": "string",
+            "nullable": true
+          },
+          "app_version": {
+            "type": "string",
+            "nullable": true
           },
           "identifier": {
             "type": "string",
@@ -23961,14 +24338,6 @@
           "platform"
         ]
       },
-      "NativeLoginPlatformEnum": {
-        "enum": [
-          "android",
-          "ios"
-        ],
-        "type": "string",
-        "description": "* `android` - Android\n* `ios` - iOS"
-      },
       "NativeRefresh": {
         "type": "object",
         "properties": {
@@ -23979,6 +24348,115 @@
         "required": [
           "refresh"
         ]
+      },
+      "NativeSession": {
+        "type": "object",
+        "description": "One app sign-in, for the patient's list of devices and recent activity.",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "install_name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "platform": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlatformE5dEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "os_version": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "app_version": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "sign_in_method": {
+            "readOnly": true,
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SignInMethodEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NativeSessionStatusEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "last_used_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "ended_reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EndedReasonEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "confirmed_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "is_current_device": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "app_version",
+          "confirmed_at",
+          "created_at",
+          "ended_at",
+          "ended_reason",
+          "install_name",
+          "is_current_device",
+          "last_used_at",
+          "os_version",
+          "platform",
+          "sign_in_method",
+          "sqid",
+          "status"
+        ]
+      },
+      "NativeSessionStatusEnum": {
+        "enum": [
+          "active",
+          "ended"
+        ],
+        "type": "string",
+        "description": "* `active` - Active\n* `ended` - Ended"
       },
       "NotificationRead": {
         "type": "object",
@@ -25603,6 +26081,37 @@
           }
         }
       },
+      "PaginatedNativeSessionList": {
+        "type": "object",
+        "required": [
+          "count",
+          "results"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "example": 123
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=4"
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=2"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NativeSession"
+            }
+          }
+        }
+      },
       "PaginatedNotificationReadList": {
         "type": "object",
         "required": [
@@ -26795,31 +27304,55 @@
           }
         }
       },
-      "PatchedUpdatePatient": {
-        "type": "object",
-        "description": "Ensures that serializers only accept known fields.\nRaises a ValidationError if unknown fields are provided.",
-        "properties": {
-          "profile": {
-            "$ref": "#/components/schemas/UpdatePatientProfile"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "readOnly": true
-          }
-        }
-      },
       "PatchedUpdatePatientBasicInfo": {
         "type": "object",
-        "description": "Ensures that serializers only accept known fields.\nRaises a ValidationError if unknown fields are provided.",
+        "description": "The patient's own details. Names, date of birth and gender are locked once\nthe NIN is verified (a wrong one is fixed at the desk); the address stays\neditable, and so is the emergency contact. Email and phone change with a code.",
         "properties": {
           "firstname": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 100
           },
           "lastname": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 100
           },
-          "phone_num": {
+          "middlename": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100
+          },
+          "dob": {
+            "type": "string",
+            "format": "date"
+          },
+          "gender": {
+            "$ref": "#/components/schemas/Gender0e3Enum"
+          },
+          "street": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120
+          },
+          "city": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20
+          },
+          "state": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 50
+          },
+          "country": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20
+          },
+          "emergency_contact_name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "emergency_contact_phone": {
             "type": "string"
           }
         }
@@ -26850,6 +27383,17 @@
         }
       },
       "PatchedVerifyEmailOTP": {
+        "type": "object",
+        "properties": {
+          "otp": {
+            "type": "string",
+            "writeOnly": true,
+            "maxLength": 6,
+            "minLength": 6
+          }
+        }
+      },
+      "PatchedVerifyPhoneOTP": {
         "type": "object",
         "properties": {
           "otp": {
@@ -27095,10 +27639,20 @@
             "readOnly": true
           },
           "phone_num": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "readOnly": true
           },
           "emergency": {
             "type": "boolean"
+          },
+          "emergency_contact_name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "emergency_contact_phone": {
+            "type": "string",
+            "maxLength": 20
           },
           "subscription": {
             "allOf": [
@@ -27106,6 +27660,11 @@
                 "$ref": "#/components/schemas/PatientSubscriptionSummary"
               }
             ],
+            "readOnly": true
+          },
+          "profile_image": {
+            "type": "string",
+            "nullable": true,
             "readOnly": true
           }
         },
@@ -27116,6 +27675,8 @@
           "hin",
           "id_card",
           "lastname",
+          "phone_num",
+          "profile_image",
           "subscription"
         ]
       },
@@ -27283,7 +27844,9 @@
             "$ref": "#/components/schemas/Gender0e3Enum"
           },
           "phone_num": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "readOnly": true
           },
           "firstname": {
             "type": "string",
@@ -27315,7 +27878,7 @@
           "state": {
             "type": "string",
             "nullable": true,
-            "maxLength": 20
+            "maxLength": 50
           },
           "country": {
             "type": "string",
@@ -27332,11 +27895,13 @@
             "format": "email",
             "readOnly": true
           },
-          "contact_email": {
+          "emergency_contact_name": {
             "type": "string",
-            "format": "email",
-            "readOnly": true,
-            "nullable": true
+            "readOnly": true
+          },
+          "emergency_contact_phone": {
+            "type": "string",
+            "readOnly": true
           },
           "payment_provider": {
             "type": "string",
@@ -27344,14 +27909,16 @@
           }
         },
         "required": [
-          "contact_email",
           "dob",
           "email",
+          "emergency_contact_name",
+          "emergency_contact_phone",
           "firstname",
           "gender",
           "hin",
           "lastname",
-          "payment_provider"
+          "payment_provider",
+          "phone_num"
         ]
       },
       "PatientIDCard": {
@@ -27385,7 +27952,8 @@
             "readOnly": true
           },
           "phone_num": {
-            "type": "string"
+            "type": "string",
+            "readOnly": true
           },
           "dob": {
             "type": "string",
@@ -27409,7 +27977,8 @@
           "full_name",
           "gender",
           "hin",
-          "is_active"
+          "is_active",
+          "phone_num"
         ]
       },
       "PatientManagementMetrics": {
@@ -27483,6 +28052,20 @@
         "type": "string",
         "description": "* `hmo` - HMO\n* `company` - Company\n* `private` - Private"
       },
+      "PatientProfileImage": {
+        "type": "object",
+        "description": "Ensures that serializers only accept known fields.\nRaises a ValidationError if unknown fields are provided.",
+        "properties": {
+          "profile_image": {
+            "type": "string",
+            "format": "uri",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "profile_image"
+        ]
+      },
       "PatientProfileSummary": {
         "type": "object",
         "properties": {
@@ -27513,6 +28096,7 @@
           },
           "phone_num": {
             "type": "string",
+            "nullable": true,
             "readOnly": true
           },
           "email": {
@@ -27821,6 +28405,14 @@
         ],
         "type": "string",
         "description": "* `android` - Android\n* `ios` - iOS\n* `web` - Web"
+      },
+      "PlatformE5dEnum": {
+        "enum": [
+          "android",
+          "ios"
+        ],
+        "type": "string",
+        "description": "* `android` - Android\n* `ios` - iOS"
       },
       "PostProcedureStatusEnum": {
         "enum": [
@@ -29947,6 +30539,13 @@
           "value"
         ]
       },
+      "SignInMethodEnum": {
+        "enum": [
+          "password"
+        ],
+        "type": "string",
+        "description": "* `password` - Password"
+      },
       "SignupCodeSent": {
         "type": "object",
         "properties": {
@@ -30804,9 +31403,6 @@
           "phone": {
             "type": "string"
           },
-          "verify_by": {
-            "$ref": "#/components/schemas/VerifyByEnum"
-          },
           "dependant": {
             "type": "string",
             "description": "The dependant's HIN."
@@ -30818,7 +31414,7 @@
       },
       "StartPatientSignup": {
         "type": "object",
-        "description": "An email, a phone, or both, and which one gets the code (`verify_by`),\nwhich is the email when both are given and none is named.",
+        "description": "The one contact the patient proves with a code and signs in with: an email or\na phone. The other kind is added later, in the app, with a code of its own.",
         "properties": {
           "email": {
             "type": "string",
@@ -30826,9 +31422,6 @@
           },
           "phone": {
             "type": "string"
-          },
-          "verify_by": {
-            "$ref": "#/components/schemas/VerifyByEnum"
           },
           "firstname": {
             "type": "string",
@@ -31624,7 +32217,12 @@
       },
       "UpdateEmail": {
         "type": "object",
+        "description": "Changing a contact needs the account's password, as changing the password\ndoes: the code proves the new contact is the asker's, not that the asker owns\nthe account.",
         "properties": {
+          "password": {
+            "type": "string",
+            "writeOnly": true
+          },
           "new_email": {
             "type": "string",
             "format": "email",
@@ -31632,7 +32230,8 @@
           }
         },
         "required": [
-          "new_email"
+          "new_email",
+          "password"
         ]
       },
       "UpdateFacilityBranding": {
@@ -31743,51 +32342,10 @@
           "old_password"
         ]
       },
-      "UpdatePatient": {
-        "type": "object",
-        "description": "Ensures that serializers only accept known fields.\nRaises a ValidationError if unknown fields are provided.",
-        "properties": {
-          "profile": {
-            "$ref": "#/components/schemas/UpdatePatientProfile"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "readOnly": true
-          }
-        },
-        "required": [
-          "updated_at"
-        ]
-      },
       "UpdatePatientBasicInfo": {
         "type": "object",
-        "description": "Ensures that serializers only accept known fields.\nRaises a ValidationError if unknown fields are provided.",
+        "description": "The patient's own details. Names, date of birth and gender are locked once\nthe NIN is verified (a wrong one is fixed at the desk); the address stays\neditable, and so is the emergency contact. Email and phone change with a code.",
         "properties": {
-          "firstname": {
-            "type": "string"
-          },
-          "lastname": {
-            "type": "string"
-          },
-          "phone_num": {
-            "type": "string"
-          }
-        }
-      },
-      "UpdatePatientProfile": {
-        "type": "object",
-        "description": "Ensures that serializers only accept known fields.\nRaises a ValidationError if unknown fields are provided.",
-        "properties": {
-          "hin": {
-            "type": "string",
-            "readOnly": true
-          },
-          "email": {
-            "type": "string",
-            "format": "email",
-            "readOnly": true
-          },
           "firstname": {
             "type": "string",
             "maxLength": 100
@@ -31808,9 +32366,6 @@
           "gender": {
             "$ref": "#/components/schemas/Gender0e3Enum"
           },
-          "phone_num": {
-            "type": "string"
-          },
           "street": {
             "type": "string",
             "nullable": true,
@@ -31824,21 +32379,44 @@
           "state": {
             "type": "string",
             "nullable": true,
-            "maxLength": 20
+            "maxLength": 50
           },
           "country": {
             "type": "string",
             "nullable": true,
             "maxLength": 20
+          },
+          "emergency_contact_name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "emergency_contact_phone": {
+            "type": "string"
           }
         },
         "required": [
           "dob",
-          "email",
           "firstname",
           "gender",
-          "hin",
           "lastname"
+        ]
+      },
+      "UpdatePhone": {
+        "type": "object",
+        "description": "Changing a contact needs the account's password, as changing the password\ndoes: the code proves the new contact is the asker's, not that the asker owns\nthe account.",
+        "properties": {
+          "password": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "new_phone": {
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "new_phone",
+          "password"
         ]
       },
       "UpdateSpecimenCollectionTime": {
@@ -31874,14 +32452,6 @@
           "rate",
           "value"
         ]
-      },
-      "VerifyByEnum": {
-        "enum": [
-          "email",
-          "phone"
-        ],
-        "type": "string",
-        "description": "* `email` - email\n* `phone` - phone"
       },
       "VerifyEmailOTP": {
         "type": "object",
@@ -31962,7 +32532,7 @@
       },
       "VerifyPatientSignupCode": {
         "type": "object",
-        "description": "An email, a phone, or both, and which one gets the code (`verify_by`),\nwhich is the email when both are given and none is named.",
+        "description": "The one contact the patient proves with a code and signs in with: an email or\na phone. The other kind is added later, in the app, with a code of its own.",
         "properties": {
           "email": {
             "type": "string",
@@ -31971,9 +32541,6 @@
           "phone": {
             "type": "string"
           },
-          "verify_by": {
-            "$ref": "#/components/schemas/VerifyByEnum"
-          },
           "code": {
             "type": "string",
             "maxLength": 6
@@ -31981,6 +32548,20 @@
         },
         "required": [
           "code"
+        ]
+      },
+      "VerifyPhoneOTP": {
+        "type": "object",
+        "properties": {
+          "otp": {
+            "type": "string",
+            "writeOnly": true,
+            "maxLength": 6,
+            "minLength": 6
+          }
+        },
+        "required": [
+          "otp"
         ]
       },
       "VitalSignsChart": {

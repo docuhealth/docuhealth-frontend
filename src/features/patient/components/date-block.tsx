@@ -8,6 +8,7 @@ const bands: Record<AppointmentStatus, string> = {
   pending: "bg-warning-500",
   cancelled: "bg-fg-caption",
   completed: "bg-fg-caption",
+  missed: "bg-fg-caption",
 };
 
 /** A tear-off calendar tile: the month on a band colored by status, the day under it. */

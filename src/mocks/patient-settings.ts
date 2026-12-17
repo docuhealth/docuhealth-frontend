@@ -121,14 +121,6 @@ export const patientSettingsHandlers = [
     return done();
   }),
   // Real endpoints with no mock elsewhere.
-  http.patch(`${env.VITE_API_URL}/api/patients/update`, async ({ request }) => {
-    const body = (await request.json()) as { profile?: Partial<typeof profile> };
-    profile = { ...profile, ...body.profile };
-    return HttpResponse.json({
-      profile: { ...body.profile, dob: profile.dob },
-      updated_at: new Date().toISOString(),
-    });
-  }),
   http.delete(
     `${env.VITE_API_URL}/api/patients/delete`,
     () => new HttpResponse(null, { status: 204 }),
@@ -156,12 +148,21 @@ export const patientSettingsHandlers = [
     security = (await request.json()) as typeof security;
     return HttpResponse.json(security);
   }),
+  // `UpdatePatientBasicInfo`: the details, flat (the old `/api/patients/update` is gone).
   http.patch(`${env.VITE_API_URL}/api/patients/profile`, async ({ request }) => {
-    const body = (await request.json()) as Record<string, string>;
+    const body = (await request.json()) as Partial<typeof profile> & Record<string, string>;
+    const { phone_num: _phone, ...details } = body;
+    profile = { ...profile, ...details };
     return HttpResponse.json({
       firstname: body.firstname ?? "Chinonso",
       lastname: body.lastname ?? "Okafor",
-      phone_num: body.phone_num ?? "",
+      middlename: null,
+      dob: profile.dob,
+      gender: profile.gender,
+      street: profile.street,
+      city: profile.city,
+      state: profile.state,
+      country: "Nigeria",
     });
   }),
 ];

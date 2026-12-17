@@ -115,7 +115,7 @@ beforeEach(() => {
 describe("Test results", () => {
   it("says there are none yet", async () => {
     server.use(
-      http.get(`${env.VITE_API_URL}/api/records/summaries/:hin`, () =>
+      http.get(`${env.VITE_API_URL}/api/records/summaries`, () =>
         HttpResponse.json({ count: 0, next: null, previous: null, results: [] }),
       ),
     );

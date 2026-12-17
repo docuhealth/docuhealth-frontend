@@ -8,7 +8,7 @@ import type { Appointment } from "@/features/patient/api/schemas";
 import { formatDay, formatDayMonth, formatShortDayTime, formatTime } from "@/lib/format";
 import { compareTimes } from "@/lib/compare-times";
 
-export type AppointmentStatus = "pending" | "confirmed" | "cancelled" | "completed";
+export type AppointmentStatus = "pending" | "confirmed" | "cancelled" | "completed" | "missed";
 
 /** An appointment as the patient's appointment screens show it: the API's, plus its extras. */
 export type AppointmentView = {
@@ -137,6 +137,7 @@ export function splitAppointments(list: AppointmentView[], now = new Date()) {
   const isPast = (appointment: AppointmentView) =>
     appointment.status === "cancelled" ||
     appointment.status === "completed" ||
+    appointment.status === "missed" ||
     new Date(appointment.at).getTime() < today;
   return {
     upcoming: list.filter((appointment) => !isPast(appointment)),

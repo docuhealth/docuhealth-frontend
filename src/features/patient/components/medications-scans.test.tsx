@@ -183,7 +183,7 @@ describe("Scan results", () => {
 
   it("says when there are none", async () => {
     server.use(
-      http.get(`${env.VITE_API_URL}/api/records/summaries/:hin`, () =>
+      http.get(`${env.VITE_API_URL}/api/records/summaries`, () =>
         HttpResponse.json({ count: 0, next: null, previous: null, results: [] }),
       ),
     );

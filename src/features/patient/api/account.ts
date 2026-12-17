@@ -85,18 +85,14 @@ const savedProfileSchema = z.looseObject({
   state: z.string().nullish(),
 });
 
-/** The reply carries the profile, bare or in `data` (the envelope isn't documented). */
-const updatedPatientSchema = z
-  .looseObject({
-    profile: savedProfileSchema.optional(),
-    data: z.looseObject({ profile: savedProfileSchema.optional() }).nullish(),
-  })
-  .transform((body) => body.profile ?? body.data?.profile ?? null);
+/** `UpdatePatientBasicInfo`: the saved details, flat. */
+const updatedPatientSchema = savedProfileSchema;
 
 /**
- * Change the sex and address (`PATCH /api/patients/update`). The name, NIN and date of birth are
- * locked in the design. The reply's profile fills in the Account tab, which has nothing else to
- * read it from (see `accountProfileQuery`).
+ * Change the sex and address (`PATCH /api/patients/profile`; `/api/patients/update` is gone). The
+ * signed-in patient's own: no `X-Acting-For`. The name, NIN and date of birth are locked in the
+ * design. The reply fills in the Account tab, which has nothing else to read it from (see
+ * `accountProfileQuery`).
  */
 export function useUpdateDetails() {
   const queryClient = useQueryClient();
@@ -104,8 +100,8 @@ export function useUpdateDetails() {
     mutationFn: ({ gender, street, city, state }: DetailsValues) =>
       request(updatedPatientSchema, {
         method: "PATCH",
-        url: "/api/patients/update",
-        data: { profile: { gender, street, city, state } },
+        url: "/api/patients/profile",
+        data: { gender, street, city, state },
       }),
     onSuccess: (saved, values) =>
       queryClient.setQueryData(

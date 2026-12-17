@@ -10,7 +10,7 @@ import { useAuthStore } from "@/stores/auth-store";
  */
 export function usePatient() {
   const session = useAuthStore((state) => state.session);
-  const metrics = useQuery({ ...visitMetricsQuery(), enabled: !!session }).data;
+  const metrics = useQuery({ ...visitMetricsQuery({ own: true }), enabled: !!session }).data;
   const self = session?.actingAs?.find((entry) => "as" in entry && entry.as === "self");
   const sessionName = session?.user.name ?? "";
   const hasRealName = !!sessionName && sessionName !== session?.user.email;

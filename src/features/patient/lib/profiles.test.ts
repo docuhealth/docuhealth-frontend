@@ -54,15 +54,25 @@ describe("resolveProfile", () => {
     expect(resolveProfile({ kind: "dependant", hin: "55120934" }, undefined, [], now)).toBe(
       "loading",
     );
-    expect(resolveProfile({ kind: "proxy", grantId: "grant-grace" }, [], undefined, now)).toBe(
-      "loading",
-    );
+    expect(
+      resolveProfile(
+        { kind: "proxy", grantId: "grant-grace", hin: "55190221" },
+        [],
+        undefined,
+        now,
+      ),
+    ).toBe("loading");
   });
 
   it("finds a dependant by HIN, and an accepted, unexpired grant by id", () => {
     const viewed = resolveProfile({ kind: "dependant", hin: "55120934" }, [damilola], [], now);
     expect(viewed).toMatchObject({ kind: "dependant", hin: "55120934", firstName: "Damilola" });
-    const proxy = resolveProfile({ kind: "proxy", grantId: "grant-grace" }, [], [grant({})], now);
+    const proxy = resolveProfile(
+      { kind: "proxy", grantId: "grant-grace", hin: "55190221" },
+      [],
+      [grant({})],
+      now,
+    );
     expect(proxy).toMatchObject({
       kind: "proxy",
       hin: "55190221",
@@ -77,9 +87,9 @@ describe("resolveProfile", () => {
       grant({ status: "ended" }),
       grant({ endsAt: "2026-11-30T12:00:00Z" }),
     ]) {
-      expect(resolveProfile({ kind: "proxy", grantId: "grant-grace" }, [], [gone], now)).toBe(
-        "self",
-      );
+      expect(
+        resolveProfile({ kind: "proxy", grantId: "grant-grace", hin: "55190221" }, [], [gone], now),
+      ).toBe("self");
     }
   });
 });
@@ -92,7 +102,7 @@ describe("pageAccess", () => {
     now,
   ) as ViewedPerson;
   const grace = resolveProfile(
-    { kind: "proxy", grantId: "grant-grace" },
+    { kind: "proxy", grantId: "grant-grace", hin: "55190221" },
     [],
     [grant({})],
     now,
@@ -157,7 +167,7 @@ describe("lines", () => {
     ) as ViewedPerson;
     expect(bannerLine(child, now)).toBe("Dependent · 6 years · HIN 55120934");
     const grace = resolveProfile(
-      { kind: "proxy", grantId: "grant-grace" },
+      { kind: "proxy", grantId: "grant-grace", hin: "55190221" },
       [],
       [grant({})],
       now,

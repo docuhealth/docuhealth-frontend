@@ -211,12 +211,24 @@ export const visitSummarySchema = z
   }));
 export type VisitSummary = z.output<typeof visitSummarySchema>;
 
-const appointmentStatuses = ["pending", "confirmed", "cancelled", "completed"] as const;
+/** `missed`: a hospital appointment nobody was checked in from, 30 minutes after its time. */
+export const appointmentStatuses = [
+  "pending",
+  "confirmed",
+  "cancelled",
+  "completed",
+  "missed",
+] as const;
+
+/** Where an appointment is: a hospital, or one of its lab or radiology units. */
+const placeSchema = z.object({ name: text, sqid: optionalText, type: optionalText }).nullish();
 
 /**
  * `HospitalAppointment`, from `GET /api/hospital-ops/appointments/mine` and the visit timeline.
  * `note` is the reason for the visit; `last_visited` the time of the patient's latest completed
- * appointment before this one.
+ * appointment before this one. The place is `facility_info` (`hospital_info` before the 15 Dec
+ * appointments handoff, still read in case an older reply comes back). A pending lab or radiology
+ * appointment can have no staff member yet.
  */
 export const appointmentSchema = z
   .object({
@@ -229,22 +241,28 @@ export const appointmentSchema = z
     reschedule_reason: optionalText,
     last_visited: optionalText,
     staff: clinician,
-    hospital_info: z.object({ name: text, sqid: optionalText }).nullish(),
+    facility_info: placeSchema,
+    hospital_info: placeSchema,
   })
-  .transform((appointment) => ({
-    id: appointment.sqid,
-    status: appointment.status ?? null,
-    at: appointment.scheduled_time,
-    type: appointment.type,
-    note: appointment.note,
-    cancellationReason: appointment.cancellation_reason,
-    rescheduleReason: appointment.reschedule_reason,
-    lastVisited: appointment.last_visited,
-    clinician: appointment.staff,
-    facility: appointment.hospital_info?.name || null,
-    /** The hospital's sqid, which booking and free times go by. */
-    facilityId: appointment.hospital_info?.sqid ?? null,
-  }));
+  .transform(({ facility_info, hospital_info, ...appointment }) => {
+    const place = facility_info ?? hospital_info;
+    return {
+      id: appointment.sqid,
+      status: appointment.status ?? null,
+      at: appointment.scheduled_time,
+      type: appointment.type,
+      note: appointment.note,
+      cancellationReason: appointment.cancellation_reason,
+      rescheduleReason: appointment.reschedule_reason,
+      lastVisited: appointment.last_visited,
+      clinician: appointment.staff,
+      facility: place?.name || null,
+      /** The facility's sqid, which booking and free times go by. */
+      facilityId: place?.sqid ?? null,
+      /** "hospital", "laboratory" or "radiology". */
+      facilityType: place?.type ?? null,
+    };
+  });
 export type Appointment = z.output<typeof appointmentSchema>;
 
 const drugStatuses = ["ongoing", "completed", "stopped"] as const;

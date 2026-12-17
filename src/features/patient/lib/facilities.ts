@@ -17,7 +17,7 @@ import { compareTimes } from "@/lib/compare-times";
 // The Healthcare facilities screens: every facility the patient has been seen at, checked in at or
 // booked with, with their last visit and how many records it holds, and one facility's page with
 // its records by kind and the doctors seen there. Where a facility is and its photo come from the
-// bookable hospitals (`GET /api/auth/facilities/hospitals/public`), by sqid or name. TODO(api):
+// bookable facilities (`GET /api/auth/facilities/public`), by sqid or name. TODO(api):
 // for a facility that isn't one (a lab, say), from the pending facility profiles
 // (api/pending-health.ts); its hours and documents other than visit summaries from
 // api/pending-facilities.ts.

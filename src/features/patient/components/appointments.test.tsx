@@ -97,7 +97,7 @@ beforeEach(() => {
   pending.slots = [];
   pending.staff = [];
   server.use(
-    http.get(`${env.VITE_API_URL}/api/hospital-ops/:hospital/staff`, () =>
+    http.get(`${env.VITE_API_URL}/api/auth/facilities/:hospital/staff`, () =>
       HttpResponse.json({
         count: pending.staff.length,
         next: null,
@@ -208,7 +208,7 @@ describe("Appointments", () => {
       "ABC Hospital will confirm your appointment. Until then it shows as pending.",
     );
     expect(sent.body).toEqual({
-      hospital: "hosp-abc",
+      facility: "hosp-abc",
       staff: "staff-bello",
       scheduled_time: expect.any(String),
       note: "Knee pain",
@@ -232,7 +232,7 @@ describe("Appointments", () => {
   it("reschedules a confirmed one, which goes back to pending", async () => {
     pending.extras = demoExtras;
     pending.slots = ["10:30", "14:30"];
-    const sent = recordBody("patch", "/api/hospital-ops/appointments/:sqid/reschedule");
+    const sent = recordBody("patch", "/api/hospital-ops/appointments/mine/:sqid/reschedule");
     const { user } = renderWithRouter(<AppointmentsPage />);
     const okafor = await screen.findByRole("article", { name: "Dr. Adaeze Okafor" });
     await user.click(within(okafor).getByRole("button", { name: "Reschedule" }));
@@ -273,7 +273,7 @@ describe("Appointment detail", () => {
 
   it("asks why before cancelling, sends the reason, and sums it up", async () => {
     pending.extras = demoExtras;
-    const sent = recordBody("post", "/api/hospital-ops/appointments/:sqid/cancel");
+    const sent = recordBody("post", "/api/hospital-ops/appointments/mine/:sqid/cancel");
     const { user } = renderWithRouter(<AppointmentDetails appointmentId="appt-1" />);
     expect(await screen.findByRole("link", { name: "Message" })).toHaveAttribute(
       "href",

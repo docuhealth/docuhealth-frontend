@@ -74,7 +74,7 @@ describe("Visits", () => {
 
   it("says there are no visits yet, keeping the chips", async () => {
     server.use(
-      http.get(`${env.VITE_API_URL}/api/records/summaries/:hin`, empty),
+      http.get(`${env.VITE_API_URL}/api/records/summaries`, empty),
       http.get(`${env.VITE_API_URL}/api/hospital-ops/appointments/mine`, empty),
       http.get(`${env.VITE_API_URL}/api/patients/visits`, empty),
     );
@@ -130,7 +130,7 @@ describe("Conditions", () => {
   });
 
   it("says when no conditions are recorded", async () => {
-    server.use(http.get(`${env.VITE_API_URL}/api/records/summaries/:hin`, empty));
+    server.use(http.get(`${env.VITE_API_URL}/api/records/summaries`, empty));
     renderWithRouter(<ConditionsPage />);
     expect(await screen.findByText("No conditions recorded")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Active (0)" })).toBeInTheDocument();

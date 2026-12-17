@@ -3,10 +3,13 @@ import { useAuthStore } from "@/stores/auth-store";
 
 /**
  * Whose record a patient is looking at: their own, a dependant's (by HIN) or, as a proxy, the
- * person whose grant they hold (by the grant's id).
+ * person whose grant they hold (by the grant's id, with that person's HIN, which the API's
+ * `X-Acting-For` header carries).
  */
 export type ActiveProfile =
-  { kind: "self" } | { kind: "dependant"; hin: string } | { kind: "proxy"; grantId: string };
+  | { kind: "self" }
+  | { kind: "dependant"; hin: string }
+  | { kind: "proxy"; grantId: string; hin: string };
 
 const SELF: ActiveProfile = { kind: "self" };
 
@@ -22,7 +25,9 @@ function isProfile(value: unknown): value is ActiveProfile {
   return (
     profile.kind === "self" ||
     (profile.kind === "dependant" && typeof profile.hin === "string") ||
-    (profile.kind === "proxy" && typeof profile.grantId === "string")
+    (profile.kind === "proxy" &&
+      typeof profile.grantId === "string" &&
+      typeof profile.hin === "string")
   );
 }
 

@@ -47,6 +47,7 @@ const appointment: Appointment = {
   clinician: { name: "Dr. Adaeze Okafor", specialty: "Internal Medicine" },
   facility: "ABC Hospital",
   facilityId: "hosp-abc",
+  facilityType: "hospital",
 };
 
 describe("visit rows", () => {

@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { queryOptions } from "@tanstack/react-query";
 import { paginated, request } from "@/lib/api";
 import {
@@ -9,35 +8,39 @@ import {
   visitSummarySchema,
   vitalReadingSchema,
 } from "@/features/patient/api/schemas";
+import { actingHeaders } from "@/features/patient/lib/acting-for";
 import { compareTimes } from "@/lib/compare-times";
 
-// The patient's own records on the real API. Each list is read in one page of up to 100 and
-// worked through in the browser: a patient has tens of visits, not thousands.
-// TODO(api): no patient profile endpoint; the name and HIN come from the login.
+// The records of whoever the patient is viewing, on the real API: their own, or with
+// `X-Acting-For` a dependant's or a proxy's patient's (`actingHeaders`, read when each call is
+// made; the cache is dropped on every switch, see `useResetRecordsOnSwitch`). Each list is read
+// in one page of up to 100 and worked through in the browser: a patient has tens of visits, not
+// thousands. TODO(api): no patient profile endpoint; the name and HIN come from the login.
 
 const PAGE = { page: 1, size: 100 } as const;
 
 const patientKeys = {
   all: ["patient"] as const,
-  visits: (hin: string) => [...patientKeys.all, "visits", hin] as const,
+  visits: () => [...patientKeys.all, "visits"] as const,
   appointments: () => [...patientKeys.all, "appointments"] as const,
   drugs: () => [...patientKeys.all, "drugs"] as const,
   vitals: () => [...patientKeys.all, "vitals"] as const,
   checkIns: () => [...patientKeys.all, "check-ins"] as const,
-  visitMetrics: () => [...patientKeys.all, "visit-metrics"] as const,
+  visitMetrics: (own: boolean) =>
+    [...patientKeys.all, "visit-metrics", own ? "own" : "viewed"] as const,
 };
 
 /** Every visit summary, newest first: diagnoses, vitals, lab tests, scans and drugs per visit. */
-export const visitsQuery = (hin: string) =>
+export const visitsQuery = () =>
   queryOptions({
-    queryKey: patientKeys.visits(hin),
+    queryKey: patientKeys.visits(),
     queryFn: () =>
       request(paginated(visitSummarySchema), {
-        url: `/api/records/summaries/${encodeURIComponent(hin)}`,
+        url: "/api/records/summaries",
         params: { ...PAGE, ordering: "-created_at" },
+        headers: actingHeaders(),
       }),
     select: (page) => [...page.items].sort((a, b) => compareTimes(b.at, a.at)),
-    enabled: !!hin,
   });
 
 /** The patient's appointments, soonest first. */
@@ -48,29 +51,23 @@ export const appointmentsQuery = () =>
       request(paginated(appointmentSchema), {
         url: "/api/hospital-ops/appointments/mine",
         params: PAGE,
+        headers: actingHeaders(),
       }),
     select: (page) => [...page.items].sort((a, b) => compareTimes(a.at, b.at)),
   });
 
 /**
- * One appointment by id (`GET /api/hospital-ops/appointments/mine/{sqid}`): the patient's own, or
- * a dependant's they're the guardian of, which the list above leaves out (backend known gap 73).
- * The read names the hospital `facility_info` where the list says `hospital_info`.
+ * One appointment by id (`GET /api/hospital-ops/appointments/mine/{sqid}`), of whoever is being
+ * viewed. A notification about someone else passes their HIN as `actingFor`.
  */
-export const appointmentByIdQuery = (id: string) =>
+export const appointmentByIdQuery = (id: string, actingFor?: string | null) =>
   queryOptions({
-    queryKey: [...patientKeys.appointments(), "one", id] as const,
+    queryKey: [...patientKeys.appointments(), "one", id, actingFor ?? "viewed"] as const,
     queryFn: () =>
-      request(
-        z.preprocess(
-          (body) =>
-            body && typeof body === "object" && "facility_info" in body
-              ? { ...body, hospital_info: body.facility_info }
-              : body,
-          appointmentSchema,
-        ),
-        { url: `/api/hospital-ops/appointments/mine/${encodeURIComponent(id)}` },
-      ),
+      request(appointmentSchema, {
+        url: `/api/hospital-ops/appointments/mine/${encodeURIComponent(id)}`,
+        headers: actingFor === undefined ? actingHeaders() : actingHeaders(actingFor),
+      }),
     retry: false,
   });
 
@@ -82,6 +79,7 @@ export const drugsQuery = () =>
       request(paginated(drugRecordSchema), {
         url: "/api/pharmacy/patients/drug-records",
         params: PAGE,
+        headers: actingHeaders(),
       }),
     select: (page) => [...page.items].sort((a, b) => compareTimes(b.at, a.at)),
   });
@@ -94,6 +92,7 @@ export const vitalsQuery = () =>
       request(paginated(vitalReadingSchema), {
         url: "/api/records/vital-signs/mine",
         params: PAGE,
+        headers: actingHeaders(),
       }),
     select: (page) => [...page.items].sort((a, b) => compareTimes(b.at, a.at)),
   });
@@ -109,6 +108,7 @@ export const checkInsQuery = () =>
       request(paginated(timelineEntrySchema), {
         url: "/api/patients/visits",
         params: PAGE,
+        headers: actingHeaders(),
       }),
     select: (page) =>
       page.items
@@ -116,9 +116,16 @@ export const checkInsQuery = () =>
         .sort((a, b) => compareTimes(b.at, a.at)),
   });
 
-/** The patient's visit numbers: how many, the last one, the next booking. */
-export const visitMetricsQuery = () =>
+/**
+ * Visit numbers: how many, the last one, the next booking. `own` reads the signed-in patient's,
+ * whoever is viewed (their name and HIN come from it).
+ */
+export const visitMetricsQuery = ({ own = false }: { own?: boolean } = {}) =>
   queryOptions({
-    queryKey: patientKeys.visitMetrics(),
-    queryFn: () => request(visitMetricsSchema, { url: "/api/patients/visit-metrics" }),
+    queryKey: patientKeys.visitMetrics(own),
+    queryFn: () =>
+      request(visitMetricsSchema, {
+        url: "/api/patients/visit-metrics",
+        headers: own ? undefined : actingHeaders(),
+      }),
   });
