@@ -19,7 +19,6 @@ import {
   FormDialogHeader,
 } from "@/components/dashboard/form-dialog";
 import { NinHint } from "@/components/nin-hint";
-import { OptionalHint } from "@/components/optional-hint";
 import { RequiredMark } from "@/components/required-mark";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -56,6 +55,13 @@ import { errorCode, fieldErrorMessage, getErrorMessage } from "@/lib/api";
 import { NIGERIAN_MOBILE_PLACEHOLDER } from "@/lib/phone";
 import { DraftNotice } from "@/components/draft-notice";
 import { useFormDraft } from "@/hooks/use-form-draft";
+import { HomeContactFields } from "@/components/home-contact-fields";
+import {
+  emptyHomeContact,
+  type HomeContactField,
+  homeContactFieldOf,
+  homeContactFields,
+} from "@/lib/home-contact";
 
 type Step = 1 | 2 | 3;
 
@@ -66,16 +72,16 @@ const steps = {
     1: { title: "Patient Information", description: "Tell us a little about the patient." },
     2: { title: "Verify account", description: "" },
     3: {
-      title: "Contact & account details",
-      description: "Add the patient’s contact info and create account.",
+      title: "Address & account details",
+      description: "Where they live, who to call in an emergency, and their account.",
     },
   },
   guardian: {
     1: { title: "Guardian Information", description: "Tell us a little about the guardian." },
     2: { title: "Verify contact", description: "" },
     3: {
-      title: "Contact & account details",
-      description: "Verify the guardian’s NIN and set their password.",
+      title: "Address & account details",
+      description: "Where they live, who to call in an emergency, their NIN and password.",
     },
   },
 } as const satisfies Record<Variant, Record<Step, { title: string; description: string }>>;
@@ -107,8 +113,7 @@ const channels = {
  * unless "Use email instead" is picked, and that contact becomes their login. `submitLabel` names
  * the last button ("Register" by default).
  *
- * The `guardian` variant registers an adult bringing a child in; their email is optional unless
- * the code goes to it. `onExit` puts a "Go back" on the first step (to wherever the flow came
+ * The `guardian` variant registers an adult bringing a child in, the same way. `onExit` puts a "Go back" on the first step (to wherever the flow came
  * from), and `progress` shows how far through a longer flow each step is, along the footer.
  *
  * Nobody is registered twice: if the contact already has an account, the code step says so and
@@ -158,6 +163,7 @@ export function RegisterPatientForm({
       email: "",
       phone: "",
       verifyBy: "phone",
+      ...emptyHomeContact,
       code: "",
       nin: "",
       password: "",
@@ -168,7 +174,7 @@ export function RegisterPatientForm({
   // Step 1's details survive a refresh; the code, NIN and password are never kept.
   const draft = useFormDraft(form, {
     form: `receptionist:register-${variant}`,
-    fields: [...registerPatientSteps[1]],
+    fields: [...registerPatientSteps[1], ...homeContactFields],
   });
   const email = useWatch({ control: form.control, name: "email" });
   const phone = useWatch({ control: form.control, name: "phone" });
@@ -193,7 +199,16 @@ export function RegisterPatientForm({
   /** Step 1's answers; the API takes them all when it sends the code. */
   function signupDetails() {
     const { firstName, lastName, otherName, gender, dateOfBirth, email, phone } = form.getValues();
-    return { firstName, lastName, otherName, sex: gender as Sex, dateOfBirth, email, phone };
+    // Only the chosen contact is taken; the other is added later from their app.
+    return {
+      firstName,
+      lastName,
+      otherName,
+      sex: gender as Sex,
+      dateOfBirth,
+      email: verifyBy === "email" ? email : "",
+      phone: verifyBy === "phone" ? phone : "",
+    };
   }
 
   async function continueToVerify() {
@@ -248,8 +263,16 @@ export function RegisterPatientForm({
 
   function onSubmit(values: RegisterPatientValues) {
     if (!verificationToken) return;
-    const { firstName, lastName, otherName, gender, dateOfBirth, email, phone, nin, password } =
-      values;
+    const { firstName, lastName, otherName, gender, dateOfBirth, nin, password } = values;
+    const { email, phone } = signupDetails();
+    const home = {
+      street: values.street,
+      city: values.city,
+      state: values.state,
+      country: values.country,
+      emergencyName: values.emergencyName,
+      emergencyPhone: values.emergencyPhone,
+    };
     const details = {
       firstName,
       lastName,
@@ -259,6 +282,7 @@ export function RegisterPatientForm({
       phone,
       nin,
       password,
+      home,
     };
     const callbacks = {
       onSuccess: ({ id, hin }: { id: string; hin: string }) => {
@@ -275,9 +299,19 @@ export function RegisterPatientForm({
       onError: (error: Error) => {
         // A NIN another patient holds: they may be registered already.
         const ninMessage = fieldErrorMessage(error, "nin");
+        const homeField = Object.keys(homeContactFieldOf).find((key) =>
+          fieldErrorMessage(error, key),
+        );
         if (ninMessage) {
           setNinRefused(true);
           form.setError("nin", { message: ninMessage });
+        } else if (homeField) {
+          form.setError(homeContactFieldOf[homeField] as HomeContactField, {
+            message: fieldErrorMessage(error, homeField),
+          });
+        } else if (fieldErrorMessage(error, "phone")) {
+          // Someone else took the number after the code step; never say an account exists.
+          toast.error("This phone number can’t be used. Go back and try another one.");
         } else {
           toast.error(getErrorMessage(error));
         }
@@ -430,58 +464,56 @@ export function RegisterPatientForm({
             )}
           />
 
-          {/* Both are taken; the code goes to the chosen one (the phone first), as at sign-up. */}
-          <Field data-invalid={!!errors.phone}>
-            <FieldLabel htmlFor="patientPhone" className="gap-1">
-              Phone Number {verifyBy === "phone" ? <RequiredMark /> : <OptionalHint />}
-            </FieldLabel>
-            <InputGroup className="bg-card">
-              <InputGroupAddon>
-                <PhoneIcon className="size-5" />
-              </InputGroupAddon>
-              <InputGroupInput
-                id="patientPhone"
-                type="tel"
-                autoComplete="off"
-                placeholder={NIGERIAN_MOBILE_PLACEHOLDER}
-                aria-required={verifyBy === "phone"}
-                aria-invalid={!!errors.phone}
-                {...form.register("phone")}
-              />
-            </InputGroup>
-            <FieldError errors={[errors.phone]} />
-            {verifyBy === "phone" && (
+          {/* One contact (the phone first), as at sign-up: the code goes to it. */}
+          {verifyBy === "phone" ? (
+            <Field data-invalid={!!errors.phone}>
+              <FieldLabel htmlFor="patientPhone" className="gap-1">
+                Phone Number <RequiredMark />
+              </FieldLabel>
+              <InputGroup className="bg-card">
+                <InputGroupAddon>
+                  <PhoneIcon className="size-5" />
+                </InputGroupAddon>
+                <InputGroupInput
+                  id="patientPhone"
+                  type="tel"
+                  autoComplete="off"
+                  placeholder={NIGERIAN_MOBILE_PLACEHOLDER}
+                  aria-required
+                  aria-invalid={!!errors.phone}
+                  {...form.register("phone")}
+                />
+              </InputGroup>
+              <FieldError errors={[errors.phone]} />
               <CodeGoesHere onSwitch={switchContact} switchLabel="Use email instead">
                 {`The code is texted to this number, and it becomes the ${whose} login.`}
               </CodeGoesHere>
-            )}
-          </Field>
-
-          <Field data-invalid={!!errors.email}>
-            <FieldLabel htmlFor="patientEmail" className="gap-1">
-              Email {verifyBy === "email" ? <RequiredMark /> : <OptionalHint />}
-            </FieldLabel>
-            <InputGroup className="bg-card">
-              <InputGroupAddon>
-                <EnvelopeSimpleIcon className="size-5" />
-              </InputGroupAddon>
-              <InputGroupInput
-                id="patientEmail"
-                type="email"
-                autoComplete="off"
-                placeholder="you@email.com"
-                aria-required={verifyBy === "email"}
-                aria-invalid={!!errors.email}
-                {...form.register("email")}
-              />
-            </InputGroup>
-            <FieldError errors={[errors.email]} />
-            {verifyBy === "email" && (
+            </Field>
+          ) : (
+            <Field data-invalid={!!errors.email}>
+              <FieldLabel htmlFor="patientEmail" className="gap-1">
+                Email <RequiredMark />
+              </FieldLabel>
+              <InputGroup className="bg-card">
+                <InputGroupAddon>
+                  <EnvelopeSimpleIcon className="size-5" />
+                </InputGroupAddon>
+                <InputGroupInput
+                  id="patientEmail"
+                  type="email"
+                  autoComplete="off"
+                  placeholder="you@email.com"
+                  aria-required
+                  aria-invalid={!!errors.email}
+                  {...form.register("email")}
+                />
+              </InputGroup>
+              <FieldError errors={[errors.email]} />
               <CodeGoesHere onSwitch={switchContact} switchLabel="Use phone number instead">
                 {`The code is emailed here, and it becomes the ${whose} login.`}
               </CodeGoesHere>
-            )}
-          </Field>
+            </Field>
+          )}
         </FormDialogBody>
       )}
 
@@ -561,6 +593,20 @@ export function RegisterPatientForm({
 
       {step === 3 && (
         <FormDialogBody minHeight={bodyMinHeight}>
+          <HomeContactFields
+            idPrefix="patient-"
+            fields={{
+              street: { input: form.register("street"), error: errors.street },
+              city: { input: form.register("city"), error: errors.city },
+              state: { input: form.register("state"), error: errors.state },
+              country: { input: form.register("country"), error: errors.country },
+              emergencyName: { input: form.register("emergencyName"), error: errors.emergencyName },
+              emergencyPhone: {
+                input: form.register("emergencyPhone"),
+                error: errors.emergencyPhone,
+              },
+            }}
+          />
           <Field data-invalid={!!errors.nin}>
             <div className="flex items-center justify-between">
               <FieldLabel htmlFor="patientNin" className="gap-1">

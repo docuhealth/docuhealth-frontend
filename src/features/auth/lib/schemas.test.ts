@@ -42,11 +42,12 @@ describe("sign-up contact", () => {
     ]);
   });
 
-  it("still checks the other contact when it's given", () => {
-    expect(contactIssues({ method: "phone", phone: "0803 123 4567", email: "ada@" })).toEqual([
-      ["contact.email", "Enter a valid email address"],
-    ]);
-    expect(contactIssues({ method: "email", phone: "12345", email: "ada@example.com" })).toEqual([
+  it("ignores the other contact: only one is taken", () => {
+    expect(contactIssues({ method: "phone", phone: "0803 123 4567", email: "ada@" })).toEqual([]);
+    expect(contactIssues({ method: "email", phone: "12345", email: "ada@example.com" })).toEqual(
+      [],
+    );
+    expect(contactIssues({ method: "phone", phone: "12345", email: "" })).toEqual([
       ["contact.phone", "Enter a Nigerian phone number, e.g. 0803 123 4567"],
     ]);
   });

@@ -15,6 +15,7 @@ import type {
   VerifyNinInput,
 } from "@/features/auth/lib/schemas";
 import { DEFAULT_COUNTRY } from "@/lib/locations";
+import type { HomeContactValues } from "@/lib/home-contact";
 
 /**
  * Sample answers so the auth forms can be clicked through on the dev server. Never applies to
@@ -53,6 +54,14 @@ export const devPrefill = enabled
         gender: "female",
         role: "doctor",
       } satisfies FirstLoginValues,
+      homeContact: {
+        street: "12 Allen Avenue",
+        city: "Ikeja",
+        state: "Lagos",
+        country: "Nigeria",
+        emergencyName: "Chidi Okonkwo",
+        emergencyPhone: "0802 345 6789",
+      } satisfies HomeContactValues,
       accountDetails: {
         nin: "12345678901",
         password,

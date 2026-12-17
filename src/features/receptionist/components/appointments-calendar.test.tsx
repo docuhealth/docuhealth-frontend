@@ -254,7 +254,6 @@ describe("AppointmentsCalendar", () => {
     await fill(/Last name/, "Obi");
     await user.click(screen.getByRole("combobox", { name: /Gender/ }));
     await pickOption("Female");
-    await fill(/Email/, "ada.obi@email.com");
     await fill(/Phone Number/, "+2348031112233");
     await user.clear(screen.getByLabelText(/Date of birth/));
     await user.click(screen.getByRole("button", { name: "Continue" }));
@@ -271,8 +270,9 @@ describe("AppointmentsCalendar", () => {
     await user.type(code, "123456");
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(
-      await screen.findByRole("dialog", { name: "Contact & account details" }),
+      await screen.findByRole("dialog", { name: "Address & account details" }),
     ).toBeInTheDocument();
+    expect(screen.getByLabelText(/Emergency contact’s name/)).toBeRequired();
   });
 
   it("tells the receptionist when the patient already has an account", async () => {
@@ -296,11 +296,10 @@ describe("AppointmentsCalendar", () => {
     await user.click(screen.getByRole("combobox", { name: /Gender/ }));
     await pickOption("Female");
     await fill(/Date of birth/, "12/04/1990");
-    await fill(/Email/, "exists@email.com");
-    await fill(/Phone Number/, "+2348031112233");
     // As at patient sign-up, the code can go to the email instead (which becomes the login).
     await user.click(screen.getByRole("button", { name: "Use email instead" }));
     expect(screen.getByText(/The code is emailed here/)).toBeInTheDocument();
+    await fill(/Email/, "exists@email.com");
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(

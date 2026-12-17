@@ -3,6 +3,7 @@ import type { UserEvent } from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { RegisterPatientDialog } from "@/features/receptionist/components/register-patient-dialog";
+import { server } from "@/mocks/node";
 import { pickOption, renderWithProviders } from "@/test/render";
 
 const navigate = vi.fn();
@@ -90,12 +91,11 @@ describe("RegisterPatientDialog", () => {
 
     await user.click(screen.getByRole("button", { name: "Create new guardian" }));
     await screen.findByRole("dialog", { name: "Guardian Information" });
-    // The guardian's email is optional; their phone gets the code.
-    expect(screen.getByLabelText(/Email/)).not.toBeRequired();
+    // One contact: their phone gets the code, and there's no email field.
+    expect(screen.queryByLabelText(/Email/)).toBeNull();
     await fill(user, /First name/, "Adaeze");
     await fill(user, /Last name/, "Okafor");
     await choose(user, /Gender/, "Female");
-    await user.clear(screen.getByLabelText(/Email/));
     await fill(user, /Phone Number/, "0803 412 7781");
     await user.clear(screen.getByLabelText(/Date of birth/));
     await user.click(screen.getByRole("button", { name: "Continue" }));
@@ -111,6 +111,10 @@ describe("RegisterPatientDialog", () => {
   });
 
   it("sends a guardian's code to their email instead, which they must then give", async () => {
+    const sent: unknown[] = [];
+    server.events.on("request:start", async ({ request }) => {
+      if (request.url.endsWith("/api/auth/signup/desk")) sent.push(await request.clone().json());
+    });
     const { user } = renderWithProviders(<Harness />);
 
     await user.click(screen.getByRole("radio", { name: /Kid \(Dependent\)/ }));
@@ -124,10 +128,11 @@ describe("RegisterPatientDialog", () => {
     await choose(user, /Gender/, "Female");
     await fill(user, /Date of birth/, "30/09/1988");
     await fill(user, /Phone Number/, "+234 803 412 7781");
-    await user.clear(screen.getByLabelText(/Email/));
 
     await user.click(screen.getByRole("button", { name: "Use email instead" }));
     expect(screen.getByLabelText(/Email/)).toBeRequired();
+    expect(screen.queryByLabelText(/Phone Number/)).toBeNull();
+    await user.clear(screen.getByLabelText(/Email/));
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText("Enter the email the code should go to")).toBeInTheDocument();
 
@@ -137,6 +142,10 @@ describe("RegisterPatientDialog", () => {
       await screen.findByText("Enter the 6-digit code sent by email to a***@email.com."),
     ).toBeInTheDocument();
     expect(screen.getByText(/Didn’t receive the email\?/)).toBeInTheDocument();
+    // Only the email went: the phone typed before switching isn't sent.
+    expect(sent.at(-1)).toMatchObject({ email: "adaeze@email.com" });
+    expect(sent.at(-1)).not.toHaveProperty("phone");
+    server.events.removeAllListeners();
   });
 
   it("asks only for the contact the code goes to", async () => {
@@ -150,20 +159,19 @@ describe("RegisterPatientDialog", () => {
     await choose(user, /Gender/, "Female");
     await fill(user, /Date of birth/, "12/04/1990");
     await user.clear(screen.getByLabelText(/Phone Number/));
-    await user.clear(screen.getByLabelText(/Email/));
 
-    // The phone gets the code: it's required, the email isn't.
+    // The phone gets the code: it's the only contact asked for.
     expect(screen.getByLabelText(/Phone Number/)).toBeRequired();
-    expect(screen.getByLabelText(/Email/)).not.toBeRequired();
+    expect(screen.queryByLabelText(/Email/)).toBeNull();
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(
       await screen.findByText("Enter the phone number the code should go to"),
     ).toBeInTheDocument();
 
-    // Switched to email: now the email is required and the phone can stay empty.
+    // Switched to email: now the email is asked for instead.
     await user.click(screen.getByRole("button", { name: "Use email instead" }));
     expect(screen.getByLabelText(/Email/)).toBeRequired();
-    expect(screen.getByLabelText(/Phone Number/)).not.toBeRequired();
+    expect(screen.queryByLabelText(/Phone Number/)).toBeNull();
     expect(
       screen.queryByText("Enter the phone number the code should go to"),
     ).not.toBeInTheDocument();
@@ -185,7 +193,6 @@ describe("RegisterPatientDialog", () => {
     await choose(user, /Gender/, "Female");
     await fill(user, /Date of birth/, "12/04/1990");
     await fill(user, /Phone Number/, "0803 111 2233");
-    await fill(user, /Email/, "ada.obi@email.com");
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
     const code = await screen.findByLabelText("Verification code");
@@ -193,7 +200,12 @@ describe("RegisterPatientDialog", () => {
     await user.type(code, "123456");
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
-    await screen.findByRole("dialog", { name: "Contact & account details" });
+    await screen.findByRole("dialog", { name: "Address & account details" });
+    await fill(user, /Street address/, "12 Allen Avenue");
+    await fill(user, /City or town/, "Ikeja");
+    await fill(user, /^State/, "Lagos");
+    await fill(user, /Emergency contact’s name/, "Tunde Obi");
+    await fill(user, /Emergency contact’s phone/, "0802 345 6789");
     await fill(user, /^NIN/, "11111111111");
     await fill(user, /^Password/, "Welcome123!");
     await fill(user, /Confirm Password/, "Welcome123!");

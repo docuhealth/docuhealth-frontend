@@ -37,10 +37,7 @@ export function AccountDetailsForm({
     <div className="flex flex-col gap-10">
       <StepProgress step={step} total={totalSteps} />
 
-      <AuthHeader
-        title="Contact & account details"
-        description="Add the patient's contact info and create account."
-      />
+      <AuthHeader title="Account details" description="Your NIN and a password for your account." />
 
       <form onSubmit={form.handleSubmit(onRegister)} noValidate>
         <FieldGroup>

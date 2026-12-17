@@ -6171,6 +6171,7 @@
     "/api/hospital-ops/check-ins/{sqid}/nursing-assessment": {
       "post": {
         "operationId": "api_hospital_ops_check_ins_nursing_assessment_create",
+        "description": "In the vital signs section, blood pressure is two whole numbers, `systolic` and `diastolic`, both or neither, with the systolic one higher, and a value outside what a person can have (for example a temperature over 45) is refused.",
         "summary": "Record the nursing assessment for a check-in",
         "parameters": [
           {
@@ -8174,7 +8175,7 @@
     "/api/inpatients/task-occurrences/{sqid}/execute": {
       "post": {
         "operationId": "api_inpatients_task_occurrences_execute_create",
-        "description": "Completes a task the authenticated nurse has claimed by recording what was actually done. The request body depends on the kind of task: vital signs tasks take the values for the vital signs the doctor selected (submitting a vital sign that is not part of the task is rejected); procedure tasks take consent, the patient's condition after the procedure, estimated blood loss in ml, and the patient's current position; IV fluid tasks take whether to count this administration toward the patient's fluid chart, the IV site condition, the cannula location, and an optional remark; glucose tasks take the reading value and unit, the context such as fasting or pre-meal, and whether insulin was given; input/output tasks take an 'intake' object and/or an 'output' object — whichever sections the task's tracking mode allows; seizure tasks take how long the seizure lasted in minutes and seconds (longer than zero), the physical signs, the body parts involved, the level of consciousness, the patient's reaction and the interventions given. The doctor's details (procedure name, fluid plan) are recorded automatically; the nurse never re-enters them. Medication tasks are confirmed through a separate endpoint instead. Only the nurse who claimed the task can execute it. A task that is finished, missed, escalated, cancelled, or never claimed cannot be executed. If anything fails, nothing is saved and the task stays claimed so it can be retried.",
+        "description": "Completes a task the authenticated nurse has claimed by recording what was actually done. The request body depends on the kind of task: vital signs tasks take the values for the vital signs the doctor selected (submitting a vital sign that is not part of the task is rejected; blood pressure is sent as two whole numbers, `systolic` and `diastolic`, both or neither, and a task that asks for `blood_pressure` accepts them); procedure tasks take consent, the patient's condition after the procedure, estimated blood loss in ml, and the patient's current position; IV fluid tasks take whether to count this administration toward the patient's fluid chart, the IV site condition, the cannula location, and an optional remark; glucose tasks take the reading value and unit, the context such as fasting or pre-meal, and whether insulin was given; input/output tasks take an 'intake' object and/or an 'output' object — whichever sections the task's tracking mode allows; seizure tasks take how long the seizure lasted in minutes and seconds (longer than zero), the physical signs, the body parts involved, the level of consciousness, the patient's reaction and the interventions given. The doctor's details (procedure name, fluid plan) are recorded automatically; the nurse never re-enters them. Medication tasks are confirmed through a separate endpoint instead. Only the nurse who claimed the task can execute it. A task that is finished, missed, escalated, cancelled, or never claimed cannot be executed. If anything fails, nothing is saved and the task stays claimed so it can be retried.",
         "summary": "Execute a claimed task occurrence",
         "parameters": [
           {
@@ -10105,7 +10106,7 @@
     "/api/lab/test-order-items/mine/{sqid}": {
       "get": {
         "operationId": "api_lab_test_order_items_mine_retrieve",
-        "description": "Opens one ordered test by the sqid of the order item, the id the lab result notification carries. Your own test, or with the `X-Acting-For` header one of a dependant you are a guardian of or a patient whose proxy grant gives you `view`. `result_info` is empty until a doctor has accepted a result from a check-in. Anything else is a 404.",
+        "description": "Opens one ordered test by the sqid of the order item, the id the lab result notification carries. Your own test, or with the `X-Acting-For` header one of a dependant you are a guardian of or a patient whose proxy grant gives you `view`. `result_info` is empty until a doctor has accepted the result, whatever the order was made in. Anything else is a 404.",
         "summary": "Read one of the patient's lab tests with its result",
         "parameters": [
           {
@@ -10141,7 +10142,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LabTestOrderItemRead"
+                  "$ref": "#/components/schemas/PatientLabTestItemRead"
                 }
               }
             },
@@ -12557,7 +12558,7 @@
     "/api/patients/visits": {
       "get": {
         "operationId": "api_patients_visits_list",
-        "description": "Your check-ins and appointments at every hospital, newest first, or with `X-Acting-For` those of a dependant you are a guardian of or a patient whose proxy grant gives you `view`. With `type=check-ins` or `type=appointments`, each row is a check-in or an appointment. Without `type`, each row is a timeline entry: `type` ('appointment' or 'check-in'), `time` (an appointment's scheduled time or a check-in's time) and the `appointment` or `check_in` itself, the other null. Appointments of every status are listed.",
+        "description": "Your check-ins, appointments and admissions at every hospital, newest first, or with `X-Acting-For` those of a dependant you are a guardian of or a patient whose proxy grant gives you `view`. With `type=check-ins`, `type=appointments` or `type=admissions`, each row is a check-in, an appointment or an admission. Without `type`, each row is a timeline entry: `type` ('appointment', 'check-in' or 'admission'), `time` (an appointment's scheduled time, a check-in's time or the moment of admission) and the `appointment`, `check_in` or `admission` itself, the others null. An admission has `status`, `hospital_info`, `created_at`, `discharge_date` (null while the patient is admitted) and `nights_stayed`, the whole Lagos days from admission to discharge, or to today while still admitted. Appointments of every status are listed. Open the records of a check-in or an admission with its own `records` list.",
         "summary": "List your visits",
         "parameters": [
           {
@@ -12592,11 +12593,12 @@
             "schema": {
               "type": "string",
               "enum": [
+                "admissions",
                 "appointments",
                 "check-ins"
               ]
             },
-            "description": "'check-ins' lists check-ins and 'appointments' lists appointments, newest first. Leave it out for both in one timeline."
+            "description": "'check-ins' lists check-ins, 'appointments' lists appointments and 'admissions' lists admissions, newest first. Leave it out for all three in one timeline."
           }
         ],
         "tags": [
@@ -13308,7 +13310,7 @@
     "/api/pharmacy/patients/drug-records": {
       "get": {
         "operationId": "api_pharmacy_patients_drug_records_list",
-        "description": "Your medicines, or with the `X-Acting-For` header those of a dependant you are a guardian of or a patient whose proxy grant gives you `view`.",
+        "description": "Your medicines, or with the `X-Acting-For` header those of a dependant you are a guardian of or a patient whose proxy grant gives you `view`. Newest first. `status` is worked out now: an ongoing drug whose `ends_at` has passed shows as completed. `ends_at` is null when no end is known, because the drug has not been handed over yet or has no usable duration. `hospital_info` is the hospital that recorded the drug. `prescribed_by_info` is the doctor who wrote it, and null when no doctor wrote it (a drug a nurse charted, or an old record with no staff member). `pharmacy_info` is the pharmacy the drug was ordered from, and null when there is no pharmacy order or the order has no pharmacy. `fulfillment_status` and `dispensed_at` say whether the pharmacy gave it out; who gave it out is never shown. Filters: `facility` (a hospital's sqid, unknown is a 400), `status` (ongoing, completed or stopped) and `search` (part of the drug name).",
         "summary": "Get all drug records for a patient",
         "parameters": [
           {
@@ -13320,12 +13322,29 @@
             "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
           },
           {
+            "in": "query",
+            "name": "facility",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Only the drugs recorded at the hospital with this sqid."
+          },
+          {
             "name": "page",
             "required": false,
             "in": "query",
             "description": "A page number within the paginated result set.",
             "schema": {
               "type": "integer"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "A search term.",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -13336,6 +13355,19 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "completed",
+                "ongoing",
+                "stopped"
+              ]
+            },
+            "description": "ongoing, completed or stopped, as the drug shows now: an ongoing drug whose course has passed is completed.\n\n* `ongoing` - Ongoing\n* `completed` - Completed\n* `stopped` - Stopped"
           }
         ],
         "tags": [
@@ -15265,7 +15297,7 @@
     "/api/records/admissions/{sqid}/admission-note": {
       "post": {
         "operationId": "api_records_admissions_admission_note_create",
-        "description": "Records the nurse's initial assessment for a newly admitted patient. The admission note requires a vital signs section; the intake and output sections are optional. Everything is saved together: the note, the initial vital signs, any intake or output you submit, and one clinical event for each. The patient, hospital, and nurse come from the admission and the logged-in nurse, never from the request. Only one admission note can exist per admission.",
+        "description": "Records the nurse's initial assessment for a newly admitted patient. The admission note requires a vital signs section; the intake and output sections are optional. Everything is saved together: the note, the initial vital signs, any intake or output you submit, and one clinical event for each. The patient, hospital, and nurse come from the admission and the logged-in nurse, never from the request. Only one admission note can exist per admission. In the vital signs section, blood pressure is two whole numbers, `systolic` and `diastolic`, both or neither, with the systolic one higher, and a value outside what a person can have (for example a temperature over 45) is refused.",
         "summary": "Create a patient's admission note",
         "parameters": [
           {
@@ -15581,6 +15613,145 @@
         }
       }
     },
+    "/api/records/admissions/mine/{sqid}/records": {
+      "get": {
+        "operationId": "api_records_admissions_mine_records_list",
+        "description": "Returns the records a patient may read that were made during one hospital stay, for a current admission and for a discharged one. The admission comes from the visits list.\n\nRecords are listed oldest first. Each record appears once. A lab result shows only once a doctor has accepted it, and a scan result only once it is approved, whatever the order was made in; if a result was submitted more than once, only the latest one shows. Each entry says what kind of record it is, when it was made and at which hospital, and holds the record itself in `record`. `open_as` names the read that opens the record on its own (`type` and `id`), and is null for a record with no read of its own. A nurse's working notes and assessments are never shown to a patient, but a drug a nurse charts and the vital signs a nurse takes can be.\n\nYour own visit, or with the `X-Acting-For` header one of a dependant you are a guardian of or a patient whose proxy grant gives you `view`. A visit that is not that patient's is a 404.\n\nUse `record_type` to see only one kind of record. The kinds on this endpoint are:\n\n- `vital_signs`: Vital signs: blood pressure, temperature, breathing rate, heart rate, height, weight, oxygen level, pain score and notes.\n- `drug_record`: A drug the patient was prescribed: name, strength, route, quantity, how often and for how long.\n- `lab_test_result`: A lab result: the value of each parameter, comments, interpretation and its status.\n- `scan_result`: A scan result: findings, impression, recommendation, who reported it and its status.\n- `doctor_discharge_form`: The doctor's discharge summary: diagnoses, hospital course, treatment, condition at discharge and follow-up.",
+        "summary": "List the records of one of my admissions",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "record_type",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "doctor_discharge_form",
+                "drug_record",
+                "lab_test_result",
+                "scan_result",
+                "vital_signs"
+              ]
+            },
+            "description": "Show only this kind of record. Leave it out to see every kind. Any other value is rejected."
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Patient"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedPatientRecordEventList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": "`record_type` is sent more than once, or is not one of the kinds above: `{\"record_type\": [message]}`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": "No admission with this sqid that you can act for."
+          }
+        }
+      }
+    },
     "/api/records/care-plans": {
       "post": {
         "operationId": "api_records_care_plans_create",
@@ -15749,6 +15920,145 @@
               }
             },
             "description": ""
+          }
+        }
+      }
+    },
+    "/api/records/check-ins/mine/{sqid}/records": {
+      "get": {
+        "operationId": "api_records_check_ins_mine_records_list",
+        "description": "Returns the records a patient may read that were made during one check-in, across all of its consultations, for an open check-in and for a closed one. The check-in comes from the visits list.\n\nRecords are listed oldest first. Each record appears once. A lab result shows only once a doctor has accepted it, and a scan result only once it is approved, whatever the order was made in; if a result was submitted more than once, only the latest one shows. Each entry says what kind of record it is, when it was made and at which hospital, and holds the record itself in `record`. `open_as` names the read that opens the record on its own (`type` and `id`), and is null for a record with no read of its own. A nurse's working notes and assessments are never shown to a patient, but a drug a nurse charts and the vital signs a nurse takes can be.\n\nYour own visit, or with the `X-Acting-For` header one of a dependant you are a guardian of or a patient whose proxy grant gives you `view`. A visit that is not that patient's is a 404.\n\nUse `record_type` to see only one kind of record. The kinds on this endpoint are:\n\n- `vital_signs`: Vital signs: blood pressure, temperature, breathing rate, heart rate, height, weight, oxygen level, pain score and notes.\n- `soap_note`: The doctor's SOAP note: complaint, history, examinations, diagnosis, treatment plan and care instructions.\n- `drug_record`: A drug the patient was prescribed: name, strength, route, quantity, how often and for how long.\n- `lab_test_result`: A lab result: the value of each parameter, comments, interpretation and its status.\n- `scan_result`: A scan result: findings, impression, recommendation, who reported it and its status.",
+        "summary": "List the records of one of my check-ins",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "record_type",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "drug_record",
+                "lab_test_result",
+                "scan_result",
+                "soap_note",
+                "vital_signs"
+              ]
+            },
+            "description": "Show only this kind of record. Leave it out to see every kind. Any other value is rejected."
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Patient"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedPatientRecordEventList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": "`record_type` is sent more than once, or is not one of the kinds above: `{\"record_type\": [message]}`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": "No check-in with this sqid that you can act for."
           }
         }
       }
@@ -15933,6 +16243,100 @@
               }
             },
             "description": ""
+          }
+        }
+      }
+    },
+    "/api/records/facilities/mine": {
+      "get": {
+        "operationId": "api_records_facilities_mine_list",
+        "description": "The hospitals where a patient has a check-in, an admission or a record they may read, with the address. `last_visit` is the time of the latest check-in or admission there, or null when the patient has only records there. `records_count` is how many records the patient may read at that hospital, counting a record once (the same records the timeline shows). The hospital with the most recent visit comes first, and those with no visit last. Use a hospital's `sqid` as `facility` on the timeline.\n\nYour own hospitals, or with the `X-Acting-For` header those of a dependant you are a guardian of or a patient whose proxy grant gives you `view`.",
+        "summary": "List the hospitals I have been to",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "tags": [
+          "Patient"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedPatientFacilityList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
           }
         }
       }
@@ -16436,7 +16840,7 @@
       },
       "post": {
         "operationId": "api_records_patients_vital_signs_create",
-        "description": "Records a nurse's own set of measurements for a patient who is in the hospital. The patient is named in the address. The body carries the measurements, plus the admission the patient is staying on. The admission is required, and it has to belong to this patient at your own hospital. The record is filed against that admission, so it can always be traced back to the stay it was taken in.",
+        "description": "Records a nurse's own set of measurements for a patient who is in the hospital. The patient is named in the address. The body carries the measurements, plus the admission the patient is staying on. The admission is required, and it has to belong to this patient at your own hospital. The record is filed against that admission, so it can always be traced back to the stay it was taken in. Blood pressure is sent as two whole numbers, `systolic` and `diastolic`, both or neither, with the systolic one higher. A value outside what a person can have (for example a temperature over 45 or a weight under 0.3) is refused.",
         "summary": "Record a patient's vital signs",
         "parameters": [
           {
@@ -16868,6 +17272,272 @@
         }
       }
     },
+    "/api/records/timeline/mine": {
+      "get": {
+        "operationId": "api_records_timeline_mine_list",
+        "description": "Everything in a patient's care at every hospital in one list, newest first: the records they may read, their check-ins and their admissions. A patient who is admitted shows both the check-in where the bed was asked for and the admission. Appointments are not here: they are on the visits list.\n\nEach entry has `type` ('record', 'check-in' or 'admission'), `time` (when a record was made, or when the check-in or admission began) and the `record`, `check_in` or `admission` itself, the other two null. A `record` is the same entry the record lists of a visit give, with `open_as` naming the read that opens it. A lab result shows only once a doctor has accepted it, and a scan result only once it is approved, whatever the order was made in. A nurse's working notes and assessments are never shown to a patient, but a drug a nurse charts and the vital signs a nurse takes can be.\n\nYour own timeline, or with the `X-Acting-For` header one of a dependant you are a guardian of or a patient whose proxy grant gives you `view`.\n\nUse `category` to see one kind of entry: `visits` (check-ins and admissions), `results` (lab results), `imaging` (scan results), `medication` (drug records), `vitals` (vital signs) or `notes` (SOAP notes and discharge forms). Use `facility` to see only what happened at one hospital.",
+        "summary": "List my timeline",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "imaging",
+                "medication",
+                "notes",
+                "results",
+                "visits",
+                "vitals"
+              ]
+            },
+            "description": "Only this kind of entry. Leave it out for everything."
+          },
+          {
+            "in": "query",
+            "name": "facility",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The id of a facility: only the records, check-ins and admissions at that facility. Leave it out for every facility."
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "tags": [
+          "Patient"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedPatientTimelineEntryList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": "`category` or `facility` is sent more than once, `category` is not one of the kinds above, or `facility` is not a facility's id: `{\"category\": [message]}` or `{\"facility\": [message]}`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          }
+        }
+      }
+    },
+    "/api/records/trends/mine": {
+      "get": {
+        "operationId": "api_records_trends_mine_retrieve",
+        "description": "The readings of one vital sign or one lab parameter over a range, oldest first, for drawing a chart. Send `range` and exactly one of `metric` and `parameter`.\n\n`range` is `1Y`, `3Y` or `5Y`: that many periods of 365 days back from now.\n\n`metric` is a vital sign: `weight` (kg), `height` (cm), `temp` (°C), `heart_rate` (bpm), `resp_rate` (breaths/min), `spo2` (%) or `blood_pressure` (mmHg). A reading that is missing, or outside the limits a reading may be entered with (for spo2, 0 to 100), is left out. A blood pressure point needs both numbers; old readings that only have the text are not used. The answer holds `metric`, `unit`, `range` and `points`. A point is `time` and `value`, or for blood pressure `time`, `systolic` and `diastolic`.\n\n`parameter` is the id of a lab parameter from the test catalogue. The answer holds `parameter`, `unit` (the parameter's), `range` and `points`. A point is `time` (when the specimen was collected), `value` and `hospital_info` (the facility that produced it, null only when neither is known). Only accepted results with a number are used, from every facility and every test that measures the parameter.\n\nYour own trend, or with the `X-Acting-For` header one of a dependant you are a guardian of or a patient whose proxy grant gives you `view`.",
+        "summary": "A trend of one vital sign or one lab value",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
+          {
+            "in": "query",
+            "name": "metric",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "blood_pressure",
+                "heart_rate",
+                "height",
+                "resp_rate",
+                "spo2",
+                "temp",
+                "weight"
+              ]
+            },
+            "description": "A vital sign. Send this or `parameter`, not both."
+          },
+          {
+            "in": "query",
+            "name": "parameter",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The id of a lab parameter. Send this or `metric`, not both."
+          },
+          {
+            "in": "query",
+            "name": "range",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1Y",
+                "3Y",
+                "5Y"
+              ]
+            },
+            "description": "How far back to read: 1, 3 or 5 periods of 365 days.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "Patient"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientTrend"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": "`range` is missing, sent more than once or not one of the three; `metric` or `parameter` is sent more than once, or `metric` is not one of the metrics; or both or neither of `metric` and `parameter` is sent. The body is `{\"range\": [message]}`, `{\"metric\": [message]}`, `{\"parameter\": [message]}`, or for both or neither the same message under `metric` and `parameter`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "description": "`parameter` is not the id of a lab parameter, or `X-Acting-For` names a patient you cannot act for."
+          }
+        }
+      }
+    },
     "/api/records/vital-signs/mine": {
       "get": {
         "operationId": "api_records_vital_signs_mine_list",
@@ -16979,7 +17649,7 @@
     "/api/records/vital-signs/requests/{request_sqid}/process": {
       "post": {
         "operationId": "api_records_vital_signs_requests_process_create",
-        "description": "Records the measurements a doctor requested, then marks the request as handled. The request is named in the address, so the body only carries the measurements themselves. The vital signs record is filed against the patient on the request and against the hospital of the check-in the doctor made the request during, never against anything the body supplies. A request that has already been handled, or that belongs to another nurse, is not found.",
+        "description": "Records the measurements a doctor requested, then marks the request as handled. The request is named in the address, so the body only carries the measurements themselves. The vital signs record is filed against the patient on the request and against the hospital of the check-in the doctor made the request during, never against anything the body supplies. Blood pressure is sent as two whole numbers, `systolic` and `diastolic`, both or neither, with the systolic one higher. A value outside what a person can have (for example a temperature over 45 or a weight under 0.3) is refused. A request that has already been handled, or that belongs to another nurse, is not found.",
         "summary": "Record the vital signs a doctor asked for",
         "parameters": [
           {
@@ -18114,6 +18784,27 @@
       "BlankEnum": {
         "enum": [
           ""
+        ]
+      },
+      "BloodPressureTrendPoint": {
+        "type": "object",
+        "description": "One blood pressure reading on a trend: both numbers.",
+        "properties": {
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "systolic": {
+            "type": "integer"
+          },
+          "diastolic": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "diastolic",
+          "systolic",
+          "time"
         ]
       },
       "BodyPartsInvolvedEnum": {
@@ -19269,6 +19960,7 @@
           "increase": {
             "type": "number",
             "format": "double",
+            "readOnly": true,
             "nullable": true,
             "description": "Always null."
           }
@@ -19322,6 +20014,7 @@
           "increase": {
             "type": "number",
             "format": "double",
+            "readOnly": true,
             "description": "Percent change from last calendar month to this one, rounded to 1 place. 100 when last month had none and this month has some, 0 when both had none."
           }
         },
@@ -20599,7 +21292,8 @@
           },
           "quantity": {
             "type": "number",
-            "format": "double"
+            "format": "double",
+            "readOnly": true
           },
           "unit": {
             "type": "string",
@@ -20624,7 +21318,12 @@
             "maxLength": 50
           },
           "status": {
-            "$ref": "#/components/schemas/Status2a7Enum"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Status2a7Enum"
+              }
+            ],
+            "readOnly": true
           },
           "created_at": {
             "type": "string",
@@ -20638,7 +21337,8 @@
           "name",
           "quantity",
           "route",
-          "sqid"
+          "sqid",
+          "status"
         ]
       },
       "DrugTrendPoint": {
@@ -22908,6 +23608,7 @@
           "result_ready_change": {
             "type": "number",
             "format": "double",
+            "readOnly": true,
             "description": "Percent change in ready results from last month to this month."
           }
         },
@@ -23073,11 +23774,13 @@
           },
           "critical_low": {
             "type": "number",
-            "format": "double"
+            "format": "double",
+            "readOnly": true
           },
           "critical_high": {
             "type": "number",
-            "format": "double"
+            "format": "double",
+            "readOnly": true
           },
           "turnaround_time": {
             "type": "string"
@@ -23355,68 +24058,6 @@
           "test_info"
         ]
       },
-      "LabTestOrderItemRead": {
-        "type": "object",
-        "properties": {
-          "sqid": {
-            "type": "string",
-            "readOnly": true
-          },
-          "order_sqid": {
-            "type": "string",
-            "readOnly": true
-          },
-          "test": {
-            "type": "integer"
-          },
-          "test_info": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/LabTest"
-              }
-            ],
-            "readOnly": true
-          },
-          "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/StatusDfcEnum"
-              }
-            ],
-            "readOnly": true
-          },
-          "specimen_collected_at": {
-            "type": "string",
-            "format": "date-time",
-            "readOnly": true,
-            "nullable": true
-          },
-          "rejection_reason": {
-            "type": "string",
-            "readOnly": true,
-            "nullable": true
-          },
-          "result_info": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/LabTestResultRead"
-              }
-            ],
-            "nullable": true,
-            "readOnly": true
-          }
-        },
-        "required": [
-          "order_sqid",
-          "rejection_reason",
-          "result_info",
-          "specimen_collected_at",
-          "sqid",
-          "status",
-          "test",
-          "test_info"
-        ]
-      },
       "LabTestOrderItemStatusCounts": {
         "type": "object",
         "description": "How many ordered tests the laboratory has in each status.",
@@ -23613,11 +24254,13 @@
           "ref_low": {
             "type": "number",
             "format": "double",
+            "readOnly": true,
             "nullable": true
           },
           "ref_high": {
             "type": "number",
             "format": "double",
+            "readOnly": true,
             "nullable": true
           },
           "ref_text": {
@@ -23634,6 +24277,8 @@
           "loinc_code",
           "name",
           "order",
+          "ref_high",
+          "ref_low",
           "sqid",
           "unit"
         ]
@@ -23769,6 +24414,34 @@
           "name",
           "order",
           "sqid"
+        ]
+      },
+      "LabTrendPoint": {
+        "type": "object",
+        "description": "One lab value on a trend, with the facility that produced it.",
+        "properties": {
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "value": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
+          },
+          "hospital_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FacilityBasicInfo"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "hospital_info",
+          "time",
+          "value"
         ]
       },
       "LevelOfConsciousnessEnum": {
@@ -24120,7 +24793,7 @@
           "duration": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/MedicationDuration"
+                "$ref": "#/components/schemas/ValueRate"
               }
             ],
             "nullable": true
@@ -24159,22 +24832,6 @@
         },
         "required": [
           "dosage"
-        ]
-      },
-      "MedicationDuration": {
-        "type": "object",
-        "properties": {
-          "value": {
-            "type": "number",
-            "format": "double"
-          },
-          "rate": {
-            "$ref": "#/components/schemas/RateEnum"
-          }
-        },
-        "required": [
-          "rate",
-          "value"
         ]
       },
       "MedicationTaskConfig": {
@@ -24246,7 +24903,8 @@
           },
           "quantity": {
             "type": "number",
-            "format": "double"
+            "format": "double",
+            "readOnly": true
           },
           "unit": {
             "type": "string",
@@ -26267,6 +26925,68 @@
           }
         }
       },
+      "PaginatedPatientFacilityList": {
+        "type": "object",
+        "required": [
+          "count",
+          "results"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "example": 123
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=4"
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=2"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PatientFacility"
+            }
+          }
+        }
+      },
+      "PaginatedPatientRecordEventList": {
+        "type": "object",
+        "required": [
+          "count",
+          "results"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "example": 123
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=4"
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=2"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PatientRecordEvent"
+            }
+          }
+        }
+      },
       "PaginatedPatientTaskReadList": {
         "type": "object",
         "required": [
@@ -26294,6 +27014,37 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PatientTaskRead"
+            }
+          }
+        }
+      },
+      "PaginatedPatientTimelineEntryList": {
+        "type": "object",
+        "required": [
+          "count",
+          "results"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "example": 123
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=4"
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=2"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PatientTimelineEntry"
             }
           }
         }
@@ -27433,6 +28184,56 @@
           }
         }
       },
+      "PatientAdmission": {
+        "type": "object",
+        "description": "An admission as its patient sees it in their visits: where, when, and how\nlong, with nothing about the bed or the staff.",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatusD8fEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "hospital_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FacilityBasicInfo"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "discharge_date": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "nights_stayed": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "Whole Lagos days from the day of admission to the day of discharge, or to today while the patient is still admitted. Admitted and discharged on the same day is 0."
+          }
+        },
+        "required": [
+          "created_at",
+          "discharge_date",
+          "hospital_info",
+          "nights_stayed",
+          "sqid",
+          "status"
+        ]
+      },
       "PatientAppointment": {
         "type": "object",
         "description": "The appointment as its patient reads it: the sqid is the only id.",
@@ -27570,6 +28371,50 @@
           "gender",
           "hin",
           "lastname"
+        ]
+      },
+      "PatientCheckInSummary": {
+        "type": "object",
+        "description": "A check-in as its patient sees it in their timeline: where and when.",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Status552Enum"
+              }
+            ],
+            "readOnly": true
+          },
+          "hospital_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FacilityBasicInfo"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "closed_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "closed_at",
+          "created_at",
+          "hospital_info",
+          "sqid",
+          "status"
         ]
       },
       "PatientDashboard": {
@@ -27737,7 +28582,7 @@
       },
       "PatientDrugRecord": {
         "type": "object",
-        "description": "One drug a patient has, as the patient sees it. A drug from a pharmacy\norder also says whether it was given out, never who gave it out. Both are\nnull for a drug that never went through a pharmacy.",
+        "description": "One drug a patient has, as the patient sees it. A drug from a pharmacy\norder also says whether it was given out and which pharmacy it was ordered\nfrom, never who gave it out. All of those are null for a drug that never went\nthrough a pharmacy. The prescriber is shown only when a doctor wrote the drug.",
         "properties": {
           "sqid": {
             "type": "string",
@@ -27763,7 +28608,8 @@
           },
           "quantity": {
             "type": "number",
-            "format": "double"
+            "format": "double",
+            "readOnly": true
           },
           "unit": {
             "type": "string",
@@ -27788,12 +28634,22 @@
             "maxLength": 50
           },
           "status": {
-            "$ref": "#/components/schemas/Status2a7Enum"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Status2a7Enum"
+              }
+            ],
+            "readOnly": true
           },
           "created_at": {
             "type": "string",
             "format": "date-time",
             "readOnly": true
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           },
           "fulfillment_status": {
             "type": "string",
@@ -27805,6 +28661,33 @@
             "format": "date-time",
             "nullable": true,
             "readOnly": true
+          },
+          "hospital_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FacilityBasicInfo"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "prescribed_by_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StaffMembershipBasicInfo"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "pharmacy_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FacilityBasicInfo"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
           }
         },
         "required": [
@@ -27812,10 +28695,14 @@
           "dispensed_at",
           "frequency",
           "fulfillment_status",
+          "hospital_info",
           "name",
+          "pharmacy_info",
+          "prescribed_by_info",
           "quantity",
           "route",
-          "sqid"
+          "sqid",
+          "status"
         ]
       },
       "PatientEmergency": {
@@ -27831,6 +28718,69 @@
         },
         "required": [
           "hin"
+        ]
+      },
+      "PatientFacility": {
+        "type": "object",
+        "description": "A hospital a patient has been to, with their last visit there and how many of\ntheir records it holds.",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TypeB40Enum"
+              }
+            ],
+            "readOnly": true
+          },
+          "street": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "country": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "last_visit": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "records_count": {
+            "type": "integer",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "city",
+          "country",
+          "last_visit",
+          "name",
+          "records_count",
+          "sqid",
+          "state",
+          "street",
+          "type"
         ]
       },
       "PatientFullInfo": {
@@ -27979,6 +28929,69 @@
           "hin",
           "is_active",
           "phone_num"
+        ]
+      },
+      "PatientLabTestItemRead": {
+        "type": "object",
+        "description": "An ordered test as its patient sees it: the result only once a doctor has\naccepted it, whatever kind of order the test was made in.",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "order_sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "test": {
+            "type": "integer"
+          },
+          "test_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabTest"
+              }
+            ],
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatusDfcEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "specimen_collected_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "rejection_reason": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "result_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabTestResultRead"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          }
+        },
+        "required": [
+          "order_sqid",
+          "rejection_reason",
+          "result_info",
+          "specimen_collected_at",
+          "sqid",
+          "status",
+          "test",
+          "test_info"
         ]
       },
       "PatientManagementMetrics": {
@@ -28132,6 +29145,72 @@
         "type": "string",
         "description": "* `somnolent` - Somnolent (Sleepy/Lethargic)\n* `confused_agitated` - Confused/Agitated\n* `temporarily_weak_paralyzed` - Temporarily Weak/Paralyzed\n* `awake_alert` - Awake and Alert"
       },
+      "PatientRecordEvent": {
+        "type": "object",
+        "description": "One record a patient may see, with the hospital it came from. It carries no\nstaff and no action: a record that shows a staff member says so itself.",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "record_type": {
+            "type": "string",
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "hospital_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FacilityBasicInfo"
+              }
+            ],
+            "readOnly": true
+          },
+          "open_as": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PatientRecordOpenAs"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "record": {
+            "type": "object",
+            "additionalProperties": {},
+            "nullable": true,
+            "readOnly": true
+          }
+        },
+        "required": [
+          "created_at",
+          "hospital_info",
+          "open_as",
+          "record",
+          "record_type",
+          "sqid"
+        ]
+      },
+      "PatientRecordOpenAs": {
+        "type": "object",
+        "description": "What the patient opens to read one record: the target type and its id.",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type"
+        ]
+      },
       "PatientSubscriptionSummary": {
         "type": "object",
         "description": "The patient's subscription, as their dashboard shows it.",
@@ -28258,6 +29337,98 @@
         "type": "string",
         "description": "* `active` - Active\n* `completed` - Completed"
       },
+      "PatientTimelineEntry": {
+        "type": "object",
+        "description": "One entry of a patient's timeline: a record, a check-in or an admission,\nwith the other two left null. `record` arrives already serialized, because a\npage of records is serialized together (once for each record type).",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PatientTimelineEntryTypeEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "record": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PatientRecordEvent"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "check_in": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PatientCheckInSummary"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "admission": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PatientAdmission"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "admission",
+          "check_in",
+          "record",
+          "time",
+          "type"
+        ]
+      },
+      "PatientTimelineEntryTypeEnum": {
+        "enum": [
+          "record",
+          "check-in",
+          "admission"
+        ],
+        "type": "string",
+        "description": "* `record` - record\n* `check-in` - check-in\n* `admission` - admission"
+      },
+      "PatientTrend": {
+        "type": "object",
+        "description": "A trend: one vital sign or one lab parameter over a range, oldest point first.\nA vital sign trend carries `metric` and a lab trend carries `parameter`. The points\nare `time` and `value`, or for blood pressure `time`, `systolic` and `diastolic`,\nor for a lab parameter `time`, `value` and `hospital_info`.",
+        "properties": {
+          "metric": {
+            "type": "string"
+          },
+          "parameter": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "range": {
+            "type": "string"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrendPoint"
+            },
+            "readOnly": true
+          }
+        },
+        "required": [
+          "points",
+          "range",
+          "unit"
+        ]
+      },
       "PatientVisitMetrics": {
         "type": "object",
         "description": "Reads the dict from `get_patient_visit_summary`, plus the patient.",
@@ -28306,7 +29477,7 @@
       },
       "PatientVisitTimelineEntry": {
         "type": "object",
-        "description": "One entry of a patient's visit timeline: an appointment or a check-in,\nwith the other left null.",
+        "description": "One entry of a patient's visit timeline: an appointment, a check-in or an\nadmission, with the others left null.",
         "properties": {
           "type": {
             "allOf": [
@@ -28338,9 +29509,19 @@
             ],
             "readOnly": true,
             "nullable": true
+          },
+          "admission": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PatientAdmission"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
           }
         },
         "required": [
+          "admission",
           "appointment",
           "check_in",
           "time",
@@ -28350,10 +29531,11 @@
       "PatientVisitTimelineEntryTypeEnum": {
         "enum": [
           "appointment",
-          "check-in"
+          "check-in",
+          "admission"
         ],
         "type": "string",
-        "description": "* `appointment` - appointment\n* `check-in` - check-in"
+        "description": "* `appointment` - appointment\n* `check-in` - check-in\n* `admission` - admission"
       },
       "PaymentProvider": {
         "type": "object",
@@ -32163,6 +33345,19 @@
           "value"
         ]
       },
+      "TrendPoint": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/VitalTrendPoint"
+          },
+          {
+            "$ref": "#/components/schemas/BloodPressureTrendPoint"
+          },
+          {
+            "$ref": "#/components/schemas/LabTrendPoint"
+          }
+        ]
+      },
       "TriagePriorityEnum": {
         "enum": [
           "emergency",
@@ -32439,13 +33634,14 @@
       },
       "ValueRate": {
         "type": "object",
+        "description": "A length of time: a number and one of the four duration units.",
         "properties": {
           "value": {
             "type": "number",
             "format": "double"
           },
           "rate": {
-            "type": "string"
+            "$ref": "#/components/schemas/RateEnum"
           }
         },
         "required": [
@@ -32587,6 +33783,16 @@
             "readOnly": true,
             "nullable": true
           },
+          "systolic": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "diastolic": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
           "temp": {
             "type": "number",
             "format": "double",
@@ -32674,6 +33880,7 @@
           "blood_pressure",
           "bmi",
           "created_at",
+          "diastolic",
           "heart_rate",
           "height",
           "hospital_info",
@@ -32685,6 +33892,7 @@
           "spo2",
           "sqid",
           "staff_info",
+          "systolic",
           "temp",
           "weight"
         ]
@@ -32693,33 +33901,51 @@
         "type": "object",
         "description": "Only the vital signs the doctor chose for the task may be recorded.\n`notes` is free text and always allowed.",
         "properties": {
-          "blood_pressure": {
-            "type": "string",
+          "systolic": {
+            "type": "integer",
+            "maximum": 300,
+            "minimum": 50,
+            "nullable": true
+          },
+          "diastolic": {
+            "type": "integer",
+            "maximum": 200,
+            "minimum": 20,
             "nullable": true
           },
           "temp": {
             "type": "number",
             "format": "double",
+            "maximum": 45,
+            "minimum": 25,
             "nullable": true
           },
           "resp_rate": {
             "type": "number",
             "format": "double",
+            "maximum": 80,
+            "minimum": 4,
             "nullable": true
           },
           "height": {
             "type": "number",
             "format": "double",
+            "maximum": 250,
+            "minimum": 20,
             "nullable": true
           },
           "weight": {
             "type": "number",
             "format": "double",
+            "maximum": 500,
+            "minimum": 0.3,
             "nullable": true
           },
           "heart_rate": {
             "type": "number",
             "format": "double",
+            "maximum": 300,
+            "minimum": 20,
             "nullable": true
           },
           "spo2": {
@@ -32762,6 +33988,16 @@
             "readOnly": true,
             "nullable": true
           },
+          "systolic": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
+          "diastolic": {
+            "type": "integer",
+            "readOnly": true,
+            "nullable": true
+          },
           "temp": {
             "type": "number",
             "format": "double",
@@ -32849,6 +34085,7 @@
           "blood_pressure",
           "bmi",
           "created_at",
+          "diastolic",
           "heart_rate",
           "height",
           "hospital_info",
@@ -32860,6 +34097,7 @@
           "spo2",
           "sqid",
           "staff_info",
+          "systolic",
           "temp",
           "weight"
         ]
@@ -33026,33 +34264,51 @@
       "VitalSignsWrite": {
         "type": "object",
         "properties": {
-          "blood_pressure": {
-            "type": "string",
+          "systolic": {
+            "type": "integer",
+            "maximum": 300,
+            "minimum": 50,
+            "nullable": true
+          },
+          "diastolic": {
+            "type": "integer",
+            "maximum": 200,
+            "minimum": 20,
             "nullable": true
           },
           "temp": {
             "type": "number",
             "format": "double",
+            "maximum": 45,
+            "minimum": 25,
             "nullable": true
           },
           "resp_rate": {
             "type": "number",
             "format": "double",
+            "maximum": 80,
+            "minimum": 4,
             "nullable": true
           },
           "height": {
             "type": "number",
             "format": "double",
+            "maximum": 250,
+            "minimum": 20,
             "nullable": true
           },
           "weight": {
             "type": "number",
             "format": "double",
+            "maximum": 500,
+            "minimum": 0.3,
             "nullable": true
           },
           "heart_rate": {
             "type": "number",
             "format": "double",
+            "maximum": 300,
+            "minimum": 20,
             "nullable": true
           },
           "spo2": {
@@ -33072,6 +34328,25 @@
             "nullable": true
           }
         }
+      },
+      "VitalTrendPoint": {
+        "type": "object",
+        "description": "One reading of a vital sign on a trend.",
+        "properties": {
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "value": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "time",
+          "value"
+        ]
       },
       "VolumePerBagEnum": {
         "enum": [

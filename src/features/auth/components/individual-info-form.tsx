@@ -1,9 +1,9 @@
+import { useEffect } from "react";
 import { CaretRightIcon, EnvelopeSimpleIcon, PhoneIcon } from "@phosphor-icons/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { DateInput } from "@/components/date-input";
 import { CodeGoesHere } from "@/components/code-goes-here";
-import { OptionalHint } from "@/components/optional-hint";
 import { RequiredMark } from "@/components/required-mark";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -38,10 +38,13 @@ export function IndividualInfoForm({
   step,
   totalSteps,
   defaultValues,
+  phoneError,
   onContinue,
 }: {
   step: number;
   totalSteps: number;
+  /** Why the phone was refused after the code (another account holds it), shown on the field. */
+  phoneError?: string;
   /** Answers from an earlier visit to this step, e.g. after "Change" on the next one. */
   defaultValues?: IndividualInfoValues;
   onContinue: (values: IndividualInfoValues) => void | Promise<void>;
@@ -59,6 +62,9 @@ export function IndividualInfoForm({
   });
   const { errors, isSubmitting } = form.formState;
   const method = useWatch({ control: form.control, name: "contact.method" });
+  useEffect(() => {
+    if (phoneError) form.setError("contact.phone", { message: phoneError });
+  }, [form, phoneError]);
 
   function switchContact() {
     form.setValue("contact.method", method === "phone" ? "email" : "phone");
@@ -183,59 +189,57 @@ export function IndividualInfoForm({
             )}
           />
 
-          {/* The code goes to the chosen one (the phone first), which is required; the other is optional. */}
-          <Field data-invalid={!!errors.contact?.phone}>
-            <FieldLabel htmlFor="phone" className="gap-1">
-              Phone Number {method === "phone" ? <RequiredMark /> : <OptionalHint />}
-            </FieldLabel>
-            <InputGroup className="bg-card">
-              <InputGroupInput
-                id="phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel-national"
-                placeholder={NIGERIAN_MOBILE_PLACEHOLDER}
-                aria-required={method === "phone"}
-                aria-invalid={!!errors.contact?.phone}
-                {...form.register("contact.phone")}
-              />
-              <InputGroupAddon>
-                <PhoneIcon />
-              </InputGroupAddon>
-            </InputGroup>
-            <FieldError errors={[errors.contact?.phone]} />
-            {method === "phone" && (
+          {/* One contact (the phone first): it gets the code and becomes the login. */}
+          {method === "phone" ? (
+            <Field data-invalid={!!errors.contact?.phone}>
+              <FieldLabel htmlFor="phone" className="gap-1">
+                Phone Number <RequiredMark />
+              </FieldLabel>
+              <InputGroup className="bg-card">
+                <InputGroupInput
+                  id="phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel-national"
+                  placeholder={NIGERIAN_MOBILE_PLACEHOLDER}
+                  aria-required
+                  aria-invalid={!!errors.contact?.phone}
+                  {...form.register("contact.phone")}
+                />
+                <InputGroupAddon>
+                  <PhoneIcon />
+                </InputGroupAddon>
+              </InputGroup>
+              <FieldError errors={[errors.contact?.phone]} />
               <CodeGoesHere onSwitch={switchContact} switchLabel="Use email instead">
-                We’ll text your code to this number.
+                We’ll text your code to this number. You can add an email later.
               </CodeGoesHere>
-            )}
-          </Field>
-
-          <Field data-invalid={!!errors.contact?.email}>
-            <FieldLabel htmlFor="email" className="gap-1">
-              Email {method === "email" ? <RequiredMark /> : <OptionalHint />}
-            </FieldLabel>
-            <InputGroup className="bg-card">
-              <InputGroupInput
-                id="email"
-                type="email"
-                autoComplete="email"
-                placeholder="you@email.com"
-                aria-required={method === "email"}
-                aria-invalid={!!errors.contact?.email}
-                {...form.register("contact.email")}
-              />
-              <InputGroupAddon>
-                <EnvelopeSimpleIcon />
-              </InputGroupAddon>
-            </InputGroup>
-            <FieldError errors={[errors.contact?.email]} />
-            {method === "email" && (
+            </Field>
+          ) : (
+            <Field data-invalid={!!errors.contact?.email}>
+              <FieldLabel htmlFor="email" className="gap-1">
+                Email <RequiredMark />
+              </FieldLabel>
+              <InputGroup className="bg-card">
+                <InputGroupInput
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@email.com"
+                  aria-required
+                  aria-invalid={!!errors.contact?.email}
+                  {...form.register("contact.email")}
+                />
+                <InputGroupAddon>
+                  <EnvelopeSimpleIcon />
+                </InputGroupAddon>
+              </InputGroup>
+              <FieldError errors={[errors.contact?.email]} />
               <CodeGoesHere onSwitch={switchContact} switchLabel="Use phone number instead">
-                We’ll email your code to this address.
+                We’ll email your code to this address. You can add a phone number later.
               </CodeGoesHere>
-            )}
-          </Field>
+            </Field>
+          )}
 
           <Controller
             name="acceptTerms"

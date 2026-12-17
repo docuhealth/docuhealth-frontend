@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { toIsoDate } from "@/lib/date-input";
 import { ADULT_AGE } from "@/lib/format";
+import { homeContactShape } from "@/lib/home-contact";
 import { isNigerianMobile, NIGERIAN_MOBILE_MESSAGE } from "@/lib/phone";
 import {
   type CancellationReason,
@@ -19,9 +20,10 @@ const required = (message: string) => z.string().trim().min(1, message);
 export const CODE_LENGTH = 6;
 
 /**
- * The Register Patient dialog, all three steps: who the patient is, the code sent to their phone
- * or email (`verifyBy`, which also becomes their login), then their NIN and the password for
- * their account. The API needs a date of birth. As at patient sign-up, a phone must be Nigerian.
+ * The Register Patient dialog, all three steps: who the patient is and one contact, the code sent
+ * to it (`verifyBy` says which: it also becomes their login), then their address, emergency
+ * contact, NIN and the password for their account. The API needs a date of birth. As at patient
+ * sign-up, a phone must be Nigerian.
  */
 const patientFields = {
   firstName: required("Enter the patient's first name"),
@@ -33,9 +35,10 @@ const patientFields = {
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a date as DD/MM/YYYY")
     .refine((date) => date <= toIsoDate(new Date()), "That date hasn’t come yet"),
-  // Checked together with `verifyBy` (`contactRule`): the chosen one is required.
+  // Checked together with `verifyBy` (`contactRule`): only the chosen one is taken.
   email: z.string().trim(),
   phone: z.string().trim(),
+  ...homeContactShape,
   /** Which contact gets the code and becomes the login: the phone unless switched. */
   verifyBy: z.enum(["phone", "email"]),
   code: z
@@ -50,22 +53,23 @@ const patientFields = {
 };
 
 /**
- * The contact the code goes to (`verifyBy`) is required; the other is optional, but checked when
- * given. Runs on step 1, while the later steps' fields are still empty.
+ * The one contact (`verifyBy`), which the code goes to, is required; the other isn't taken (16 Dec
+ * handoff: one contact at sign-up, the other added later). Runs on step 1, while the later steps'
+ * fields are still empty.
  */
 function contactRule(
   values: { email: string; phone: string; verifyBy: "phone" | "email" },
   context: z.RefinementCtx,
 ) {
   const { email, phone, verifyBy } = values;
-  if (phone ? !isNigerianMobile(phone) : verifyBy === "phone") {
+  if (verifyBy === "phone" && !isNigerianMobile(phone)) {
     context.addIssue({
       code: "custom",
       path: ["phone"],
       message: phone ? NIGERIAN_MOBILE_MESSAGE : "Enter the phone number the code should go to",
     });
   }
-  if (email ? !z.email().safeParse(email).success : verifyBy === "email") {
+  if (verifyBy === "email" && !z.email().safeParse(email).success) {
     context.addIssue({
       code: "custom",
       path: ["email"],

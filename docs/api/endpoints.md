@@ -267,12 +267,15 @@ Request and response shapes are in `openapi.json` (`components.schemas`).
 | GET | `/api/records/admissions/{sqid}/fluid-balance` |
 | GET | `/api/records/admissions/{sqid}/records` |
 | POST | `/api/records/admissions/{sqid}/seizure-events` |
+| GET | `/api/records/admissions/mine/{sqid}/records` |
 | POST | `/api/records/care-plans` |
 | POST | `/api/records/case-notes` |
 | GET | `/api/records/check-ins/{sqid}/records` |
+| GET | `/api/records/check-ins/mine/{sqid}/records` |
 | GET | `/api/records/discharge-forms/mine/{sqid}` |
 | POST | `/api/records/drug-charts` |
 | GET | `/api/records/events/{sqid}` |
+| GET | `/api/records/facilities/mine` |
 | GET | `/api/records/patients/{hin}/admission-notes` |
 | GET | `/api/records/patients/{hin}/case-notes` |
 | GET | `/api/records/patients/{hin}/events` |
@@ -288,6 +291,8 @@ Request and response shapes are in `openapi.json` (`components.schemas`).
 | GET | `/api/records/soap-notes` |
 | GET | `/api/records/soap-notes/mine/{sqid}` |
 | GET | `/api/records/summaries` |
+| GET | `/api/records/timeline/mine` |
+| GET | `/api/records/trends/mine` |
 | GET | `/api/records/vital-signs/mine` |
 | POST | `/api/records/vital-signs/requests` |
 | POST | `/api/records/vital-signs/requests/{request_sqid}/process` |

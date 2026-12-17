@@ -103,6 +103,49 @@ function clearMockNextStep() {
 /** Reset passes handed out by the code check, each good for one reset. */
 const resetPasses = new Set<string>();
 
+/**
+ * Sign-up's one contact (16 Dec handoff): exactly one of `email` and `phone`, else a 400 on
+ * `email`; a phone ending 9999 is held by another account ("cannot be used", a 400 on `phone`).
+ */
+export function oneSignupContact(body: { email?: string; phone?: string }): string | Response {
+  const { email, phone } = body;
+  if (!!email === !!phone) {
+    return HttpResponse.json(
+      { email: ["Send either an email or a phone number, not both."] },
+      { status: 400 },
+    );
+  }
+  if (phone && heldPhone(phone)) return phoneCantBeUsed();
+  return (email ?? phone) as string;
+}
+
+/** A phone another account holds, in the mock: any ending 9999. */
+export const heldPhone = (phone: string) => phone.replace(/\D/g, "").endsWith("9999");
+
+export const phoneCantBeUsed = () =>
+  HttpResponse.json(
+    { phone: ["This phone number cannot be used. Try another one."] },
+    { status: 400 },
+  );
+
+/** Finishing a sign-up needs the address and emergency contact now (16 Dec handoff). */
+export function missingHomeContact(body: Record<string, unknown>): Response | null {
+  const missing = [
+    "street",
+    "city",
+    "state",
+    "country",
+    "emergency_contact_name",
+    "emergency_contact_phone",
+  ].filter((key) => !body[key]);
+  return missing.length
+    ? HttpResponse.json(
+        Object.fromEntries(missing.map((key) => [key, ["This field is required."]])),
+        { status: 400 },
+      )
+    : null;
+}
+
 export const authHandlers = [
   http.post(api("/api/auth/login"), async ({ request }) => {
     const body = (await request.json()) as {
@@ -205,12 +248,9 @@ export const authHandlers = [
   }),
 
   http.post(api("/api/auth/signup"), async ({ request }) => {
-    const body = (await request.json()) as {
-      email?: string;
-      phone?: string;
-      verify_by?: "email" | "phone";
-    };
-    const contact = (body.verify_by === "phone" ? body.phone : body.email) ?? "";
+    const body = (await request.json()) as { email?: string; phone?: string };
+    const contact = oneSignupContact(body);
+    if (contact instanceof Response) return contact;
     const refused = tooSoon(contact);
     if (refused) return refused;
     selfSignups.add(contact);
@@ -222,10 +262,9 @@ export const authHandlers = [
     const body = (await request.clone().json()) as {
       email?: string;
       phone?: string;
-      verify_by?: "email" | "phone";
       code?: string;
     };
-    const contact = (body.verify_by === "phone" ? body.phone : body.email) ?? "";
+    const contact = body.phone ?? body.email ?? "";
     if (!selfSignups.has(contact)) return undefined;
     if (body.code === WRONG_CODE) return invalidCode();
     if (/^(exists|old)@/i.test(contact)) return accountExists();
@@ -251,8 +290,10 @@ export const authHandlers = [
     return HttpResponse.json({ email });
   }),
 
-  http.post(api("/api/auth/signup/complete"), () =>
-    HttpResponse.json({
+  http.post(api("/api/auth/signup/complete"), async ({ request }) => {
+    const missing = missingHomeContact((await request.json()) as Record<string, unknown>);
+    if (missing) return missing;
+    return HttpResponse.json({
       status: "success",
       message: "Account created",
       data: {
@@ -260,8 +301,8 @@ export const authHandlers = [
         next_step: null,
         acting_as: [{ type: "self" }],
       },
-    }),
-  ),
+    });
+  }),
 
   // The same answer whether or not the account exists, as the API does.
   http.post(api("/api/auth/forgot-password"), async ({ request }) => {

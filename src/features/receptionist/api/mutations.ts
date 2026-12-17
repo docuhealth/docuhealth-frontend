@@ -23,6 +23,7 @@ import {
   signedUpPatientSchema,
   signupTokenSchema,
 } from "@/features/receptionist/api/schemas";
+import { homeContactBody, type HomeContactValues } from "@/lib/home-contact";
 
 // The front desk's actions on the real API. Those the design has but the API can't do yet fail
 // with NotAvailableYetError (TODO(api); see docs/backend-gaps-v2-migration.md, section 7).
@@ -126,8 +127,12 @@ export function useAnswerAppointmentRequest() {
   });
 }
 
-/** Which of the patient's contacts gets the signup code and becomes their login. */
+/** The patient's one contact at sign-up: it gets the code and becomes their login. */
 export type VerifyBy = "phone" | "email";
+
+/** Only the chosen contact: sending both is a 400 (16 Dec handoff). */
+const oneContact = ({ email, phone }: { email: string; phone: string }, verifyBy: VerifyBy) =>
+  verifyBy === "phone" ? { phone } : { email };
 
 /** Step 1 of registering someone at the desk: who they are and how to reach them. */
 type SignupDetails = {
@@ -159,9 +164,7 @@ export function useSendSignupCode() {
           middlename: details.otherName || undefined,
           gender: genderOf(details.sex),
           dob: details.dateOfBirth,
-          email: details.email || undefined,
-          phone: details.phone || undefined,
-          verify_by: verifyBy,
+          ...oneContact(details, verifyBy),
         },
       }),
   });
@@ -187,25 +190,27 @@ export function useVerifySignupCode() {
       request(signupTokenSchema, {
         method: "POST",
         url: "/api/auth/signup/verify-code",
-        data: { email: email || undefined, phone: phone || undefined, verify_by: verifyBy, code },
+        data: { ...oneContact({ email, phone }, verifyBy), code },
       }),
   });
 }
 
-/** Step 3: the NIN and password. The details went in step 1. */
+/** Step 3: address, emergency contact, NIN and password. The details went in step 1. */
 function completeSignup({
   nin,
   password,
   verificationToken,
+  home,
 }: {
   nin: string;
   password: string;
   verificationToken: string;
+  home: HomeContactValues;
 }) {
   return request(signedUpPatientSchema, {
     method: "POST",
     url: "/api/auth/signup/desk/complete",
-    data: { signup_token: verificationToken, nin, password },
+    data: { signup_token: verificationToken, nin, password, ...homeContactBody(home) },
   });
 }
 
@@ -215,7 +220,12 @@ export function useRegisterPatient() {
 
   return useMutation({
     mutationFn: (
-      patient: SignupDetails & { nin: string; password: string; verificationToken: string },
+      patient: SignupDetails & {
+        nin: string;
+        password: string;
+        verificationToken: string;
+        home: HomeContactValues;
+      },
     ) => completeSignup(patient),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: receptionistKeys.all }),
   });
@@ -351,6 +361,7 @@ export function useRegisterGuardian() {
         nin: string;
         password: string;
         verificationToken: string;
+        home: HomeContactValues;
       },
     ) => completeSignup(guardian),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: receptionistKeys.all }),

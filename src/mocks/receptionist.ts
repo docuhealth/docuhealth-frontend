@@ -1,6 +1,6 @@
 import { HttpResponse, http } from "msw";
 import { env } from "@/env";
-import { maskContact } from "@/mocks/auth";
+import { maskContact, missingHomeContact, oneSignupContact } from "@/mocks/auth";
 import { arms, armStaff, colleagues } from "@/mocks/staff";
 import type {
   AppointmentList,
@@ -979,10 +979,10 @@ export const receptionistHandlers = [
       dob?: string;
       email?: string;
       phone?: string;
-      verify_by?: "email" | "phone";
     };
     if (!body.dob) return HttpResponse.json({ dob: ["This field is required."] }, { status: 400 });
-    const contact = (body.verify_by === "phone" ? body.phone : body.email) ?? "";
+    const contact = oneSignupContact(body);
+    if (contact instanceof Response) return contact;
     signups.set(contact, {
       firstname: body.firstname,
       lastname: body.lastname,
@@ -991,13 +991,12 @@ export const receptionistHandlers = [
     return HttpResponse.json({ detail: "We sent you a code.", destination: maskContact(contact) });
   }),
   http.post(api("/api/auth/signup/verify-code"), async ({ request }) => {
-    const { email, phone, verify_by, code } = (await request.json()) as {
+    const { email, phone, code } = (await request.json()) as {
       email?: string;
       phone?: string;
-      verify_by?: string;
       code: string;
     };
-    const contact = (verify_by === "phone" ? phone : email) ?? "";
+    const contact = phone ?? email ?? "";
     const signup = signups.get(contact);
     if (code !== VERIFICATION_CODE || !signup) {
       return HttpResponse.json({ code: ["Wrong, expired or used code."] }, { status: 400 });
@@ -1013,9 +1012,12 @@ export const receptionistHandlers = [
     return HttpResponse.json({ signup_token: signup.token });
   }),
   http.post(api("/api/auth/signup/desk/complete"), async ({ request }) => {
-    const { signup_token, nin } = (await request.json()) as { signup_token: string; nin?: string };
+    const body = (await request.json()) as Record<string, unknown>;
+    const { signup_token, nin } = body as { signup_token: string; nin?: string };
     const signup = [...signups.values()].find(({ token }) => token === signup_token);
     if (!signup) return HttpResponse.json({ detail: "Invalid signup token." }, { status: 400 });
+    const missing = missingHomeContact(body);
+    if (missing) return missing;
     // As the API does, a NIN another patient holds is refused (`11111111111` here).
     if (nin === "11111111111") {
       return HttpResponse.json(

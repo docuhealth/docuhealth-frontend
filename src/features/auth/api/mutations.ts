@@ -121,9 +121,9 @@ export interface StartPatientSignupInput {
   middlename?: string;
   gender: "male" | "female";
   dob: string;
+  /** Exactly one of `email` and `phone` (both, or neither, is a 400). */
   email?: string;
   phone?: string;
-  verify_by?: "email" | "phone";
 }
 
 /** Step 1: the API texts or emails a code, and says where (masked) in `destination`. */
@@ -141,7 +141,6 @@ export function useStartPatientSignup() {
 export interface VerifyPatientSignupCodeInput {
   email?: string;
   phone?: string;
-  verify_by?: "email" | "phone";
   code: string;
 }
 
@@ -160,6 +159,12 @@ export interface CompletePatientSignupInput {
   signup_token: string;
   nin: string;
   password: string;
+  street: string;
+  city: string;
+  state: string;
+  country: string;
+  emergency_contact_name: string;
+  emergency_contact_phone: string;
 }
 
 export function useCompletePatientSignup() {

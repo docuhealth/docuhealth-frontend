@@ -142,7 +142,17 @@ describe("Patient sign-up", () => {
     if (terms.getAttribute("aria-checked") !== "true") await user.click(terms);
   }
 
-  it("asks for a Nigerian phone number and an email, and texts the code to the phone", async () => {
+  /** Step 3: the address and emergency contact. */
+  async function fillHome(user: User) {
+    await fill(user, await screen.findByLabelText(/Street address/), "12 Allen Avenue");
+    await fill(user, screen.getByLabelText(/City or town/), "Ikeja");
+    await fill(user, screen.getByLabelText(/^State/), "Lagos");
+    await fill(user, screen.getByLabelText(/Emergency contact’s name/), "Chidi Okonkwo");
+    await fill(user, screen.getByLabelText(/Emergency contact’s phone/), "+44 20 7946 0958");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+  }
+
+  it("asks for one contact, a Nigerian phone first, and texts the code to it", async () => {
     let sent: Record<string, unknown> | undefined;
     server.use(
       http.post(`${env.VITE_API_URL}/api/auth/signup`, async ({ request }) => {
@@ -152,8 +162,11 @@ describe("Patient sign-up", () => {
     );
     const { user } = renderWithRouter(<IndividualSignUp />);
     await fillDetails(user);
-    expect(screen.getByText("We’ll text your code to this number.")).toBeInTheDocument();
-    await fill(user, screen.getByLabelText(/Email/), "ada@example.com");
+    expect(
+      screen.getByText("We’ll text your code to this number. You can add an email later."),
+    ).toBeInTheDocument();
+    // One contact: no email field until they switch to it.
+    expect(screen.queryByLabelText(/Email/)).toBeNull();
 
     await fill(user, screen.getByLabelText(/Phone Number/), "0803 123");
     await user.click(screen.getByRole("button", { name: "Continue" }));
@@ -167,12 +180,10 @@ describe("Patient sign-up", () => {
       await screen.findByText("Enter the 6-digit code sent by SMS to +234••••••4567"),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Send again in/ })).toBeDisabled();
-    // Both are sent; verify_by says which one gets the code.
-    expect(sent).toMatchObject({
-      phone: "0803 123 4567",
-      email: "ada@example.com",
-      verify_by: "phone",
-    });
+    // Only the phone is sent: both is a 400.
+    expect(sent).toMatchObject({ phone: "0803 123 4567" });
+    expect(sent).not.toHaveProperty("email");
+    expect(sent).not.toHaveProperty("verify_by");
 
     // "Edit number" goes back to step 1 with the number kept.
     await user.click(screen.getByRole("button", { name: "Edit number" }));
@@ -183,9 +194,10 @@ describe("Patient sign-up", () => {
     const { user } = renderWithRouter(<IndividualSignUp />);
     await fillDetails(user);
     await user.click(screen.getByRole("button", { name: "Use email instead" }));
-    expect(screen.getByText("We’ll email your code to this address.")).toBeInTheDocument();
-    // The phone is still required and sent, even when the code goes to the email.
-    await fill(user, screen.getByLabelText(/Phone Number/), "0803 123 4567");
+    expect(
+      screen.getByText("We’ll email your code to this address. You can add a phone number later."),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Phone Number/)).toBeNull();
     await fill(user, screen.getByLabelText(/Email/), "exists@example.com");
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
@@ -220,7 +232,6 @@ describe("Patient sign-up", () => {
     const { user } = renderWithRouter(<IndividualSignUp />);
     await fillDetails(user);
     await fill(user, screen.getByLabelText(/Phone Number/), "0803 123 4567");
-    await fill(user, screen.getByLabelText(/Email/), "ada@example.com");
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
     await user.type(await screen.findByLabelText("Verification code"), "123456");
@@ -232,15 +243,23 @@ describe("Patient sign-up", () => {
     expect(screen.queryByRole("link", { name: "Finish an earlier sign-up" })).toBeNull();
   });
 
-  it("ends with the HIN and a way to the login page, without signing them in", async () => {
+  it("takes the address and emergency contact, then ends with the HIN and the way to log in", async () => {
+    let completed: Record<string, unknown> | undefined;
+    server.events.on("request:start", async ({ request }) => {
+      if (request.url.endsWith("/api/auth/signup/complete")) {
+        completed = (await request.clone().json()) as Record<string, unknown>;
+      }
+    });
     const { user } = renderWithRouter(<IndividualSignUp />);
     await fillDetails(user);
     await fill(user, screen.getByLabelText(/Phone Number/), "0803 123 4567");
-    await fill(user, screen.getByLabelText(/Email/), "ada@example.com");
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
     await user.type(await screen.findByLabelText("Verification code"), "123456");
     await user.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(await screen.findByText("Address & emergency contact")).toBeInTheDocument();
+    await fillHome(user);
 
     await fill(user, await screen.findByRole("textbox", { name: /^NIN/ }), "12345678901");
     await fill(user, screen.getByLabelText(/^Password/), "Password123!");
@@ -252,5 +271,25 @@ describe("Patient sign-up", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Log in" })).toBeInTheDocument();
     expect(useAuthStore.getState().session).toBeNull();
+    expect(completed).toMatchObject({
+      street: "12 Allen Avenue",
+      city: "Ikeja",
+      state: "Lagos",
+      country: "Nigeria",
+      emergency_contact_name: "Chidi Okonkwo",
+      emergency_contact_phone: "+44 20 7946 0958",
+    });
+    server.events.removeAllListeners();
+  });
+
+  it("says only that a phone can't be used when another account holds it", async () => {
+    const { user } = renderWithRouter(<IndividualSignUp />);
+    await fillDetails(user);
+    await fill(user, screen.getByLabelText(/Phone Number/), "0803 123 9999");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(
+      await screen.findByText("This phone number can’t be used. Try another one."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("You already have an account")).toBeNull();
   });
 });
