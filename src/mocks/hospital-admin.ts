@@ -101,7 +101,8 @@ const adults = (
     state: "Lagos",
     country: "Nigeria",
     email: `${firstname}.${lastname}@email.com`.toLowerCase(),
-    contact_email: null,
+    emergency_contact_name: "Ngozi Okafor",
+    emergency_contact_phone: "+2348029876543",
     payment_provider: { type: coverage, provider: null, member_id: null, updated_at: null },
   };
 });
@@ -120,7 +121,8 @@ type MockPatientInfo = {
   state: string | null;
   country: string | null;
   email?: string;
-  contact_email: string | null;
+  emergency_contact_name: string;
+  emergency_contact_phone: string;
   payment_provider: { type: string; provider: null; member_id: null; updated_at: string | null };
 };
 
@@ -149,7 +151,8 @@ export const patients: MockPatientInfo[] = [
     city: null,
     state: null,
     country: null,
-    contact_email: null,
+    emergency_contact_name: "Ngozi Okafor",
+    emergency_contact_phone: "+2348029876543",
     payment_provider: { type: "private", provider: null, member_id: null, updated_at: null },
   },
 ];

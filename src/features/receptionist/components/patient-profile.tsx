@@ -18,6 +18,7 @@ import { CountTab, CountTabsList } from "@/components/dashboard/count-tabs";
 import { DashboardTable, PersonCell } from "@/components/dashboard/dashboard-table";
 import { FilterSelect } from "@/components/dashboard/filter-select";
 import { PersonAvatar } from "@/components/dashboard/person-avatar";
+import { EmergencyContactRow } from "@/components/dashboard/emergency-contact-row";
 import { InfoRow, ProfileCard } from "@/components/dashboard/profile-card";
 import { StatCard, StatGrid } from "@/components/dashboard/stat-card";
 import { StatusPill } from "@/components/dashboard/status-pill";
@@ -202,6 +203,7 @@ export function PatientProfile({ patientId }: { patientId: string }) {
               <InfoRow icon={<MapPinIcon />} label="Home Address">
                 {patient.address ?? "—"}
               </InfoRow>
+              <EmergencyContactRow contact={patient.emergencyContact} />
               <InfoRow icon={<StethoscopeIcon />} label="Assigned Doctor">
                 {patient.assignedDoctor ?? "—"}
               </InfoRow>

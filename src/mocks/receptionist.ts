@@ -305,6 +305,8 @@ const registered: MockPatient[] = (
     phone: `0803${String(4_567_890 + index * 1_111).padStart(7, "0")}`,
     email: `${name.toLowerCase().replace(" ", ".")}@email.com`,
     address: "24 Allen Avenue, Ikeja, Lagos",
+    // Children have none of their own; their guardian is called.
+    emergencyContact: age < 18 ? null : { name: "Ngozi Okafor", phone: "+2348029876543" },
     assignedDoctor: "Dr. Sarah Adeyemi",
     lastVisit: latest ? { at: latest.checkedInAt, department: "General Medicine" } : null,
     lastCheckIn: latest ? { at: latest.checkedInAt, status: latest.status } : null,
@@ -332,6 +334,7 @@ function newPatientRecord(id: string, hin: string, name: string, sex: Sex): Mock
     phone: null,
     email: null,
     address: null,
+    emergencyContact: null,
     assignedDoctor: null,
     lastVisit: null,
     lastCheckIn: null,
@@ -505,7 +508,8 @@ function readPatient(patient: MockPatient) {
     state: patient.address ? "Lagos" : null,
     country: patient.address ? "Nigeria" : null,
     email: patient.email,
-    contact_email: null,
+    emergency_contact_name: "Ngozi Okafor",
+    emergency_contact_phone: "+2348029876543",
     payment_provider: {
       type: patient.coverage === "nhis" ? "company" : patient.coverage,
       provider: null,

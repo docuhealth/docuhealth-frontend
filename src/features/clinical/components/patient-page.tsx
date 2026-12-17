@@ -9,6 +9,7 @@ import {
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { PersonAvatar } from "@/components/dashboard/person-avatar";
+import { EmergencyContactRow } from "@/components/dashboard/emergency-contact-row";
 import { InfoRow, ProfileCard } from "@/components/dashboard/profile-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { patientInfoQuery, visitQuery } from "@/features/clinical/api/queries";
@@ -146,6 +147,7 @@ function PatientDetails({ visit, now }: { visit: Visit; now: Date }) {
           <InfoRow icon={<MapPinIcon />} label="Home address">
             {patient.address ?? "—"}
           </InfoRow>
+          <EmergencyContactRow contact={patient.emergencyContact} />
           {visit.kind === "admission" && (
             <InfoRow icon={<BedIcon />} label="Ward · Bed">
               {[visit.ward, visit.bed && `Bed ${visit.bed}`].filter(Boolean).join(" · ") || "—"}

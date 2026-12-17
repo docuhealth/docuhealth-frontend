@@ -30,6 +30,7 @@ import { CountTab, CountTabsList } from "@/components/dashboard/count-tabs";
 import { FilterSelect } from "@/components/dashboard/filter-select";
 import { LinkedPatients } from "@/features/hospital-admin/components/linked-patients";
 import { PersonAvatar } from "@/components/dashboard/person-avatar";
+import { EmergencyContactRow } from "@/components/dashboard/emergency-contact-row";
 import { InfoRow, ProfileCard } from "@/components/dashboard/profile-card";
 import { Figure } from "@/components/dashboard/figure";
 import { StatCard, StatGrid } from "@/components/dashboard/stat-card";
@@ -158,6 +159,7 @@ export function PatientProfile({ patientId }: { patientId: string }) {
             <InfoRow icon={<MapPinIcon />} label="Home Address">
               {patient.address ?? "—"}
             </InfoRow>
+            <EmergencyContactRow contact={patient.emergencyContact} />
             <InfoRow icon={<StethoscopeIcon />} label="Assigned Doctor">
               {/* TODO(api): no endpoint says who the patient's doctor is. */}
               {patient.assignedDoctor ?? "—"}

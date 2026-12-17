@@ -33,6 +33,7 @@ import {
   visitTimelineSchema,
 } from "@/features/receptionist/api/schemas";
 import { compareTimes } from "@/lib/compare-times";
+import { toNigerianE164 } from "@/lib/phone";
 
 // The front desk on the real API (docs/api/openapi.json). Where the API has no endpoint, filter or
 // field yet, it's marked TODO(api); see docs/backend-gaps-v2-migration.md, section 7.
@@ -179,7 +180,12 @@ export const appointmentListQuery = (day: AppointmentDay, search: string) =>
       const [page, ...counts] = await Promise.all([
         request(appointmentPageSchema, {
           url: APPOINTMENTS_URL,
-          params: { ...dayParams(day), search: search || undefined, page: 1, size: 20 },
+          params: {
+            ...dayParams(day),
+            search: toNigerianE164(search) || undefined,
+            page: 1,
+            size: 20,
+          },
         }),
         ...days.map((tab) =>
           request(countOnlySchema, {
@@ -292,7 +298,7 @@ async function fetchQueue(search: string): Promise<ReceptionQueue> {
   // reads the newest 100 and drops the closed ones here; open check-ins are the newest anyway.
   const { items } = await request(checkInPageSchema, {
     url: "/api/hospital-ops/patients-check-ins",
-    params: { search: search || undefined, page: 1, size: 100 },
+    params: { search: toNigerianE164(search) || undefined, page: 1, size: 100 },
   });
   const now = Date.now();
   return {

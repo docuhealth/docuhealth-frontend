@@ -258,6 +258,8 @@ const patientProfileSchema = z.object({
   phone: z.string().nullable(),
   email: z.email().nullable(),
   address: z.string().nullable(),
+  /** Who to call in an emergency, as the patient gave it; read-only here. */
+  emergencyContact: z.object({ name: z.string(), phone: z.string().nullable() }).nullable(),
   /** e.g. "Dr. Sarah Adeyemi"; `null` until one is assigned. */
   assignedDoctor: z.string().nullable(),
   /** Check-ins and attended appointments at this hospital, all time. */
@@ -527,6 +529,7 @@ export function toPatientProfile(
     ...toFoundPatient(patient),
     coverage,
     address: patient.address,
+    emergencyContact: patient.emergencyContact,
     assignedDoctor: null,
     totalVisits: metrics.total_visits,
     lastVisit: metrics.last_visit ? { at: metrics.last_visit, department: null } : null,

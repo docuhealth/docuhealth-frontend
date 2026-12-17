@@ -40,6 +40,7 @@ import {
   wardManagePageSchema,
   wardPageSchema,
 } from "@/features/hospital-admin/api/schemas";
+import { toNigerianE164 } from "@/lib/phone";
 
 // The hospital admin on the real API (docs/api/openapi.json). Where the API has no endpoint,
 // filter or field yet, it's marked TODO(api); see docs/backend-gaps-v2-migration.md, section 7.
@@ -117,7 +118,7 @@ export const patientQueueQuery = (search: string) =>
     queryFn: async (): Promise<PatientQueue> => {
       const { items } = await request(checkInPageSchema, {
         url: "/api/hospital-ops/patients-check-ins",
-        params: { search: search || undefined, page: 1, size: 50 },
+        params: { search: toNigerianE164(search) || undefined, page: 1, size: 50 },
       });
       const now = Date.now();
       return {

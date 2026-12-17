@@ -23,7 +23,10 @@ export const patientRecordSchema = z
     gender: optionalText,
     phone_num: optionalText,
     email: optionalText,
-    contact_email: optionalText,
+    /** Who to call in an emergency (16 Dec handoff); read-only for staff, blank for older
+     * patients. `contact_email` is gone: `email` is the account's (null for a dependant). */
+    emergency_contact_name: optionalText,
+    emergency_contact_phone: optionalText,
     house_no: optionalText,
     street: optionalText,
     city: optionalText,
@@ -40,7 +43,10 @@ export const patientRecordSchema = z
     sex: sexOf(patient.gender),
     avatarUrl: null,
     phone: patient.phone_num,
-    email: patient.email ?? patient.contact_email,
+    email: patient.email,
+    emergencyContact: patient.emergency_contact_name
+      ? { name: patient.emergency_contact_name, phone: patient.emergency_contact_phone }
+      : null,
     address:
       [
         [patient.house_no, patient.street].filter(Boolean).join(" "),

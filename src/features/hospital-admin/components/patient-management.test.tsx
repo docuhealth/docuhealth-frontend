@@ -127,6 +127,8 @@ describe("PatientProfile", () => {
     expect(await screen.findByRole("heading", { name: "Yemi Ojo" })).toBeInTheDocument();
     expect(screen.getByText("HMO Patient")).toBeInTheDocument();
     expect(screen.getByText("24 Allen Avenue, Ikeja, Lagos, Nigeria")).toBeInTheDocument();
+    // The patient's emergency contact, read-only (16 Dec handoff).
+    expect(screen.getByText("Ngozi Okafor · +2348029876543")).toBeInTheDocument();
 
     // A check-in and a completed appointment; the booked and cancelled ones don't count.
     expect(await card("Total visits")).toHaveTextContent("2");

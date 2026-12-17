@@ -348,6 +348,8 @@ export type PatientDetail = Patient & {
   phone: string | null;
   email: string | null;
   address: string | null;
+  /** Who to call in an emergency, as the patient gave it. */
+  emergencyContact: PatientRecord["emergencyContact"];
   /** e.g. "Dr. Sarah Adeyemi"; `null` until one is assigned. */
   assignedDoctor: string | null;
   /** Check-ins plus confirmed or completed appointments. */
@@ -801,6 +803,7 @@ export const toPatientDetail = (
   phone: patient.phone,
   email: patient.email,
   address: patient.address,
+  emergencyContact: patient.emergencyContact,
   assignedDoctor: null,
   totalVisits: metrics.total_visits,
   lastVisitAt: metrics.last_visit ?? null,
