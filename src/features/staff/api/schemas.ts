@@ -31,7 +31,7 @@ export const facilityTypeLabels: Record<string, string> = {
  * in from it): "Checked in" while the patient waits, "In progress" once a nurse or doctor has
  * them, "Visit closed" when the receptionist closed it.
  */
-export function checkInLabel(status: string | null) {
+function checkInLabel(status: string | null) {
   if (!status) return null;
   if (status === "pending") return "Checked in";
   if (status === "closed") return "Visit closed";

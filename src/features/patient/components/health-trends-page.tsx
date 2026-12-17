@@ -16,6 +16,7 @@ import {
   healthTrendOptions,
 } from "@/features/patient/lib/health-trends";
 import { useVisits } from "@/features/patient/lib/use-visits";
+import { useOwnQuery } from "@/features/patient/lib/use-own-query";
 
 /**
  * The Health page's Trends: blood pressure and weight from the vital signs, and HbA1c,
@@ -25,8 +26,9 @@ import { useVisits } from "@/features/patient/lib/use-visits";
 export function HealthTrendsPage() {
   const vitals = useQuery(vitalsQuery());
   const visits = useVisits();
-  const results = useQuery(labResultsQuery());
-  const history = useQuery(labHistoryQuery());
+  // Pending lab values: the signed-in patient's own, none for anyone else.
+  const results = useOwnQuery(labResultsQuery(), []);
+  const history = useOwnQuery(labHistoryQuery(), []);
   const [key, setKey] = useState<HealthTrendKey>("bloodPressure");
 
   const loading =

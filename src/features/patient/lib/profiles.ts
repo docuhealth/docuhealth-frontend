@@ -7,6 +7,7 @@ import {
 } from "@/features/patient/api/family";
 import type { DependantExtras } from "@/features/patient/api/pending-family";
 import type { ProfileExtras } from "@/features/patient/api/pending-profiles";
+import type { Appointment } from "@/features/patient/api/schemas";
 import type { VisitSummary } from "@/features/patient/api/schemas";
 import {
   accessLine,
@@ -107,6 +108,14 @@ export function bannerLine(person: ViewedPerson, now = new Date()) {
     .join(" · ");
 }
 
+/**
+ * Whether booking, moving and cancelling appointments is open: on their own record, a dependant's,
+ * or as a proxy given the "book" power.
+ */
+export function canBook(viewed: ViewedState) {
+  return viewed === "self" || (viewed !== "loading" && viewed.powers.includes("book"));
+}
+
 /** What a page shows while viewing someone else. */
 export type PageAccess = "show" | "not-yet" | "not-shared";
 
@@ -120,16 +129,21 @@ const ACCOUNT_PAGES = [
 ];
 
 /**
- * Record pages that read only data fetched by HIN, which the API serves for a dependant: visit
- * summaries (`GET /api/records/summaries/{hin}`) and what's worked out from them. Any `…/mine`
+ * Record pages built from what the API serves with `X-Acting-For` (visit summaries, appointments,
+ * drug records, vital signs, check-ins), for a dependant or the person a proxy acts for. Pending
  * data they also use is left out while viewing someone else (`useOwnQuery`).
  */
-const DEPENDANT_PAGES = [
+const RECORD_PAGES = [
+  "/patient/appointments",
   "/patient/health/conditions",
+  "/patient/health/growth",
+  "/patient/health/medications",
   "/patient/health/results",
   "/patient/health/scans",
+  "/patient/health/timeline",
+  "/patient/health/trends",
   "/patient/health/visits",
-  "/patient/health/growth",
+  "/patient/health/vitals",
 ];
 
 /** The power a proxy needs for a section; every other record page needs "view". */
@@ -143,20 +157,22 @@ const under = (pathname: string, base: string) =>
   pathname === base || pathname.startsWith(`${base}/`);
 
 /**
- * Whether the page at `pathname` can show `person`'s record. Everything else would show the
- * signed-in patient's own data (the API answers `…/mine` for them only) under the other person's
- * name, so it says "not available yet", or "hasn't shared this" when a proxy lacks the power.
- * TODO(api): no endpoint takes a proxy's patient, so a proxy sees only the home page.
+ * Whether the page at `pathname` can show `person`'s record: the home page, the Health overview
+ * and the record pages. A proxy needs the power for the section ("view" for records), else it
+ * "hasn't shared this". The rest (allergies, care plans, immunizations, documents, facilities,
+ * bills, messages, sharing) would show the signed-in patient's own data, so "not available yet".
+ * TODO(api): those aren't served with `X-Acting-For` yet.
  */
 export function pageAccess(pathname: string, person: ViewedPerson): PageAccess {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (path === "/patient") return "show";
   if (ACCOUNT_PAGES.some((base) => under(path, base))) return "show";
-  if (person.kind === "dependant") {
-    return DEPENDANT_PAGES.some((base) => under(path, base)) ? "show" : "not-yet";
+  if (person.kind === "proxy") {
+    const power = SECTION_POWERS.find(([base]) => under(path, base))?.[1] ?? "view";
+    if (!person.powers.includes(power)) return "not-shared";
   }
-  const power = SECTION_POWERS.find(([base]) => under(path, base))?.[1] ?? "view";
-  return person.powers.includes(power) ? "not-yet" : "not-shared";
+  if (path === "/patient/health") return "show";
+  return RECORD_PAGES.some((base) => under(path, base)) ? "show" : "not-yet";
 }
 
 /** "6m", "1y", "2y": a child's age under a growth chart. */
@@ -183,9 +199,9 @@ export function headBuckets(
   }));
 }
 
-/** "Next: 2 Nov · Paediatrics · LUTH" on the Appointments tile. */
-export function nextAppointmentLine(next: NonNullable<ProfileExtras["nextAppointment"]>) {
-  return [`Next: ${formatDayMonth(new Date(next.at))}`, next.department, next.facility]
+/** "Next: 2 Nov · Paediatrician · LUTH" on the Appointments tile. */
+export function nextAppointmentLine(next: Appointment) {
+  return [`Next: ${formatDayMonth(new Date(next.at))}`, next.clinician?.specialty, next.facility]
     .filter(Boolean)
     .join(" · ");
 }

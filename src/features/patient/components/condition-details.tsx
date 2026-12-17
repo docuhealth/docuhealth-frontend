@@ -17,10 +17,11 @@ import { formatDay } from "@/lib/format";
 /** One diagnosis: what it means, when and where it was recorded, and what goes with it. */
 export function ConditionDetails({ conditionId }: { conditionId: string }) {
   const { data, isError } = useVisits();
-  const plans = useQuery(carePlansQuery());
+  // The signed-in patient's own (pending) care plans; none for anyone else.
+  const plans = useOwnQuery(carePlansQuery(), []);
   // The signed-in patient's own: none while viewing a dependant (useOwnQuery).
-  const drugs = useOwnQuery(drugsQuery(), []);
-  const vitals = useOwnQuery(vitalsQuery(), []);
+  const drugs = useQuery(drugsQuery());
+  const vitals = useQuery(vitalsQuery());
   const visit = data?.find((candidate) => candidate.id === conditionId);
   const condition = data ? conditionsOf(data).find((c) => c.id === conditionId) : undefined;
   const plan = carePlanFor(plans.data ?? [], conditionId);

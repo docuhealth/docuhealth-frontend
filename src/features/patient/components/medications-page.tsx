@@ -14,12 +14,14 @@ import { PageHeading } from "@/features/patient/components/page-heading";
 import { PatientEmpty } from "@/features/patient/components/patient-empty";
 import { Segments } from "@/features/patient/components/patient-ui";
 import { detailFor, splitMedications } from "@/features/patient/lib/medications";
+import { useOwnQuery } from "@/features/patient/lib/use-own-query";
 
 /** The patient's medicines: current (ongoing) and past, each with dispensing and prescription. */
 export function MedicationsPage() {
   const { data, isError } = useQuery(drugsQuery());
   // TODO(api): prescriber, facility, pharmacy, refills, payment and instructions (pending).
-  const { data: details = [] } = useQuery(medicationDetailsQuery());
+  // Pending details: the signed-in patient's own, none for anyone else.
+  const { data: details = [] } = useOwnQuery(medicationDetailsQuery(), []);
   const [tab, setTab] = useState<"current" | "past">("current");
   const [open, setOpen] = useState<{ drug: DrugRecord; view: MedicationView } | null>(null);
   const { current, past } = splitMedications(data ?? []);

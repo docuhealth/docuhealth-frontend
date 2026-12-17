@@ -8,12 +8,15 @@ import { formatDayAndTime, initials } from "@/lib/format";
 
 /**
  * The brand-colored card at the top of the patient's home: their next appointment (`undefined`
- * while it loads, `null` when nothing is booked), with booking and rescheduling.
+ * while it loads, `null` when nothing is booked), with booking and rescheduling unless `canBook`
+ * is false (a proxy without the "book" power).
  */
 export function UpcomingAppointmentCard({
   appointment,
+  canBook = true,
 }: {
   appointment: Appointment | null | undefined;
+  canBook?: boolean;
 }) {
   const when = appointment ? formatDayAndTime(new Date(appointment.at)) : null;
   const [booking, setBooking] = useState<{ reschedule?: RescheduleTarget } | null>(null);
@@ -69,37 +72,43 @@ export function UpcomingAppointmentCard({
                 <CaretRightIcon data-icon="inline-end" />
               </Link>
             </Button>
-            <Button
-              variant="outline"
-              className="h-10 min-w-40 border-white/30 bg-white/10 px-5 text-white hover:bg-white/20 hover:text-white"
-              onClick={() =>
-                setBooking({
-                  reschedule: {
-                    id: appointment.id,
-                    facility: appointment.facility,
-                    facilityId: appointment.facilityId,
-                  },
-                })
-              }
-            >
-              <ArrowsClockwiseIcon data-icon="inline-start" />
-              Reschedule
-            </Button>
+            {canBook && (
+              <Button
+                variant="outline"
+                className="h-10 min-w-40 border-white/30 bg-white/10 px-5 text-white hover:bg-white/20 hover:text-white"
+                onClick={() =>
+                  setBooking({
+                    reschedule: {
+                      id: appointment.id,
+                      facility: appointment.facility,
+                      facilityId: appointment.facilityId,
+                    },
+                  })
+                }
+              >
+                <ArrowsClockwiseIcon data-icon="inline-start" />
+                Reschedule
+              </Button>
+            )}
           </div>
         </div>
       ) : (
         <div className="relative mt-3 flex flex-col gap-4">
           <p className="type-accent-h1 text-white">Nothing booked</p>
-          <p className="type-body-sm-regular text-white/80">
-            Need to see a doctor? Book a visit in minutes.
-          </p>
-          <Button
-            className="h-10 w-full max-w-66 bg-card text-primary hover:bg-card/90"
-            onClick={() => setBooking({})}
-          >
-            <CalendarBlankIcon data-icon="inline-start" />
-            Book Appointment
-          </Button>
+          {canBook && (
+            <p className="type-body-sm-regular text-white/80">
+              Need to see a doctor? Book a visit in minutes.
+            </p>
+          )}
+          {canBook && (
+            <Button
+              className="h-10 w-full max-w-66 bg-card text-primary hover:bg-card/90"
+              onClick={() => setBooking({})}
+            >
+              <CalendarBlankIcon data-icon="inline-start" />
+              Book Appointment
+            </Button>
+          )}
         </div>
       )}
       <BookingDialog

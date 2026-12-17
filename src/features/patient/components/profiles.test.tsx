@@ -203,11 +203,11 @@ describe("Whose record?", () => {
 describe("Viewing a dependant", () => {
   beforeEach(() => view({ kind: "dependant", hin: "55120934" }));
 
-  it("shows a page fed only by the patient's own data as not available, and doesn't fetch it", async () => {
-    const drugs = vi.fn();
+  it("reads their medicines with X-Acting-For, not the patient's own", async () => {
+    const sent = vi.fn();
     server.use(
-      http.get(api("/api/pharmacy/patients/drug-records"), () => {
-        drugs();
+      http.get(api("/api/pharmacy/patients/drug-records"), ({ request }) => {
+        sent(request.headers.get("X-Acting-For"));
         return page([]);
       }),
     );
@@ -216,23 +216,12 @@ describe("Viewing a dependant", () => {
         <MedicationsPage />
       </PatientShell>,
     );
-    expect(await screen.findByText("Not available for Damilola yet")).toBeInTheDocument();
+    await waitFor(() => expect(sent).toHaveBeenCalledWith("55120934"));
+    expect(screen.queryByText("Not available for Damilola yet")).not.toBeInTheDocument();
     expect(screen.queryByText(/Amlodipine/)).not.toBeInTheDocument();
-    expect(drugs).not.toHaveBeenCalled();
   });
 
-  it("lists their visits without the patient's own appointments and check-ins", async () => {
-    const mine = vi.fn();
-    server.use(
-      http.get(api("/api/hospital-ops/appointments/mine"), () => {
-        mine();
-        return page([]);
-      }),
-      http.get(api("/api/patients/visits"), () => {
-        mine();
-        return page([]);
-      }),
-    );
+  it("lists their visits, and never the patient's own", async () => {
     renderWithRouter(
       <PatientShell pathname="/patient/health/visits">
         <VisitsPage />
@@ -240,7 +229,16 @@ describe("Viewing a dependant", () => {
     );
     expect(await screen.findByText(/Fever/)).toBeInTheDocument();
     expect(screen.queryByText(/Internal Medicine/)).not.toBeInTheDocument();
-    expect(mine).not.toHaveBeenCalled();
+  });
+
+  it("keeps a page the API doesn't serve for them yet held back", async () => {
+    renderWithRouter(
+      <PatientShell pathname="/patient/health/allergies">
+        <p>The patient’s own allergies</p>
+      </PatientShell>,
+    );
+    expect(await screen.findByText("Not available for Damilola yet")).toBeInTheDocument();
+    expect(screen.queryByText("The patient’s own allergies")).not.toBeInTheDocument();
   });
 });
 
@@ -279,8 +277,9 @@ describe("Acting as a proxy", () => {
     expect(within(powers).getByLabelText("Book: not allowed")).toBeInTheDocument();
     expect(within(powers).getByLabelText("Pay: not allowed")).toBeInTheDocument();
 
-    // No "book": the appointment shows, but not Reschedule. No "pay": Bills is greyed out.
-    expect(await screen.findByRole("article", { name: "Dr. Musa Ibrahim" })).toBeInTheDocument();
+    // No "book": her real next appointment shows, but not Reschedule. No "pay": Bills is greyed out.
+    const next = await screen.findByRole("region", { name: "Upcoming appointment" });
+    expect(await within(next).findByText(/Musa Ibrahim/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reschedule" })).not.toBeInTheDocument();
     const record = screen.getByRole("region", { name: "Grace’s record" });
     expect(within(record).getByText("Grace hasn’t shared this with you")).toBeInTheDocument();

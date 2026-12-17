@@ -14,6 +14,8 @@ import { Segments, SectionLabel } from "@/features/patient/components/patient-ui
 import { matchesSearch, splitAppointments } from "@/features/patient/lib/appointments";
 import { useAppointments } from "@/features/patient/lib/use-appointments";
 import { getErrorMessage } from "@/lib/api";
+import { canBook } from "@/features/patient/lib/profiles";
+import { useViewedPerson } from "@/features/patient/lib/use-viewed-person";
 
 type Tab = "upcoming" | "past";
 
@@ -24,6 +26,8 @@ export function AppointmentsPage() {
   const [search, setSearch] = useState("");
   const [booking, setBooking] = useState<{ reschedule?: RescheduleTarget } | null>(null);
   const confirm = useConfirmAttendance();
+  // A proxy without the "book" power sees the appointments but can't book or change them.
+  const bookable = canBook(useViewedPerson());
 
   const { upcoming, past } = splitAppointments(data ?? []);
   const shown = (tab === "upcoming" ? upcoming : past).filter((appointment) =>
@@ -58,10 +62,12 @@ export function AppointmentsPage() {
             size="lg"
             className="h-10 sm:w-72"
           />
-          <Button className="h-10 shrink-0 px-4 type-heading-sm" onClick={book}>
-            <PlusIcon data-icon="inline-start" />
-            Book appointment
-          </Button>
+          {bookable && (
+            <Button className="h-10 shrink-0 px-4 type-heading-sm" onClick={book}>
+              <PlusIcon data-icon="inline-start" />
+              Book appointment
+            </Button>
+          )}
         </div>
       </div>
 
@@ -88,7 +94,7 @@ export function AppointmentsPage() {
                   : "Appointments you’ve been to or cancelled will appear here."
             }
           />
-          {!search && tab === "upcoming" && (
+          {bookable && !search && tab === "upcoming" && (
             <Button className="h-10 px-5 type-heading-sm" onClick={book}>
               Book an appointment
             </Button>
@@ -102,6 +108,7 @@ export function AppointmentsPage() {
               <AppointmentCard
                 key={appointment.id}
                 appointment={appointment}
+                manageable={bookable}
                 confirming={confirm.isPending && confirm.variables === appointment.id}
                 onReschedule={() =>
                   setBooking({

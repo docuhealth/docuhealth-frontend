@@ -108,14 +108,19 @@ describe("pageAccess", () => {
     now,
   ) as ViewedPerson;
 
-  it("shows a dependant's home, HIN-fetched record pages and the patient's own account pages", () => {
+  it("shows a dependant's home, the record pages read with X-Acting-For and the patient's own account pages", () => {
     for (const path of [
       "/patient",
       "/patient/",
+      "/patient/health",
       "/patient/health/conditions",
       "/patient/health/visits/901",
       "/patient/health/results",
       "/patient/health/growth",
+      "/patient/health/medications",
+      "/patient/health/vitals",
+      "/patient/appointments",
+      "/patient/appointments/appt-dami",
       "/patient/family",
       "/patient/settings",
     ]) {
@@ -123,24 +128,27 @@ describe("pageAccess", () => {
     }
   });
 
-  it("holds back pages fed only by the signed-in patient's own data", () => {
+  it("holds back pages the API doesn't serve for someone else yet", () => {
     for (const path of [
-      "/patient/health/medications",
-      "/patient/health/vitals",
-      "/patient/appointments",
-      "/patient/health",
+      "/patient/health/allergies",
+      "/patient/health/documents",
+      "/patient/health/immunizations",
       "/patient/bills",
     ]) {
       expect(pageAccess(path, child)).toBe("not-yet");
     }
   });
 
-  it("tells a proxy what wasn't shared with them", () => {
+  it("shows a proxy the record pages, and tells them what wasn't shared", () => {
     expect(pageAccess("/patient", grace)).toBe("show");
+    expect(pageAccess("/patient/health/results", grace)).toBe("show");
+    expect(pageAccess("/patient/appointments", grace)).toBe("show");
     expect(pageAccess("/patient/bills", grace)).toBe("not-shared");
     expect(pageAccess("/patient/sharing", grace)).toBe("not-shared");
     expect(pageAccess("/patient/messages", grace)).toBe("not-yet");
-    expect(pageAccess("/patient/health/results", grace)).toBe("not-yet");
+    expect(pageAccess("/patient/health/allergies", grace)).toBe("not-yet");
+    const noView = { ...grace, powers: [] };
+    expect(pageAccess("/patient/health/results", noView)).toBe("not-shared");
   });
 });
 

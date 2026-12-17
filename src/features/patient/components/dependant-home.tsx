@@ -10,6 +10,7 @@ import visitsIconUrl from "@/assets/svgs/visits.svg";
 import vitalSignsIconUrl from "@/assets/svgs/vital-signs.svg";
 import { dependantExtrasQuery } from "@/features/patient/api/pending-family";
 import { profileExtrasQuery } from "@/features/patient/api/pending-profiles";
+import { appointmentsQuery } from "@/features/patient/api/queries";
 import { DependantVaccineDue } from "@/features/patient/components/dependant-vaccine-due";
 import { PageHeading } from "@/features/patient/components/page-heading";
 import { SectionLabel } from "@/features/patient/components/patient-ui";
@@ -21,19 +22,20 @@ import {
   nextAppointmentLine,
   type ViewedPerson,
 } from "@/features/patient/lib/profiles";
-import { conditionsOf, latestVitals } from "@/features/patient/lib/records";
+import { conditionsOf, latestVitals, nextAppointment } from "@/features/patient/lib/records";
 import { useVisits } from "@/features/patient/lib/use-visits";
 import { plural } from "@/lib/format";
 
 /**
  * A dependant's home, while the patient views their record: the vaccines they're due and a tile
- * per kind of record. Diagnoses, results, visits and vital signs come from their visit summaries
- * (the API takes a dependant's HIN there); the rest is TODO(api) pending data.
+ * per kind of record. Appointments, diagnoses, results, visits and vital signs are read with
+ * `X-Acting-For`; the rest is TODO(api) pending data.
  */
 export function DependantHome({ person }: { person: ViewedPerson }) {
   const visits = useVisits().data ?? [];
-  // TODO(api): due vaccines and growth (api/pending-family.ts), and appointments,
-  // immunizations, medicines and allergies (api/pending-profiles.ts) are pending data.
+  const next = nextAppointment(useQuery(appointmentsQuery()).data ?? []);
+  // TODO(api): due vaccines and growth (api/pending-family.ts), and immunizations, medicines
+  // and allergies (api/pending-profiles.ts) are pending data.
   const family = useQuery(dependantExtrasQuery()).data ?? [];
   const extra = family.find((each) => each.hin === person.hin);
   const profile = useQuery(profileExtrasQuery(person.hin)).data;
@@ -48,7 +50,7 @@ export function DependantHome({ person }: { person: ViewedPerson }) {
     {
       label: "Appointments",
       icon: appointmentIconUrl,
-      detail: profile?.nextAppointment ? nextAppointmentLine(profile.nextAppointment) : null,
+      detail: next ? nextAppointmentLine(next) : null,
       to: "/patient/appointments",
     },
     {

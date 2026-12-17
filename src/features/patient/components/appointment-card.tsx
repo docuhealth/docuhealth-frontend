@@ -18,17 +18,20 @@ import {
  */
 export function AppointmentCard({
   appointment,
+  manageable = true,
   confirming,
   onReschedule,
   onConfirm,
 }: {
   appointment: AppointmentView;
+  /** False for a proxy without the "book" power: no confirming or moving it. */
+  manageable?: boolean;
   confirming: boolean;
   onReschedule: () => void;
   onConfirm: () => void;
 }) {
   const title = appointmentTitle(appointment);
-  const open = isOpen(appointment);
+  const open = manageable && isOpen(appointment);
   return (
     <article aria-label={title} className="flex flex-col gap-4 rounded-xl border bg-card p-4">
       <div className="flex items-start gap-3">

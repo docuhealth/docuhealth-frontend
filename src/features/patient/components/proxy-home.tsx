@@ -6,7 +6,9 @@ import type { Power } from "@/features/patient/api/family";
 import { profileExtrasQuery } from "@/features/patient/api/pending-profiles";
 import { PageHeading } from "@/features/patient/components/page-heading";
 import { SectionLabel } from "@/features/patient/components/patient-ui";
-import { ProxyAppointmentCard } from "@/features/patient/components/proxy-appointment-card";
+import { UpcomingAppointmentCard } from "@/features/patient/components/upcoming-appointment-card";
+import { appointmentsQuery } from "@/features/patient/api/queries";
+import { nextAppointment } from "@/features/patient/lib/records";
 import { ProxyPowerChips } from "@/features/patient/components/proxy-power-chips";
 import { type RecordKind, RecordTile } from "@/features/patient/components/record-tile";
 import { pronoun } from "@/features/patient/lib/family";
@@ -14,13 +16,17 @@ import { possessive, type ViewedPerson } from "@/features/patient/lib/profiles";
 import { formatDayMonth } from "@/lib/format";
 
 /**
- * The home of someone the patient is a proxy for: their next appointment, what the grant lets
- * the patient do, and the parts of their record it covers; a part it doesn't is greyed out.
- * TODO(api): no endpoint serves another patient's records to their proxy, so the appointment and
- * the tiles' lines are pending data (api/pending-profiles.ts).
+ * The home of someone the patient is a proxy for: their next appointment (read with
+ * `X-Acting-For`), what the grant lets the patient do, and the parts of their record it covers;
+ * a part it doesn't is greyed out. TODO(api): the tiles' lines are pending data
+ * (api/pending-profiles.ts).
  */
 export function ProxyHome({ person }: { person: ViewedPerson }) {
   const profile = useQuery(profileExtrasQuery(person.hin)).data;
+  const appointments = useQuery({
+    ...appointmentsQuery(),
+    enabled: person.powers.includes("view"),
+  });
   const first = person.firstName;
   const can = (power: Power) => person.powers.includes(power);
   const notShared = `${first} hasn’t shared this with you`;
@@ -65,16 +71,25 @@ export function ProxyHome({ person }: { person: ViewedPerson }) {
         subtitle={`You’re ${possessive(person.gender)} proxy`}
       />
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[1fr_22rem]">
-        <section aria-label="Upcoming appointment" className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2">
           <SectionLabel>Upcoming appointment</SectionLabel>
-          {can("view") && profile?.nextAppointment ? (
-            <ProxyAppointmentCard appointment={profile.nextAppointment} canBook={can("book")} />
+          {can("view") ? (
+            <UpcomingAppointmentCard
+              appointment={
+                appointments.data
+                  ? nextAppointment(appointments.data)
+                  : appointments.isError
+                    ? null
+                    : undefined
+              }
+              canBook={can("book")}
+            />
           ) : (
             <p className="rounded-xl border bg-card px-4 py-6 text-center type-body-sm-regular text-fg-caption">
-              {can("view") ? "No upcoming appointment." : notShared}
+              {notShared}
             </p>
           )}
-        </section>
+        </div>
         <section aria-label={`What ${first} lets you do`} className="flex flex-col gap-2">
           <SectionLabel>What {first} lets you do</SectionLabel>
           <div className="flex flex-col gap-3 rounded-xl border bg-card p-4">

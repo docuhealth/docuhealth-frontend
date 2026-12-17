@@ -28,6 +28,7 @@ import { conditionsOf, facilitiesOf, latestVitals, scansOf } from "@/features/pa
 import { usePatient } from "@/features/patient/lib/use-patient";
 import { useVisits } from "@/features/patient/lib/use-visits";
 import { plural } from "@/lib/format";
+import { useOwnQuery } from "@/features/patient/lib/use-own-query";
 
 /** The patient's health: documents, facilities, a summary, and every kind of record. */
 export function PatientHealth() {
@@ -39,11 +40,14 @@ export function PatientHealth() {
   // TODO(api): blood group, genotype, documents, allergies and care plans are pending records
   // (api/pending.ts), and immunizations too (api/pending-immunizations.ts): demo data on the mock
   // server, empty elsewhere.
-  const profile = useQuery(healthProfileQuery()).data;
-  const vaccines = useQuery(immunizationsQuery()).data ?? [];
+  // Pending records: the signed-in patient's own, none for anyone else.
+  const profile = useOwnQuery(healthProfileQuery(), undefined).data;
+  const vaccines = useOwnQuery(immunizationsQuery(), []).data ?? [];
   const dueVaccines = splitVaccines(vaccines).due.length;
-  const allergies = (useQuery(allergiesQuery()).data ?? []).filter((allergy) => allergy.active);
-  const carePlans = useQuery(carePlansQuery()).data ?? [];
+  const allergies = (useOwnQuery(allergiesQuery(), []).data ?? []).filter(
+    (allergy) => allergy.active,
+  );
+  const carePlans = useOwnQuery(carePlansQuery(), []).data ?? [];
   const activePlans = carePlans.filter((plan) => plan.status === "active");
   const [search, setSearch] = useState("");
 

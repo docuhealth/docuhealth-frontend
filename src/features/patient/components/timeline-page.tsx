@@ -19,6 +19,7 @@ import {
 } from "@/features/patient/lib/timeline";
 import { useScans } from "@/features/patient/lib/use-scans";
 import { useVisits } from "@/features/patient/lib/use-visits";
+import { useOwnQuery } from "@/features/patient/lib/use-own-query";
 
 /**
  * Everything on the patient's record by month, newest first: visits, results, readings,
@@ -31,7 +32,7 @@ export function TimelinePage() {
   const drugs = useQuery(drugsQuery());
   const { scans, isError: scansError } = useScans();
   const visitDetails = useQuery(visitDetailsQuery()).data ?? [];
-  const medicationDetails = useQuery(medicationDetailsQuery()).data ?? [];
+  const medicationDetails = useOwnQuery(medicationDetailsQuery(), []).data ?? [];
   const [filter, setFilter] = useState<TimelineFilter>("all");
   const [facility, setFacility] = useState<string | null>(null);
   const [filtering, setFiltering] = useState(false);

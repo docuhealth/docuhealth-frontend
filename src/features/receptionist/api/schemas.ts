@@ -543,7 +543,7 @@ export function toPatientProfile(
 }
 
 /** `HospitalAppointment`, as the API returns it. */
-export const appointmentRead = z.object({
+const appointmentRead = z.object({
   sqid: z.string(),
   status: z.string(),
   scheduled_time: dateTime,

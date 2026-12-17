@@ -6,8 +6,8 @@ import { PatientEmpty } from "@/features/patient/components/patient-empty";
 import { pageAccess, type ViewedState } from "@/features/patient/lib/profiles";
 
 /**
- * Shows the page only when it can show whoever's record is open. A page whose data the API
- * serves for the signed-in patient alone says it isn't available for them yet, and one a proxy
+ * Shows the page only when it can show whoever's record is open. A page whose data isn't served
+ * with `X-Acting-For` yet says it isn't available for them yet, and one a proxy
  * wasn't given the power for says it wasn't shared, rather than showing the patient's own records
  * under someone else's name.
  */
@@ -35,7 +35,7 @@ export function ProfilePageGuard({
           description={`${viewed.firstName} chooses what you can do as their proxy. They can change it from their Family & proxy settings.`}
         />
       ) : (
-        // TODO(api): this page's data is served for the signed-in patient only.
+        // TODO(api): this page's data isn't served with `X-Acting-For` yet.
         <PatientEmpty
           icon={<HourglassIcon />}
           title={`Not available for ${viewed.firstName} yet`}

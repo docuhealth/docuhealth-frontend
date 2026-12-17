@@ -28,6 +28,8 @@ import {
 import { formatNaira } from "@/features/patient/lib/lab-results";
 import { useAppointment } from "@/features/patient/lib/use-appointments";
 import { formatDateDotTime } from "@/lib/format";
+import { canBook } from "@/features/patient/lib/profiles";
+import { useViewedPerson } from "@/features/patient/lib/use-viewed-person";
 
 const headings = {
   confirmed: "Appointment confirmed",
@@ -65,6 +67,8 @@ export function AppointmentDetails({ appointmentId }: { appointmentId: string })
 function AppointmentScreen({ appointment }: { appointment: AppointmentView }) {
   const [dialog, setDialog] = useState<"cancel" | "reschedule" | "book" | null>(null);
   const open = isOpen(appointment);
+  // A proxy without the "book" power can look, not book, move or cancel.
+  const bookable = canBook(useViewedPerson());
   const visit = visitLine(appointment);
   const line = open
     ? [
@@ -91,7 +95,7 @@ function AppointmentScreen({ appointment }: { appointment: AppointmentView }) {
           {line && <p className="type-body-sm-regular text-fg-body">{line}</p>}
         </div>
         <div className="flex gap-3 *:h-10 *:px-5 *:type-heading-sm">
-          {open ? (
+          {!bookable ? null : open ? (
             <>
               <Button
                 variant="outline"

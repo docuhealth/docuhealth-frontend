@@ -5,7 +5,7 @@ import { notYet } from "@/features/patient/lib/not-yet";
 
 /**
  * A vaccine a dependant is due: "MMR booster due", by when and where, and "Book vaccination".
- * TODO(api): booking is for the signed-in patient only (nobody can act for a dependant yet).
+ * TODO(api): vaccinations aren't booked through the API yet.
  */
 export function DependantVaccineDue({
   name,
