@@ -18,6 +18,7 @@ import { AssignAppointmentDialog } from "@/features/staff/components/assign-appo
 import {
   APPOINTMENTS_PAGE_SIZE,
   type AppointmentParams,
+  type AppointmentUnit,
   appointmentListQuery,
 } from "@/features/staff/api/queries";
 import {
@@ -26,6 +27,7 @@ import {
   type AppointmentTimeframe,
   appointmentStatusLabels,
   appointmentTimeframeLabels,
+  facilityTypeLabels,
 } from "@/features/staff/api/schemas";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { getErrorMessage } from "@/lib/api";
@@ -44,6 +46,7 @@ const statusTones = {
   confirmed: "info",
   completed: "success",
   cancelled: "neutral",
+  missed: "error",
 } as const satisfies Record<AppointmentStatus, string>;
 
 const emptyIn = {
@@ -58,14 +61,17 @@ const columns = { when: "w-32", type: "w-[16%]", staff: "w-[18%]", status: "w-28
 /**
  * Appointments by Today / Upcoming / Past, searchable and narrowed to a date range. `scope`
  * "mine" lists the signed-in member's own; "hospital" every appointment (the hospital admin).
- * Open ones can be closed once the visit is done, and with `canAssign` (the nurse) given to a
- * doctor.
+ * `unit` says whose routes: a lab's or radiology unit's staff read their unit's, and close a
+ * confirmed appointment once the visit is done. A hospital appointment has no close: checking the
+ * patient in completes it. With `canAssign` (the nurse) one can be given to a doctor.
  */
 export function StaffAppointments({
   scope,
+  unit = "hospital",
   canAssign = false,
 }: {
   scope: AppointmentParams["scope"];
+  unit?: AppointmentUnit;
   canAssign?: boolean;
 }) {
   const [timeframe, setTimeframe] = useState<AppointmentTimeframe>("today");
@@ -77,7 +83,7 @@ export function StaffAppointments({
   const [assigning, setAssigning] = useState<Appointment | null>(null);
   const term = useDebouncedValue(search.trim());
   const { data, isError } = useQuery(
-    appointmentListQuery({ scope, timeframe, page, search: term, from, to }),
+    appointmentListQuery({ unit, scope, timeframe, page, search: term, from, to }),
   );
   // When the page opened, for "Today" and "Yesterday".
   const [now] = useState(() => new Date());
@@ -101,7 +107,11 @@ export function StaffAppointments({
       <div className="flex flex-col gap-0.5">
         <h1 className="type-h4">Appointments</h1>
         <p className="type-body-sm-regular text-fg-caption">
-          {scope === "mine" ? "The visits booked with you." : "Every visit booked at the hospital."}
+          {scope === "mine"
+            ? "The visits booked with you."
+            : unit === "hospital"
+              ? "Every visit booked at the hospital and its lab and radiology units."
+              : "Every visit booked at your unit."}
         </p>
       </div>
 
@@ -177,17 +187,19 @@ export function StaffAppointments({
                 <TableCell>
                   <Patient appointment={appointment} />
                 </TableCell>
-                <TableCell>{appointment.type ?? "—"}</TableCell>
+                <TableCell>
+                  <TypeLine appointment={appointment} />
+                </TableCell>
                 <TableCell className="whitespace-normal">
                   {appointment.staff?.name || "—"}
                 </TableCell>
                 <TableCell>
-                  <Status status={appointment.status} />
+                  <Status appointment={appointment} />
                 </TableCell>
                 <TableCell className="text-right">
                   <RowActions
                     appointment={appointment}
-                    onClose={() => setClosing(appointment)}
+                    onClose={unit === "hospital" ? undefined : () => setClosing(appointment)}
                     onAssign={canAssign ? () => setAssigning(appointment) : undefined}
                   />
                 </TableCell>
@@ -211,7 +223,7 @@ export function StaffAppointments({
                     </div>
                     <RowActions
                       appointment={appointment}
-                      onClose={() => setClosing(appointment)}
+                      onClose={unit === "hospital" ? undefined : () => setClosing(appointment)}
                       onAssign={canAssign ? () => setAssigning(appointment) : undefined}
                     />
                   </div>
@@ -219,12 +231,14 @@ export function StaffAppointments({
                     <Detail label="Date & Time">
                       <When at={appointment.at} now={now} />
                     </Detail>
-                    <Detail label="Type">{appointment.type ?? "—"}</Detail>
+                    <Detail label="Type">
+                      <TypeLine appointment={appointment} />
+                    </Detail>
                     <Detail label={scope === "mine" ? "Booked with" : "Staff"}>
                       {appointment.staff?.name || "—"}
                     </Detail>
                     <Detail label="Status">
-                      <Status status={appointment.status} />
+                      <Status appointment={appointment} />
                     </Detail>
                   </dl>
                 </li>
@@ -243,7 +257,13 @@ export function StaffAppointments({
         )}
       </section>
 
-      {closing && <CloseAppointmentDialog appointment={closing} onClose={() => setClosing(null)} />}
+      {closing && unit !== "hospital" && (
+        <CloseAppointmentDialog
+          unit={unit}
+          appointment={closing}
+          onClose={() => setClosing(null)}
+        />
+      )}
       {canAssign && (
         <AssignAppointmentDialog appointment={assigning} onClose={() => setAssigning(null)} />
       )}
@@ -252,13 +272,15 @@ export function StaffAppointments({
 }
 
 function CloseAppointmentDialog({
+  unit,
   appointment,
   onClose,
 }: {
+  unit: Exclude<AppointmentUnit, "hospital">;
   appointment: Appointment;
   onClose: () => void;
 }) {
-  const close = useCloseAppointment();
+  const close = useCloseAppointment(unit);
   return (
     <ConfirmDialog
       tone="brand"
@@ -285,17 +307,22 @@ function CloseAppointmentDialog({
   );
 }
 
-/** An open appointment's buttons: Assign (when offered) and Close. */
+/**
+ * An open appointment's buttons: Assign (when offered) and Close (a unit's confirmed ones: a
+ * pending one, or one with nobody booked, can't be closed).
+ */
 function RowActions({
   appointment,
   onClose,
   onAssign,
 }: {
   appointment: Appointment;
-  onClose: () => void;
+  onClose?: () => void;
   onAssign?: () => void;
 }) {
-  if (appointment.status === "completed" || appointment.status === "cancelled") return null;
+  if (appointment.status !== "pending" && appointment.status !== "confirmed") return null;
+  const canClose = !!onClose && appointment.status === "confirmed" && !!appointment.staff;
+  if (!onAssign && !canClose) return null;
   return (
     <div className="inline-flex gap-2">
       {onAssign && (
@@ -309,7 +336,7 @@ function RowActions({
           Assign
         </Button>
       )}
-      <CloseButton appointment={appointment} onClick={onClose} />
+      {canClose && <CloseButton appointment={appointment} onClick={onClose} />}
     </div>
   );
 }
@@ -325,6 +352,20 @@ function CloseButton({ appointment, onClick }: { appointment: Appointment; onCli
     >
       Close
     </Button>
+  );
+}
+
+/** "Follow up", and on the hospital's list "Lab · Reddington Lab" for a unit's appointment. */
+function TypeLine({ appointment }: { appointment: Appointment }) {
+  const place =
+    appointment.facility && appointment.facility.type && appointment.facility.type !== "hospital"
+      ? `${facilityTypeLabels[appointment.facility.type] ?? appointment.facility.type} · ${appointment.facility.name}`
+      : null;
+  return (
+    <div className="flex flex-col">
+      <span>{appointment.type ?? "—"}</span>
+      {place && <span className="type-caption text-fg-caption">{place}</span>}
+    </div>
   );
 }
 
@@ -350,8 +391,18 @@ function When({ at, now }: { at: string; now: Date }) {
   );
 }
 
-function Status({ status }: { status: AppointmentStatus }) {
-  return <StatusPill tone={statusTones[status]}>{appointmentStatusLabels[status]}</StatusPill>;
+/** The status, and under it where the visit is when the patient was checked in from it. */
+function Status({ appointment }: { appointment: Appointment }) {
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <StatusPill tone={statusTones[appointment.status]}>
+        {appointmentStatusLabels[appointment.status]}
+      </StatusPill>
+      {appointment.checkIn && (
+        <span className="type-caption text-fg-caption">{appointment.checkIn}</span>
+      )}
+    </div>
+  );
 }
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {

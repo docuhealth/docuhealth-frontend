@@ -7,11 +7,18 @@ import { server } from "@/mocks/node";
 import { pickOption, renderWithProviders } from "@/test/render";
 
 describe("StaffAppointments", () => {
-  it("lists today's appointments and closes one, which leaves its row without a Close button", async () => {
-    const { user } = renderWithProviders(<StaffAppointments scope="mine" />);
+  it("lists today's appointments; a hospital's have no Close (checking in completes them)", async () => {
+    renderWithProviders(<StaffAppointments scope="mine" />);
     const table = await screen.findByRole("table");
     const row = (await within(table).findByText("Daniel Martins")).closest("tr")!;
     expect(within(row).getByText("Confirmed")).toBeInTheDocument();
+    expect(within(table).queryByRole("button", { name: /Close/ })).not.toBeInTheDocument();
+  });
+
+  it("lets a lab's staff close a confirmed one, which leaves its row without a Close button", async () => {
+    const { user } = renderWithProviders(<StaffAppointments scope="mine" unit="lab" />);
+    const table = await screen.findByRole("table");
+    const row = (await within(table).findByText("Daniel Martins")).closest("tr")!;
     // The completed one has nothing to close.
     const done = within(table).getByText("Ibrahim Lawal").closest("tr")!;
     expect(within(done).queryByRole("button", { name: /Close/ })).not.toBeInTheDocument();
@@ -23,19 +30,15 @@ describe("StaffAppointments", () => {
     await user.click(within(dialog).getByRole("button", { name: "Close appointment" }));
     expect(await screen.findByText("Daniel Martins’s appointment is closed.")).toBeInTheDocument();
     expect(await within(row).findByText("Completed")).toBeInTheDocument();
+    expect(within(row).queryByRole("button", { name: /Close/ })).not.toBeInTheDocument();
   });
 
-  it("says why an appointment with no staff member can't be marked as seen", async () => {
-    const { user } = renderWithProviders(<StaffAppointments scope="mine" />);
+  it("offers no Close for a unit's appointment with nobody booked", async () => {
+    const { user } = renderWithProviders(<StaffAppointments scope="mine" unit="lab" />);
     await user.click(await screen.findByRole("tab", { name: /Upcoming/ }));
     const table = await screen.findByRole("table");
     const row = (await within(table).findByText("Grace Okon")).closest("tr")!;
-    await user.click(within(row).getByRole("button", { name: "Close Grace Okon’s appointment" }));
-    const dialog = await screen.findByRole("dialog", { name: "Close appointment" });
-    await user.click(within(dialog).getByRole("button", { name: "Close appointment" }));
-    expect(
-      await screen.findByText(/This appointment isn’t booked with anyone, so it can’t be marked/),
-    ).toBeInTheDocument();
+    expect(within(row).queryByRole("button", { name: /Close/ })).not.toBeInTheDocument();
   });
 
   it("has no Tomorrow tab for a member's own, and one for the hospital's", async () => {

@@ -59,8 +59,19 @@ export const staffDirectoryQuery = ({ page, search, role }: StaffDirectoryParams
 
 export const APPOINTMENTS_PAGE_SIZE = 8;
 
+/**
+ * Whose routes a member's appointments are on: a hospital's (`/api/hospital-ops/appointments`)
+ * or, for a lab's or radiology unit's staff, their unit's (`/api/lab/appointments`,
+ * `/api/radiology/appointments`): unit staff get a 403 on the hospital's.
+ */
+export type AppointmentUnit = "hospital" | "lab" | "radiology";
+
+export const appointmentsUrl = (unit: AppointmentUnit) =>
+  unit === "hospital" ? "/api/hospital-ops/appointments" : `/api/${unit}/appointments`;
+
 export type AppointmentParams = {
-  /** "mine": the signed-in member's own; "hospital": every appointment (the hospital admin). */
+  unit: AppointmentUnit;
+  /** "mine": the signed-in member's own; "hospital": every appointment (the admin or desk). */
   scope: "mine" | "hospital";
   timeframe: AppointmentTimeframe;
   page: number;
@@ -75,10 +86,7 @@ export const appointmentListQuery = (params: AppointmentParams) =>
     queryKey: staffKeys.appointments(params),
     queryFn: () =>
       request(appointmentListSchema, {
-        url:
-          params.scope === "mine"
-            ? "/api/hospital-ops/appointments/staff"
-            : "/api/hospital-ops/appointments",
+        url: `${appointmentsUrl(params.unit)}${params.scope === "mine" ? "/staff" : ""}`,
         params: {
           timeframe: params.timeframe,
           page: params.page,

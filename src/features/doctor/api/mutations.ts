@@ -13,8 +13,11 @@ function useDoctorChanged() {
   return () => queryClient.invalidateQueries({ queryKey: doctorKeys.all });
 }
 
-/** A check-in action with no body: claim (start or resume), end the encounter, or check out. */
-function useCheckInAction(action: "claim" | "end-encounter" | "close") {
+/**
+ * A check-in action with no body: claim (start or resume) or end the encounter. Closing the visit
+ * is the receptionist's (a doctor gets a 403).
+ */
+function useCheckInAction(action: "claim" | "end-encounter") {
   return useMutation({
     mutationFn: (id: string) =>
       request(anyResponseSchema, { method: "POST", url: checkInUrl(id, action), data: {} }),
@@ -25,11 +28,8 @@ function useCheckInAction(action: "claim" | "end-encounter" | "close") {
 /** Take a waiting patient (or resume a seen one): the consultation becomes yours. */
 export const useClaimCheckIn = () => useCheckInAction("claim");
 
-/** Finish the consultation; the patient moves to Seen. */
+/** Finish the consultation; the patient moves to Seen, for the receptionist to check out. */
 export const useEndEncounter = () => useCheckInAction("end-encounter");
-
-/** Check the patient out, closing the visit. */
-export const useCloseCheckIn = () => useCheckInAction("close");
 
 /** The form's "one per line" box as a list. */
 const lines = (text: string) =>

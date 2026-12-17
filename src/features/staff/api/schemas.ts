@@ -15,8 +15,28 @@ export const appointmentStatusLabels = {
   confirmed: "Confirmed",
   completed: "Completed",
   cancelled: "Cancelled",
+  missed: "Missed",
 } as const;
 export type AppointmentStatus = keyof typeof appointmentStatusLabels;
+
+/** Where an appointment is: the hospital's desk list includes its lab and radiology units'. */
+export const facilityTypeLabels: Record<string, string> = {
+  hospital: "Hospital",
+  laboratory: "Lab",
+  radiology: "Radiology",
+};
+
+/**
+ * The check-in made from an appointment, as its `check_in_status` (null when nobody was checked
+ * in from it): "Checked in" while the patient waits, "In progress" once a nurse or doctor has
+ * them, "Visit closed" when the receptionist closed it.
+ */
+export function checkInLabel(status: string | null) {
+  if (!status) return null;
+  if (status === "pending") return "Checked in";
+  if (status === "closed") return "Visit closed";
+  return "In progress";
+}
 
 /**
  * The Appointments tabs, as the API's `timeframe`. The hospital's list (`GET /`) has `tomorrow`
@@ -55,6 +75,8 @@ const appointmentSchema = z
     staff: personRef,
     closed_at: z.iso.datetime({ offset: true }).nullish(),
     closed_by_info: personRef,
+    check_in_status: optionalText,
+    facility_info: z.object({ name: text, type: optionalText }).nullish(),
   })
   .transform((appointment) => ({
     id: appointment.sqid,
@@ -71,6 +93,14 @@ const appointmentSchema = z
     staff: appointment.staff,
     closedAt: appointment.closed_at ?? null,
     closedBy: appointment.closed_by_info,
+    /** "Checked in", "In progress" or "Visit closed"; null when nobody was checked in from it. */
+    checkIn: checkInLabel(appointment.check_in_status),
+    facility: appointment.facility_info
+      ? {
+          name: appointment.facility_info.name,
+          type: appointment.facility_info.type,
+        }
+      : null,
   }));
 export type Appointment = z.infer<typeof appointmentSchema>;
 

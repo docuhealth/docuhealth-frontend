@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { isAxiosError } from "axios";
-import { staffKeys } from "@/features/staff/api/queries";
+import { type AppointmentUnit, appointmentsUrl, staffKeys } from "@/features/staff/api/queries";
 import { anyResponseSchema, closedAppointmentSchema } from "@/features/staff/api/schemas";
 import type { ChangePasswordValues, EditProfileValues } from "@/features/staff/lib/schemas";
 import { request } from "@/lib/api";
@@ -67,33 +66,19 @@ export function useChangePassword() {
 }
 
 /**
- * The API answers a 500 when the appointment has no staff member (older appointments may not);
- * the front desk has to confirm it with someone first.
+ * Mark a lab's or radiology unit's confirmed appointment as seen (`completed`); it moves out of
+ * Today/Upcoming. Only the unit's staff of the booked member's role may, and the API's own message
+ * says so. A hospital appointment has no close: checking the patient in completes it, or it
+ * becomes `missed` (15 Dec handoff).
  */
-const NO_STAFF_MESSAGE =
-  "This appointment isn’t booked with anyone, so it can’t be marked as seen yet. Ask the front desk to confirm it with a staff member.";
-
-/**
- * Mark an appointment as seen (`completed`); it moves out of Today/Upcoming. Only staff of the
- * booked member's role may, and the API's own message says so.
- */
-export function useCloseAppointment() {
+export function useCloseAppointment(unit: Exclude<AppointmentUnit, "hospital">) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) => {
-      try {
-        return await request(closedAppointmentSchema, {
-          method: "POST",
-          url: `/api/hospital-ops/appointments/${encodeURIComponent(id)}/close`,
-        });
-      } catch (error) {
-        // TODO(api): a 500 with no usable body when the appointment has no staff member.
-        if (isAxiosError(error) && error.response?.status === 500) {
-          throw new Error(NO_STAFF_MESSAGE, { cause: error });
-        }
-        throw error;
-      }
-    },
+    mutationFn: (id: string) =>
+      request(closedAppointmentSchema, {
+        method: "POST",
+        url: `${appointmentsUrl(unit)}/${encodeURIComponent(id)}/close`,
+      }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: staffKeys.all }),
   });
 }

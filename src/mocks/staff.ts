@@ -326,6 +326,9 @@ export const staffHandlers = [
     return HttpResponse.json(page(matching, request));
   }),
   http.get(api("/api/hospital-ops/appointments/staff"), listAppointments),
+  // A lab's and a radiology unit's staff have their unit's own routes, with the same shapes.
+  http.get(api("/api/lab/appointments/staff"), listAppointments),
+  http.get(api("/api/radiology/appointments/staff"), listAppointments),
   // The lab's and radiology's booking with themselves. TODO(api): the API lets only the front desk
   // book (a 403 for anyone else), so these dashboards' booking fails on staging.
   http.post(api("/api/hospital-ops/appointments/book"), async ({ request }) => {
@@ -420,12 +423,23 @@ export const staffHandlers = [
       scheduled_time: appointment.scheduled_time,
     });
   }),
-  // The API's errors, whose shapes vary. In tests no dashboard is asking, so anyone may close any
-  // appointment there.
-  http.post(api("/api/hospital-ops/appointments/:sqid/close"), ({ params, request }) => {
+  // A hospital appointment has no close since the 15 Dec handoff: checking in completes it.
+  http.post(api("/api/hospital-ops/appointments/:sqid/close"), () =>
+    HttpResponse.json({ detail: "Not found." }, { status: 404 }),
+  ),
+  // A lab's or radiology unit's: only a confirmed one, booked with someone of the caller's role.
+  // In tests no dashboard is asking, so anyone may close any appointment there.
+  http.post(api("/api/:unit/appointments/:sqid/close"), ({ params, request }) => {
+    if (params.unit !== "lab" && params.unit !== "radiology") return undefined;
     const me = accountFor(request);
     const appointment = appointments.find(({ sqid }) => sqid === params.sqid);
     if (!appointment) return notFound();
+    if (appointment.status === "pending" || !appointment.staff) {
+      return HttpResponse.json(
+        { appointment: ["Only a confirmed appointment with a staff member can be closed."] },
+        { status: 400 },
+      );
+    }
     if (appointment.status === "completed") {
       return HttpResponse.json(
         { appointment: ["This appointment is already closed."] },
@@ -437,13 +451,6 @@ export const staffHandlers = [
         { appointment: ["A cancelled appointment cannot be closed"] },
         { status: 400 },
       );
-    }
-    // TODO(api): the real API fails with a 500 and an HTML page here.
-    if (!appointment.staff) {
-      return new HttpResponse("<h1>Server Error (500)</h1>", {
-        status: 500,
-        headers: { "Content-Type": "text/html" },
-      });
     }
     if (dashboardOf(request) && appointment.staff.role !== me.role) {
       return HttpResponse.json(

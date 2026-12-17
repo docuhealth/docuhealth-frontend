@@ -1,18 +1,16 @@
-import { CaretRightIcon, SignOutIcon } from "@phosphor-icons/react";
+import { CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
-import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { CountTab, CountTabsList } from "@/components/dashboard/count-tabs";
 import { DashboardTable, PersonCell } from "@/components/dashboard/dashboard-table";
 import { StatusPill } from "@/components/dashboard/status-pill";
 import { TablePagination } from "@/components/dashboard/table-pagination";
 import { Button } from "@/components/ui/button";
-import { DialogDescription } from "@/components/ui/dialog";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
-import { useClaimCheckIn, useCloseCheckIn, useEndEncounter } from "@/features/doctor/api/mutations";
+import { useClaimCheckIn, useEndEncounter } from "@/features/doctor/api/mutations";
 import { DOCTOR_QUEUE_PAGE_SIZE, doctorQueueQuery } from "@/features/doctor/api/queries";
 import {
   type DoctorQueueEntry,
@@ -49,7 +47,6 @@ const triageTones = { routine: "neutral", urgent: "warning", emergency: "error" 
 export function DoctorQueue({ myId }: { myId: string }) {
   const [tab, setTab] = useState<DoctorQueueTab>("doctor_idle");
   const [page, setPage] = useState(1);
-  const [closing, setClosing] = useState<DoctorQueueEntry | null>(null);
   const { data, isError } = useQuery(doctorQueueQuery(tab, page));
   const claim = useClaimCheckIn();
   const end = useEndEncounter();
@@ -117,6 +114,7 @@ export function DoctorQueue({ myId }: { myId: string }) {
         </div>
       );
     }
+    // Seen: the receptionist checks the patient out (a doctor can't close a check-in).
     return (
       <div className="flex justify-end gap-2">
         <Button
@@ -128,16 +126,6 @@ export function DoctorQueue({ myId }: { myId: string }) {
           className="bg-card type-caption-semibold font-sans text-fg-heading"
         >
           Resume
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={busy}
-          aria-label={`Check out ${name}`}
-          onClick={() => setClosing(entry)}
-          className="bg-card type-caption-semibold font-sans text-fg-heading"
-        >
-          Check out
         </Button>
       </div>
     );
@@ -235,8 +223,6 @@ export function DoctorQueue({ myId }: { myId: string }) {
           />
         )}
       </section>
-
-      {closing && <CheckOutDialog entry={closing} onClose={() => setClosing(null)} />}
     </div>
   );
 }
@@ -281,33 +267,6 @@ function OpenButton({ entry }: { entry: DoctorQueueEntry }) {
         <CaretRightIcon data-icon="inline-end" className="size-3" />
       </Link>
     </Button>
-  );
-}
-
-function CheckOutDialog({ entry, onClose }: { entry: DoctorQueueEntry; onClose: () => void }) {
-  const close = useCloseCheckIn();
-  return (
-    <ConfirmDialog
-      tone="brand"
-      icon={<SignOutIcon />}
-      title="Check out"
-      confirmLabel="Check out"
-      pending={close.isPending}
-      onClose={() => !close.isPending && onClose()}
-      onConfirm={() =>
-        close.mutate(entry.id, {
-          onSuccess: () => {
-            toast.success(`${entry.patient.name} is checked out.`);
-            onClose();
-          },
-          onError: (error) => toast.error(getErrorMessage(error)),
-        })
-      }
-    >
-      <DialogDescription className="type-body-regular text-fg-body">
-        Check {entry.patient.name} out? Their visit closes and leaves the queue.
-      </DialogDescription>
-    </ConfirmDialog>
   );
 }
 

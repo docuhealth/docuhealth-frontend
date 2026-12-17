@@ -36,15 +36,12 @@ describe("DoctorQueue", () => {
     expect(await rowOf("Amina Yusuf")).toBeInTheDocument();
   });
 
-  it("checks out a seen patient", async () => {
+  it("offers only Resume for a seen patient: the receptionist checks them out", async () => {
     const { user } = renderWithRouter(<DoctorQueue myId={myId} />);
     await user.click(await screen.findByRole("tab", { name: /Seen/ }));
-    await user.click(
-      within(await rowOf("Zainab Bello")).getByRole("button", { name: "Check out Zainab Bello" }),
-    );
-    const dialog = await screen.findByRole("dialog", { name: "Check out" });
-    await user.click(within(dialog).getByRole("button", { name: "Check out" }));
-    expect(await screen.findByText("Zainab Bello is checked out.")).toBeInTheDocument();
+    const row = await rowOf("Zainab Bello");
+    expect(within(row).getByRole("button", { name: /Resume/ })).toBeInTheDocument();
+    expect(within(row).queryByRole("button", { name: /Check out/ })).not.toBeInTheDocument();
   });
 });
 
