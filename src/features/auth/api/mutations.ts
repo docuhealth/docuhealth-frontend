@@ -63,7 +63,9 @@ export function buildSessionFromLoginResponse(
         inferredAccountType ??
         "member",
       hin: hinValue !== undefined && hinValue !== null ? String(hinValue) : null,
-      phone: payload.user?.phone_num ?? null,
+      phone: payload.phone ?? payload.user?.phone_num ?? null,
+      phoneVerified: payload.phone_verified ?? undefined,
+      emailVerified: payload.email_verified ?? undefined,
     },
   };
 }

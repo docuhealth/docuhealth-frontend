@@ -201,6 +201,13 @@ export const authHandlers = [
             },
           ]
         : [{ type: "self" }],
+      // A patient's contacts and whether each was proven (16 Dec handoff). `unverified@…` has a
+      // phone carried over from old data, never proven: their home shows "Verify your phone".
+      ...(!isStaff && {
+        phone: "+2348031234567",
+        phone_verified: scenario !== "unverified",
+        email_verified: true,
+      }),
       user: {
         sqid: "usr_mock_1",
         firstname: isStaff ? "Folake" : "Chinonso",

@@ -73,6 +73,11 @@ const loginPayloadCoreSchema = z.object({
   email: z.string().nullish(),
   firstname: z.string().nullish(),
   lastname: z.string().nullish(),
+  /** A patient's sign-in phone (`+234…`), and whether each contact was proven with a code (16 Dec
+   * handoff). Patients only. */
+  phone: z.string().nullish(),
+  phone_verified: z.boolean().nullish(),
+  email_verified: z.boolean().nullish(),
   /** Only on a DocuHealth admin's login (`dhadmin`), which has no `acting_as` or `user`. */
   role: z.string().optional(),
 });

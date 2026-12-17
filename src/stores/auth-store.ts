@@ -42,6 +42,9 @@ type User = {
   role: string;
   hin?: string | null;
   phone?: string | null;
+  /** Whether a code sent to the phone or the email was entered (patients; unknown for staff). */
+  phoneVerified?: boolean;
+  emailVerified?: boolean;
 };
 
 /**
