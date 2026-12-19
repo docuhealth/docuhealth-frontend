@@ -57,11 +57,14 @@ export function NotificationsPopover({ children }: { children: ReactElement }) {
       }}
     >
       <PopoverTrigger asChild>{children}</PopoverTrigger>
+      {/* Under the bell, lined up with its right edge; on a phone, as wide as the screen less 16px
+          each side, so it sits centred whatever is beside the bell. */}
       <PopoverContent
         align="end"
         sideOffset={8}
+        collisionPadding={16}
         aria-label="Notifications"
-        className="w-[26rem] max-w-[calc(100vw-2rem)] gap-0 rounded-xl p-0"
+        className="w-[26rem] max-w-[calc(100vw-2rem)] gap-0 rounded-xl p-0 max-sm:w-[calc(100vw-2rem)]"
       >
         <header className="flex flex-col gap-3 border-b px-4 pt-4 pb-3">
           <div className="flex items-center justify-between gap-3">
