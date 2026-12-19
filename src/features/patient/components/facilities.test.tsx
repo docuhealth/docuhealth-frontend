@@ -72,7 +72,7 @@ describe("Healthcare facilities list", () => {
     );
     expect(within(list).getByRole("link", { name: /LUTH/ })).toHaveAttribute(
       "href",
-      "/patient/health/facilities/luth",
+      "/patient/health/facilities/hosp-luth",
     );
   });
 
@@ -81,6 +81,7 @@ describe("Healthcare facilities list", () => {
       http.get(`${env.VITE_API_URL}/api/records/summaries`, empty),
       http.get(`${env.VITE_API_URL}/api/hospital-ops/appointments/mine`, empty),
       http.get(`${env.VITE_API_URL}/api/patients/visits`, empty),
+      http.get(`${env.VITE_API_URL}/api/records/facilities/mine`, empty),
     );
     renderWithRouter(<FacilityListPage />);
     expect(await screen.findByText("No facilities yet")).toBeInTheDocument();
@@ -121,7 +122,7 @@ describe("A facility's page", () => {
 
   it("shows dashes for how to reach it when that isn't known", async () => {
     // LUTH's address is in the public hospitals list; it gives no phone, and hours are pending.
-    renderWithRouter(<FacilityDetails facilityId="luth" />);
+    renderWithRouter(<FacilityDetails facilityId="hosp-luth" />);
     const contact = await screen.findByRole("list", { name: "Contact & hours" });
     expect(within(contact).getByText("Ishaga Road, Idi-Araba, Lagos")).toBeInTheDocument();
     expect(within(contact).getAllByText("—")).toHaveLength(2);
@@ -177,7 +178,7 @@ describe("A facility's records", () => {
   });
 
   it("says when a facility holds none of a kind", async () => {
-    renderWithRouter(<FacilityRecordsPage facilityId="reddington-lab" kind="imaging" />);
+    renderWithRouter(<FacilityRecordsPage facilityId="hosp-rlab" kind="imaging" />);
     expect(await screen.findByText("No scans here yet")).toBeInTheDocument();
   });
 });

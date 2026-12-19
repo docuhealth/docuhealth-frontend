@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Appointment, CheckIn, VisitSummary } from "@/features/patient/api/schemas";
+import type { MyFacility } from "@/features/patient/api/records";
 import type { DrugRecord } from "@/features/patient/api/schemas";
 import {
   facilityDoctors,
@@ -55,9 +56,21 @@ const booking: Appointment = {
   facilityType: "hospital",
 };
 
+const mine = (
+  id: string,
+  name: string,
+  lastVisit: string | null,
+  records: number,
+  location: string | null = null,
+): MyFacility => ({ id, name, type: "hospital", location, lastVisit, records });
+
 describe("facilityViews", () => {
-  it("lists each facility with its last visit and records, most recent first", () => {
+  it("lists the API's facilities in its order, then hospitals only booked with", () => {
     const views = facilityViews(
+      [
+        mine("hosp-luth", "LUTH", "2026-10-20T09:00:00", 1, "Idi-Araba, Lagos"),
+        mine("hosp-abc", "ABC Hospital", "2026-10-12T10:00:00", 4),
+      ],
       [
         visit("2", "2026-10-12T10:00:00", "ABC Hospital", 2),
         visit("1", "2025-01-10T10:00:00", "ABC Hospital"),
@@ -65,7 +78,6 @@ describe("facilityViews", () => {
       ],
       [booking],
       [checkIn("2026-10-20T09:00:00", "LUTH")],
-      [{ name: "LUTH", location: "Idi-Araba, Lagos", photoUrl: null }],
       [
         {
           id: "hosp-red",
@@ -82,9 +94,9 @@ describe("facilityViews", () => {
     );
     expect(views).toEqual([
       {
-        id: "luth",
+        id: "hosp-luth",
         name: "LUTH",
-        hospitalId: null,
+        hospitalId: "hosp-luth",
         location: "Idi-Araba, Lagos",
         photoUrl: null,
         lastVisit: "2026-10-20T09:00:00",
@@ -92,9 +104,9 @@ describe("facilityViews", () => {
         records: 1,
       },
       {
-        id: "abc-hospital",
+        id: "hosp-abc",
         name: "ABC Hospital",
-        hospitalId: null,
+        hospitalId: "hosp-abc",
         location: null,
         photoUrl: null,
         lastVisit: "2026-10-12T10:00:00",
@@ -272,10 +284,10 @@ describe("facilityDoctors", () => {
 describe("facility lines", () => {
   it("says where a facility is and since when", () => {
     const [view] = facilityViews(
+      [mine("hosp-abc", "ABC Hospital", "2025-03-10T10:00:00", 1, "Ikeja, Lagos")],
       [visit("1", "2025-03-10T10:00:00", "ABC Hospital")],
       [],
       [],
-      [{ name: "ABC Hospital", location: "Ikeja, Lagos", photoUrl: null }],
       [],
       now,
     );

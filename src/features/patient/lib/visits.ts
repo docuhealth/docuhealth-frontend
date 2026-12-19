@@ -37,6 +37,8 @@ export type VisitRow = {
   facility: string | null;
   /** The visit summary's id; upcoming appointments have none. */
   visitId: string | null;
+  /** The check-in or admission whose records the row opens, when it isn't a visit summary. */
+  records: { kind: "check-in" | "admission"; id: string } | null;
 };
 
 /** Whether the facility shared anything about the visit: a complaint, diagnosis or note. */
@@ -144,6 +146,7 @@ function admissionRow(admission: Admission): VisitRow {
     status: admission.dischargedAt ? "discharged" : "admitted",
     facility: admission.facility,
     visitId: null,
+    records: { kind: "admission", id: admission.id },
   };
 }
 
@@ -173,6 +176,7 @@ export function visitRows(
     status: "booked",
     facility: appointment.facility,
     visitId: null,
+    records: null,
   }));
   const past = visits.map((visit): VisitRow => {
     const detail = detailFor(details, visit.id);
@@ -185,6 +189,7 @@ export function visitRows(
       status: visitStatus(visit, detail),
       facility: visit.facility,
       visitId: visit.id,
+      records: null,
     };
   });
   const checkedIn = uncoveredCheckIns(checkIns, visits).map(
@@ -202,6 +207,7 @@ export function visitRows(
         status: checkIn.open ? "in-progress" : "no-summary",
         facility: checkIn.facility,
         visitId: null,
+        records: { kind: "check-in", id: checkIn.id },
       },
     }),
   );

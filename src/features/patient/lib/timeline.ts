@@ -1,69 +1,46 @@
 import type { LinkProps } from "@tanstack/react-router";
-import type { MedicationDetail, VisitDetail } from "@/features/patient/api/pending";
-import type { DrugRecord, VisitSummary, VitalReading } from "@/features/patient/api/schemas";
-import { slug } from "@/features/patient/lib/results";
-import type { ScanView } from "@/features/patient/lib/scans";
-import {
-  detailFor,
-  frequencyOfDrug,
-  shortClinician,
-  visitTitle,
-} from "@/features/patient/lib/visits";
+import type { RecordRow, TimelineCategory, TimelineItem } from "@/features/patient/api/records";
+import { formatStay } from "@/features/patient/lib/visits";
 import { bloodPressureStatus } from "@/features/patient/lib/vitals";
 import { formatDay } from "@/lib/format";
-import { compareTimes } from "@/lib/compare-times";
 
-// The Timeline: everything already on the patient's record, merged into one dated feed: visit
-// summaries, lab results, blood pressure readings, prescriptions and scans. Nothing here is new
-// data; it's the other record pages' data side by side.
+// The Timeline (`GET /api/records/timeline/mine`): the records a patient may read, their
+// check-ins and their admissions, at every hospital, newest first. Appointments aren't on it.
+// A visit's own records page lists the same rows.
 
-export type TimelineKind = "result" | "visit" | "vital" | "medication" | "imaging";
+export type TimelineKind = "result" | "visit" | "vital" | "medication" | "imaging" | "note";
 
-export type TimelineFilter = "all" | "results" | "visits" | "medications" | "imaging";
+export type TimelineFilter = "all" | TimelineCategory;
 
-export const timelineFilters: { value: TimelineFilter; label: string; kinds: TimelineKind[] }[] = [
-  { value: "all", label: "All", kinds: ["result", "visit", "vital", "medication", "imaging"] },
-  // Readings are results too: a measurement, like a lab value.
-  { value: "results", label: "Results", kinds: ["result", "vital"] },
-  { value: "visits", label: "Visits", kinds: ["visit"] },
-  { value: "medications", label: "Medications", kinds: ["medication"] },
-  { value: "imaging", label: "Imaging", kinds: ["imaging"] },
+export const timelineFilters: { value: TimelineFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "visits", label: "Visits" },
+  { value: "results", label: "Results" },
+  { value: "imaging", label: "Imaging" },
+  { value: "medication", label: "Medications" },
+  { value: "vitals", label: "Vitals" },
+  { value: "notes", label: "Notes" },
 ];
 
-/** One row of the Timeline. */
+/** One row of the Timeline, or of a visit's records. */
 export type TimelineEntry = {
   id: string;
   kind: TimelineKind;
   at: string;
   title: string;
-  /** The line under the title: "Result ready · tap to view". */
+  /** The line under the title: "Impression: no acute findings". */
   detail: string | null;
-  /** "25 Sep 2026 · ABC Hospital · Dr. Okafor". */
+  /** "25 Sep 2026 · ABC Hospital · Dr. Adaeze Okafor". */
   meta: string;
   facility: string | null;
   /** Arrived in the last two weeks. */
   isNew: boolean;
-  /** The record's own page. */
+  /** Where it opens. */
   to: LinkProps["to"];
   params?: LinkProps["params"];
+  search?: LinkProps["search"];
 };
 
-/** The Timeline's sources, as the record pages already have them. */
-export type TimelineSources = {
-  visits: VisitSummary[];
-  visitDetails: VisitDetail[];
-  vitals: VitalReading[];
-  drugs: DrugRecord[];
-  medicationDetails: MedicationDetail[];
-  scans: ScanView[];
-};
-
-const READY = new Set([
-  "result_ready",
-  "result_accepted_by_lab_admin",
-  "result_accepted_by_doctor",
-  "completed",
-]);
 const FRESH_DAYS = 14;
 const DAY = 24 * 60 * 60_000;
 
@@ -74,6 +51,8 @@ const isRecent = (at: string, now: Date) => {
 
 const line = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(" · ");
 
+const sentence = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
 /** "Within your target (<140/90)" or how far out of it a blood pressure reading is. */
 function pressureNote(reading: string | null) {
   const status = bloodPressureStatus(reading);
@@ -83,112 +62,139 @@ function pressureNote(reading: string | null) {
   return status.severe ? "Above your target (<140/90)" : "Near the top of your target (<140/90)";
 }
 
-/** Every record as a Timeline entry, newest first. */
-export function timelineEntries(sources: TimelineSources, now = new Date()): TimelineEntry[] {
-  const entries: TimelineEntry[] = [];
+const nightsText = (nights: number | null, still: boolean) =>
+  nights === null
+    ? null
+    : `${nights} ${nights === 1 ? "night" : "nights"}${still ? " so far" : ""}`;
 
-  for (const visit of sources.visits) {
-    const detail = detailFor(sources.visitDetails, visit.id);
-    const clinician = shortClinician(visit.clinician?.name);
-    // A lab-only visit is its results; it has no write-up of its own to show.
-    if (detail?.type !== "lab" && (visit.complaint || visit.diagnosis || visit.note || clinician)) {
-      entries.push({
-        id: `visit-${visit.id}`,
-        kind: "visit",
-        at: visit.at,
-        title: visitTitle(visit, detail),
-        detail: line(visit.clinician?.specialty, visit.diagnosis) || null,
-        meta: line(formatDay(new Date(visit.at)), visit.facility, clinician),
-        facility: visit.facility,
-        isNew: false,
-        to: "/patient/health/visits/$visitId",
-        params: { visitId: visit.id },
-      });
-    }
-    visit.labTests.forEach((test, index) => {
-      const ready = test.status != null && READY.has(test.status);
-      entries.push({
-        id: `result-${visit.id}-${index}`,
+/**
+ * A record as a row; null for a kind the app doesn't know yet. A record with its own read opens
+ * it (the same page a notification opens); vital signs and medicines open their lists.
+ */
+export function recordEntry(row: RecordRow, now = new Date()): TimelineEntry | null {
+  const base = {
+    id: `record-${row.id}`,
+    at: row.at,
+    meta: line(formatDay(new Date(row.at)), row.facility?.name, row.by),
+    facility: row.facility?.name ?? null,
+    isNew: false,
+    ...(row.openAs
+      ? {
+          to: "/patient/notifications/open" as const,
+          search: { type: row.openAs.type, id: row.openAs.id, notification: "" },
+        }
+      : {}),
+  };
+  switch (row.type) {
+    case "vital_signs":
+      return {
+        ...base,
+        kind: "vital",
+        title: row.bloodPressure ? `Blood pressure ${row.bloodPressure} mmHg` : "Vital signs",
+        detail:
+          pressureNote(row.bloodPressure) ??
+          (row.heartRate != null ? `Pulse ${row.heartRate} bpm` : null),
+        to: "/patient/health/vitals",
+      };
+    case "drug_record":
+      return {
+        ...base,
+        kind: "medication",
+        title: row.drug ? `${row.drug} prescribed` : "Medicine prescribed",
+        detail: null,
+        isNew: isRecent(row.at, now),
+        to: "/patient/health/medications",
+      };
+    case "soap_note":
+      return {
+        ...base,
+        kind: "note",
+        title: row.complaint ?? "Consultation note",
+        detail: row.diagnosis,
+        to: base.to ?? "/patient/health/timeline",
+      };
+    case "doctor_discharge_form":
+      return {
+        ...base,
+        kind: "note",
+        title: "Discharge summary",
+        detail: row.diagnosis,
+        to: base.to ?? "/patient/health/timeline",
+      };
+    case "lab_test_result":
+      return {
+        ...base,
         kind: "result",
-        at: visit.at,
-        title: test.name,
-        detail: ready ? "Result ready · tap to view" : "Awaiting result",
-        meta: line(formatDay(new Date(visit.at)), visit.facility),
-        facility: visit.facility,
-        isNew: ready && isRecent(visit.at, now),
-        // The Test results pages' id for a visit's test.
-        to: "/patient/health/results/$resultId",
-        params: { resultId: `${visit.id}-${slug(test.name)}` },
-      });
-    });
+        // TODO(api): the record doesn't name the test; its read does.
+        title: "Lab result",
+        detail: row.value ?? row.interpretation ?? "Result ready · tap to view",
+        isNew: isRecent(row.at, now),
+        to: base.to ?? "/patient/health/results",
+      };
+    case "scan_result":
+      return {
+        ...base,
+        kind: "imaging",
+        // TODO(api): the record doesn't name the scan; its read does.
+        title: "Scan report",
+        detail: row.impression
+          ? `Impression: ${sentence(row.impression)}`
+          : "Report ready · tap to view",
+        isNew: isRecent(row.at, now),
+        to: base.to ?? "/patient/health/scans",
+      };
+    default:
+      return null;
   }
-
-  for (const reading of sources.vitals) {
-    if (!reading.bloodPressure) continue;
-    entries.push({
-      id: `vital-${reading.id}`,
-      kind: "vital",
-      at: reading.at,
-      title: `Blood pressure ${reading.bloodPressure} mmHg`,
-      detail: pressureNote(reading.bloodPressure),
-      meta: line(formatDay(new Date(reading.at)), reading.facility),
-      facility: reading.facility,
-      isNew: false,
-      to: "/patient/health/vitals",
-    });
-  }
-
-  for (const drug of sources.drugs) {
-    const frequency = frequencyOfDrug(drug);
-    entries.push({
-      id: `medication-${drug.id}`,
-      kind: "medication",
-      at: drug.at,
-      title: `${drug.name} prescribed`,
-      detail:
-        line(frequency && frequency.charAt(0).toUpperCase() + frequency.slice(1), drug.duration) ||
-        null,
-      meta: line(formatDay(new Date(drug.at)), drug.facility),
-      facility: drug.facility,
-      isNew: isRecent(drug.at, now),
-      to: "/patient/health/medications",
-    });
-  }
-
-  for (const scan of sources.scans) {
-    const impression = scan.report?.impression;
-    entries.push({
-      id: `imaging-${scan.id}`,
-      kind: "imaging",
-      at: scan.scannedAt,
-      title: scan.name,
-      detail:
-        scan.state === "ready"
-          ? impression
-            ? `Impression: ${impression.charAt(0).toLowerCase()}${impression.slice(1)}`
-            : "Report ready · tap to view"
-          : "Awaiting report",
-      meta: line(formatDay(new Date(scan.scannedAt)), scan.facility),
-      facility: scan.facility,
-      isNew: scan.isNew,
-      to: "/patient/health/scans/$scanId",
-      params: { scanId: scan.id },
-    });
-  }
-
-  return entries.sort((a, b) => compareTimes(b.at, a.at));
 }
 
-/** The entries a chip and the facility filter show. */
-export function filterTimeline(
-  entries: TimelineEntry[],
-  filter: TimelineFilter,
-  facility: string | null,
-) {
-  const kinds = timelineFilters.find((entry) => entry.value === filter)?.kinds ?? [];
-  return entries.filter(
-    (entry) => kinds.includes(entry.kind) && (facility === null || entry.facility === facility),
-  );
+/** A check-in or admission as a row, opening the records from it. */
+function visitEntry(item: TimelineItem): TimelineEntry | null {
+  if (item.checkIn) {
+    const checkIn = item.checkIn;
+    return {
+      id: `check-in-${checkIn.id}`,
+      kind: "visit",
+      at: checkIn.at,
+      title: checkIn.open ? "At the facility now" : "Visit",
+      detail: checkIn.open ? "Checked in" : null,
+      meta: line(formatDay(new Date(checkIn.at)), checkIn.facility?.name),
+      facility: checkIn.facility?.name ?? null,
+      isNew: false,
+      to: "/patient/health/visits/check-ins/$checkInId",
+      params: { checkInId: checkIn.id },
+    };
+  }
+  if (item.admission) {
+    const stay = item.admission;
+    const still = !stay.dischargedAt;
+    return {
+      id: `admission-${stay.id}`,
+      kind: "visit",
+      at: stay.at,
+      title: still ? "Admitted now" : "Admission",
+      detail: nightsText(stay.nights, still),
+      meta: line(
+        still
+          ? `Since ${formatDay(new Date(stay.at))}`
+          : formatStay(new Date(stay.at), new Date(stay.dischargedAt!)),
+        stay.facility?.name,
+      ),
+      facility: stay.facility?.name ?? null,
+      isNew: false,
+      to: "/patient/health/visits/stays/$admissionId",
+      params: { admissionId: stay.id },
+    };
+  }
+  return null;
+}
+
+/** The timeline's items as rows, in the API's order (newest first). */
+export function timelineEntries(items: TimelineItem[], now = new Date()): TimelineEntry[] {
+  return items.flatMap((item) => {
+    const entry = item.record ? recordEntry(item.record, now) : visitEntry(item);
+    return entry ? [entry] : [];
+  });
 }
 
 const monthYear = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" });

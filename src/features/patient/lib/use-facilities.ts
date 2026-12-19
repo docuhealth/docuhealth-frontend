@@ -1,37 +1,37 @@
 import { useQuery } from "@tanstack/react-query";
 import { bookingFacilitiesQuery, hospitalOf } from "@/features/patient/api/appointments";
 import { facilityDetailsQuery } from "@/features/patient/api/pending-facilities";
-import { facilityProfilesQuery } from "@/features/patient/api/pending-health";
 import { appointmentsQuery, checkInsQuery, drugsQuery } from "@/features/patient/api/queries";
+import { myFacilitiesQuery } from "@/features/patient/api/records";
 import { facilityDoctors, facilityRecords, facilityViews } from "@/features/patient/lib/facilities";
 import { useScans } from "@/features/patient/lib/use-scans";
 import { useTestResults } from "@/features/patient/lib/use-test-results";
 import { useVisits } from "@/features/patient/lib/use-visits";
 
 /**
- * The facilities that hold the patient's records, most recently visited first, and whether
- * they're still loading. Where they are and their photos come from the bookable hospitals;
- * TODO(api): for other facilities, from the pending profiles (api/pending-health.ts).
+ * The facilities that hold the patient's records, most recently visited first, then those only
+ * booked with, and whether they're still loading.
  */
 export function useFacilities() {
   const visits = useVisits();
   const appointments = useQuery(appointmentsQuery());
   const checkIns = useQuery(checkInsQuery());
-  const profiles = useQuery(facilityProfilesQuery()).data ?? [];
+  const mine = useQuery(myFacilitiesQuery());
   const hospitals = useQuery(bookingFacilitiesQuery());
   const loading =
     (!visits.data && !visits.isError) ||
     (!appointments.data && !appointments.isError) ||
     (!checkIns.data && !checkIns.isError) ||
+    (!mine.data && !mine.isError) ||
     (!hospitals.data && !hospitals.isError);
   return {
     loading,
     visits: visits.data ?? [],
     facilities: facilityViews(
+      mine.data ?? [],
       visits.data ?? [],
       appointments.data ?? [],
       checkIns.data ?? [],
-      profiles,
       hospitals.data,
     ),
     hospitals: hospitals.data,

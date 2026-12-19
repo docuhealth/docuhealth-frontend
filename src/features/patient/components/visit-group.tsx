@@ -36,8 +36,26 @@ export function VisitGroup({
               status={<VisitStatusTag status={row.status} />}
               to="/patient/appointments"
             />
+          ) : row.records?.kind === "check-in" ? (
+            // A check-in with no summary: the records from it.
+            <RecordRow
+              key={row.id}
+              title={row.title}
+              meta={row.line}
+              status={<VisitStatusTag status={row.status} />}
+              to="/patient/health/visits/check-ins/$checkInId"
+              params={{ checkInId: row.records.id }}
+            />
+          ) : row.records?.kind === "admission" ? (
+            <RecordRow
+              key={row.id}
+              title={row.title}
+              meta={row.line}
+              status={<VisitStatusTag status={row.status} />}
+              to="/patient/health/visits/stays/$admissionId"
+              params={{ admissionId: row.records.id }}
+            />
           ) : (
-            // A check-in with no summary: nothing more to open yet.
             <RecordRow
               key={row.id}
               title={row.title}

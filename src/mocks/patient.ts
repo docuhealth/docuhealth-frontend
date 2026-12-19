@@ -465,6 +465,191 @@ const timeline = [
   })),
 ].sort((a, b) => b.time.localeCompare(a.time));
 
+// The record reads (19 Dec handoff): what each summarised visit left on the patient's record, on
+// its check-in, as the API lists them. A lab test counts as accepted once its result is ready.
+const typed = (hospital: Facility) => ({ ...hospital, type: "hospital" });
+const recordEvent = (
+  sqid: string,
+  recordType: string,
+  at: string,
+  hospital: Facility,
+  record: Record<string, unknown>,
+  openAs: { type: string; id: string } | null = null,
+) => ({
+  sqid,
+  record_type: recordType,
+  created_at: at,
+  hospital_info: typed(hospital),
+  open_as: openAs,
+  record: { sqid, created_at: at, ...record },
+});
+const recordsOf = (visit: (typeof summaries)[number]) => {
+  const at = visit.created_at;
+  const hospital = visit.hospital_info as Facility;
+  return [
+    ...(visit.vital_signs_info
+      ? [
+          recordEvent(
+            visit.vital_signs_info.sqid,
+            "vital_signs",
+            at,
+            hospital,
+            visit.vital_signs_info,
+          ),
+        ]
+      : []),
+    ...(visit.chief_complaint
+      ? [
+          recordEvent(
+            `soap-note-${visit.id}`,
+            "soap_note",
+            at,
+            hospital,
+            {
+              chief_complaint: visit.chief_complaint,
+              primary_diagnosis: visit.primary_diagnosis,
+              staff_info: visit.staff_info,
+            },
+            { type: "soap_note", id: `soap-note-${visit.id}` },
+          ),
+        ]
+      : []),
+    ...visit.drug_orders_info.flatMap((order) =>
+      order.drugs_info.map((item) =>
+        recordEvent(item.drug_record.sqid, "drug_record", at, hospital, {
+          name: item.drug_record.name,
+          strength: item.drug_record.strength,
+          staff_info: visit.staff_info,
+        }),
+      ),
+    ),
+    ...visit.lab_tests_info.flatMap((order) =>
+      order.items_info
+        .filter((item) => item.status === "result_ready")
+        .map((item) =>
+          recordEvent(
+            `lab-result-${item.sqid}`,
+            "lab_test_result",
+            at,
+            hospital,
+            {
+              item: item.sqid,
+              interpretation: null,
+              comments: null,
+              parameters_info: [],
+              status: "result_accepted_by_doctor",
+            },
+            { type: "lab_result", id: item.sqid },
+          ),
+        ),
+    ),
+    ...visit.scans_info.flatMap((order) =>
+      order.items_info
+        .filter((item) => item.status === "completed")
+        .map((item) =>
+          recordEvent(
+            `scan-result-${item.sqid}`,
+            "scan_result",
+            at,
+            hospital,
+            { impression: "No acute findings.", status: "approved" },
+            { type: "scan_result", id: item.sqid },
+          ),
+        ),
+    ),
+  ];
+};
+const checkInRecords = new Map(summaries.map((visit) => [`checkin-${visit.id}`, recordsOf(visit)]));
+// The LUTH stay: summary 5's records but its note, and the doctor's discharge form.
+const stayRecords = new Map([
+  [
+    "admission-luth",
+    [
+      ...recordsOf(summaries.find((visit) => visit.id === 5)!).filter(
+        (event) => event.record_type !== "soap_note",
+      ),
+      recordEvent(
+        "discharge-5",
+        "doctor_discharge_form",
+        daysAgo(36, 11),
+        luth,
+        { primary_diagnosis: "Malaria", discharged_by_info: bello },
+        { type: "inpatient_discharge", id: "discharge-5" },
+      ),
+    ],
+  ],
+]);
+const allRecords = [
+  ...new Map(
+    [...checkInRecords.values(), ...stayRecords.values()]
+      .flat()
+      .map((event) => [event.sqid, event]),
+  ).values(),
+];
+const categories: Record<string, string[]> = {
+  results: ["lab_test_result"],
+  imaging: ["scan_result"],
+  medication: ["drug_record"],
+  vitals: ["vital_signs"],
+  notes: ["soap_note", "doctor_discharge_form"],
+};
+const recordsTimeline = (category: string | null, facility: string | null) =>
+  [
+    ...(category === null || category === "visits"
+      ? [
+          ...checkIns.map((entry) => ({
+            type: "check-in",
+            time: entry.created_at,
+            record: null,
+            check_in: { ...entry, hospital_info: typed(entry.hospital_info) },
+            admission: null,
+          })),
+          ...admissions.map((entry) => ({
+            type: "admission",
+            time: entry.time,
+            record: null,
+            check_in: null,
+            admission: entry.admission,
+          })),
+        ]
+      : []),
+    ...(category === "visits"
+      ? []
+      : allRecords
+          .filter((event) => category === null || categories[category]!.includes(event.record_type))
+          .map((event) => ({
+            type: "record",
+            time: event.created_at,
+            record: event,
+            check_in: null,
+            admission: null,
+          }))),
+  ]
+    .filter(
+      (entry) =>
+        facility === null ||
+        (entry.record ?? entry.check_in ?? entry.admission)!.hospital_info.sqid === facility,
+    )
+    .sort((a, b) => b.time.localeCompare(a.time));
+const myFacilities = () =>
+  [abc, luth, reddington, reddingtonLab]
+    .map((hospital) => {
+      const visits = recordsTimeline("visits", hospital.sqid);
+      return {
+        sqid: hospital.sqid,
+        name: hospital.name,
+        type: hospital === reddingtonLab ? "laboratory" : "hospital",
+        street: null,
+        city: hospital === luth ? "Idi-Araba" : hospital === abc ? "Ikeja" : "Victoria Island",
+        state: "Lagos",
+        country: "Nigeria",
+        last_visit: visits[0]?.time ?? null,
+        records_count: allRecords.filter((event) => event.hospital_info.sqid === hospital.sqid)
+          .length,
+      };
+    })
+    .sort((a, b) => (b.last_visit ?? "").localeCompare(a.last_visit ?? ""));
+
 const visitMetrics = {
   total_visits: checkIns.length,
   last_visit: summaries[0]!.created_at,
@@ -560,6 +745,37 @@ export const patientHandlers = [
     return HttpResponse.json(
       page([...timeline, ...admissions].sort((a, b) => b.time.localeCompare(a.time))),
     );
+  }),
+  http.get(api("/api/records/timeline/mine"), ({ request }) => {
+    const who = actingFor(request);
+    if (!who) return notLinked();
+    if (!who.own) return HttpResponse.json(page([]));
+    const params = new URL(request.url).searchParams;
+    const category = params.get("category");
+    if (category && category !== "visits" && !(category in categories)) {
+      return HttpResponse.json({ category: ["Invalid category."] }, { status: 400 });
+    }
+    return HttpResponse.json(page(recordsTimeline(category, params.get("facility"))));
+  }),
+  http.get(api("/api/records/:kind/mine/:sqid/records"), ({ params, request }) => {
+    const who = actingFor(request);
+    if (!who) return notLinked();
+    const list =
+      params.kind === "check-ins"
+        ? (checkInRecords.get(String(params.sqid)) ??
+          (checkIns.some((entry) => entry.sqid === params.sqid) ? [] : undefined))
+        : params.kind === "admissions"
+          ? stayRecords.get(String(params.sqid))
+          : undefined;
+    if (!who.own || !list) return HttpResponse.json({ detail: "Not found." }, { status: 404 });
+    return HttpResponse.json(
+      page(list.toSorted((a, b) => a.created_at.localeCompare(b.created_at))),
+    );
+  }),
+  http.get(api("/api/records/facilities/mine"), ({ request }) => {
+    const who = actingFor(request);
+    if (!who) return notLinked();
+    return HttpResponse.json(page(who.own ? myFacilities() : []));
   }),
   http.get(api("/api/patients/visit-metrics"), ({ request }) => {
     const who = actingFor(request);

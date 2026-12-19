@@ -2,8 +2,7 @@ import { ClockCounterClockwiseIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
-import { medicationDetailsQuery, visitDetailsQuery } from "@/features/patient/api/pending";
-import { drugsQuery, vitalsQuery } from "@/features/patient/api/queries";
+import { myFacilitiesQuery, timelineQuery } from "@/features/patient/api/records";
 import { FacilityFilter } from "@/features/patient/components/facility-filter";
 import { PageHeading } from "@/features/patient/components/page-heading";
 import { PatientEmpty } from "@/features/patient/components/patient-empty";
@@ -11,49 +10,24 @@ import { TimelineGroup } from "@/features/patient/components/timeline-group";
 import { VisitFilterButton } from "@/features/patient/components/visit-filter-button";
 import { VitalChips } from "@/features/patient/components/vital-chips";
 import {
-  filterTimeline,
   groupByMonth,
   type TimelineFilter,
   timelineEntries,
   timelineFilters,
 } from "@/features/patient/lib/timeline";
-import { useScans } from "@/features/patient/lib/use-scans";
-import { useVisits } from "@/features/patient/lib/use-visits";
-import { useOwnQuery } from "@/features/patient/lib/use-own-query";
 
 /**
- * Everything on the patient's record by month, newest first: visits, results, readings,
- * prescriptions and scans, filtered by kind and facility. Built from the other record pages'
- * data; TODO(api): visit types, medication facilities and scan reports are pending records.
+ * Everything on the patient's record by month, newest first: records they may read, check-ins
+ * and admissions at every hospital (`GET /api/records/timeline/mine`), by kind and facility.
  */
 export function TimelinePage() {
-  const visits = useVisits();
-  const vitals = useQuery(vitalsQuery());
-  const drugs = useQuery(drugsQuery());
-  const { scans, isError: scansError } = useScans();
-  const visitDetails = useQuery(visitDetailsQuery()).data ?? [];
-  const medicationDetails = useOwnQuery(medicationDetailsQuery(), []).data ?? [];
   const [filter, setFilter] = useState<TimelineFilter>("all");
   const [facility, setFacility] = useState<string | null>(null);
   const [filtering, setFiltering] = useState(false);
-
-  const loading =
-    (!visits.data && !visits.isError) ||
-    (!vitals.data && !vitals.isError) ||
-    (!drugs.data && !drugs.isError) ||
-    (!scans && !scansError);
-  const entries = timelineEntries({
-    visits: visits.data ?? [],
-    visitDetails,
-    vitals: vitals.data ?? [],
-    drugs: drugs.data ?? [],
-    medicationDetails,
-    scans: scans ?? [],
-  });
-  const facilities = [
-    ...new Set(entries.map((entry) => entry.facility).filter((name) => name != null)),
-  ];
-  const groups = groupByMonth(filterTimeline(entries, filter, facility));
+  const facilities = useQuery(myFacilitiesQuery()).data ?? [];
+  const facilityId = facilities.find((entry) => entry.name === facility)?.id ?? null;
+  const timeline = useQuery(timelineQuery(filter === "all" ? null : filter, facilityId));
+  const groups = groupByMonth(timelineEntries(timeline.data ?? []));
 
   return (
     <div className="flex flex-col gap-4">
@@ -68,15 +42,25 @@ export function TimelinePage() {
         <VisitFilterButton open={filtering} onToggle={() => setFiltering((open) => !open)} />
       </div>
       {filtering && (
-        <FacilityFilter facilities={facilities} value={facility} onChange={setFacility} />
+        <FacilityFilter
+          facilities={facilities.map((entry) => entry.name)}
+          value={facility}
+          onChange={setFacility}
+        />
       )}
-      {loading ? (
+      {!timeline.data && !timeline.isError ? (
         <ListSkeleton />
       ) : groups.length === 0 ? (
         <PatientEmpty
           icon={<ClockCounterClockwiseIcon />}
-          title="Nothing to show yet"
-          description="Your health activities and updates will appear here over time."
+          title={timeline.isError ? "Couldn’t load your timeline" : "Nothing to show yet"}
+          description={
+            timeline.isError
+              ? "Check your connection and try again."
+              : filter !== "all" || facility
+                ? "Nothing of this kind yet. Try another filter."
+                : "Your health activities and updates will appear here over time."
+          }
         />
       ) : (
         <div className="flex flex-col gap-4">

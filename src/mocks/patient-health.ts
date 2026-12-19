@@ -3,7 +3,7 @@ import { env } from "@/env";
 
 const api = (path: string) => `${env.VITE_API_URL}/api/pending/patient${path}`;
 
-// TODO(api): demo data for the Health Trends, Healthcare facilities and Immunization screens
+// TODO(api): demo data for the Health Trends and Immunization screens
 // (src/features/patient/api/pending-health.ts, pending-immunizations.ts). Only the mock dev
 // server asks for these. Facilities match the demo patient's in src/mocks/patient.ts.
 
@@ -37,10 +37,6 @@ const labHistory = [
   lab("a1c-2021", "HbA1c", 6.4, "%", 1500, "LUTH", "high"),
   lab("cr-2021", "Creatinine", 95, "µmol/L", 1500, "LUTH"),
 ];
-
-// Only what isn't a bookable hospital: where those are comes from the public hospitals list
-// (src/mocks/patient-appointments.ts).
-const facilities = [{ name: "Reddington Lab", location: "Victoria Island, Lagos", photoUrl: null }];
 
 const dose = (fields: Partial<typeof blankDose>) => ({ ...blankDose, ...fields });
 const blankDose = {
@@ -167,6 +163,5 @@ const immunizations = [
 
 export const patientHealthHandlers = [
   http.get(api("/lab-history"), () => HttpResponse.json(labHistory)),
-  http.get(api("/facilities"), () => HttpResponse.json(facilities)),
   http.get(api("/immunizations"), () => HttpResponse.json(immunizations)),
 ];

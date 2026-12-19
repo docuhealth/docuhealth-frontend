@@ -174,6 +174,8 @@ import { Route as PatientHealthResultsResultIdIndexRouteImport } from './routes/
 import { Route as PatientHealthResultsResultIdValueIdRouteImport } from './routes/patient/health/results/$resultId/$valueId'
 import { Route as PatientHealthScansScanIdIndexRouteImport } from './routes/patient/health/scans/$scanId/index'
 import { Route as PatientHealthScansScanIdViewerRouteImport } from './routes/patient/health/scans/$scanId/viewer'
+import { Route as PatientHealthVisitsCheckInsCheckInIdRouteImport } from './routes/patient/health/visits/check-ins/$checkInId'
+import { Route as PatientHealthVisitsStaysAdmissionIdRouteImport } from './routes/patient/health/visits/stays/$admissionId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -1077,6 +1079,18 @@ const PatientHealthScansScanIdViewerRoute =
     path: '/health/scans/$scanId/viewer',
     getParentRoute: () => PatientRoute,
   } as any)
+const PatientHealthVisitsCheckInsCheckInIdRoute =
+  PatientHealthVisitsCheckInsCheckInIdRouteImport.update({
+    id: '/health/visits/check-ins/$checkInId',
+    path: '/health/visits/check-ins/$checkInId',
+    getParentRoute: () => PatientRoute,
+  } as any)
+const PatientHealthVisitsStaysAdmissionIdRoute =
+  PatientHealthVisitsStaysAdmissionIdRouteImport.update({
+    id: '/health/visits/stays/$admissionId',
+    path: '/health/visits/stays/$admissionId',
+    getParentRoute: () => PatientRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -1239,6 +1253,8 @@ export interface FileRoutesByFullPath {
   '/patient/health/facilities/$facilityId/$kind': typeof PatientHealthFacilitiesFacilityIdKindRoute
   '/patient/health/results/$resultId/$valueId': typeof PatientHealthResultsResultIdValueIdRoute
   '/patient/health/scans/$scanId/viewer': typeof PatientHealthScansScanIdViewerRoute
+  '/patient/health/visits/check-ins/$checkInId': typeof PatientHealthVisitsCheckInsCheckInIdRoute
+  '/patient/health/visits/stays/$admissionId': typeof PatientHealthVisitsStaysAdmissionIdRoute
   '/patient/health/facilities/$facilityId/': typeof PatientHealthFacilitiesFacilityIdIndexRoute
   '/patient/health/results/$resultId/': typeof PatientHealthResultsResultIdIndexRoute
   '/patient/health/scans/$scanId/': typeof PatientHealthScansScanIdIndexRoute
@@ -1394,6 +1410,8 @@ export interface FileRoutesByTo {
   '/patient/health/facilities/$facilityId/$kind': typeof PatientHealthFacilitiesFacilityIdKindRoute
   '/patient/health/results/$resultId/$valueId': typeof PatientHealthResultsResultIdValueIdRoute
   '/patient/health/scans/$scanId/viewer': typeof PatientHealthScansScanIdViewerRoute
+  '/patient/health/visits/check-ins/$checkInId': typeof PatientHealthVisitsCheckInsCheckInIdRoute
+  '/patient/health/visits/stays/$admissionId': typeof PatientHealthVisitsStaysAdmissionIdRoute
   '/patient/health/facilities/$facilityId': typeof PatientHealthFacilitiesFacilityIdIndexRoute
   '/patient/health/results/$resultId': typeof PatientHealthResultsResultIdIndexRoute
   '/patient/health/scans/$scanId': typeof PatientHealthScansScanIdIndexRoute
@@ -1562,6 +1580,8 @@ export interface FileRoutesById {
   '/patient/health/facilities/$facilityId/$kind': typeof PatientHealthFacilitiesFacilityIdKindRoute
   '/patient/health/results/$resultId/$valueId': typeof PatientHealthResultsResultIdValueIdRoute
   '/patient/health/scans/$scanId/viewer': typeof PatientHealthScansScanIdViewerRoute
+  '/patient/health/visits/check-ins/$checkInId': typeof PatientHealthVisitsCheckInsCheckInIdRoute
+  '/patient/health/visits/stays/$admissionId': typeof PatientHealthVisitsStaysAdmissionIdRoute
   '/patient/health/facilities/$facilityId/': typeof PatientHealthFacilitiesFacilityIdIndexRoute
   '/patient/health/results/$resultId/': typeof PatientHealthResultsResultIdIndexRoute
   '/patient/health/scans/$scanId/': typeof PatientHealthScansScanIdIndexRoute
@@ -1729,6 +1749,8 @@ export interface FileRouteTypes {
     | '/patient/health/facilities/$facilityId/$kind'
     | '/patient/health/results/$resultId/$valueId'
     | '/patient/health/scans/$scanId/viewer'
+    | '/patient/health/visits/check-ins/$checkInId'
+    | '/patient/health/visits/stays/$admissionId'
     | '/patient/health/facilities/$facilityId/'
     | '/patient/health/results/$resultId/'
     | '/patient/health/scans/$scanId/'
@@ -1884,6 +1906,8 @@ export interface FileRouteTypes {
     | '/patient/health/facilities/$facilityId/$kind'
     | '/patient/health/results/$resultId/$valueId'
     | '/patient/health/scans/$scanId/viewer'
+    | '/patient/health/visits/check-ins/$checkInId'
+    | '/patient/health/visits/stays/$admissionId'
     | '/patient/health/facilities/$facilityId'
     | '/patient/health/results/$resultId'
     | '/patient/health/scans/$scanId'
@@ -2051,6 +2075,8 @@ export interface FileRouteTypes {
     | '/patient/health/facilities/$facilityId/$kind'
     | '/patient/health/results/$resultId/$valueId'
     | '/patient/health/scans/$scanId/viewer'
+    | '/patient/health/visits/check-ins/$checkInId'
+    | '/patient/health/visits/stays/$admissionId'
     | '/patient/health/facilities/$facilityId/'
     | '/patient/health/results/$resultId/'
     | '/patient/health/scans/$scanId/'
@@ -3242,6 +3268,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PatientHealthScansScanIdViewerRouteImport
       parentRoute: typeof PatientRoute
     }
+    '/patient/health/visits/check-ins/$checkInId': {
+      id: '/patient/health/visits/check-ins/$checkInId'
+      path: '/health/visits/check-ins/$checkInId'
+      fullPath: '/patient/health/visits/check-ins/$checkInId'
+      preLoaderRoute: typeof PatientHealthVisitsCheckInsCheckInIdRouteImport
+      parentRoute: typeof PatientRoute
+    }
+    '/patient/health/visits/stays/$admissionId': {
+      id: '/patient/health/visits/stays/$admissionId'
+      path: '/health/visits/stays/$admissionId'
+      fullPath: '/patient/health/visits/stays/$admissionId'
+      preLoaderRoute: typeof PatientHealthVisitsStaysAdmissionIdRouteImport
+      parentRoute: typeof PatientRoute
+    }
   }
 }
 
@@ -3310,6 +3350,8 @@ interface PatientRouteChildren {
   PatientHealthFacilitiesFacilityIdKindRoute: typeof PatientHealthFacilitiesFacilityIdKindRoute
   PatientHealthResultsResultIdValueIdRoute: typeof PatientHealthResultsResultIdValueIdRoute
   PatientHealthScansScanIdViewerRoute: typeof PatientHealthScansScanIdViewerRoute
+  PatientHealthVisitsCheckInsCheckInIdRoute: typeof PatientHealthVisitsCheckInsCheckInIdRoute
+  PatientHealthVisitsStaysAdmissionIdRoute: typeof PatientHealthVisitsStaysAdmissionIdRoute
   PatientHealthFacilitiesFacilityIdIndexRoute: typeof PatientHealthFacilitiesFacilityIdIndexRoute
   PatientHealthResultsResultIdIndexRoute: typeof PatientHealthResultsResultIdIndexRoute
   PatientHealthScansScanIdIndexRoute: typeof PatientHealthScansScanIdIndexRoute
@@ -3366,6 +3408,10 @@ const PatientRouteChildren: PatientRouteChildren = {
   PatientHealthResultsResultIdValueIdRoute:
     PatientHealthResultsResultIdValueIdRoute,
   PatientHealthScansScanIdViewerRoute: PatientHealthScansScanIdViewerRoute,
+  PatientHealthVisitsCheckInsCheckInIdRoute:
+    PatientHealthVisitsCheckInsCheckInIdRoute,
+  PatientHealthVisitsStaysAdmissionIdRoute:
+    PatientHealthVisitsStaysAdmissionIdRoute,
   PatientHealthFacilitiesFacilityIdIndexRoute:
     PatientHealthFacilitiesFacilityIdIndexRoute,
   PatientHealthResultsResultIdIndexRoute:

@@ -4,9 +4,8 @@ import { env } from "@/env";
 import { request } from "@/lib/api";
 
 // TODO(api): what the Health Trends and Healthcare facilities screens need that the API doesn't
-// serve to patients yet: earlier lab values (for HbA1c, haemoglobin and creatinine trends) and a
-// facility's location and photo. Like api/pending.ts: demo data from src/mocks/patient-health.ts
-// on the mock dev server, empty everywhere else. When an endpoint lands, point its query at it.
+// serve to patients yet: earlier lab values (for HbA1c, haemoglobin and creatinine trends). Like
+// api/pending.ts: demo data from src/mocks/patient-health.ts on the mock dev server, empty everywhere else. When an endpoint lands, point its query at it.
 
 const PENDING = "/api/pending/patient";
 
@@ -41,19 +40,4 @@ export const labHistoryQuery = () =>
   queryOptions({
     queryKey: pendingKeys.of("lab-history"),
     queryFn: () => pendingRequest(z.array(labReadingSchema), "/lab-history", []),
-  });
-
-/** Where a facility is and its photo, by its name as visits give it. */
-export const facilityProfileSchema = z.object({
-  name: z.string(),
-  /** "Ikeja, Lagos". */
-  location: z.string().nullable(),
-  photoUrl: z.string().nullable(),
-});
-export type FacilityProfile = z.output<typeof facilityProfileSchema>;
-
-export const facilityProfilesQuery = () =>
-  queryOptions({
-    queryKey: pendingKeys.of("facility-profiles"),
-    queryFn: () => pendingRequest(z.array(facilityProfileSchema), "/facilities", []),
   });

@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import documentsIconUrl from "@/assets/svgs/documents.svg";
 import labResultIconUrl from "@/assets/svgs/lab-result.svg";
 import medicationIconUrl from "@/assets/svgs/medication-pill.svg";
 import radiologyIconUrl from "@/assets/svgs/radiology.svg";
@@ -13,6 +14,7 @@ const icons: Record<TimelineKind, string> = {
   vital: vitalSignsIconUrl,
   medication: medicationIconUrl,
   imaging: radiologyIconUrl,
+  note: documentsIconUrl,
 };
 
 /**
@@ -29,6 +31,7 @@ export function TimelineRow({ entry, joined }: { entry: TimelineEntry; joined: b
       <Link
         to={entry.to}
         params={entry.params}
+        search={entry.search}
         className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-surface"
       >
         <img src={icons[entry.kind]} alt="" className="mt-0.5 size-5 shrink-0" />

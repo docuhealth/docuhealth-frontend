@@ -1,26 +1,23 @@
 import { type BookableHospital, hospitalOf } from "@/features/patient/api/appointments";
 import type { FacilityDocument } from "@/features/patient/api/pending-facilities";
-import type { FacilityProfile } from "@/features/patient/api/pending-health";
+import type { MyFacility } from "@/features/patient/api/records";
 import type {
   Appointment,
   CheckIn,
   DrugRecord,
   VisitSummary,
 } from "@/features/patient/api/schemas";
-import { facilitiesOf } from "@/features/patient/lib/records";
 import { type LabTest, slug } from "@/features/patient/lib/results";
 import type { ScanView } from "@/features/patient/lib/scans";
 import { drugNamed, frequencyOfDrug, hasSummary } from "@/features/patient/lib/visits";
 import { formatDayMonth, initials } from "@/lib/format";
 import { compareTimes } from "@/lib/compare-times";
 
-// The Healthcare facilities screens: every facility the patient has been seen at, checked in at or
-// booked with, with their last visit and how many records it holds, and one facility's page with
-// its records by kind and the doctors seen there. Where a facility is and its photo come from the
-// bookable facilities (`GET /api/auth/facilities/public`), by sqid or name. TODO(api):
-// for a facility that isn't one (a lab, say), from the pending facility profiles
-// (api/pending-health.ts); its hours and documents other than visit summaries from
-// api/pending-facilities.ts.
+// The Healthcare facilities screens: every facility the patient has been seen at or has records
+// from (`GET /api/records/facilities/mine`), or booked with, with their last visit and how many
+// records it holds, and one facility's page with its records by kind and the doctors seen there.
+// A facility's photo comes from the bookable facilities (`GET /api/auth/facilities/public`).
+// TODO(api): its hours and documents other than visit summaries from api/pending-facilities.ts.
 
 export type FacilityView = {
   /** The page's URL key: the hospital's sqid when a booking gives it, else a slug of the name. */
@@ -38,51 +35,62 @@ export type FacilityView = {
   records: number;
 };
 
-/** Each facility with its last visit and record count, the most recently visited first. */
+/**
+ * Each facility with its last visit and record count (`GET /api/records/facilities/mine`, in its
+ * order: the most recent visit first), then hospitals only booked with so far. When the patient
+ * first went comes from their visits and check-ins there; the photo, and the place when the API
+ * has no address, from the bookable hospitals.
+ */
 export function facilityViews(
+  mine: MyFacility[],
   visits: VisitSummary[],
   appointments: Appointment[],
   checkIns: CheckIn[],
-  profiles: FacilityProfile[],
   hospitals: BookableHospital[] = [],
   now = new Date(),
 ): FacilityView[] {
-  const names = [
-    ...new Set([
-      ...facilitiesOf(visits, appointments),
-      ...checkIns.map((checkIn) => checkIn.facility).filter((name) => name != null),
-    ]),
-  ];
-  return names
-    .map((name): FacilityView => {
-      const seen = visits.filter((visit) => visit.facility === name);
-      const visited = [
-        ...seen.map((visit) => visit.at),
-        ...checkIns.filter((checkIn) => checkIn.facility === name).map((checkIn) => checkIn.at),
-      ]
-        .filter((at) => new Date(at) <= now)
-        .sort((a, b) => b.localeCompare(a));
-      const profile = profiles.find((entry) => entry.name === name);
-      const hospitalId =
-        appointments.find((appointment) => appointment.facility === name && appointment.facilityId)
-          ?.facilityId ?? null;
-      const hospital = hospitalOf(hospitals, { id: hospitalId, name });
+  const firstVisit = (name: string) =>
+    [
+      ...visits.filter((visit) => visit.facility === name).map((visit) => visit.at),
+      ...checkIns.filter((checkIn) => checkIn.facility === name).map((checkIn) => checkIn.at),
+    ]
+      .filter((at) => new Date(at) <= now)
+      .sort((x, y) => x.localeCompare(y))[0] ?? null;
+  const known = mine.map((facility): FacilityView => {
+    const hospital = hospitalOf(hospitals, { id: facility.id, name: facility.name });
+    return {
+      id: facility.id,
+      name: facility.name,
+      hospitalId: facility.type === "hospital" ? facility.id : null,
+      location: facility.location ?? hospital?.location ?? null,
+      photoUrl: hospital?.photoUrl ?? null,
+      lastVisit: facility.lastVisit,
+      firstVisit: firstVisit(facility.name),
+      records: facility.records,
+    };
+  });
+  const booked = appointments
+    .filter(
+      (appointment, index, all) =>
+        appointment.facility &&
+        !mine.some((facility) => facility.name === appointment.facility) &&
+        all.findIndex((other) => other.facility === appointment.facility) === index,
+    )
+    .map((appointment): FacilityView => {
+      const name = appointment.facility!;
+      const hospital = hospitalOf(hospitals, { id: appointment.facilityId, name });
       return {
-        id: hospitalId ?? slug(name),
+        id: appointment.facilityId ?? slug(name),
         name,
-        hospitalId,
-        location: hospital?.location ?? profile?.location ?? null,
-        photoUrl: hospital?.photoUrl ?? profile?.photoUrl ?? null,
-        lastVisit: visited[0] ?? null,
-        firstVisit: visited.at(-1) ?? null,
-        records: seen.reduce(
-          (total, visit) =>
-            total + 1 + visit.labTests.length + visit.scans.length + visit.drugs.length,
-          0,
-        ),
+        hospitalId: appointment.facilityId,
+        location: hospital?.location ?? null,
+        photoUrl: hospital?.photoUrl ?? null,
+        lastVisit: null,
+        firstVisit: null,
+        records: 0,
       };
-    })
-    .sort((a, b) => (b.lastVisit ?? "").localeCompare(a.lastVisit ?? ""));
+    });
+  return [...known, ...booked];
 }
 
 /** A facility's tile when it has no photo: "LUTH" → "LU", "ABC Hospital" → "AH". */

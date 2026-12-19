@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as PendingHealth from "@/features/patient/api/pending-health";
-import type { FacilityProfile, LabReading } from "@/features/patient/api/pending-health";
+import type { LabReading } from "@/features/patient/api/pending-health";
 import type * as PendingImmunizations from "@/features/patient/api/pending-immunizations";
 import type { Vaccine, VaccineDose } from "@/features/patient/api/pending-immunizations";
 import { FacilityListPage } from "@/features/patient/components/facility-list-page";
@@ -11,18 +11,18 @@ import { ImmunizationDetails } from "@/features/patient/components/immunization-
 import { ImmunizationPage } from "@/features/patient/components/immunization-page";
 import { PatientHealth } from "@/features/patient/components/patient-health";
 import { TimelinePage } from "@/features/patient/components/timeline-page";
+import { VisitRecordsPage } from "@/features/patient/components/visit-records-page";
 import { env } from "@/env";
 import { server } from "@/mocks/node";
 import { useAuthStore } from "@/stores/auth-store";
 import { renderWithRouter } from "@/test/render";
 
 // The demo patient's visits, readings and medicines (src/mocks/patient.ts) are on the mock API.
-// Immunizations, earlier lab values and facility locations are TODO(api) records, empty off the
+// Immunizations and earlier lab values are TODO(api) records, empty off the
 // mock dev server, so they're handed to the pending queries here.
 const pending = vi.hoisted(() => ({
   vaccines: [] as unknown[],
   labHistory: [] as unknown[],
-  facilities: [] as unknown[],
 }));
 
 vi.mock("@/features/patient/api/pending-immunizations", async (importOriginal) => {
@@ -43,10 +43,6 @@ vi.mock("@/features/patient/api/pending-health", async (importOriginal) => {
     labHistoryQuery: () => ({
       ...actual.labHistoryQuery(),
       queryFn: () => Promise.resolve(pending.labHistory as LabReading[]),
-    }),
-    facilityProfilesQuery: () => ({
-      ...actual.facilityProfilesQuery(),
-      queryFn: () => Promise.resolve(pending.facilities as FacilityProfile[]),
     }),
   };
 });
@@ -107,7 +103,6 @@ const empty = () => HttpResponse.json({ count: 0, next: null, previous: null, re
 beforeEach(() => {
   pending.vaccines = [];
   pending.labHistory = [];
-  pending.facilities = [];
   useAuthStore.getState().setSession({
     accountType: "patient",
     actingAs: [{ as: "self" }],
@@ -124,10 +119,19 @@ beforeEach(() => {
 describe("Timeline", () => {
   it("lists every record by month, each opening its page", async () => {
     const { user } = renderWithRouter(<TimelinePage />);
-    const fbc = await screen.findByRole("link", { name: /Full Blood Count/ });
-    expect(fbc).toHaveAttribute("href", "/patient/health/results/7-full-blood-count");
-    expect(fbc).toHaveTextContent("Result ready · tap to view");
-    expect(within(fbc).getByText("New")).toBeInTheDocument();
+    // A SOAP note opens its read, as a notification would.
+    const note = await screen.findByRole("link", { name: /Follow-up · Internal Medicine/ });
+    expect(note).toHaveAttribute(
+      "href",
+      expect.stringContaining("/patient/notifications/open?type=soap_note&id=soap-note-7"),
+    );
+    expect(note).toHaveTextContent("High blood pressure");
+    const results = screen.getAllByRole("link", { name: /Lab result/ });
+    expect(results[0]).toHaveAttribute(
+      "href",
+      expect.stringContaining("type=lab_result&id=lab-item-7-"),
+    );
+    expect(within(results[0]!).getByText("New")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Blood pressure 128\/80 mmHg/ })).toHaveAttribute(
       "href",
       "/patient/health/vitals",
@@ -136,27 +140,51 @@ describe("Timeline", () => {
       "href",
       "/patient/health/medications",
     );
-    expect(screen.getByRole("link", { name: /Follow-up · Internal Medicine/ })).toHaveAttribute(
+    // A check-in opens what came of it; the LUTH stay too.
+    expect(screen.getAllByRole("link", { name: /^Visit/ })[0]).toHaveAttribute(
       "href",
-      "/patient/health/visits/7",
+      expect.stringMatching(/^\/patient\/health\/visits\/check-ins\/checkin-/),
+    );
+    expect(screen.getByRole("link", { name: /Admission.*4 nights/ })).toHaveAttribute(
+      "href",
+      "/patient/health/visits/stays/admission-luth",
     );
 
+    // The filters go to the API.
     await user.click(screen.getByRole("button", { name: "Imaging" }));
-    expect(screen.queryByRole("link", { name: /Full Blood Count/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Chest X-ray/ })).toHaveAttribute(
-      "href",
-      "/patient/health/scans/7-0",
-    );
+    expect(
+      await screen.findAllByRole("link", { name: /Scan report.*no acute findings/ }),
+    ).toHaveLength(3);
+    expect(screen.queryByRole("link", { name: /Lab result/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Filter by facility" }));
+    await user.click(screen.getByRole("button", { name: "LUTH" }));
+    expect(await screen.findAllByRole("link", { name: /Scan report.*LUTH/ })).toHaveLength(1);
   });
 
   it("says when there's nothing to show", async () => {
-    server.use(
-      http.get(`${env.VITE_API_URL}/api/records/summaries`, empty),
-      http.get(`${env.VITE_API_URL}/api/records/vital-signs/mine`, empty),
-      http.get(`${env.VITE_API_URL}/api/pharmacy/patients/drug-records`, empty),
-    );
+    server.use(http.get(`${env.VITE_API_URL}/api/records/timeline/mine`, empty));
     renderWithRouter(<TimelinePage />);
     expect(await screen.findByText("Nothing to show yet")).toBeInTheDocument();
+  });
+});
+
+describe("A visit's records", () => {
+  it("lists what came of a hospital stay, oldest first", async () => {
+    renderWithRouter(<VisitRecordsPage kind="admission" id="admission-luth" />);
+    const list = await screen.findByRole("list", { name: "Records from this visit" });
+    const rows = within(list).getAllByRole("link");
+    expect(rows.at(-1)).toHaveTextContent("Discharge summary");
+    expect(rows.at(-1)).toHaveAttribute(
+      "href",
+      expect.stringContaining("type=inpatient_discharge&id=discharge-5"),
+    );
+    expect(within(list).getByText(/Artemether\/Lumefantrine prescribed/)).toBeInTheDocument();
+    expect(within(list).queryByText("Admission · General medicine")).not.toBeInTheDocument();
+  });
+
+  it("says when a visit isn't theirs to open", async () => {
+    renderWithRouter(<VisitRecordsPage kind="check-in" id="someone-else" />);
+    expect(await screen.findByText("You can’t open this visit")).toBeInTheDocument();
   });
 });
 
@@ -190,7 +218,6 @@ describe("Health trends", () => {
 
 describe("Healthcare facilities", () => {
   it("lists each facility with where it is, the last visit and records", async () => {
-    pending.facilities = [{ name: "LUTH", location: "Idi-Araba, Lagos", photoUrl: null }];
     renderWithRouter(<FacilityListPage />);
     const list = await screen.findByRole("list", { name: "Healthcare facilities" });
     expect(within(list).getByText("LUTH")).toBeInTheDocument();
@@ -205,6 +232,7 @@ describe("Healthcare facilities", () => {
       http.get(`${env.VITE_API_URL}/api/records/summaries`, empty),
       http.get(`${env.VITE_API_URL}/api/hospital-ops/appointments/mine`, empty),
       http.get(`${env.VITE_API_URL}/api/patients/visits`, empty),
+      http.get(`${env.VITE_API_URL}/api/records/facilities/mine`, empty),
     );
     renderWithRouter(<FacilityListPage />);
     expect(await screen.findByText("No facilities yet")).toBeInTheDocument();
