@@ -168,3 +168,49 @@ describe("visitRows with check-ins", () => {
     expect(rows[1]).toMatchObject({ title: "Visit", visitId: null, type: null });
   });
 });
+
+describe("visitRows with admissions", () => {
+  it("lists each stay beside its check-in, under Admissions, newest first", () => {
+    const rows = visitRows(
+      [visit("7", { at: "2026-09-25T09:30:00", complaint: "Follow-up" })],
+      [],
+      [],
+      now,
+      [],
+      [
+        {
+          id: "a1",
+          at: "2026-08-10T15:00:00",
+          facility: "LUTH",
+          dischargedAt: "2026-08-14T11:00:00",
+          nights: 4,
+        },
+        {
+          id: "a2",
+          at: "2026-09-28T10:00:00",
+          facility: "ABC Hospital",
+          dischargedAt: null,
+          nights: 1,
+        },
+      ],
+    );
+    expect(rows.map((row) => [row.id, row.status])).toEqual([
+      ["admission-a2", "admitted"],
+      ["visit-7", "summary"],
+      ["admission-a1", "discharged"],
+    ]);
+    expect(rows[0]).toMatchObject({
+      title: "Admitted now",
+      line: "Since 28 Sep 2026 · ABC Hospital · 1 night so far",
+    });
+    expect(rows[2]).toMatchObject({
+      title: "Admission",
+      line: "10–14 Aug 2026 · LUTH · 4 nights",
+      type: "admission",
+    });
+    expect(filterVisits(rows, "admission", null).map((row) => row.id)).toEqual([
+      "admission-a2",
+      "admission-a1",
+    ]);
+  });
+});

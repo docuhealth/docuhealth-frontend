@@ -33,8 +33,8 @@ describe("Visits", () => {
   it("lists booked and past visits under their dividers, each with its tag", async () => {
     const { user } = renderWithRouter(<VisitsPage />);
     const past = await screen.findByRole("list", { name: "Past visits" });
-    // Eight visit summaries, and one check-in with no summary yet.
-    expect(within(past).getAllByRole("listitem")).toHaveLength(9);
+    // Eight visit summaries, one check-in with no summary yet, and a stay at LUTH.
+    expect(within(past).getAllByRole("listitem")).toHaveLength(10);
     expect(
       within(past).getByRole("link", { name: /Follow-up · Internal Medicine/ }),
     ).toHaveAttribute("href", "/patient/health/visits/7");
@@ -45,8 +45,13 @@ describe("Visits", () => {
     const upcoming = screen.getByRole("list", { name: "Upcoming visits" });
     expect(within(upcoming).getAllByText("Booked").length).toBeGreaterThan(0);
 
-    // Without visit types, a past visit shows only under "All visits".
+    // Admissions come from the API (19 Dec handoff): the LUTH stay, 4 nights.
     await user.click(screen.getByRole("button", { name: "Admissions" }));
+    const stays = within(screen.getByRole("list", { name: "Past visits" }));
+    expect(stays.getAllByRole("listitem")).toHaveLength(1);
+    expect(stays.getByText(/LUTH · 4 nights/)).toBeInTheDocument();
+    // Without visit types, other past visits show only under "All visits".
+    await user.click(screen.getByRole("button", { name: "Emergency" }));
     expect(await screen.findByText("No visits here")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "All visits" }));
@@ -54,7 +59,7 @@ describe("Visits", () => {
     await user.click(screen.getByRole("button", { name: "LUTH" }));
     expect(
       within(screen.getByRole("list", { name: "Past visits" })).getAllByRole("listitem"),
-    ).toHaveLength(3); // Two visit summaries and the check-in with none.
+    ).toHaveLength(4); // Two visit summaries, the check-in with none, and the stay.
   });
 
   it("switches to Upcoming / Past tabs", async () => {
@@ -64,10 +69,10 @@ describe("Visits", () => {
     expect(screen.queryByRole("button", { name: "Admissions" })).not.toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Upcoming visits" })).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Past visits" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("tab", { name: "Past (9)" }));
+    await user.click(screen.getByRole("tab", { name: "Past (10)" }));
     expect(
       within(screen.getByRole("list", { name: "Past visits" })).getAllByRole("listitem"),
-    ).toHaveLength(9);
+    ).toHaveLength(10);
     // Back to the list for the other tests: the layout is remembered on this device.
     await user.click(screen.getByRole("button", { name: "One list, by type" }));
   });

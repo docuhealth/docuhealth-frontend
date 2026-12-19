@@ -9,7 +9,7 @@ import { renderWithRouter } from "@/test/render";
 // Adeola Williams (src/mocks/receptionist.ts) for her details; her visit numbers, linked people
 // and visits come from the handlers below.
 
-const HIN = "12334567890";
+const HIN = "1233456789000";
 const api = (path: string) => `${env.VITE_API_URL}/api/patients/${HIN}${path}`;
 
 const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
@@ -196,7 +196,7 @@ describe("PatientProfile", () => {
 
   it("works with the mock API's own records", async () => {
     // Samuel Williams (src/mocks/patient-records.ts): a child of Adeola and Tunde Williams.
-    renderWithRouter(<PatientProfile patientId="12334567891" />);
+    renderWithRouter(<PatientProfile patientId="1233456789100" />);
 
     expect(await screen.findByText("Dependent")).toBeInTheDocument();
     expect(statCard("Total visits")).toHaveTextContent("5");

@@ -20,11 +20,11 @@ tomorrow.setDate(tomorrow.getDate() + 1);
 export const devPrefill = enabled
   ? {
       // Adeola Williams in the mock data.
-      checkIn: { hin: "123-345-678-90" },
+      checkIn: { hin: "123-345-678-9000" },
       // Register patient → Kid: Adeola brings her son Samuel (6), who's already on record.
       registerKind: "kid" as const,
-      guardianHin: "123-345-678-90",
-      childHin: "123-345-678-91",
+      guardianHin: "123-345-678-9000",
+      childHin: "123-345-678-9100",
       // 123456 is the code the mock API accepts.
       registerPatient: {
         firstName: "Bola",
@@ -53,7 +53,7 @@ export const devPrefill = enabled
         // Dr. Sarah Adeyemi in the mock data.
         staff: "staff-2",
       } satisfies BookAppointmentValues,
-      // A new guardian (look up 999-999-999-99 to reach "No guardian found"); 123456 verifies.
+      // A new guardian (look up 999-999-999-9900 to reach "No guardian found"); 123456 verifies.
       registerGuardian: {
         firstName: "Adaeze",
         lastName: "Okafor",

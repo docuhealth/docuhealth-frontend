@@ -14,7 +14,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import { pickOption, renderWithRouter } from "@/test/render";
 
 // The demo family (src/mocks/patient-family.ts): Damilola Adeyemi (6) as a dependant, no proxies,
-// and a pending request from Grace Adeyemi. HIN 123-456-789-01 finds no one; any other HIN finds
+// and a pending request from Grace Adeyemi. HIN 123-456-789-0100 finds no one; any other HIN finds
 // Folake Adeyemi. Photos, due vaccines and growth are TODO(api) pending data, empty off the mock
 // dev server, so they're handed to the pending query here.
 
@@ -130,8 +130,8 @@ describe("Family & proxy", () => {
     await screen.findByRole("list", { name: "Dependents" });
     await user.click(screen.getByRole("button", { name: /^Add a proxy/ }));
     let dialog = await screen.findByRole("dialog", { name: "Add a Proxy" });
-    await user.type(within(dialog).getByLabelText(/Enter HIN/), "12345678901");
-    expect(within(dialog).getByLabelText(/Enter HIN/)).toHaveValue("123-456-789-01");
+    await user.type(within(dialog).getByLabelText(/Enter HIN/), "1234567890100");
+    expect(within(dialog).getByLabelText(/Enter HIN/)).toHaveValue("123-456-789-0100");
     await user.click(within(dialog).getByRole("radio", { name: "Spouse" }));
     await user.click(within(dialog).getByRole("button", { name: /Continue/ }));
 
@@ -145,7 +145,7 @@ describe("Family & proxy", () => {
     ).toBeInTheDocument();
     const hin = within(dialog).getByLabelText(/Enter HIN/);
     await user.clear(hin);
-    await user.type(hin, "98765432109");
+    await user.type(hin, "9876543210900");
     await user.click(within(dialog).getByRole("button", { name: /Continue/ }));
     dialog = await screen.findByRole("dialog", { name: "What can they do?" });
     await user.click(within(dialog).getByRole("switch", { name: /Pay bills/ }));
@@ -181,7 +181,7 @@ describe("Family & proxy", () => {
 
 describe("Proxy access", () => {
   const folake = {
-    hin: "98765432109",
+    hin: "9876543210900",
     firstname: "Folake",
     lastname: "Adeyemi",
     gender: "female",

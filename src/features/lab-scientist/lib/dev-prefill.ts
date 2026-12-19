@@ -25,7 +25,7 @@ const collected = {
 export const devPrefill = enabled
   ? {
       /** Finds Chidi Okafor in the mock API. */
-      bookTestHin: "541-452-042-11",
+      bookTestHin: "541-452-042-1100",
       bookTest: { date: toIsoDate(tomorrow), time: "09:30", note: "" } satisfies BookTestValues,
       sampleCollection: collected,
       rejectOrder: {

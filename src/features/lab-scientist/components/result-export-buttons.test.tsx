@@ -121,7 +121,7 @@ const orderWithoutResults = {
   ordered_by_info: { sqid: "doctor-1", firstname: "Lois", lastname: "David" },
   hospital_info: { sqid: "hospital-1", name: "Lagos University Teaching Hospital", email: null },
   patient_info: {
-    hin: "54137284910",
+    hin: "5413728491000",
     firstname: "Ada",
     lastname: "Obi",
     gender: "female",

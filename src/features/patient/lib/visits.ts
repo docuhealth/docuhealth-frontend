@@ -1,5 +1,6 @@
 import type { LabResult, VisitDetail } from "@/features/patient/api/pending";
 import type {
+  Admission,
   Appointment,
   CheckIn,
   DrugRecord,
@@ -115,8 +116,40 @@ function uncoveredCheckIns(checkIns: CheckIn[], visits: VisitSummary[]) {
 }
 
 /**
+ * An admission's row: "10–14 Aug 2026 · LUTH · 4 nights", or while still in "Since 10 Aug 2026 ·
+ * LUTH · 4 nights so far". It sits beside the check-in where the bed was asked for (not merged).
+ */
+function admissionRow(admission: Admission): VisitRow {
+  const nights =
+    admission.nights === null
+      ? null
+      : `${admission.nights} ${admission.nights === 1 ? "night" : "nights"}${
+          admission.dischargedAt ? "" : " so far"
+        }`;
+  const start = new Date(admission.at);
+  return {
+    id: `admission-${admission.id}`,
+    when: "past",
+    type: "admission",
+    title: admission.dischargedAt ? "Admission" : "Admitted now",
+    line: [
+      admission.dischargedAt
+        ? formatStay(start, new Date(admission.dischargedAt))
+        : `Since ${formatDay(start)}`,
+      admission.facility,
+      nights,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    status: admission.dischargedAt ? "discharged" : "admitted",
+    facility: admission.facility,
+    visitId: null,
+  };
+}
+
+/**
  * The Visits list's rows: booked appointments (outpatient), then past visits newest first: the
- * visit summaries, and check-ins (`GET /api/patients/visits`) that have no summary.
+ * visit summaries, check-ins (`GET /api/patients/visits`) that have no summary, and admissions.
  */
 export function visitRows(
   visits: VisitSummary[],
@@ -124,6 +157,7 @@ export function visitRows(
   details: VisitDetail[],
   now = new Date(),
   checkIns: CheckIn[] = [],
+  admissions: Admission[] = [],
 ): VisitRow[] {
   const upcoming = upcomingAppointments(appointments, now).map((appointment): VisitRow => ({
     id: `appointment-${appointment.id}`,
@@ -171,10 +205,15 @@ export function visitRows(
       },
     }),
   );
-  if (!checkedIn.length) return [...upcoming, ...past];
+  const admitted = admissions.map((admission) => ({
+    at: admission.at,
+    row: admissionRow(admission),
+  }));
+  if (!checkedIn.length && !admitted.length) return [...upcoming, ...past];
   const pastByTime = [
     ...visits.map((visit, index) => ({ at: visit.at, row: past[index]! })),
     ...checkedIn,
+    ...admitted,
   ]
     .sort((a, b) => compareTimes(b.at, a.at))
     .map((entry) => entry.row);

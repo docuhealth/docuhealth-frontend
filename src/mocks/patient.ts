@@ -432,6 +432,24 @@ const checkIns = [
   ),
   checkIn("no-summary", daysAgo(20, 14), luth),
 ];
+// A stay at LUTH (the one visit summary 5 wrote up), discharged after 4 nights (19 Dec handoff).
+const admissions = [
+  {
+    sqid: "admission-luth",
+    status: "discharged",
+    hospital_info: { ...luth, type: "hospital" },
+    created_at: daysAgo(40, 15),
+    discharge_date: daysAgo(36, 11),
+    nights_stayed: 4,
+  },
+].map((admission) => ({
+  type: "admission",
+  time: admission.created_at,
+  appointment: null,
+  check_in: null,
+  admission,
+}));
+
 const timeline = [
   ...appointments.map((appointment) => ({
     type: "appointment",
@@ -533,9 +551,15 @@ export const patientHandlers = [
       );
     }
     const type = new URL(request.url).searchParams.get("type");
+    if (type && !["check-ins", "appointments", "admissions"].includes(type)) {
+      return HttpResponse.json({ type: ["Invalid type."] }, { status: 400 });
+    }
     if (type === "check-ins") return HttpResponse.json(page(checkIns));
     if (type === "appointments") return HttpResponse.json(page(appointments));
-    return HttpResponse.json(page(timeline));
+    if (type === "admissions") return HttpResponse.json(page(admissions));
+    return HttpResponse.json(
+      page([...timeline, ...admissions].sort((a, b) => b.time.localeCompare(a.time))),
+    );
   }),
   http.get(api("/api/patients/visit-metrics"), ({ request }) => {
     const who = actingFor(request);

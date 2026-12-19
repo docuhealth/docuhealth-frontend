@@ -198,6 +198,16 @@ const recordOwners: Record<string, string> = { "lab-item-dami": DAMILOLA.hin };
 
 /** The records a notification opens, by id. */
 const records: Record<string, unknown> = {
+  // Sent to the lab, not yet accepted by a doctor: no result yet (19 Dec handoff).
+  "lab-item-waiting": {
+    sqid: "lab-item-waiting",
+    order_sqid: "lab-order-waiting",
+    test_info: { name: "Lipid Profile" },
+    status: "result_sent_to_doctor",
+    specimen_collected_at: ago(60 * 2),
+    rejection_reason: null,
+    result_info: null,
+  },
   "lab-item-dami": {
     sqid: "lab-item-dami",
     order_sqid: "lab-order-dami",

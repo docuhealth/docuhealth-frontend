@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { PROXY_RELATIONSHIPS } from "@/features/patient/lib/family";
-import { HIN_DIGITS, formatHin } from "@/lib/format";
+import { formatHin, HIN_DIGITS, HIN_PLACEHOLDER } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export type ProxyWho = { hin: string; relationship: string };
@@ -69,7 +69,7 @@ export function AddProxyWhoStep({
               id="proxy-hin"
               inputMode="numeric"
               autoComplete="off"
-              placeholder="000-000-000-00"
+              placeholder={HIN_PLACEHOLDER}
               aria-required
               aria-invalid={!!hinError}
               value={hin}

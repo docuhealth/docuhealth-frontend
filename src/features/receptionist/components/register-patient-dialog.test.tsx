@@ -54,7 +54,7 @@ describe("RegisterPatientDialog", () => {
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
     // Adeola Williams (36) brings the child.
-    await findGuardian(user, "12334567890");
+    await findGuardian(user, "1233456789000");
 
     await screen.findByRole("dialog", { name: "Who is the child?" });
     expect(screen.getByText("Guardian")).toBeInTheDocument();
@@ -72,7 +72,7 @@ describe("RegisterPatientDialog", () => {
 
     // Tunde Williams links to the same child, straight from the guardian to the link.
     await user.click(within(registered).getByRole("button", { name: "Add second adult" }));
-    await findGuardian(user, "12334567893");
+    await findGuardian(user, "1233456789300");
     await linkAs(user, "Father");
     expect(
       await screen.findByText(/Linking a child already on record isn’t available yet/),
@@ -86,7 +86,7 @@ describe("RegisterPatientDialog", () => {
     await user.click(screen.getByRole("radio", { name: /Kid \(Dependent\)/ }));
     await user.click(screen.getByRole("button", { name: "Continue" }));
     await screen.findByRole("dialog", { name: "Who is bringing the child?" });
-    await fill(user, /Enter HIN/, "99999999999");
+    await fill(user, /Enter HIN/, "9999999999900");
     expect(await screen.findByText("No guardian found")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Create new guardian" }));
@@ -120,7 +120,7 @@ describe("RegisterPatientDialog", () => {
     await user.click(screen.getByRole("radio", { name: /Kid \(Dependent\)/ }));
     await user.click(screen.getByRole("button", { name: "Continue" }));
     await screen.findByRole("dialog", { name: "Who is bringing the child?" });
-    await fill(user, /Enter HIN/, "99999999999");
+    await fill(user, /Enter HIN/, "9999999999900");
     await user.click(await screen.findByRole("button", { name: "Create new guardian" }));
     await screen.findByRole("dialog", { name: "Guardian Information" });
     await fill(user, /First name/, "Adaeze");

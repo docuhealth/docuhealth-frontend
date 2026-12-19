@@ -12,7 +12,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { patientLookupQuery } from "@/features/receptionist/api/queries";
 import { type FoundPatient, sexLabels } from "@/features/receptionist/api/schemas";
 import { devPrefill } from "@/features/receptionist/lib/dev-prefill";
-import { ageOn, formatHin, HIN_DIGITS } from "@/lib/format";
+import { ageOn, formatHin, HIN_DIGITS, HIN_PLACEHOLDER } from "@/lib/format";
 
 /**
  * A HIN field and, once the HIN is complete, the patient it belongs to (a link to their
@@ -46,7 +46,7 @@ export function PatientLookup({
           id={inputId}
           inputMode="numeric"
           autoComplete="off"
-          placeholder="000-000-000-00"
+          placeholder={HIN_PLACEHOLDER}
           aria-required
           className="h-12 bg-card"
           value={hin}

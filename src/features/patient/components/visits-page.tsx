@@ -5,7 +5,7 @@ import { Segments } from "@/features/patient/components/patient-ui";
 import { VisitFilterButton } from "@/features/patient/components/visit-filter-button";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
 import { visitDetailsQuery } from "@/features/patient/api/pending";
-import { appointmentsQuery, checkInsQuery } from "@/features/patient/api/queries";
+import { admissionsQuery, appointmentsQuery, checkInsQuery } from "@/features/patient/api/queries";
 import { FacilityFilter } from "@/features/patient/components/facility-filter";
 import { PageHeading } from "@/features/patient/components/page-heading";
 import { PatientEmpty } from "@/features/patient/components/patient-empty";
@@ -32,10 +32,9 @@ function savedView(): VisitView {
 }
 
 /**
- * Upcoming appointments and past visits in one list, by type: visit summaries, and check-ins
- * that have none. TODO(api): visit type and
- * admission details come from the pending visit details; without them a visit shows only
- * under "All visits".
+ * Upcoming appointments and past visits in one list, by type: visit summaries, check-ins that
+ * have none, and admissions (19 Dec handoff). TODO(api): a visit summary's type still comes from
+ * the pending visit details; without them it shows only under "All visits".
  */
 export function VisitsPage() {
   const visits = useVisits();
@@ -43,6 +42,7 @@ export function VisitsPage() {
   const appointments = useQuery(appointmentsQuery());
   const details = useQuery(visitDetailsQuery());
   const checkIns = useQuery(checkInsQuery());
+  const admissions = useQuery(admissionsQuery());
   const [filter, setFilter] = useState<VisitFilter>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [facility, setFacility] = useState<string | null>(null);
@@ -67,6 +67,7 @@ export function VisitsPage() {
     details.data ?? [],
     now,
     checkIns.data ?? [],
+    admissions.data ?? [],
   );
   const shown = filterVisits(rows, filter, facility);
   const upcoming = rows.filter((row) => row.when === "upcoming").length;

@@ -347,14 +347,37 @@ const checkInSchema = z
 export type CheckIn = z.output<typeof checkInSchema>;
 
 /**
- * One row of the patient's visit timeline: a check-in or an appointment, at its time (a booking
- * at its scheduled time, so future ones come first).
+ * A stay in hospital, from the visits list (19 Dec handoff). `nights_stayed` counts whole Lagos
+ * days to the discharge, or to today while still admitted (same day is 0).
+ */
+const admissionSchema = z
+  .object({
+    sqid: z.string(),
+    status: optionalText,
+    hospital_info: facility,
+    created_at: z.string(),
+    discharge_date: optionalText,
+    nights_stayed: z.number().int().nullish(),
+  })
+  .transform((admission) => ({
+    id: admission.sqid,
+    at: admission.created_at,
+    facility: admission.hospital_info,
+    dischargedAt: admission.discharge_date,
+    nights: admission.nights_stayed ?? null,
+  }));
+export type Admission = z.output<typeof admissionSchema>;
+
+/**
+ * One row of the patient's visits list: a check-in, an appointment or an admission, at its time
+ * (a booking at its scheduled time, so future ones come first). Only the matching key is filled.
  */
 export const timelineEntrySchema = z.object({
-  type: z.enum(["appointment", "check-in"]),
+  type: z.enum(["appointment", "check-in", "admission"]),
   time: z.string(),
   appointment: appointmentSchema.nullish(),
   check_in: checkInSchema.nullish(),
+  admission: admissionSchema.nullish(),
 });
 
 /** The patient's own visit numbers (`GET /api/patients/visit-metrics`). */

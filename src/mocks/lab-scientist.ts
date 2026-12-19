@@ -164,7 +164,7 @@ const orders: Order[] = (Object.entries(stageAges) as [Stage, number[]][]).flatM
       const collected = status !== "pending" && status !== "in_progress" && status !== "rejected";
       return {
         sqid: id,
-        // Chidi Okafor (541-452-042-11) has a pending order, so the lab can find him to book.
+        // Chidi Okafor (541-452-042-1100) has a pending order, so the lab can find him to book.
         patient:
           n === 19
             ? patient(1, "Chidi Okafor", "1988-04-12", "male")

@@ -30,7 +30,7 @@ export const devPrefill = enabled
   ? {
       imagingTime: { date: toIsoDate(tomorrow), time: "10:30" } satisfies ImagingTimeValues,
       /** Finds Chidi Okafor in the mock API. */
-      bookScanHin: "541-452-042-11",
+      bookScanHin: "541-452-042-1100",
       bookScan: {
         // modality: "x_ray",
         // bodyPart: "Chest",

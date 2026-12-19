@@ -27,6 +27,7 @@ const patientKeys = {
   drugs: (filters: DrugFilters = {}) => [...patientKeys.all, "drugs", filters] as const,
   vitals: () => [...patientKeys.all, "vitals"] as const,
   checkIns: () => [...patientKeys.all, "check-ins"] as const,
+  admissions: () => [...patientKeys.all, "admissions"] as const,
   visitMetrics: (own: boolean) =>
     [...patientKeys.all, "visit-metrics", own ? "own" : "viewed"] as const,
 };
@@ -128,6 +129,22 @@ export const checkInsQuery = () =>
     select: (page) =>
       page.items
         .flatMap((entry) => (entry.check_in ? [entry.check_in] : []))
+        .sort((a, b) => compareTimes(b.at, a.at)),
+  });
+
+/** The patient's stays in hospital, newest first (`GET /api/patients/visits?type=admissions`). */
+export const admissionsQuery = () =>
+  queryOptions({
+    queryKey: patientKeys.admissions(),
+    queryFn: () =>
+      request(paginated(timelineEntrySchema), {
+        url: "/api/patients/visits",
+        params: { ...PAGE, type: "admissions" },
+        headers: actingHeaders(),
+      }),
+    select: (page) =>
+      page.items
+        .flatMap((entry) => (entry.admission ? [entry.admission] : []))
         .sort((a, b) => compareTimes(b.at, a.at)),
   });
 

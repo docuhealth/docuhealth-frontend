@@ -82,7 +82,7 @@ describe("ReceptionistDashboard", () => {
           next: null,
           previous: null,
           results: [
-            checkIn("KNm960Z", "Adeola Williams", "12334567890", "pending", minutesAgo(15)),
+            checkIn("KNm960Z", "Adeola Williams", "1233456789000", "pending", minutesAgo(15)),
             checkIn("Qp2rT7a", "Amaka Okafor", "DH12345678", "nursing_active", minutesAgo(40)),
             checkIn("vbVwBaG", "Chidi Okafor", "7894623012343", "closed", minutesAgo(60 * 24)),
           ],

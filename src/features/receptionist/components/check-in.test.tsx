@@ -7,7 +7,7 @@ import { CheckInDialog } from "@/features/receptionist/components/check-in-dialo
 import { server } from "@/mocks/node";
 import { pickOption, renderWithRouter } from "@/test/render";
 
-// Adeola Williams (HIN 123-345-678-90, src/mocks/receptionist.ts) has a follow-up due in 20
+// Adeola Williams (HIN 123-345-678-9000, src/mocks/receptionist.ts) has a follow-up due in 20
 // minutes; Samuel Williams (…91) has nothing due.
 
 const CHECK_INS = `${env.VITE_API_URL}/api/hospital-ops/check-ins`;
@@ -41,30 +41,30 @@ async function openCheckIn(hin: string, name: string) {
 describe("Checking a patient in", () => {
   it("checks them in from the appointment that's due, which is picked to start with", async () => {
     const sent = recordCheckIns(created);
-    const { user, dialog } = await openCheckIn("12334567890", "Adeola Williams");
+    const { user, dialog } = await openCheckIn("1233456789000", "Adeola Williams");
     const due = await within(dialog).findByRole("radio", { name: /Follow-up/ });
     expect(due).toBeChecked();
     await user.click(within(dialog).getByRole("button", { name: "Check in" }));
     expect(await screen.findByText("Adeola Williams is checked in.")).toBeInTheDocument();
-    expect(sent).toEqual([{ patient: "12334567890", appointment: "appointment-due-adeola" }]);
+    expect(sent).toEqual([{ patient: "1233456789000", appointment: "appointment-due-adeola" }]);
   });
 
   it("checks them in past it when they're here for something else", async () => {
     const sent = recordCheckIns(created);
-    const { user, dialog } = await openCheckIn("12334567890", "Adeola Williams");
+    const { user, dialog } = await openCheckIn("1233456789000", "Adeola Williams");
     await user.click(await within(dialog).findByRole("radio", { name: /Here for something else/ }));
     await user.click(within(dialog).getByRole("button", { name: "Check in" }));
     expect(await screen.findByText("Adeola Williams is checked in.")).toBeInTheDocument();
-    expect(sent).toEqual([{ patient: "12334567890", skip_appointment: true }]);
+    expect(sent).toEqual([{ patient: "1233456789000", skip_appointment: true }]);
   });
 
   it("checks in a patient with nothing due as a walk-in", async () => {
     const sent = recordCheckIns(created);
-    const { user, dialog } = await openCheckIn("12334567891", "Samuel Williams");
+    const { user, dialog } = await openCheckIn("1233456789100", "Samuel Williams");
     expect(await within(dialog).findByText(/No appointment is due now/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Check in" }));
     expect(await screen.findByText("Samuel Williams is checked in.")).toBeInTheDocument();
-    expect(sent).toEqual([{ patient: "12334567891" }]);
+    expect(sent).toEqual([{ patient: "1233456789100" }]);
   });
 
   it("asks which visit it is when an appointment came due meanwhile", async () => {
@@ -90,7 +90,7 @@ describe("Checking a patient in", () => {
                   scheduled_time: new Date().toISOString(),
                   type: "follow_up",
                   staff: { sqid: "staff-1", firstname: "Sarah", lastname: "Adeyemi" },
-                  patient: { hin: "12334567891", firstname: "Samuel", lastname: "Williams" },
+                  patient: { hin: "1233456789100", firstname: "Samuel", lastname: "Williams" },
                 },
               ],
             },
@@ -99,7 +99,7 @@ describe("Checking a patient in", () => {
         { status: 400 },
       ),
     );
-    const { user, dialog } = await openCheckIn("12334567891", "Samuel Williams");
+    const { user, dialog } = await openCheckIn("1233456789100", "Samuel Williams");
     await user.click(await within(dialog).findByRole("button", { name: "Check in" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
       "An appointment is due now. Choose what they came for.",
@@ -115,7 +115,7 @@ describe("Checking a patient in", () => {
         { status: 400 },
       ),
     );
-    const { user, dialog } = await openCheckIn("12334567891", "Samuel Williams");
+    const { user, dialog } = await openCheckIn("1233456789100", "Samuel Williams");
     await user.click(await within(dialog).findByRole("button", { name: "Check in" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
       "This patient already has an open check-in.",
@@ -135,7 +135,12 @@ describe("Booking at the hospital's units", () => {
       <BookAppointmentDialog
         open
         onOpenChange={() => {}}
-        patient={{ id: "12334567891", name: "Samuel Williams", hin: "12334567891", phone: null }}
+        patient={{
+          id: "1233456789100",
+          name: "Samuel Williams",
+          hin: "1233456789100",
+          phone: null,
+        }}
         slot={{ date: "2099-01-05", time: "10:30" }}
       />,
     );
@@ -148,7 +153,7 @@ describe("Booking at the hospital's units", () => {
     expect(await screen.findByText("Appointment booked!")).toBeInTheDocument();
     expect(sent).toEqual([
       expect.objectContaining({
-        patient: "12334567891",
+        patient: "1233456789100",
         staff: "staff-lab-1",
         facility: "arm-lab",
       }),

@@ -34,7 +34,7 @@ describe("NursingEncounters", () => {
     expect(within(grace).queryByRole("button")).not.toBeInTheDocument();
 
     await user.click(within(await rowOf("Adaeze Nwankwo")).getByRole("button", { name: /Claim/ }));
-    expect(await screen.findByText("Adaeze Nwankwo is yours to assess.")).toBeInTheDocument();
+    expect(await screen.findByText("Claimed successfully.")).toBeInTheDocument();
     expect(
       await within(await rowOf("Adaeze Nwankwo")).findByRole("button", { name: /Assess/ }),
     ).toBeInTheDocument();

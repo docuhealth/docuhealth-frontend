@@ -25,7 +25,7 @@ const patient = (index: number, name: string, dob: string, gender: string): Pati
   return { hin: String(54_137_284_910 + index * 7_919_301), firstname, lastname, gender, dob };
 };
 
-/** People who've been booked in before; Chidi Okafor is 541-452-042-11. */
+/** People who've been booked in before; Chidi Okafor is 541-452-042-1100. */
 const bookedPatients = (
   [
     ["Chidi Okafor", "1988-04-12", "male"],
@@ -130,7 +130,7 @@ const items: Item[] = (Object.entries(stageAges) as [ScanStage, number[]][]).fla
       return {
         sqid: id,
         // Yemi Ojo is the clinical demo patient (admission-1), so the doctor sees his scans.
-        // Chidi Okafor (541-452-042-11) has a pending order, so radiology can find him to book.
+        // Chidi Okafor (541-452-042-1100) has a pending order, so radiology can find him to book.
         patient:
           name === "Yemi Ojo"
             ? { ...patient(100 + n, name, dob, gender), hin: "5413700000000" }

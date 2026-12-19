@@ -84,7 +84,7 @@ describe("AppointmentsCalendar", () => {
     await user.clear(hin);
     expect(continueButton).toBeDisabled();
 
-    await user.type(hin, "12334567890");
+    await user.type(hin, "1233456789000");
     expect(await within(find).findByText("1 match")).toBeInTheDocument();
     expect(within(find).getByRole("radio", { name: /Adeola Williams/ })).toBeChecked();
     await user.click(continueButton);
@@ -93,7 +93,7 @@ describe("AppointmentsCalendar", () => {
     expect(within(details).getByText("Adeola Williams")).toBeInTheDocument();
 
     await user.click(within(details).getByRole("button", { name: "Change" }));
-    expect(await screen.findByLabelText(/Enter HIN/)).toHaveValue("123-345-678-90");
+    expect(await screen.findByLabelText(/Enter HIN/)).toHaveValue("123-345-678-9000");
   });
 
   it("opens an appointment and reschedules it, keeping the patient's note unless it changed", async () => {
@@ -216,7 +216,7 @@ describe("AppointmentsCalendar", () => {
     const find = await screen.findByRole("dialog", { name: "Find patient" });
     const hin = within(find).getByLabelText(/Enter HIN/);
     await user.clear(hin);
-    await user.type(hin, "12334567890");
+    await user.type(hin, "1233456789000");
     await within(find).findByText("1 match");
     await user.click(within(find).getByRole("button", { name: "Continue" }));
 
@@ -238,8 +238,8 @@ describe("AppointmentsCalendar", () => {
     await user.click(await screen.findByRole("button", { name: "New Appointment" }));
     const hin = await screen.findByLabelText(/Enter HIN/);
     await user.clear(hin);
-    await user.type(hin, "99999999999");
-    expect(await screen.findByText("No HIN result “999-999-999-99”")).toBeInTheDocument();
+    await user.type(hin, "9999999999900");
+    expect(await screen.findByText("No HIN result “999-999-999-9900”")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Continue" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Register new patient" }));
 
@@ -282,7 +282,7 @@ describe("AppointmentsCalendar", () => {
     await user.click(await screen.findByRole("button", { name: "New Appointment" }));
     const hin = await screen.findByLabelText(/Enter HIN/);
     await user.clear(hin);
-    await user.type(hin, "99999999999");
+    await user.type(hin, "9999999999900");
     await user.click(await screen.findByRole("button", { name: "Register new patient" }));
 
     await screen.findByRole("dialog", { name: "Patient Information" });

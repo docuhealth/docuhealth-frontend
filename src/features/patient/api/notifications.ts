@@ -195,7 +195,10 @@ const formatWhen = (value: string | null | undefined) =>
       })
     : null;
 
-/** `LabTestOrderItemRead`: the test and its result (filled once a doctor accepted it). */
+/**
+ * `LabTestOrderItemRead`: the test and its result. `result_info` is null until a doctor accepts
+ * the result, whatever the order (19 Dec handoff): it says "Result pending" until then.
+ */
 const labResult = z
   .object({
     test_info: z.object({ name: text }),
@@ -222,8 +225,16 @@ const labResult = z
     subtitle: item.specimen_collected_at
       ? `Sample taken ${formatWhen(item.specimen_collected_at)}`
       : null,
-    status: sentence(item.status),
+    status: item.result_info ? sentence(item.status) : "Result pending",
     sections: [
+      ...(item.result_info
+        ? []
+        : [
+            {
+              label: "Result",
+              text: "Your result shows here once your doctor has reviewed it.",
+            },
+          ]),
       ...(item.result_info?.parameters_info ?? []).flatMap(({ value, parameter_info }) =>
         parameter_info?.name && value != null && value !== ""
           ? [

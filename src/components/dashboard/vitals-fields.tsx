@@ -75,6 +75,7 @@ export function VitalsFields({
       aria-label={label}
       aria-required={key === "systolic" || key === "diastolic" ? needed(true) : undefined}
       aria-invalid={invalid}
+      className="text-center"
       {...register(`vitals.${key}`)}
     />
   );
@@ -90,9 +91,9 @@ export function VitalsFields({
           </FieldLabel>
           <InputGroup className="bg-card">
             {box("systolic", "Systolic (top number)", "120", !!errors?.systolic)}
-            <InputGroupAddon>
-              <InputGroupText>/</InputGroupText>
-            </InputGroupAddon>
+            <span aria-hidden className="type-body-sm-regular text-fg-caption">
+              /
+            </span>
             {box("diastolic", "Diastolic (bottom number)", "80", !!errors?.diastolic)}
             <InputGroupAddon align="inline-end">
               <InputGroupText>mmHg</InputGroupText>

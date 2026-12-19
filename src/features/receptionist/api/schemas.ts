@@ -199,7 +199,7 @@ const patientLookupSchema = z.object({
     z.object({
       id: z.string(),
       name: z.string(),
-      /** Digits only, e.g. "12334567890". */
+      /** Digits only, e.g. "1233456789000". */
       hin: z.string(),
       dateOfBirth: z.iso.date(),
       sex,

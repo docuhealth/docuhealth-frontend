@@ -16,13 +16,13 @@ describe("BookAppointmentDialog", () => {
     const find = await screen.findByRole("dialog", { name: "Find patient" });
     const hin = within(find).getByLabelText(/Enter HIN/);
     await user.clear(hin);
-    await user.type(hin, "99999999999");
-    expect(await within(find).findByText("No HIN result “999-999-999-99”")).toBeInTheDocument();
+    await user.type(hin, "9999999999900");
+    expect(await within(find).findByText("No HIN result “999-999-999-9900”")).toBeInTheDocument();
     expect(within(find).queryByRole("button", { name: "Continue" })).not.toBeInTheDocument();
 
     // Chidi Okafor, on the mock's schedule.
     await user.clear(hin);
-    await user.type(hin, "54145204211");
+    await user.type(hin, "5414520421100");
     expect(await within(find).findByRole("radio", { name: /Chidi Okafor/ })).toBeChecked();
     await user.click(within(find).getByRole("button", { name: "Continue" }));
 

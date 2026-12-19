@@ -56,7 +56,7 @@ const appointments: Appointment[] = (
   status,
 }));
 
-// Adeola Williams (HIN 123-345-678-90) has an appointment due in 20 minutes, so checking her in
+// Adeola Williams (HIN 123-345-678-9000) has an appointment due in 20 minutes, so checking her in
 // asks which visit it is (the 15 Dec check-in flow).
 appointments.push({
   id: "appointment-due-adeola",
@@ -236,10 +236,10 @@ const queueCheckedInAt = new Map(
 /** Check-ins already closed (the queue's, once checked out, join them), newest first. */
 const closedCheckIns: { sqid: string; name: string; hin: string; phone: string; at: string }[] = (
   [
-    ["Adeola Williams", "12334567890", "08034567890", -1, "10:05"],
-    ["Amina Yusuf", "28492000002", "08034572334", -3, "09:20"],
-    ["Samuel Williams", "12334567891", "08034569001", -6, "11:45"],
-    ["Daniel Martins", "11734520984", "08021112233", -9, "08:50"],
+    ["Adeola Williams", "1233456789000", "08034567890", -1, "10:05"],
+    ["Amina Yusuf", "2849200000200", "08034572334", -3, "09:20"],
+    ["Samuel Williams", "1233456789100", "08034569001", -6, "11:45"],
+    ["Daniel Martins", "1173452098400", "08021112233", -9, "08:50"],
   ] as const
 ).map(([name, hin, phone, days, time], index) => ({
   sqid: `checkin-closed-${index + 1}`,
@@ -280,15 +280,23 @@ type MockPatient = Omit<PatientProfile, "dependents" | "proxies"> & {
   dependentIds: { id: string; relationship: string }[];
 };
 
-// Look up 123-345-678-90 to find Adeola, whose children are dependents on her account.
+// Look up 123-345-678-9000 to find Adeola, whose children are dependents on her account.
 const registered: MockPatient[] = (
   [
-    ["registered-1", "Adeola Williams", "12334567890", "female", 36, 12, ["2:Mother", "3:Mother"]],
-    ["registered-2", "Samuel Williams", "12334567891", "male", 6, 5, []],
-    ["registered-3", "Ireti Williams", "12334567892", "female", 4, 0, []],
-    ["registered-4", "Tunde Williams", "12334567893", "male", 39, 3, ["2:Father", "3:Father"]],
-    ["registered-5", "Chinonso Okafor", "28491000001", "male", 29, 2, []],
-    ["registered-6", "Amina Yusuf", "28492000002", "female", 41, 7, []],
+    [
+      "registered-1",
+      "Adeola Williams",
+      "1233456789000",
+      "female",
+      36,
+      12,
+      ["2:Mother", "3:Mother"],
+    ],
+    ["registered-2", "Samuel Williams", "1233456789100", "male", 6, 5, []],
+    ["registered-3", "Ireti Williams", "1233456789200", "female", 4, 0, []],
+    ["registered-4", "Tunde Williams", "1233456789300", "male", 39, 3, ["2:Father", "3:Father"]],
+    ["registered-5", "Chinonso Okafor", "2849100000100", "male", 29, 2, []],
+    ["registered-6", "Amina Yusuf", "2849200000200", "female", 41, 7, []],
   ] as const
 ).map(([id, name, hin, sex, age, visitCount, dependents], index) => {
   const visits = visitsFor(id, visitCount);

@@ -5,7 +5,7 @@ const api = (path: string) => `${env.VITE_API_URL}${path}`;
 
 // The demo patient's family (src/features/patient/api/family.ts, pending-family.ts): one child,
 // Damilola Adeyemi (6), no proxies yet, and a request from Grace Adeyemi to be her proxy, so every
-// flow can be tried. Asking HIN 123-456-789-01 to be a proxy finds no one (404); any other HIN
+// flow can be tried. Asking HIN 123-456-789-0100 to be a proxy finds no one (404); any other HIN
 // finds Folake Adeyemi. Changes live in memory until the page reloads.
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -62,7 +62,7 @@ const folake = (hin: string): Person => ({
 });
 
 /** The HIN that finds no one, digits only. */
-const UNKNOWN_HIN = "12345678901";
+const UNKNOWN_HIN = "1234567890100";
 
 const growth = {
   weight: { unit: "kg", percentile: 50, values: [9, 11, 13, 16.1, 18.2, 20.4] },

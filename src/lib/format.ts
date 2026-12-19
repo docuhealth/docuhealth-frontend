@@ -182,10 +182,13 @@ export function formatDayMonth(date: Date) {
   return shortDayMonth.format(date);
 }
 
-/** How many digits a HIN has. */
-export const HIN_DIGITS = 11;
+/** How many digits a HIN has: 13, e.g. 5719740494298 (every HIN on staging, 19 Dec). */
+export const HIN_DIGITS = 13;
 
-/** Typed HIN digits grouped as the cards print them: "12334567890" → "123-345-678-90". */
+/** A HIN box's placeholder, grouped as `formatHin` groups it. */
+export const HIN_PLACEHOLDER = "000-000-000-0000";
+
+/** HIN digits grouped for reading: "5719740494298" → "571-974-049-4298". */
 export function formatHin(value: string) {
   const digits = value.replace(/\D/g, "").slice(0, HIN_DIGITS);
   return [digits.slice(0, 3), digits.slice(3, 6), digits.slice(6, 9), digits.slice(9)]

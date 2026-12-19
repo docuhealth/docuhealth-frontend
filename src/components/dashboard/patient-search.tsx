@@ -7,7 +7,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import type { PatientSearch } from "@/hooks/use-patient-search";
-import { ADULT_AGE, ageOn, formatHin } from "@/lib/format";
+import { ADULT_AGE, ageOn, formatHin, HIN_PLACEHOLDER } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /** What a match card shows of a patient a HIN lookup found. */
@@ -47,7 +47,7 @@ export function PatientSearchField({
           id={inputId}
           inputMode="numeric"
           autoComplete="off"
-          placeholder="000-000-000-00"
+          placeholder={HIN_PLACEHOLDER}
           aria-required
           className="h-12 bg-card"
           value={search.hin}

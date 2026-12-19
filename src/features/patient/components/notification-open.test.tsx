@@ -28,6 +28,15 @@ describe("Opening a notification", () => {
     expect(marked).toBe("n-lab");
   });
 
+  it("says a result is pending until a doctor accepts it", async () => {
+    renderWithRouter(<NotificationOpen type="lab_result" id="lab-item-waiting" notification="" />);
+    expect(await screen.findByRole("heading", { name: "Lipid Profile" })).toBeInTheDocument();
+    expect(screen.getByText("Result pending")).toBeInTheDocument();
+    expect(
+      screen.getByText("Your result shows here once your doctor has reviewed it."),
+    ).toBeInTheDocument();
+  });
+
   it("shows a consultation note with the notes added to it", async () => {
     renderWithRouter(<NotificationOpen type="soap_note" id="soap-note-1" notification="" />);
     expect(await screen.findByText("Tension headache")).toBeInTheDocument();

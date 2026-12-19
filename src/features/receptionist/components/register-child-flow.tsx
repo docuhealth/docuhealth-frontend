@@ -45,7 +45,7 @@ import {
 } from "@/features/receptionist/lib/schemas";
 import { usePatientSearch } from "@/hooks/use-patient-search";
 import { getErrorMessage } from "@/lib/api";
-import { ADULT_AGE, ageOn } from "@/lib/format";
+import { ADULT_AGE, ageOn, HIN_DIGITS } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type Guardian = { id: string; name: string; hin: string; phone: string | null };
@@ -186,7 +186,7 @@ function GuardianStep({
         <PatientSearchField
           search={search}
           inputId="guardianHin"
-          hint="Search runs automatically at 11 digits."
+          hint={`Search runs automatically at ${HIN_DIGITS} digits.`}
           noMatch={
             <NoMatchCard
               title="No guardian found"
@@ -305,7 +305,7 @@ function ChildStep({
           <PatientSearchField
             search={search}
             inputId="childHin"
-            hint="Search runs automatically at 11 digits."
+            hint={`Search runs automatically at ${HIN_DIGITS} digits.`}
             noMatch={
               <NoMatchCard
                 title="No child found"
