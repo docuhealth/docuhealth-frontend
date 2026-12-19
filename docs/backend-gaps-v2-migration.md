@@ -2,9 +2,10 @@
 
 From the frontend team, while connecting the v2 dashboards to `https://api-staging.docuhealthservices.net`.
 Each item says what we found, how to check it, and what we need. Items are added as each
-dashboard is connected; the newest are at the bottom. Last updated 17 Dec 2026 (the 16 Dec
+dashboard is connected; the newest are at the bottom. Last updated 19 Dec 2026 (the 16 Dec
 sign-in and account handoff, PR 109, wired after the 15 Dec appointments one, PRs 108 and 110;
-new items under "Sign-in and account handoff (PR 109, 17 Dec)", item 7).
+new items under "Sign-in and account handoff (PR 109, 17 Dec)" and "Found while testing
+(19 Dec)", item 7).
 
 | #   | Issue                                                                 | Severity                  | Endpoint(s)                           |
 | --- | --------------------------------------------------------------------- | ------------------------- | ------------------------------------- |
@@ -13,7 +14,7 @@ new items under "Sign-in and account handoff (PR 109, 17 Dec)", item 7).
 | 3   | 15 GET endpoints have no response schema in the OpenAPI doc           | Medium                    | Dashboards, charts, events and more   |
 | 4   | Old `api/hospitals/*` paths are gone: is production the same?         | Needs an answer           | `api/hospitals/*` → `api/auth/staff…` |
 | 5   | Staff list filters work but aren't in the schema                      | Low                       | `GET /api/auth/staff`                 |
-| 6   | Unread counts: patients settled (PR #107); staff and messages not yet | Medium                    | Top bar and sidebar badges            |
+| 6   | Unread counts and push: patients settled (PR #107); staff not yet     | Medium                    | Top bar and sidebar badges            |
 | 7   | Each dashboard's missing endpoints and fields (receptionist to admin) | Blocker for those screens | Every dashboard and the public site   |
 
 ---
@@ -140,6 +141,12 @@ notifications or messages endpoint in the schema, so the app shows 0 for both.
 - [ ] Are notifications and messages planned for launch? If so, which endpoints (or fields on the
       staff profile) will carry the unread counts?
 - [ ] Is a staff member's title (e.g. "Dr.") stored anywhere? The greeting would use it.
+- [ ] **Staff push (19 Dec).** `POST /api/notifications/devices/register` is "for a signed-in
+      patient account", and `GET /api/notifications` is a 403 for a receptionist (checked on
+      staging). So when a patient books, reschedules or cancels with a receptionist or doctor, the
+      staff member gets no notification and no push. Will staff get the inbox and push? If so,
+      which events (an appointment booked, rescheduled or cancelled with them, a patient checked in
+      to them, a result ready), and is it the same register endpoint?
 
 ---
 
@@ -624,3 +631,12 @@ see the emergency contact; desk search sends `+234…`. The "my sign-ins" screen
    `…/check-ins/mine/{sqid}/records`, `…/facilities/mine`, `…/timeline/mine` and `…/trends/mine`.
    Please say what they replace (the patient's Visits, Facilities, Timeline and Trends read other
    routes today) and whether they take `X-Acting-For`.
+
+### Found while testing (19 Dec)
+
+1. **Staff get no notifications or push.** A receptionist whose appointment a patient reschedules
+   hears nothing: every notification endpoint is a 403 for staff, and push devices can only be
+   registered by patients. See item 6's questions.
+2. **`appointments-overview` renamed a field without notice.** `in_progress_appointments` became
+   `checked_in_appointments`, which broke the desk's Appointments page ("Something went wrong")
+   until the app was changed (fixed 19 Dec). Please flag renames in the handoff notes.
