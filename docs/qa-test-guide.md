@@ -4,7 +4,18 @@ How to test the v2 web app on the live test site: setup, one full patient journe
 role, then a checklist for each dashboard. Each section ends with **Known gaps**: things that are
 missing because the backend doesn't have them yet. Don't report those as bugs.
 
-**New since 16 Dec (test these first):**
+**New since 19 Dec (test these first):**
+
+- Vital signs: blood pressure is now **two boxes** (systolic and diastolic), and each box has
+  limits (section 3, **Nurse**, and **Patient (health records)**).
+- Patient **Medications**: search by name and filter by hospital; each medicine says who prescribed
+  it, where, which pharmacy and when the course ends.
+- Patient **Visits**: hospital stays show under **Admissions**; a visit or stay opens what came of
+  it. A lab result says **Result pending** until a doctor accepts it.
+- Patient **Timeline**, **Healthcare facilities** and **Trends** now read the new record
+  endpoints (HbA1c, haemoglobin and creatinine come from accepted results at any facility).
+
+**New since 16 Dec:**
 
 - Sign-up (patient, and the front desk's Register patient) asks for **one** contact, a phone or
   an email, then the address and an emergency contact (section 3, **Patient (sign-up and
@@ -352,6 +363,32 @@ or Android phone, and Safari on an iPhone.
 - [ ] Switch back: your own records come back.
 - **Known gaps:** allergies, care plans, immunizations, documents, facilities, bills, messages and
   sharing say "not available yet" for someone else.
+
+### Patient (health records)
+
+- [ ] A nurse records vitals: blood pressure takes two numbers. Only one filled says "Enter the
+      diastolic pressure too" (or systolic); a diastolic higher than the systolic is refused; a
+      value out of range (say a pulse of 400) is refused on that box. The patient's Vitals show
+      "150/95".
+- [ ] **Medications:** type part of a name; the tabs' counts change and "N found" shows. Pick a
+      hospital: only its medicines. A nurse-charted medicine has no "Prescribed by". A course that
+      has ended moves to Past by itself.
+- [ ] **Visits → Admissions:** a stay shows "dates · hospital · N nights" (or "Admitted now ·
+      N nights so far"). Open it: its vital signs, medicines, results and discharge summary,
+      oldest first, each opening its own page.
+- [ ] **Visits:** a check-in without a summary opens what came of it (or "Nothing shared yet").
+- [ ] A lab result notification for a test the doctor hasn't accepted yet says **Result
+      pending**.
+- [ ] **Timeline:** every record, check-in and stay by month; the chips (Visits, Results, Imaging,
+      Medications, Vitals, Notes) and the facility filter change the list. A note or result opens
+      the full record.
+- [ ] **Healthcare facilities:** each place with its town, last visit and how many records.
+- [ ] **Trends:** blood pressure draws two lines; Haemoglobin, HbA1c and Creatinine show values
+      from any facility, with Low or High.
+- [ ] As a guardian or proxy (**Whose record?**), all of the above show their records.
+- **Known gaps:** a lab or scan result on the Timeline says "Lab result" or "Scan report" without
+  the test's name (open it to see); the medicines list doesn't say who dispensed a medicine;
+  Trends offer only those three lab values.
 
 ### Public site
 

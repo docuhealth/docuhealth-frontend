@@ -627,10 +627,8 @@ see the emergency contact; desk search sends `+234…`. The "my sign-ins" screen
 7. **Security emails for phone-only patients** (known gap 78) and **releasing a v1 phone someone
    else claims** (known gap 79): the web says only "This phone number can’t be used". Tell us
    when either changes so the wording can say what to do.
-8. **New endpoints seen in the refreshed schema, not yet used:** `GET /api/records/admissions/mine`,
-   `…/check-ins/mine/{sqid}/records`, `…/facilities/mine`, `…/timeline/mine` and `…/trends/mine`.
-   Please say what they replace (the patient's Visits, Facilities, Timeline and Trends read other
-   routes today) and whether they take `X-Acting-For`.
+8. ~~**New endpoints seen in the refreshed schema, not yet used.**~~ Answered by the patient
+   records handoff (PR 114); wired 19 Dec (below).
 
 ### Found while testing (19 Dec)
 
@@ -640,3 +638,32 @@ see the emergency contact; desk search sends `+234…`. The "my sign-ins" screen
 2. **`appointments-overview` renamed a field without notice.** `in_progress_appointments` became
    `checked_in_appointments`, which broke the desk's Appointments page ("Something went wrong")
    until the app was changed (fixed 19 Dec). Please flag renames in the handoff notes.
+
+### Patient records handoff (PR 114, 19 Dec)
+
+Wired on the web: blood pressure as `systolic`/`diastolic` with the vitals limits; drug durations
+were already one of `hours|days|weeks|months`; the medicines list's filters and its `ends_at`,
+`hospital_info`, `prescribed_by_info` and `pharmacy_info`; admissions in the visits list; a lab
+result pending until accepted; the timeline, a visit's records, the facilities and trends.
+
+1. **A record doesn't name its test or scan.** On the timeline and a visit's records, a
+   `lab_test_result`'s `record` has `item` (a sqid) but no test name, and a `scan_result`'s has no
+   scan name, so the web says "Lab result" or "Scan report". Could the record carry
+   `test_info.name` / `scan_info.name`, as the `…/mine/<sqid>` reads do?
+2. **Which lab values can a patient chart?** Trends need a parameter's id, which the web finds by
+   searching the test catalogue (`GET /api/lab/lab-tests?search=`) for three fixed names (HbA1c,
+   haemoglobin on Full Blood Count, creatinine). Please confirm patients may read the catalogue,
+   and consider a list of the parameters the patient has accepted results for, so any of them can
+   be charted.
+3. **The subscription gate is only on `vital-signs/mine`.** The other record reads need no plan.
+   Confirm that's meant, and what the web should say when a patient without a plan opens Vitals
+   (today it shows the API's message).
+4. **Which record types may a patient see?** The handoff says this waits on Dr Agenge. The web
+   shows whatever the API sends and skips kinds it doesn't know; tell us when the list changes.
+5. **Removing the old `blood_pressure` text.** The web reads the two numbers first and falls back
+   to the text for old readings, and no longer sends it. Say when the text goes, so the fallback
+   can too (old readings without the two numbers would then show no blood pressure).
+6. **Who dispensed a medicine.** The medicines list gives the pharmacy but not the pharmacist, so
+   the patient's "Dispensed by" stays pending demo data.
+7. **A facility's photo.** `facilities/mine` has the address but no photo; the web uses the
+   bookable hospital's photo when there is one, else the initials.
