@@ -51,6 +51,11 @@ const amlodipine: DrugRecord = {
   at: "2026-09-25T11:00:00",
   dispensing: "dispensed",
   dispensedAt: null,
+  endsAt: null,
+  facility: "ABC Hospital",
+  facilityId: "hosp-abc",
+  prescribedBy: "Dr. Adaeze Okafor",
+  pharmacy: null,
 };
 
 const chestXray: ScanView = {

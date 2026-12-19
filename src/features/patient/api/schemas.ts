@@ -271,6 +271,13 @@ export const appointmentSchema = z
 export type Appointment = z.output<typeof appointmentSchema>;
 
 const drugStatuses = ["ongoing", "completed", "stopped"] as const;
+export type DrugStatus = (typeof drugStatuses)[number];
+
+/** A hospital as the medicines list names it, with the sqid its `facility` filter takes. */
+const drugHospital = z
+  .object({ name: text, sqid: optionalText })
+  .nullish()
+  .transform((info) => (info?.name ? { id: info.sqid ?? null, name: info.name } : null));
 
 export const drugRecordSchema = z
   .object({
@@ -287,6 +294,15 @@ export const drugRecordSchema = z
     created_at: z.string(),
     fulfillment_status: optionalText,
     dispensed_at: optionalText,
+    /** When the course ends; null until the pharmacy hands it over (19 Dec handoff). */
+    ends_at: optionalText,
+    hospital_info: drugHospital,
+    /** Only when a doctor wrote it; a nurse-charted or old record has none. */
+    prescribed_by_info: clinician,
+    pharmacy_info: z
+      .object({ name: text })
+      .nullish()
+      .transform((info) => info?.name || null),
   })
   .transform((drug) => ({
     id: drug.sqid,
@@ -301,7 +317,13 @@ export const drugRecordSchema = z
     status: drug.status ?? null,
     at: drug.created_at,
     dispensing: drug.fulfillment_status,
-    dispensedAt: drug.dispensed_at,
+    /** When the pharmacy gave it: only for `dispensed` (an unavailable one also has a time). */
+    dispensedAt: drug.fulfillment_status === "dispensed" ? drug.dispensed_at : null,
+    endsAt: drug.ends_at,
+    facility: drug.hospital_info?.name ?? null,
+    facilityId: drug.hospital_info?.id ?? null,
+    prescribedBy: drug.prescribed_by_info?.name ?? null,
+    pharmacy: drug.pharmacy_info,
   }));
 export type DrugRecord = z.output<typeof drugRecordSchema>;
 

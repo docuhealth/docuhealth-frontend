@@ -320,7 +320,15 @@ const drug = (
   name: string,
   strength: string,
   days: number,
-  fields: { status: string; quantity: number; frequency: string; duration: number },
+  fields: {
+    status: string;
+    quantity: number;
+    frequency: string;
+    duration: number;
+    hospital?: typeof abc;
+    /** A doctor's name; a nurse-charted drug has none. */
+    prescriber?: [string, string] | null;
+  },
 ) => ({
   sqid,
   name,
@@ -335,6 +343,19 @@ const drug = (
   created_at: daysAgo(days),
   fulfillment_status: "dispensed",
   dispensed_at: daysAgo(days, 11),
+  // The course counts from the hand-over (19 Dec handoff).
+  ends_at: daysAgo(days - fields.duration, 11),
+  hospital_info: { ...(fields.hospital ?? abc), type: "hospital" },
+  prescribed_by_info:
+    fields.prescriber === null
+      ? null
+      : {
+          firstname: (fields.prescriber ?? ["Adaeze", "Okafor"])[0],
+          lastname: (fields.prescriber ?? ["Adaeze", "Okafor"])[1],
+          role: "doctor",
+          specialization: "Family Medicine",
+        },
+  pharmacy_info: { name: `${(fields.hospital ?? abc).name} Pharmacy` },
 });
 
 const drugs = [
@@ -349,6 +370,8 @@ const drugs = [
     quantity: 6,
     frequency: "bd",
     duration: 3,
+    hospital: luth,
+    prescriber: ["Tunde", "Bello"],
   }),
   drug("drug-3", "Nitrofurantoin", "100 mg", 46, {
     status: "completed",
@@ -379,6 +402,9 @@ const drugs = [
     quantity: 14,
     frequency: "bd",
     duration: 7,
+    hospital: luth,
+    // Charted by a nurse: no prescriber.
+    prescriber: null,
   }),
 ];
 
@@ -464,10 +490,27 @@ export const patientHandlers = [
     const list = who.own ? myAppointments : who.appointments;
     return HttpResponse.json(page([...list].sort((a, b) => b.id - a.id)));
   }),
+  // Filters (19 Dec handoff): an unknown hospital or status is a 400.
   http.get(api("/api/pharmacy/patients/drug-records"), ({ request }) => {
     const who = actingFor(request);
     if (!who) return notLinked();
-    return HttpResponse.json(page(who.own ? drugs : []));
+    const params = new URL(request.url).searchParams;
+    const facility = params.get("facility");
+    const status = params.get("status");
+    const search = params.get("search")?.toLowerCase();
+    if (facility && ![abc, luth, reddington].some(({ sqid }) => sqid === facility)) {
+      return HttpResponse.json({ facility: ["Unknown hospital."] }, { status: 400 });
+    }
+    if (status && !["ongoing", "completed", "stopped"].includes(status)) {
+      return HttpResponse.json({ status: ["Invalid status."] }, { status: 400 });
+    }
+    const shown = (who.own ? drugs : []).filter(
+      (each) =>
+        (!facility || each.hospital_info.sqid === facility) &&
+        (!status || each.status === status) &&
+        (!search || each.name.toLowerCase().includes(search)),
+    );
+    return HttpResponse.json(page(shown));
   }),
   http.get(api("/api/records/vital-signs/mine"), ({ request }) => {
     const who = actingFor(request);

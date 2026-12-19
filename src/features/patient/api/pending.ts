@@ -177,17 +177,17 @@ export const visitDetailsQuery = () =>
   });
 
 /** Who prescribed and dispensed a medicine, keyed by the drug record's id. */
+/**
+ * What drug records still don't say (the prescriber, hospital, pharmacy and end date now come on
+ * the record itself, 19 Dec handoff).
+ */
 export const medicationDetailSchema = z.object({
   drugId: z.string(),
-  prescribedBy: z.string().nullable(),
-  facility: z.string().nullable(),
-  pharmacy: z.string().nullable(),
   dispensedBy: z.string().nullable(),
   refills: z.string().nullable(),
   paymentStatus: z.enum(["paid", "unpaid", "covered"]).nullable(),
   /** How to take it, in plain words. */
   instructions: z.string().nullable(),
-  endsAt: z.string().nullable(),
 });
 export type MedicationDetail = z.output<typeof medicationDetailSchema>;
 

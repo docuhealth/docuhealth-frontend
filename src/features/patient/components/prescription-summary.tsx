@@ -35,12 +35,12 @@ export function PrescriptionSummary({
           </div>
         }
         rows={[
-          ["Prescribed by", detail?.prescribedBy ?? "—"],
-          ["Facility", detail?.facility ?? "—"],
+          ...(drug.prescribedBy ? [["Prescribed by", drug.prescribedBy] as [string, string]] : []),
+          ["Facility", drug.facility ?? "—"],
           ["Quantity", drug.quantity ?? "—"],
           ["Refills", detail?.refills ?? "—"],
           ["Started", formatDay(new Date(drug.at))],
-          ["Duration", durationLabel(drug, detail) ?? "—"],
+          ["Duration", durationLabel(drug) ?? "—"],
         ]}
         footer={
           detail?.instructions && (

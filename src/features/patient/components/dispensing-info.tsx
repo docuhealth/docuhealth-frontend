@@ -8,8 +8,9 @@ import { dispensedQuantity, paymentTag } from "@/features/patient/lib/medication
 import { formatDateCommaTime } from "@/lib/format";
 
 /**
- * A medicine's dispensing dialog body: what the pharmacy gave and when. TODO(api): pharmacy,
- * pharmacist, refills and payment only come from the pending medication details.
+ * A medicine's dispensing dialog body: which pharmacy, what it gave and when (only once
+ * `dispensed`). TODO(api): the pharmacist, refills and payment only come from the pending
+ * medication details.
  */
 export function DispensingInfo({
   drug,
@@ -24,14 +25,16 @@ export function DispensingInfo({
       <DialogHeader className="gap-1 pr-8">
         <DialogTitle className="type-h4 text-fg-heading">Dispensing info</DialogTitle>
         <DialogDescription className="type-caption text-fg-body">
-          {drug.dispensedAt
+          {drug.dispensing === "dispensed"
             ? `${drug.name} was given to you at the pharmacy.`
-            : `${drug.name} hasn’t been given to you at a pharmacy yet.`}
+            : drug.dispensing === "unavailable"
+              ? `The pharmacy didn’t have ${drug.name}.`
+              : `${drug.name} hasn’t been given to you at a pharmacy yet.`}
         </DialogDescription>
       </DialogHeader>
       <MedicationPanel
         rows={[
-          ["Pharmacy", detail?.pharmacy ?? "—"],
+          ["Pharmacy", drug.pharmacy ?? "—"],
           [
             "Dispensed on",
             drug.dispensedAt ? formatDateCommaTime(new Date(drug.dispensedAt)) : "—",

@@ -103,7 +103,7 @@ describe("Patient records", () => {
     expect(await screen.findByText("Amlodipine 10 mg")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Prescription" }));
     const dialog = await screen.findByRole("dialog", { name: "Prescription" });
-    expect(within(dialog).getByText("90 days")).toBeInTheDocument();
+    expect(within(dialog).getByText(/^90 days · ends /)).toBeInTheDocument();
     expect(within(dialog).getByText("Tablet · Oral · Once daily")).toBeInTheDocument();
   });
 });

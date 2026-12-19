@@ -46,14 +46,10 @@ const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toI
 
 const amlodipine: MedicationDetail = {
   drugId: "drug-1",
-  prescribedBy: "Dr. Adaeze Okafor",
-  facility: "ABC Hospital",
-  pharmacy: "ABC Hospital Pharmacy",
   dispensedBy: "Pharm. Ngozi Eze",
   refills: "None",
   paymentStatus: "paid",
   instructions: "Take one tablet every morning.",
-  endsAt: null,
 };
 
 const chestXray: ScanReport = {
@@ -101,22 +97,42 @@ beforeEach(() => {
 });
 
 describe("Medications", () => {
-  it("lists current medicines, with dashes where the details aren't known", async () => {
+  it("lists current medicines, with who prescribed them and where", async () => {
     const { user } = renderWithRouter(<MedicationsPage />);
     const list = await screen.findByRole("list", { name: "Medications" });
     expect(within(list).getByText("Amlodipine 10 mg")).toBeInTheDocument();
     expect(within(list).getByText("Tablet · Oral · Once daily")).toBeInTheDocument();
     expect(within(list).getByText("Active")).toBeInTheDocument();
-    expect(within(list).getAllByText("—")).toHaveLength(2);
+    expect(within(list).getByText("Dr. Adaeze Okafor")).toBeInTheDocument();
+    expect(within(list).getByText("ABC Hospital")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Current (1)" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
 
     await user.click(screen.getByRole("tab", { name: "Past (6)" }));
-    expect(
-      within(screen.getByRole("list", { name: "Medications" })).getAllByRole("listitem"),
-    ).toHaveLength(6);
+    const past = within(screen.getByRole("list", { name: "Medications" }));
+    expect(past.getAllByRole("listitem")).toHaveLength(6);
+    // A drug a nurse charted has no "Prescribed by".
+    const cipro = past.getByText("Ciprofloxacin 500 mg").closest("li")!;
+    expect(within(cipro).queryByText("Prescribed by")).toBeNull();
+    expect(within(cipro).getByText("LUTH")).toBeInTheDocument();
+  });
+
+  it("filters by name and by hospital", async () => {
+    const { user } = renderWithRouter(<MedicationsPage />);
+    await screen.findByRole("list", { name: "Medications" });
+    await user.type(screen.getByRole("searchbox", { name: "Search medications" }), "artem");
+    // The two courses of Artemether, both past.
+    expect(await screen.findByRole("tab", { name: "Past (2)" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Current (0)" })).toBeInTheDocument();
+    await user.clear(screen.getByRole("searchbox", { name: "Search medications" }));
+    await user.click(screen.getByRole("combobox", { name: "Hospital" }));
+    await user.click(await screen.findByRole("option", { name: "LUTH" }));
+    expect(await screen.findByRole("tab", { name: "Past (2)" })).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: /Past/ }));
+    expect(screen.getByText("Ciprofloxacin 500 mg")).toBeInTheDocument();
+    expect(screen.queryByText("Ferrous sulphate 200 mg")).toBeNull();
   });
 
   it("shows the dispensing info and saves the prescription as a PDF", async () => {
@@ -137,7 +153,7 @@ describe("Medications", () => {
     dialog = await screen.findByRole("dialog", { name: "Prescription" });
     expect(dialog).toHaveTextContent("Your prescription from ABC Hospital.");
     expect(within(dialog).getByText("Take one tablet every morning.")).toBeInTheDocument();
-    expect(within(dialog).getByText("90 days")).toBeInTheDocument();
+    expect(within(dialog).getByText(/^90 days · ends /)).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Download PDF" }));
     expect(downloadElementAsPdf).toHaveBeenCalledWith(
       expect.any(HTMLElement),

@@ -3,6 +3,7 @@ import { paginated, request } from "@/lib/api";
 import {
   appointmentSchema,
   drugRecordSchema,
+  type DrugStatus,
   timelineEntrySchema,
   visitMetricsSchema,
   visitSummarySchema,
@@ -23,7 +24,7 @@ const patientKeys = {
   all: ["patient"] as const,
   visits: () => [...patientKeys.all, "visits"] as const,
   appointments: () => [...patientKeys.all, "appointments"] as const,
-  drugs: () => [...patientKeys.all, "drugs"] as const,
+  drugs: (filters: DrugFilters = {}) => [...patientKeys.all, "drugs", filters] as const,
   vitals: () => [...patientKeys.all, "vitals"] as const,
   checkIns: () => [...patientKeys.all, "check-ins"] as const,
   visitMetrics: (own: boolean) =>
@@ -71,14 +72,28 @@ export const appointmentByIdQuery = (id: string, actingFor?: string | null) =>
     retry: false,
   });
 
-/** The patient's drug records, newest first. */
-export const drugsQuery = () =>
+/** The medicines list's filters (19 Dec handoff); any can be left out. */
+export type DrugFilters = {
+  /** A hospital's sqid. */
+  facility?: string;
+  status?: DrugStatus;
+  /** Part of the drug's name. */
+  search?: string;
+};
+
+/** The patient's drug records, newest first, filtered as asked. */
+export const drugsQuery = (filters: DrugFilters = {}) =>
   queryOptions({
-    queryKey: patientKeys.drugs(),
+    queryKey: patientKeys.drugs(filters),
     queryFn: () =>
       request(paginated(drugRecordSchema), {
         url: "/api/pharmacy/patients/drug-records",
-        params: PAGE,
+        params: {
+          ...PAGE,
+          facility: filters.facility || undefined,
+          status: filters.status,
+          search: filters.search?.trim() || undefined,
+        },
         headers: actingHeaders(),
       }),
     select: (page) => [...page.items].sort((a, b) => compareTimes(b.at, a.at)),

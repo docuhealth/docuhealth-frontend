@@ -139,7 +139,6 @@ export function timelineEntries(sources: TimelineSources, now = new Date()): Tim
   }
 
   for (const drug of sources.drugs) {
-    const detail = sources.medicationDetails.find((entry) => entry.drugId === drug.id) ?? null;
     const frequency = frequencyOfDrug(drug);
     entries.push({
       id: `medication-${drug.id}`,
@@ -149,8 +148,8 @@ export function timelineEntries(sources: TimelineSources, now = new Date()): Tim
       detail:
         line(frequency && frequency.charAt(0).toUpperCase() + frequency.slice(1), drug.duration) ||
         null,
-      meta: line(formatDay(new Date(drug.at)), detail?.facility),
-      facility: detail?.facility ?? null,
+      meta: line(formatDay(new Date(drug.at)), drug.facility),
+      facility: drug.facility,
       isNew: isRecent(drug.at, now),
       to: "/patient/health/medications",
     });

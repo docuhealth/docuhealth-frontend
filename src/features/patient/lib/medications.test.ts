@@ -21,19 +21,20 @@ const drug = (id: string, fields: Partial<DrugRecord> = {}) =>
     at: "2026-11-20T10:00:00Z",
     dispensing: "dispensed",
     dispensedAt: "2026-11-20T11:40:00Z",
+    endsAt: null,
+    facility: null,
+    facilityId: null,
+    prescribedBy: null,
+    pharmacy: null,
     ...fields,
   }) as DrugRecord;
 
 const detail = (fields: Partial<MedicationDetail> = {}): MedicationDetail => ({
   drugId: "a",
-  prescribedBy: null,
-  facility: null,
-  pharmacy: null,
   dispensedBy: null,
   refills: null,
   paymentStatus: null,
   instructions: null,
-  endsAt: null,
   ...fields,
 });
 
@@ -57,12 +58,12 @@ describe("medications", () => {
   });
 
   it("adds the end date to the duration, and finds details and payment", () => {
-    const found = detailFor(
-      [detail({ endsAt: "2026-12-24T10:00:00Z", paymentStatus: "paid" })],
-      drug("a"),
+    const found = detailFor([detail({ paymentStatus: "paid" })], drug("a"));
+    // The end date comes on the drug record itself (19 Dec handoff).
+    expect(durationLabel(drug("a", { endsAt: "2026-12-24T10:00:00Z" }))).toBe(
+      "90 days · ends 24 Dec",
     );
-    expect(durationLabel(drug("a"), found)).toBe("90 days · ends 24 Dec");
-    expect(durationLabel(drug("a"), null)).toBe("90 days");
+    expect(durationLabel(drug("a"))).toBe("90 days");
     expect(paymentTag(found)?.label).toBe("Paid");
     expect(paymentTag(null)).toBeNull();
     expect(detailFor([], drug("a"))).toBeNull();

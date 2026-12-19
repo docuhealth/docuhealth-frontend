@@ -44,7 +44,7 @@ export function PrescriptionInfo({
       <DialogHeader className="gap-1 pr-8">
         <DialogTitle className="type-h4 text-fg-heading">Prescription</DialogTitle>
         <DialogDescription className="type-caption text-fg-body">
-          {detail?.facility ? `Your prescription from ${detail.facility}.` : "Your prescription."}
+          {drug.facility ? `Your prescription from ${drug.facility}.` : "Your prescription."}
         </DialogDescription>
       </DialogHeader>
       <PrescriptionSummary drug={drug} detail={detail} />
@@ -68,8 +68,8 @@ export function PrescriptionInfo({
             <div ref={pdfRef} className="flex flex-col gap-6 bg-card p-12">
               <div className="flex flex-col gap-1">
                 <p className="type-h3 text-fg-heading">Prescription</p>
-                {detail?.facility && (
-                  <p className="type-body-sm-regular text-fg-body">From {detail.facility}</p>
+                {drug.facility && (
+                  <p className="type-body-sm-regular text-fg-body">From {drug.facility}</p>
                 )}
               </div>
               <PrescriptionSummary drug={drug} detail={detail} />

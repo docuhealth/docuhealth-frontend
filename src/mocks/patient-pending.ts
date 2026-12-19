@@ -33,7 +33,6 @@ const allergies = [
     reaction: "Swelling, trouble breathing",
     severity: "severe",
     active: true,
-    facility: "LUTH",
     recordedBy: "Dr. Tunde Bello",
     at: daysAgo(40),
     avoid:
@@ -47,7 +46,6 @@ const allergies = [
     reaction: "Hives (urticaria)",
     severity: "moderate",
     active: true,
-    facility: "ABC Hospital, Ikeja",
     recordedBy: "Dr. Adaeze Okafor",
     at: daysAgo(620),
     avoid:
@@ -61,7 +59,6 @@ const allergies = [
     reaction: "Skin rash",
     severity: "mild",
     active: true,
-    facility: "ABC Hospital",
     recordedBy: "Dr. Adaeze Okafor",
     at: daysAgo(620),
     avoid: "Latex gloves and balloons. Tell staff before any procedure.",
@@ -74,7 +71,6 @@ const carePlans = [
     id: "plan-hypertension",
     name: "Hypertension plan",
     status: "active",
-    facility: "ABC Hospital",
     setBy: "Dr. Adaeze Okafor",
     startedAt: daysAgo(980),
     updatedAt: daysAgo(5),
@@ -97,7 +93,6 @@ const carePlans = [
     id: "plan-malaria",
     name: "Post-malaria recovery",
     status: "completed",
-    facility: "LUTH",
     setBy: "Dr. Tunde Bello",
     startedAt: daysAgo(40),
     updatedAt: daysAgo(30),
@@ -229,25 +224,17 @@ const visitDetails = [
 const medicationDetails = [
   {
     drugId: "drug-1",
-    prescribedBy: "Dr. Adaeze Okafor",
-    facility: "ABC Hospital",
-    pharmacy: "ABC Hospital Pharmacy",
     dispensedBy: "Pharm. Ngozi Eze",
     refills: "None",
     paymentStatus: "paid",
     instructions: "Take one tablet every morning. Don’t stop without talking to your doctor.",
-    endsAt: daysAhead(85),
   },
   {
     drugId: "drug-2",
-    prescribedBy: "Dr. Tunde Bello",
-    facility: "LUTH",
-    pharmacy: "LUTH Pharmacy",
     dispensedBy: "Pharm. Bayo Ade",
     refills: "None",
     paymentStatus: "paid",
     instructions: "Take with food, twice a day for three days.",
-    endsAt: daysAgo(37),
   },
 ];
 

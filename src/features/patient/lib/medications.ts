@@ -3,8 +3,9 @@ import type { DrugRecord } from "@/features/patient/api/schemas";
 import { formatDayMonth } from "@/lib/format";
 
 // Working out the medication pages' views from drug records and, where there is one, the
-// prescribing and dispensing details. TODO(api): drug records don't say who prescribed or
-// dispensed a medicine, where, refills, payment or instructions (api/pending.ts).
+// pending details. Drug records say who prescribed a medicine, where, which pharmacy and when
+// its course ends (19 Dec handoff). TODO(api): not who dispensed it, refills, payment or
+// instructions (api/pending.ts).
 
 /** Current (ongoing) medicines and past ones (completed or stopped), each newest first. */
 export function splitMedications(drugs: DrugRecord[]) {
@@ -42,9 +43,12 @@ export function dispensedQuantity(drug: DrugRecord) {
   return `${match[1]} of ${drug.quantity}`;
 }
 
-/** How long it's for, and when it ends: "90 days · ends 24 Dec". */
-export function durationLabel(drug: DrugRecord, detail: MedicationDetail | null) {
-  const ends = detail?.endsAt ? `ends ${formatDayMonth(new Date(detail.endsAt))}` : null;
+/**
+ * How long it's for, and when it ends: "90 days · ends 24 Dec" (no end until the pharmacy hands
+ * it over).
+ */
+export function durationLabel(drug: DrugRecord) {
+  const ends = drug.endsAt ? `ends ${formatDayMonth(new Date(drug.endsAt))}` : null;
   return [drug.duration, ends].filter(Boolean).join(" · ") || null;
 }
 
