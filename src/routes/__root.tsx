@@ -80,6 +80,31 @@ function PageError({ error, reset }: ErrorComponentProps) {
           </>
         )}
       </div>
+      {!signedOut && (
+        <details className="mx-auto max-w-md text-left type-caption text-fg-caption">
+          <summary className="cursor-pointer text-center">Details</summary>
+          <p className="mt-2 break-words whitespace-pre-wrap">{errorDetails(error)}</p>
+        </details>
+      )}
     </main>
   );
+}
+
+/**
+ * What failed, for a screenshot to send us (phones have no console): the page, the error and,
+ * for an API call, which request and its status. Shortened, as a schema error can be long.
+ */
+function errorDetails(error: unknown) {
+  const lines = [`Page: ${window.location.pathname}`];
+  if (isAxiosError(error)) {
+    const { method = "", url = "" } = error.config ?? {};
+    lines.push(
+      `Request: ${method.toUpperCase()} ${url} → ${error.response?.status ?? "no answer"}`,
+    );
+  }
+  lines.push(error instanceof Error ? `${error.name}: ${error.message}` : String(error));
+  if (error instanceof Error && error.stack)
+    lines.push(error.stack.split("\n").slice(0, 3).join("\n"));
+  const text = lines.join("\n");
+  return text.length > 1200 ? `${text.slice(0, 1200)}…` : text;
 }
