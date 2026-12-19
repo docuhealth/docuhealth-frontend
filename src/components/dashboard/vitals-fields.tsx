@@ -26,7 +26,6 @@ const fields: {
     unit: "bpm",
     placeholder: "72",
     hint: "20–300",
-    core: true,
   },
   {
     key: "resp_rate",
@@ -34,7 +33,6 @@ const fields: {
     unit: "/min",
     placeholder: "16",
     hint: "4–80",
-    core: true,
   },
   { key: "spo2", label: "SpO₂", unit: "%", placeholder: "98", hint: "0–100" },
   { key: "pain_score", label: "Pain score", unit: "/10", placeholder: "0", hint: "0–10" },
@@ -46,8 +44,9 @@ const fields: {
  * The vital signs inputs, in a two-column grid, inside a form whose values have `vitals` (see
  * `vitalsFormSchema`; wrap the form in react-hook-form's `FormProvider`). Blood pressure is two
  * boxes, systolic over diastolic. BMI is worked out from height and weight as they're typed.
- * `core` marks the four a full set needs; `only` shows just these (each then needed), e.g. the
- * vital signs a care task asks for, as the task names them.
+ * `core` marks the two a full set needs (blood pressure and temperature); `only` shows just these,
+ * e.g. the vital signs a care task asks for, as the task names them (blood pressure and
+ * temperature still the only ones needed).
  */
 export function VitalsFields({
   core = true,
@@ -64,7 +63,7 @@ export function VitalsFields({
   const errors = formState.errors.vitals as
     Partial<Record<VitalsFormKey, FormFieldError>> | undefined;
   const shown = (key: VitalParameter) => !only || only.includes(key);
-  const needed = (coreField?: boolean) => (only ? true : core && !!coreField);
+  const needed = (coreField?: boolean) => (only ? !!coreField : core && !!coreField);
 
   const box = (key: VitalsFormKey, label: string, placeholder: string, invalid: boolean) => (
     <InputGroupInput

@@ -27,8 +27,8 @@ const reading = (label: string, min: number, max: number, required: boolean, int
 /**
  * The form's vitals, within the API's limits (19 Dec handoff). Blood pressure is two whole numbers,
  * systolic over diastolic, both or neither, the first the higher; the API no longer takes
- * "120/80" (it would drop it without a word). Blood pressure, temperature, heart rate and
- * respiratory rate are needed for a full set (`core`); the rest are taken when there's a reason to.
+ * "120/80" (it would drop it without a word). Blood pressure and temperature are needed for a full
+ * set (`core`); every other reading is optional, taken when there's a reason to.
  */
 export const vitalsFormSchema = (core = true) =>
   z
@@ -36,8 +36,8 @@ export const vitalsFormSchema = (core = true) =>
       systolic: reading("systolic pressure", 50, 300, core, true),
       diastolic: reading("diastolic pressure", 20, 200, core, true),
       temp: reading("temperature (°C)", 25, 45, core),
-      heart_rate: reading("heart rate", 20, 300, core, true),
-      resp_rate: reading("respiratory rate", 4, 80, core, true),
+      heart_rate: reading("heart rate", 20, 300, false, true),
+      resp_rate: reading("respiratory rate", 4, 80, false, true),
       spo2: reading("SpO₂", 0, 100, false, true),
       height: reading("height", 20, 250, false),
       weight: reading("weight", 0.3, 500, false),
@@ -78,6 +78,9 @@ export const emptyVitals: VitalsFormValues = {
   weight: "",
   pain_score: "",
 };
+
+/** The boxes a full set can't leave empty: blood pressure and temperature. */
+export const requiredVitals: VitalsFormKey[] = ["systolic", "diastolic", "temp"];
 
 /**
  * A vital sign as a care task names it, as the form's boxes: `blood_pressure` is the two numbers

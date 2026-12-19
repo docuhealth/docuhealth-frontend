@@ -29,6 +29,7 @@ import { careTaskTypeLabel, type VitalParameter, vitalParameterLabels } from "@/
 import {
   emptyVitals,
   formKeysOf,
+  requiredVitals,
   toVitalSignsWrite,
   type VitalsFormValues,
   vitalsFormSchema,
@@ -343,12 +344,18 @@ function VitalsTaskForm({ task, onDone }: { task: TaskOccurrence; onDone: () => 
     : (Object.keys(vitalParameterLabels) as VitalParameter[]);
   // As the form's boxes: blood pressure is two.
   const boxes = asked.flatMap(formKeysOf);
+  // Blood pressure and temperature are needed when asked for, as everywhere; the rest are
+  // optional, but a task that asks for neither still needs one reading.
+  const needed = boxes.filter((key) => requiredVitals.includes(key));
   const schema = z.object({
     vitals: vitalsFormSchema(false).superRefine((vitals, context) => {
-      for (const key of boxes) {
+      for (const key of needed) {
         if (!vitals[key])
           context.addIssue({ code: "custom", path: [key], message: "Enter this reading" });
       }
+      const [first] = boxes;
+      if (!needed.length && first && boxes.every((key) => !vitals[key]))
+        context.addIssue({ code: "custom", path: [first], message: "Enter at least one reading" });
     }),
   });
   const form = useForm<{ vitals: VitalsFormValues }>({

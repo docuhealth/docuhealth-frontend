@@ -24,6 +24,19 @@ describe("vitalsFormSchema", () => {
     expect(body).not.toHaveProperty("blood_pressure");
   });
 
+  it("needs only blood pressure and temperature; every other reading is optional", () => {
+    expect(errorsOf({ heart_rate: "", resp_rate: "" })).toEqual({});
+    expect(errorsOf({ systolic: "", diastolic: "", temp: "" })).toEqual({
+      systolic: "Enter the systolic pressure",
+      diastolic: "Enter the diastolic pressure",
+      temp: "Enter the temperature (°C)",
+    });
+    const body = toVitalSignsWrite(
+      vitalsFormSchema().parse({ ...full, heart_rate: "", resp_rate: "" }),
+    );
+    expect(body).toMatchObject({ heart_rate: undefined, resp_rate: undefined });
+  });
+
   it("needs both pressures or neither, the systolic the higher", () => {
     expect(errorsOf({ systolic: "", diastolic: "" }, false)).toEqual({});
     expect(errorsOf({ diastolic: "" }, false)).toEqual({
