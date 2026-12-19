@@ -49,7 +49,9 @@ export function FilterSelect<T extends string>({
         {icon}
         <SelectValue>{display && ((chosen: T) => display(chosen))}</SelectValue>
       </SelectTrigger>
-      <SelectContent>
+      {/* As wide as its longest option (at least the button's), lined up with the button's right
+          edge so it opens into the page: a long one like "Shared encounter notes" isn't cut off. */}
+      <SelectContent align="end" className="w-max max-w-[calc(100vw-2rem)] min-w-(--anchor-width)">
         {(Object.entries(options) as [T, string][]).map(([option, text]) => (
           <SelectItem key={option} value={option}>
             {text}

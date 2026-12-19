@@ -330,7 +330,7 @@ describe("AppointmentsCalendar", () => {
       .closest("li");
     if (!row) throw new Error("No row for Olumide Ajayi");
     expect(within(row).getByText(/^\d+ yrs · Male$/)).toBeInTheDocument();
-    expect(within(row).getByText(/^HIN \d{3}-\d{3}-\d{3}-\d{2}$/)).toBeInTheDocument();
+    expect(within(row).getByText(/^HIN \d{3}-\d{3}-\d{3}-\d{4}$/)).toBeInTheDocument();
 
     await user.click(within(row).getByRole("button", { name: "Copy HIN" }));
     expect(await within(row).findByRole("button", { name: "HIN copied" })).toBeInTheDocument();

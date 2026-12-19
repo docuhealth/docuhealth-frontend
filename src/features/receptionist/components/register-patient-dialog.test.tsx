@@ -68,7 +68,7 @@ describe("RegisterPatientDialog", () => {
     await linkAs(user, "Mother");
     const registered = await screen.findByRole("dialog", { name: "Child registered!" });
     expect(registered).toHaveTextContent("Chidi Williams is linked to Adeola Williams.");
-    expect(registered).toHaveTextContent(/Kid’s HIN: \d{3}-\d{3}-\d{3}-\d{2}/);
+    expect(registered).toHaveTextContent(/Kid’s HIN: \d{3}-\d{3}-\d{3}-\d{4}/);
 
     // Tunde Williams links to the same child, straight from the guardian to the link.
     await user.click(within(registered).getByRole("button", { name: "Add second adult" }));

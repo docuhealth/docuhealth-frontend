@@ -76,7 +76,7 @@ export function NursingEncounters({ me }: { me: Me }) {
         toast.success(
           reopening
             ? `${entry.patient.name}’s visit is reopened and back in Pending.`
-            : "Claimed successfully.",
+            : `${entry.patient.name}’s assessment claimed successfully.`,
         );
       },
       onError: (error) => toast.error(getErrorMessage(error)),

@@ -157,7 +157,9 @@ export function TaskQueue({
             size="sm"
             disabled={act.isPending}
             aria-label={`Claim ${task.patient.name}’s ${name}`}
-            onClick={() => run(task, "claim", "Claimed successfully.")}
+            onClick={() =>
+              run(task, "claim", `${task.patient.name}’s ${name} claimed successfully.`)
+            }
             className="bg-card type-caption-semibold font-sans text-fg-heading max-sm:h-9 max-sm:px-3"
           >
             Claim

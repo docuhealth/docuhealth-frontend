@@ -21,7 +21,9 @@ async function rowOf(task: string) {
 
 async function claim(user: UserEvent, task: string) {
   await user.click(within(await rowOf(task)).getByRole("button", { name: /Claim/ }));
-  expect((await screen.findAllByText("Claimed successfully.")).length).toBeGreaterThan(0);
+  expect(
+    await screen.findByText(`Yemi Ojo’s ${task.toLowerCase()} claimed successfully.`),
+  ).toBeInTheDocument();
   await user.click(screen.getByRole("tab", { name: /In progress/ }));
 }
 

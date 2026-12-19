@@ -21,7 +21,7 @@ type Patient = { hin: string; firstname: string; lastname: string; gender: strin
 
 const patient = (index: number, name: string, dob: string, gender: string): Patient => {
   const [firstname = "", lastname = ""] = name.split(" ");
-  return { hin: String(54_137_284_910 + index * 7_919_301), firstname, lastname, gender, dob };
+  return { hin: String(5_413_728_491_000 + index * 791_930_100), firstname, lastname, gender, dob };
 };
 
 type Parameter = [

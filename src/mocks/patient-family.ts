@@ -146,7 +146,7 @@ export const patientFamilyHandlers = [
     const body = (await request.json()) as Partial<Record<string, string | boolean>>;
     const text = (value: string | boolean | undefined) => (typeof value === "string" ? value : "");
     const dependant: Dependant = {
-      hin: String(55190000 + nextId++ * 117),
+      hin: String(5_519_000_000_000 + nextId++ * 117),
       firstname: text(body.firstname),
       lastname: text(body.lastname),
       middlename: null,

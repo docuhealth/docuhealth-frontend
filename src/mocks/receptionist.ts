@@ -194,7 +194,7 @@ function patientFacts({ id, name }: { id: string; name: string }): {
     7,
   );
   return {
-    hin: String(hash).padStart(11, "1"),
+    hin: String(hash).padStart(13, "1"),
     dateOfBirth: bornYearsAgo(18 + (hash % 60)),
     sex: femaleFirstNames.has(name.split(" ")[0] ?? "") ? "female" : "male",
     registeredPatient,
@@ -1039,7 +1039,7 @@ export const receptionistHandlers = [
         { status: 400 },
       );
     }
-    const hin = String(40_000_000_000 + registered.length);
+    const hin = String(4_000_000_000_000 + registered.length);
     const sex =
       signup.gender === "male" || signup.gender === "female" ? signup.gender : "prefer_not_to_say";
     registered.push(
@@ -1071,7 +1071,7 @@ export const receptionistHandlers = [
       gender: string;
       relationship: string;
     };
-    const hin = String(40_000_000_000 + registered.length);
+    const hin = String(4_000_000_000_000 + registered.length);
     const sex =
       body.gender === "male" || body.gender === "female" ? body.gender : "prefer_not_to_say";
     const child = newPatientRecord(
