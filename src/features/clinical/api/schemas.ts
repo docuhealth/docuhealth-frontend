@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  bloodPressureText,
   durationOf,
   durationSchema,
   frequencyOf,
@@ -272,7 +273,16 @@ function textOf(value: unknown): string | null {
 
 /** An untyped record's fields worth reading, as label and value, in the order sent. */
 export function recordDetails(record: Record<string, unknown>) {
+  // Blood pressure as one "120/80" (19 Dec handoff: two numbers, the old text kept for old rows).
+  const pressure =
+    "systolic" in record || "blood_pressure" in record
+      ? bloodPressureText(record as Parameters<typeof bloodPressureText>[0])
+      : null;
   return Object.entries(record).flatMap(([key, value]) => {
+    if (key === "systolic") return pressure ? [{ label: "Blood pressure", value: pressure }] : [];
+    if (key === "diastolic" || (key === "blood_pressure" && "systolic" in record)) return [];
+    if (key === "blood_pressure")
+      return pressure ? [{ label: "Blood pressure", value: pressure }] : [];
     if (hiddenKeys.has(key) || key.endsWith("_info") || key.endsWith("_at")) return [];
     const shown = textOf(value);
     return shown ? [{ label: labelOf(key), value: shown }] : [];

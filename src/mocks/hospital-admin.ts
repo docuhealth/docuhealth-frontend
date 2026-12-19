@@ -171,6 +171,8 @@ const bedInfo = (index: number, status: string) => ({
 const vitals = (at: string, patient: MockPatientInfo) => ({
   sqid: `vitals-${patient.hin}`,
   created_at: at,
+  systolic: 120,
+  diastolic: 80,
   blood_pressure: "120/80",
   temp: 36.8,
   resp_rate: 16,

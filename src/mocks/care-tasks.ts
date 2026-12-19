@@ -334,7 +334,13 @@ export const careTaskHandlers = [
       }
     }
     if (task.task_type === "vital_signs") {
-      const asked = task.config.parameters as string[];
+      // A task asking for blood pressure takes it as `systolic` and `diastolic` (19 Dec).
+      const asked = (task.config.parameters as string[]).flatMap((parameter) =>
+        parameter === "blood_pressure" ? ["systolic", "diastolic"] : [parameter],
+      );
+      if (asked.includes("systolic") && (body.systolic == null) !== (body.diastolic == null)) {
+        return refuse("Send both systolic and diastolic.");
+      }
       const extra = Object.keys(body).filter(
         (key) => body[key] !== undefined && !asked.includes(key),
       );

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { durationOf, durationSchema, frequencyOf } from "@/lib/clinical";
 import { fullName, optionalText, text } from "@/lib/staff-profile";
+import { bloodPressureText } from "@/lib/clinical";
 
 // The patient's own records on the real API (docs/api/openapi.json): their visit summaries
 // (`GET /api/records/summaries/{hin}`), appointments (`GET /api/hospital-ops/appointments/mine`)
@@ -32,6 +33,8 @@ const number = z
 const vitalsSchema = z
   .object({
     created_at: z.string(),
+    systolic: number,
+    diastolic: number,
     blood_pressure: optionalText,
     weight: number,
     height: number,
@@ -44,7 +47,7 @@ const vitalsSchema = z
     vitals
       ? {
           at: vitals.created_at,
-          bloodPressure: vitals.blood_pressure,
+          bloodPressure: bloodPressureText(vitals),
           weight: vitals.weight,
           bmi: vitals.bmi,
           heartRate: vitals.heart_rate,
@@ -133,6 +136,8 @@ export const vitalReadingSchema = z
   .object({
     sqid: z.string(),
     created_at: z.string(),
+    systolic: number,
+    diastolic: number,
     blood_pressure: optionalText,
     temp: number,
     resp_rate: number,
@@ -148,7 +153,7 @@ export const vitalReadingSchema = z
   .transform((reading) => ({
     id: reading.sqid,
     at: reading.created_at,
-    bloodPressure: reading.blood_pressure,
+    bloodPressure: bloodPressureText(reading),
     temperature: reading.temp,
     breathingRate: reading.resp_rate,
     heartRate: reading.heart_rate,

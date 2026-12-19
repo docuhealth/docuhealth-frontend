@@ -70,6 +70,9 @@ const reading = (
   sqid: `vitals-${id}`,
   created_at: at,
   last_updated: at,
+  // Two numbers since 19 Dec; the old text stays on reads until it's removed.
+  systolic: Number(values.bp.split("/")[0]) || null,
+  diastolic: Number(values.bp.split("/")[1]) || null,
   blood_pressure: values.bp,
   temp: values.temp ?? 36.8,
   resp_rate: values.resp ?? 16,

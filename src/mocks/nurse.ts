@@ -1,5 +1,6 @@
 import { HttpResponse, http } from "msw";
 import { env } from "@/env";
+import { vitalsRefusal } from "@/mocks/vital-signs";
 
 // The nurse's front line, faked with the real API's paths and shapes (as staging returns them).
 // The signed-in nurse is the staff mock's Heritech Riel (staff-3).
@@ -210,6 +211,8 @@ export const nurseHandlers = [
       if (!body.triage_priority || !body.vital_signs) {
         return HttpResponse.json({ triage_priority: ["This field is required."] }, { status: 400 });
       }
+      const refused = vitalsRefusal(body.vital_signs, "vital_signs");
+      if (refused) return refused;
       Object.assign(entry, {
         triage_priority: body.triage_priority,
         latest_vitals: {
@@ -236,6 +239,11 @@ export const nurseHandlers = [
     const vitalsRequest = vitalsRequests.find(({ sqid }) => sqid === params.sqid);
     if (!vitalsRequest) return notFound();
     const body = (await request.json()) as Record<string, unknown>;
+    const refused = vitalsRefusal(
+      (body.vital_signs as Record<string, unknown> | undefined) ?? body,
+      body.vital_signs ? "vital_signs" : undefined,
+    );
+    if (refused) return refused;
     Object.assign(vitalsRequest, { status: "processed", processed_at: new Date().toISOString() });
     return HttpResponse.json(
       { sqid: `${vitalsRequest.sqid}-vitals`, created_at: new Date().toISOString(), ...body },

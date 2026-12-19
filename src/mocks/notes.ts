@@ -1,5 +1,6 @@
 import { HttpResponse, http } from "msw";
 import { env } from "@/env";
+import { savedVitals, vitalsRefusal } from "@/mocks/vital-signs";
 
 // A patient's clinical notes and the staff's handovers, faked with the real API's paths and
 // shapes (as staging returns them). Every patient has a few notes; Yemi Ojo (admission-1) has
@@ -25,6 +26,8 @@ const vitals = (sqid: string, hours: number, staff: object, extra: object = {}) 
   sqid,
   created_at: hoursAgo(hours),
   last_updated: hoursAgo(hours),
+  systolic: 124,
+  diastolic: 82,
   blood_pressure: "124/82",
   temp: 37.1,
   resp_rate: 18,
@@ -103,7 +106,12 @@ function notesOf(hin: string): Notes {
     ],
     vitals: [
       vitals(id("vitals", 1), 2, heritech, { notes: "Before the evening dose." }),
-      vitals(id("vitals", 2), 8, ibrahim, { blood_pressure: "130/86", temp: 37.6 }),
+      vitals(id("vitals", 2), 8, ibrahim, {
+        systolic: 130,
+        diastolic: 86,
+        blood_pressure: "130/86",
+        temp: 37.6,
+      }),
     ],
     shared: [
       {
@@ -215,6 +223,8 @@ export const noteHandlers = [
   http.post(api("/api/records/admissions/:sqid/admission-note"), async ({ params, request }) => {
     const body = (await request.json()) as Record<string, unknown>;
     if (!body.vital_signs) return HttpResponse.json(required("vital_signs"), { status: 400 });
+    const refused = vitalsRefusal(body.vital_signs as Record<string, unknown>, "vital_signs");
+    if (refused) return refused;
     // The mock admissions are numbered like the inpatient list (admission-1 is Yemi Ojo's), and
     // its patients' HINs like the hospital's patients.
     const index = Number(String(params.sqid).replace("admission-", "")) - 1;
@@ -298,7 +308,14 @@ export const noteHandlers = [
   http.post(api("/api/records/patients/:hin/vital-signs"), async ({ params, request }) => {
     const body = (await request.json()) as { admission?: string; vital_signs?: object };
     if (!body.admission) return HttpResponse.json(required("admission"), { status: 400 });
-    const row = vitals(`vitals-${Date.now()}`, 0, author, body.vital_signs);
+    const refused = vitalsRefusal(body.vital_signs as Record<string, unknown>, "vital_signs");
+    if (refused) return refused;
+    const row = vitals(
+      `vitals-${Date.now()}`,
+      0,
+      author,
+      savedVitals(body.vital_signs as Record<string, unknown>),
+    );
     notesOf(String(params.hin)).vitals.push(row);
     return HttpResponse.json(row, { status: 201 });
   }),

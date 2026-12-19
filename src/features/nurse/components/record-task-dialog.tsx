@@ -25,9 +25,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { type TaskOccurrence, useRecordTask } from "@/features/nurse/api/tasks";
 import { DischargeChecklistForm } from "@/features/nurse/components/discharge-checklist-form";
 import { getErrorMessage } from "@/lib/api";
-import { careTaskTypeLabel } from "@/lib/care-tasks";
+import { careTaskTypeLabel, type VitalParameter, vitalParameterLabels } from "@/lib/care-tasks";
 import {
   emptyVitals,
+  formKeysOf,
   toVitalSignsWrite,
   type VitalsFormValues,
   vitalsFormSchema,
@@ -339,10 +340,12 @@ function VitalsTaskForm({ task, onDone }: { task: TaskOccurrence; onDone: () => 
   // The vital signs the doctor asked for; all of them when the task doesn't say.
   const asked = task.parameters.length
     ? task.parameters
-    : (Object.keys(emptyVitals) as (keyof VitalsFormValues)[]);
+    : (Object.keys(vitalParameterLabels) as VitalParameter[]);
+  // As the form's boxes: blood pressure is two.
+  const boxes = asked.flatMap(formKeysOf);
   const schema = z.object({
     vitals: vitalsFormSchema(false).superRefine((vitals, context) => {
-      for (const key of asked) {
+      for (const key of boxes) {
         if (!vitals[key])
           context.addIssue({ code: "custom", path: [key], message: "Enter this reading" });
       }
@@ -356,7 +359,7 @@ function VitalsTaskForm({ task, onDone }: { task: TaskOccurrence; onDone: () => 
   function onSubmit({ vitals }: { vitals: VitalsFormValues }) {
     const all = toVitalSignsWrite(vitals);
     // Only what was asked for: the API refuses anything else.
-    const body = Object.fromEntries(asked.map((key) => [key, all[key]]));
+    const body = Object.fromEntries(boxes.map((key) => [key, all[key]]));
     record.mutate(
       { id: task.id, record: body },
       {

@@ -7,32 +7,47 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@/components/ui/input-group";
-import { bmiOf, type VitalsFormValues } from "@/lib/vitals-form";
+import type { VitalParameter } from "@/lib/care-tasks";
+import { bmiOf, type VitalsFormKey, type VitalsFormValues } from "@/lib/vitals-form";
 
-type Key = keyof VitalsFormValues;
-
-const fields: { key: Key; label: string; unit?: string; placeholder: string; core?: boolean }[] = [
+const fields: {
+  key: Exclude<VitalParameter, "blood_pressure">;
+  label: string;
+  unit?: string;
+  placeholder: string;
+  /** The API's limits, as a hint. */
+  hint: string;
+  core?: boolean;
+}[] = [
+  { key: "temp", label: "Temperature", unit: "°C", placeholder: "36.8", hint: "25–45", core: true },
   {
-    key: "blood_pressure",
-    label: "Blood pressure",
-    unit: "mmHg",
-    placeholder: "120/80",
+    key: "heart_rate",
+    label: "Heart rate",
+    unit: "bpm",
+    placeholder: "72",
+    hint: "20–300",
     core: true,
   },
-  { key: "temp", label: "Temperature", unit: "°C", placeholder: "36.8", core: true },
-  { key: "heart_rate", label: "Heart rate", unit: "bpm", placeholder: "72", core: true },
-  { key: "resp_rate", label: "Respiratory rate", unit: "/min", placeholder: "16", core: true },
-  { key: "spo2", label: "SpO₂", unit: "%", placeholder: "98" },
-  { key: "pain_score", label: "Pain score", unit: "/10", placeholder: "0" },
-  { key: "height", label: "Height", unit: "cm", placeholder: "170" },
-  { key: "weight", label: "Weight", unit: "kg", placeholder: "70" },
+  {
+    key: "resp_rate",
+    label: "Respiratory rate",
+    unit: "/min",
+    placeholder: "16",
+    hint: "4–80",
+    core: true,
+  },
+  { key: "spo2", label: "SpO₂", unit: "%", placeholder: "98", hint: "0–100" },
+  { key: "pain_score", label: "Pain score", unit: "/10", placeholder: "0", hint: "0–10" },
+  { key: "height", label: "Height", unit: "cm", placeholder: "170", hint: "20–250" },
+  { key: "weight", label: "Weight", unit: "kg", placeholder: "70", hint: "0.3–500" },
 ];
 
 /**
  * The vital signs inputs, in a two-column grid, inside a form whose values have `vitals` (see
- * `vitalsFormSchema`; wrap the form in react-hook-form's `FormProvider`). BMI is worked out from
- * height and weight as they're typed. `core` marks the four a full set needs; `only` shows just
- * these (each then needed), e.g. the vital signs a care task asks for.
+ * `vitalsFormSchema`; wrap the form in react-hook-form's `FormProvider`). Blood pressure is two
+ * boxes, systolic over diastolic. BMI is worked out from height and weight as they're typed.
+ * `core` marks the four a full set needs; `only` shows just these (each then needed), e.g. the
+ * vital signs a care task asks for, as the task names them.
  */
 export function VitalsFields({
   core = true,
@@ -40,34 +55,73 @@ export function VitalsFields({
   idPrefix,
 }: {
   core?: boolean;
-  only?: readonly Key[];
+  only?: readonly VitalParameter[];
   idPrefix: string;
 }) {
   const { register, control, formState } = useFormContext<{ vitals: VitalsFormValues }>();
   const [height, weight] = useWatch({ control, name: ["vitals.height", "vitals.weight"] });
   const bmi = bmiOf(height ?? "", weight ?? "");
-  const errors = formState.errors.vitals as Partial<Record<Key, FormFieldError>> | undefined;
+  const errors = formState.errors.vitals as
+    Partial<Record<VitalsFormKey, FormFieldError>> | undefined;
+  const shown = (key: VitalParameter) => !only || only.includes(key);
+  const needed = (coreField?: boolean) => (only ? true : core && !!coreField);
+
+  const box = (key: VitalsFormKey, label: string, placeholder: string, invalid: boolean) => (
+    <InputGroupInput
+      id={`${idPrefix}-${key}`}
+      inputMode={key === "temp" || key === "height" || key === "weight" ? "decimal" : "numeric"}
+      autoComplete="off"
+      placeholder={placeholder}
+      aria-label={label}
+      aria-required={key === "systolic" || key === "diastolic" ? needed(true) : undefined}
+      aria-invalid={invalid}
+      {...register(`vitals.${key}`)}
+    />
+  );
+
+  const pressureError = errors?.systolic ?? errors?.diastolic;
 
   return (
     <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+      {shown("blood_pressure") && (
+        <Field data-invalid={!!pressureError}>
+          <FieldLabel htmlFor={`${idPrefix}-systolic`} className="gap-1">
+            Blood pressure {needed(true) && <RequiredMark />}
+          </FieldLabel>
+          <InputGroup className="bg-card">
+            {box("systolic", "Systolic (top number)", "120", !!errors?.systolic)}
+            <InputGroupAddon>
+              <InputGroupText>/</InputGroupText>
+            </InputGroupAddon>
+            {box("diastolic", "Diastolic (bottom number)", "80", !!errors?.diastolic)}
+            <InputGroupAddon align="inline-end">
+              <InputGroupText>mmHg</InputGroupText>
+            </InputGroupAddon>
+          </InputGroup>
+          <FieldError errors={[pressureError]} />
+        </Field>
+      )}
       {fields
-        .filter(({ key }) => !only || only.includes(key))
-        .map(({ key, label, unit, placeholder, core: coreField }) => {
-          const needed = only ? true : core && coreField;
+        .filter(({ key }) => shown(key))
+        .map(({ key, label, unit, placeholder, hint, core: coreField }) => {
           const id = `${idPrefix}-${key}`;
           const error = errors?.[key];
+          const required = needed(coreField);
           return (
             <Field key={key} data-invalid={!!error}>
               <FieldLabel htmlFor={id} className="gap-1">
-                {label} {needed && <RequiredMark />}
+                {label} {required && <RequiredMark />}
               </FieldLabel>
               <InputGroup className="bg-card">
                 <InputGroupInput
                   id={id}
-                  inputMode={key === "blood_pressure" ? "text" : "decimal"}
+                  inputMode={
+                    key === "temp" || key === "height" || key === "weight" ? "decimal" : "numeric"
+                  }
                   autoComplete="off"
                   placeholder={placeholder}
-                  aria-required={needed}
+                  title={`Between ${hint}`}
+                  aria-required={required}
                   aria-invalid={!!error}
                   {...register(`vitals.${key}`)}
                 />
@@ -81,7 +135,7 @@ export function VitalsFields({
             </Field>
           );
         })}
-      {(!only || (only.includes("height") && only.includes("weight"))) && (
+      {shown("height") && shown("weight") && (
         <p className="type-body-sm-regular text-fg-caption sm:col-span-2">
           BMI: {bmi === null ? "worked out from height and weight" : bmi}
         </p>

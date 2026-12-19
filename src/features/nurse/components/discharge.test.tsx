@@ -76,10 +76,11 @@ describe("Discharging an admitted patient", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Discharge checklist" });
     await user.click(within(dialog).getByRole("button", { name: "Discharge patient" }));
-    expect(await within(dialog).findByText("Enter the blood pressure")).toBeInTheDocument();
+    expect(await within(dialog).findByText("Enter the systolic pressure")).toBeInTheDocument();
     expect(within(dialog).getByText("Enter what the patient was taught")).toBeInTheDocument();
 
-    await user.type(within(dialog).getByLabelText(/Blood pressure/), "128/82");
+    await user.type(within(dialog).getByLabelText(/Systolic/), "128");
+    await user.type(within(dialog).getByLabelText(/Diastolic/), "82");
     await user.type(within(dialog).getByLabelText(/Temperature/), "36.8");
     await user.type(within(dialog).getByLabelText(/Heart rate/), "76");
     await user.type(within(dialog).getByLabelText(/Respiratory rate/), "16");

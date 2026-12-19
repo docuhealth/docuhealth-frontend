@@ -38,6 +38,8 @@ function recordsOf(visit: string) {
       record: {
         sqid: `${visit}-vitals-record`,
         created_at: hoursAgo(1),
+        systolic: 120,
+        diastolic: 80,
         blood_pressure: "120/80",
         temp: 36.8,
         heart_rate: 72,

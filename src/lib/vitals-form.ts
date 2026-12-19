@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { VitalParameter } from "@/lib/care-tasks";
 
 // The vital signs form every clinical screen shares (a nurse's assessment, a doctor's vitals
 // request processed, an inpatient's vitals, an admission note): what's typed, how it's checked,
@@ -24,31 +25,51 @@ const reading = (label: string, min: number, max: number, required: boolean, int
     );
 
 /**
- * The form's vitals. Blood pressure, temperature, heart rate and respiratory rate are needed for a
- * full set (`core`); the rest are taken when there's a reason to.
+ * The form's vitals, within the API's limits (19 Dec handoff). Blood pressure is two whole numbers,
+ * systolic over diastolic, both or neither, the first the higher; the API no longer takes
+ * "120/80" (it would drop it without a word). Blood pressure, temperature, heart rate and
+ * respiratory rate are needed for a full set (`core`); the rest are taken when there's a reason to.
  */
 export const vitalsFormSchema = (core = true) =>
-  z.object({
-    blood_pressure: z
-      .string()
-      .trim()
-      .refine((value) => !core || value !== "", "Enter the blood pressure")
-      .refine(
-        (value) => value === "" || /^\d{2,3}\/\d{2,3}$/.test(value),
-        "Enter the blood pressure as systolic/diastolic, e.g. 120/80",
-      ),
-    temp: reading("temperature", 30, 45, core),
-    heart_rate: reading("heart rate", 20, 250, core, true),
-    resp_rate: reading("respiratory rate", 4, 80, core, true),
-    spo2: reading("SpO₂", 0, 100, false, true),
-    height: reading("height", 30, 250, false),
-    weight: reading("weight", 1, 400, false),
-    pain_score: reading("pain score", 0, 10, false, true),
-  });
+  z
+    .object({
+      systolic: reading("systolic pressure", 50, 300, core, true),
+      diastolic: reading("diastolic pressure", 20, 200, core, true),
+      temp: reading("temperature (°C)", 25, 45, core),
+      heart_rate: reading("heart rate", 20, 300, core, true),
+      resp_rate: reading("respiratory rate", 4, 80, core, true),
+      spo2: reading("SpO₂", 0, 100, false, true),
+      height: reading("height", 20, 250, false),
+      weight: reading("weight", 0.3, 500, false),
+      pain_score: reading("pain score", 0, 10, false, true),
+    })
+    .superRefine(({ systolic, diastolic }, context) => {
+      if (systolic && !diastolic) {
+        context.addIssue({
+          code: "custom",
+          path: ["diastolic"],
+          message: "Enter the diastolic pressure too",
+        });
+      } else if (diastolic && !systolic) {
+        context.addIssue({
+          code: "custom",
+          path: ["systolic"],
+          message: "Enter the systolic pressure too",
+        });
+      } else if (systolic && diastolic && Number(systolic) <= Number(diastolic)) {
+        context.addIssue({
+          code: "custom",
+          path: ["diastolic"],
+          message: "The diastolic pressure should be lower than the systolic",
+        });
+      }
+    });
 export type VitalsFormValues = z.infer<ReturnType<typeof vitalsFormSchema>>;
+export type VitalsFormKey = keyof VitalsFormValues;
 
 export const emptyVitals: VitalsFormValues = {
-  blood_pressure: "",
+  systolic: "",
+  diastolic: "",
   temp: "",
   heart_rate: "",
   resp_rate: "",
@@ -58,11 +79,19 @@ export const emptyVitals: VitalsFormValues = {
   pain_score: "",
 };
 
+/**
+ * A vital sign as a care task names it, as the form's boxes: `blood_pressure` is the two numbers
+ * (a task asking for it takes `systolic` and `diastolic`, and a task that doesn't refuses them).
+ */
+export const formKeysOf = (parameter: VitalParameter): VitalsFormKey[] =>
+  parameter === "blood_pressure" ? ["systolic", "diastolic"] : [parameter];
+
 /** The form's vitals as `VitalSignsWrite`: numbers as numbers, and nothing for what's left out. */
 export function toVitalSignsWrite(vitals: VitalsFormValues, notes?: string) {
   const number = (value: string) => (value === "" ? undefined : Number(value));
   return {
-    blood_pressure: vitals.blood_pressure || undefined,
+    systolic: number(vitals.systolic),
+    diastolic: number(vitals.diastolic),
     temp: number(vitals.temp),
     heart_rate: number(vitals.heart_rate),
     resp_rate: number(vitals.resp_rate),

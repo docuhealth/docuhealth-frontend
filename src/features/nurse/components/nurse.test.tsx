@@ -18,7 +18,8 @@ async function rowOf(name: string) {
 
 /** Fill in a full set of vitals in the open dialog. */
 async function typeVitals(user: UserEvent, dialog: HTMLElement) {
-  await user.type(within(dialog).getByLabelText(/Blood pressure/), "120/80");
+  await user.type(within(dialog).getByLabelText(/Systolic/), "120");
+  await user.type(within(dialog).getByLabelText(/Diastolic/), "80");
   await user.type(within(dialog).getByLabelText(/Temperature/), "36.8");
   await user.type(within(dialog).getByLabelText(/Heart rate/), "72");
   await user.type(within(dialog).getByLabelText(/Respiratory rate/), "16");
@@ -45,7 +46,7 @@ describe("NursingEncounters", () => {
     const dialog = await screen.findByRole("dialog", { name: "Nursing assessment" });
 
     await user.click(within(dialog).getByRole("button", { name: "Send to doctor" }));
-    expect(await within(dialog).findByText("Enter the blood pressure")).toBeInTheDocument();
+    expect(await within(dialog).findByText("Enter the systolic pressure")).toBeInTheDocument();
     expect(within(dialog).getByText("Choose how urgent it is")).toBeInTheDocument();
 
     await typeVitals(user, dialog);

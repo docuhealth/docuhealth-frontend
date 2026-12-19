@@ -84,12 +84,31 @@ export type VitalSigns = {
 };
 
 /**
+ * A blood pressure as "120/80": from `systolic` and `diastolic` (19 Dec handoff), else the old
+ * text, kept on rows that couldn't be split (it's going away).
+ */
+export function bloodPressureText(vitals: {
+  systolic?: string | number | null;
+  diastolic?: string | number | null;
+  blood_pressure?: string | number | null;
+}) {
+  if (vitals.systolic != null && vitals.diastolic != null) {
+    return `${vitals.systolic}/${vitals.diastolic}`;
+  }
+  return vitals.blood_pressure == null || vitals.blood_pressure === ""
+    ? null
+    : String(vitals.blood_pressure);
+}
+
+/**
  * `VitalSignsRead`: one set of vital signs, as label and value, leaving out what wasn't taken, and
  * the notes written with them.
  */
 export const vitalSignsSchema = z
   .object({
     created_at: z.iso.datetime({ offset: true }),
+    systolic: reading,
+    diastolic: reading,
     blood_pressure: reading,
     temp: reading,
     heart_rate: reading,
@@ -105,7 +124,7 @@ export const vitalSignsSchema = z
     at: vitals.created_at,
     notes: vitals.notes?.trim() || null,
     readings: vitalLabels.flatMap(([key, label, unit]) => {
-      const value = vitals[key];
+      const value = key === "blood_pressure" ? bloodPressureText(vitals) : vitals[key];
       return value == null || value === "" ? [] : [{ label, value: `${value}${unit}` }];
     }),
   }));

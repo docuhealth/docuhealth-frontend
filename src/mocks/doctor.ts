@@ -29,6 +29,8 @@ const patient = (
 const vitals = (minutes: number) => ({
   sqid: `vitals-${minutes}`,
   created_at: minutesAgo(minutes),
+  systolic: 130,
+  diastolic: 85,
   blood_pressure: "130/85",
   temp: 37.9,
   heart_rate: 96,

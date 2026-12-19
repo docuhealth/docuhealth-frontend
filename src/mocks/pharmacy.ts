@@ -180,6 +180,8 @@ function readOrder(order: MockOrder) {
     latest_vitals: {
       sqid: `${order.sqid}-vitals`,
       created_at: order.created_at,
+      systolic: 120,
+      diastolic: 80,
       blood_pressure: "120/80",
       temp: 36.8,
       resp_rate: 16,

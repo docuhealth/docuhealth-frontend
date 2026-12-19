@@ -73,10 +73,11 @@ describe("Notes on an admission", () => {
     );
     const dialog = await screen.findByRole("dialog", { name: "Admission note" });
     await user.click(within(dialog).getByRole("button", { name: "Save admission note" }));
-    expect(await within(dialog).findByText("Enter the blood pressure")).toBeInTheDocument();
+    expect(await within(dialog).findByText("Enter the systolic pressure")).toBeInTheDocument();
     expect(within(dialog).getByText("Enter the initial nursing concern")).toBeInTheDocument();
 
-    await user.type(within(dialog).getByLabelText(/Blood pressure/), "130/85");
+    await user.type(within(dialog).getByLabelText(/Systolic/), "130");
+    await user.type(within(dialog).getByLabelText(/Diastolic/), "85");
     await user.type(within(dialog).getByLabelText(/Temperature/), "37.2");
     await user.type(within(dialog).getByLabelText(/Heart rate/), "88");
     await user.type(within(dialog).getByLabelText(/Respiratory rate/), "18");

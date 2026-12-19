@@ -43,9 +43,11 @@ describe("TaskQueue", () => {
     // Only what the doctor asked for.
     expect(within(dialog).queryByLabelText(/SpO₂/)).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Record" }));
+    // Blood pressure is two boxes, so its one message shows once with the other two.
     expect(await within(dialog).findAllByText("Enter this reading")).toHaveLength(3);
 
-    await user.type(within(dialog).getByLabelText(/Blood pressure/), "150/95");
+    await user.type(within(dialog).getByLabelText(/Systolic/), "150");
+    await user.type(within(dialog).getByLabelText(/Diastolic/), "95");
     await user.type(within(dialog).getByLabelText(/Temperature/), "37.2");
     await user.type(within(dialog).getByLabelText(/Heart rate/), "88");
     await user.click(within(dialog).getByRole("button", { name: "Record" }));
