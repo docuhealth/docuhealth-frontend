@@ -253,10 +253,9 @@ export const appointmentCalendarQuery = (from: string, to: string) =>
         summary: {
           booked: overview?.booked ?? appointments.length,
           bookedChange: overview?.bookedChange ?? null,
-          // TODO(api): the API's count is of appointments booked from a consultation that's
-          // still in progress; desk-booked ones never count. Other spans count completed ones.
+          // The API's count for the current period; other spans count completed ones.
           checkedIn:
-            overview?.inProgress ??
+            overview?.checkedIn ??
             appointments.filter(({ status }) => status === "completed").length,
           cancelled:
             overview?.cancelled ??

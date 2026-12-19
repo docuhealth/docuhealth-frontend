@@ -967,7 +967,9 @@ export const receptionistHandlers = [
         count: booked,
         percent_change: period ? percentChange(booked, appointmentsIn(period, 1)) : null,
       },
-      in_progress_appointments: appointmentsIn(period, 0, ({ status }) => status === "in_progress"),
+      checked_in_appointments: appointmentsIn(period, 0, ({ status }) =>
+        ["checked_in", "in_progress"].includes(status),
+      ),
       cancelled_appointments: {
         count: cancelled(0),
         change: period ? cancelled(0) - cancelled(1) : null,

@@ -34,7 +34,7 @@ describe("AppointmentsCalendar", () => {
         period = new URL(request.url).searchParams.get("period");
         return HttpResponse.json({
           appointments_booked: { count: 11, percent_change: -8.33 },
-          in_progress_appointments: 2,
+          checked_in_appointments: 2,
           cancelled_appointments: { count: 3, change: -1 },
         });
       }),

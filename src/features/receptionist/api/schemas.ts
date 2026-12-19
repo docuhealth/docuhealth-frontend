@@ -744,14 +744,15 @@ export const operationMetricsSchema = z
 export const appointmentsOverviewSchema = z
   .object({
     appointments_booked: z.object({ count, percent_change: z.number().nullish() }),
-    in_progress_appointments: count,
+    /** The period's appointments checked in at the desk (was `in_progress_appointments`). */
+    checked_in_appointments: count,
     // Counted by when they were booked: the API stores no cancellation time.
     cancelled_appointments: z.object({ count, change: z.number().int().nullish() }),
   })
   .transform((overview) => ({
     booked: overview.appointments_booked.count,
     bookedChange: overview.appointments_booked.percent_change ?? null,
-    inProgress: overview.in_progress_appointments,
+    checkedIn: overview.checked_in_appointments,
     cancelled: overview.cancelled_appointments.count,
     cancelledChange: overview.cancelled_appointments.change ?? null,
   }));
