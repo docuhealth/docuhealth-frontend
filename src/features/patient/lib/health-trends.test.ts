@@ -1,92 +1,35 @@
 import { describe, expect, it } from "vitest";
-import type { VisitSummary, VitalReading } from "@/features/patient/api/schemas";
 import { healthTrend } from "@/features/patient/lib/health-trends";
 
-const visit = (id: string, at: string): VisitSummary => ({
-  id,
-  at,
-  complaint: null,
-  diagnosis: null,
-  facility: "Reddington Lab",
-  clinician: null,
-  vitals: null,
-  labTests: [],
-  scans: [],
-  drugs: [],
-  note: null,
-});
-
-const reading: VitalReading = {
-  id: "r1",
-  at: "2026-09-25T10:00:00",
-  bloodPressure: "128/80",
-  notes: null,
-  temperature: null,
-  breathingRate: null,
-  heartRate: null,
-  height: null,
-  weight: 78,
-  spo2: null,
-  bmi: null,
-  recordedBy: null,
-  facility: "ABC Hospital",
-};
-
-const sources = {
-  vitals: [reading],
-  visits: [visit("6", "2026-11-13T10:00:00")],
-  results: [
-    {
-      visitId: "6",
-      test: "HbA1c",
-      values: [{ name: "HbA1c", value: "5.6", unit: "%", flag: "normal" as const }],
-    },
-  ],
-  history: [
-    {
-      id: "a1c-2024",
-      name: "HbA1c",
-      value: 6.1,
-      unit: "%",
-      flag: "high" as const,
-      at: "2025-10-20T10:00:00",
-      facility: "ABC Hospital",
-    },
-  ],
-};
-
 describe("healthTrend", () => {
-  it("charts blood pressure and weight from the vital signs", () => {
-    const pressure = healthTrend("bloodPressure", sources);
+  it("charts blood pressure as two lines, judged against the target", () => {
+    const pressure = healthTrend(
+      "bloodPressure",
+      [
+        { at: "2026-09-25T10:00:00", values: [128, 80], value: "128/80", facility: null },
+        { at: "2025-09-25T10:00:00", values: [160, 100], value: "160/100", facility: null },
+      ],
+      null,
+      "mmHg",
+    );
     expect(pressure.series.map((series) => series.name)).toEqual(["Systolic", "Diastolic"]);
-    expect(pressure.points[0]).toMatchObject({ value: "128/80", values: [128, 80] });
-    expect(healthTrend("weight", sources).points[0]).toMatchObject({ value: "78", values: [78] });
+    expect(pressure.points[0]).toMatchObject({
+      value: "128/80",
+      values: [128, 80],
+      status: { level: "normal" },
+    });
+    expect(pressure.points[1]?.status).toMatchObject({ level: "high" });
   });
 
-  it("charts a lab value from the visits' results, then its earlier values", () => {
-    const hba1c = healthTrend("hba1c", sources);
-    expect(hba1c).toMatchObject({ label: "HbA1c", unit: "%", band: { low: 4, high: 5.6 } });
-    expect(hba1c.points).toEqual([
-      {
-        id: "6-HbA1c",
-        at: "2026-11-13T10:00:00",
-        facility: "Reddington Lab",
-        values: [5.6],
-        value: "5.6",
-        status: { level: "normal", severe: false },
-      },
-      {
-        id: "a1c-2024",
-        at: "2025-10-20T10:00:00",
-        facility: "ABC Hospital",
-        values: [6.1],
-        value: "6.1",
-        status: { level: "high", severe: false },
-      },
-    ]);
-  });
-
-  it("has no points for a value never measured", () => {
-    expect(healthTrend("creatinine", sources).points).toEqual([]);
+  it("judges a lab value by the parameter's own range, else the usual one", () => {
+    const point = { at: "2026-11-13T10:00:00", values: [5.9], value: "5.9", facility: "LUTH" };
+    const usual = healthTrend("hba1c", [point]);
+    expect(usual).toMatchObject({ label: "HbA1c", unit: "%", band: { low: 4, high: 5.6 } });
+    expect(usual.points[0]).toMatchObject({
+      facility: "LUTH",
+      status: { level: "high", severe: false },
+    });
+    const own = healthTrend("hba1c", [point], { unit: "%", band: { low: 4, high: 6 } });
+    expect(own.points[0]?.status).toEqual({ level: "normal", severe: false });
   });
 });

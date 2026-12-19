@@ -1,8 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type * as PendingHealth from "@/features/patient/api/pending-health";
-import type { LabReading } from "@/features/patient/api/pending-health";
 import type * as PendingImmunizations from "@/features/patient/api/pending-immunizations";
 import type { Vaccine, VaccineDose } from "@/features/patient/api/pending-immunizations";
 import { FacilityListPage } from "@/features/patient/components/facility-list-page";
@@ -18,11 +16,10 @@ import { useAuthStore } from "@/stores/auth-store";
 import { renderWithRouter } from "@/test/render";
 
 // The demo patient's visits, readings and medicines (src/mocks/patient.ts) are on the mock API.
-// Immunizations and earlier lab values are TODO(api) records, empty off the
+// Immunizations are TODO(api) records, empty off the
 // mock dev server, so they're handed to the pending queries here.
 const pending = vi.hoisted(() => ({
   vaccines: [] as unknown[],
-  labHistory: [] as unknown[],
 }));
 
 vi.mock("@/features/patient/api/pending-immunizations", async (importOriginal) => {
@@ -32,17 +29,6 @@ vi.mock("@/features/patient/api/pending-immunizations", async (importOriginal) =
     immunizationsQuery: () => ({
       ...actual.immunizationsQuery(),
       queryFn: () => Promise.resolve(pending.vaccines as Vaccine[]),
-    }),
-  };
-});
-
-vi.mock("@/features/patient/api/pending-health", async (importOriginal) => {
-  const actual = await importOriginal<typeof PendingHealth>();
-  return {
-    ...actual,
-    labHistoryQuery: () => ({
-      ...actual.labHistoryQuery(),
-      queryFn: () => Promise.resolve(pending.labHistory as LabReading[]),
     }),
   };
 });
@@ -102,7 +88,6 @@ const empty = () => HttpResponse.json({ count: 0, next: null, previous: null, re
 
 beforeEach(() => {
   pending.vaccines = [];
-  pending.labHistory = [];
   useAuthStore.getState().setSession({
     accountType: "patient",
     actingAs: [{ as: "self" }],
@@ -189,30 +174,27 @@ describe("A visit's records", () => {
 });
 
 describe("Health trends", () => {
-  it("charts blood pressure, then a lab value from its results", async () => {
-    pending.labHistory = [
-      {
-        id: "hb-1",
-        name: "Haemoglobin",
-        value: 11.9,
-        unit: "g/dL",
-        flag: "low",
-        at: "2025-10-20T10:00:00Z",
-        facility: "ABC Hospital",
-      },
-    ];
+  it("charts blood pressure, then a lab value found in the test catalogue", async () => {
     const { user } = renderWithRouter(<HealthTrendsPage />);
     const latest = await screen.findByRole("region", { name: "Latest reading" });
     expect(within(latest).getByText("128/80")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Haemoglobin" }));
-    const readings = screen.getByRole("list", { name: "All readings" });
-    expect(within(readings).getByText("11.9 g/dL")).toBeInTheDocument();
-    expect(within(readings).getByText("Low")).toBeInTheDocument();
+    const readings = await screen.findByRole("list", { name: "All readings" });
+    expect(within(readings).getAllByText("11.2 g/dL").length).toBeGreaterThan(0);
+    expect(within(readings).getAllByText("Low").length).toBeGreaterThan(0);
+  });
 
-    // Off the mock server no creatinine was ever measured.
+  it("says when there's nothing to chart", async () => {
+    server.use(
+      http.get(`${env.VITE_API_URL}/api/lab/lab-tests`, () =>
+        HttpResponse.json({ count: 0, next: null, previous: null, results: [] }),
+      ),
+    );
+    const { user } = renderWithRouter(<HealthTrendsPage />);
+    await screen.findByRole("region", { name: "Latest reading" });
     await user.click(screen.getByRole("button", { name: "Creatinine" }));
-    expect(screen.getByText("Not enough data yet")).toBeInTheDocument();
+    expect(await screen.findByText("Not enough data yet")).toBeInTheDocument();
   });
 });
 

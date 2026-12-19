@@ -2,9 +2,7 @@ import { ChartBarIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
-import { labResultsQuery } from "@/features/patient/api/pending";
-import { labHistoryQuery } from "@/features/patient/api/pending-health";
-import { vitalsQuery } from "@/features/patient/api/queries";
+import { labParameterQuery, trendQuery } from "@/features/patient/api/trends";
 import { PageHeading } from "@/features/patient/components/page-heading";
 import { PatientEmpty } from "@/features/patient/components/patient-empty";
 import { TrendLatestCard } from "@/features/patient/components/trend-latest-card";
@@ -14,34 +12,41 @@ import {
   type HealthTrendKey,
   healthTrend,
   healthTrendOptions,
+  isLabKey,
+  labMetrics,
 } from "@/features/patient/lib/health-trends";
-import { useVisits } from "@/features/patient/lib/use-visits";
-import { useOwnQuery } from "@/features/patient/lib/use-own-query";
 
 /**
- * The Health page's Trends: blood pressure and weight from the vital signs, and HbA1c,
- * haemoglobin and creatinine from lab results. TODO(api): lab values (and their history) are
- * pending records.
+ * The Health page's Trends over the last five years: blood pressure and weight, and HbA1c,
+ * haemoglobin and creatinine, found in the test catalogue by name.
  */
 export function HealthTrendsPage() {
-  const vitals = useQuery(vitalsQuery());
-  const visits = useVisits();
-  // Pending lab values: the signed-in patient's own, none for anyone else.
-  const results = useOwnQuery(labResultsQuery(), []);
-  const history = useOwnQuery(labHistoryQuery(), []);
   const [key, setKey] = useState<HealthTrendKey>("bloodPressure");
-
-  const loading =
-    (!vitals.data && !vitals.isError) ||
-    (!visits.data && !visits.isError) ||
-    (!results.data && !results.isError) ||
-    (!history.data && !history.isError);
-  const metric = healthTrend(key, {
-    vitals: vitals.data ?? [],
-    visits: visits.data ?? [],
-    results: results.data ?? [],
-    history: history.data ?? [],
+  const lab = isLabKey(key) ? labMetrics[key] : null;
+  const parameter = useQuery({
+    ...labParameterQuery(lab?.search ?? "", lab?.names ?? []),
+    enabled: !!lab,
   });
+  const parameterId = parameter.data?.id;
+  const trend = useQuery({
+    ...trendQuery(
+      lab
+        ? { parameter: parameterId ?? "" }
+        : { metric: key === "weight" ? "weight" : "blood_pressure" },
+    ),
+    enabled: !lab || !!parameterId,
+  });
+
+  // No such parameter in the catalogue (or it can't be read): nothing to chart.
+  const nothing = !!lab && (parameter.isError || (parameter.isSuccess && !parameterId));
+  // Until the parameter is found the trend waits, so this covers both.
+  const loading = !nothing && !trend.data && !trend.isError;
+  const metric = healthTrend(
+    key,
+    nothing ? [] : (trend.data?.points ?? []),
+    parameter.data ?? null,
+    trend.data?.unit ?? null,
+  );
 
   return (
     <div className="flex flex-col gap-6">

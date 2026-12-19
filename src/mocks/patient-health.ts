@@ -3,8 +3,8 @@ import { env } from "@/env";
 
 const api = (path: string) => `${env.VITE_API_URL}/api/pending/patient${path}`;
 
-// TODO(api): demo data for the Health Trends and Immunization screens
-// (src/features/patient/api/pending-health.ts, pending-immunizations.ts). Only the mock dev
+// TODO(api): demo data for the Immunization screens
+// (src/features/patient/api/pending-immunizations.ts). Only the mock dev
 // server asks for these. Facilities match the demo patient's in src/mocks/patient.ts.
 
 const daysAgo = (days: number, hour = 10) => {
@@ -13,30 +13,6 @@ const daysAgo = (days: number, hour = 10) => {
   date.setHours(hour, 0, 0, 0);
   return date.toISOString();
 };
-
-// Earlier lab values, before the ones on the demo visits (HbA1c and creatinine 12 days ago,
-// haemoglobin 5 days ago), for the trends.
-const lab = (
-  id: string,
-  name: string,
-  value: number,
-  unit: string,
-  days: number,
-  facility: string,
-  flag: "normal" | "low" | "high" = "normal",
-) => ({ id: `lab-${id}`, name, value, unit, flag, at: daysAgo(days), facility });
-
-const labHistory = [
-  lab("hb-2024", "Haemoglobin", 11.9, "g/dL", 400, "ABC Hospital", "low"),
-  lab("a1c-2024", "HbA1c", 6.1, "%", 400, "ABC Hospital", "high"),
-  lab("cr-2024", "Creatinine", 92, "µmol/L", 400, "ABC Hospital"),
-  lab("hb-2023", "Haemoglobin", 12.4, "g/dL", 800, "ABC Hospital"),
-  lab("a1c-2023", "HbA1c", 5.9, "%", 800, "ABC Hospital", "high"),
-  lab("cr-2023", "Creatinine", 85, "µmol/L", 800, "ABC Hospital"),
-  lab("hb-2021", "Haemoglobin", 11.2, "g/dL", 1500, "LUTH", "low"),
-  lab("a1c-2021", "HbA1c", 6.4, "%", 1500, "LUTH", "high"),
-  lab("cr-2021", "Creatinine", 95, "µmol/L", 1500, "LUTH"),
-];
 
 const dose = (fields: Partial<typeof blankDose>) => ({ ...blankDose, ...fields });
 const blankDose = {
@@ -162,6 +138,5 @@ const immunizations = [
 ];
 
 export const patientHealthHandlers = [
-  http.get(api("/lab-history"), () => HttpResponse.json(labHistory)),
   http.get(api("/immunizations"), () => HttpResponse.json(immunizations)),
 ];

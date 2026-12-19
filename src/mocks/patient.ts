@@ -650,6 +650,53 @@ const myFacilities = () =>
     })
     .sort((a, b) => (b.last_visit ?? "").localeCompare(a.last_visit ?? ""));
 
+// Trends (`GET /api/records/trends/mine`): the vital signs above, and lab values by parameter
+// (the doctor's mock catalogue's param-hb, param-a1c, param-cr), the latest from the demo visits.
+const labPoint = (value: number, days: number, hospital: Facility) => ({
+  time: daysAgo(days),
+  value,
+  hospital_info: typed(hospital),
+});
+const labTrends: Record<string, { unit: string; points: ReturnType<typeof labPoint>[] }> = {
+  "param-hb": {
+    unit: "g/dL",
+    points: [
+      labPoint(11.2, 1500, luth),
+      labPoint(12.4, 800, abc),
+      labPoint(11.9, 400, abc),
+      labPoint(11.2, 5, abc),
+    ],
+  },
+  "param-a1c": {
+    unit: "%",
+    points: [
+      labPoint(6.4, 1500, luth),
+      labPoint(5.9, 800, abc),
+      labPoint(6.1, 400, abc),
+      labPoint(6.0, 12, reddingtonLab),
+    ],
+  },
+  "param-cr": {
+    unit: "µmol/L",
+    points: [
+      labPoint(95, 1500, luth),
+      labPoint(85, 800, abc),
+      labPoint(92, 400, abc),
+      labPoint(88, 12, reddingtonLab),
+    ],
+  },
+};
+const vitalTrendUnits: Record<string, string> = {
+  blood_pressure: "mmHg",
+  weight: "kg",
+  height: "cm",
+  temp: "°C",
+  heart_rate: "bpm",
+  resp_rate: "breaths/min",
+  spo2: "%",
+};
+const rangeDays: Record<string, number> = { "1Y": 365, "3Y": 3 * 365, "5Y": 5 * 365 };
+
 const visitMetrics = {
   total_visits: checkIns.length,
   last_visit: summaries[0]!.created_at,
@@ -771,6 +818,50 @@ export const patientHandlers = [
     return HttpResponse.json(
       page(list.toSorted((a, b) => a.created_at.localeCompare(b.created_at))),
     );
+  }),
+  http.get(api("/api/records/trends/mine"), ({ request }) => {
+    const who = actingFor(request);
+    if (!who) return notLinked();
+    const params = new URL(request.url).searchParams;
+    const range = params.get("range") ?? "";
+    const metric = params.get("metric");
+    const parameter = params.get("parameter");
+    if (!(range in rangeDays)) {
+      return HttpResponse.json({ range: ["Choose 1Y, 3Y or 5Y."] }, { status: 400 });
+    }
+    if (!metric === !parameter) {
+      return HttpResponse.json(
+        { non_field_errors: ["Send exactly one of metric and parameter."] },
+        { status: 400 },
+      );
+    }
+    const since = daysAgo(rangeDays[range]!);
+    if (metric) {
+      if (!(metric in vitalTrendUnits)) {
+        return HttpResponse.json({ metric: ["Invalid metric."] }, { status: 400 });
+      }
+      const points = (who.own ? readings : [])
+        .filter((entry) => entry.created_at >= since)
+        .flatMap((entry): { time: string; [value: string]: string | number }[] => {
+          if (metric === "blood_pressure") {
+            return entry.systolic && entry.diastolic
+              ? [{ time: entry.created_at, systolic: entry.systolic, diastolic: entry.diastolic }]
+              : [];
+          }
+          const value = (entry as unknown as Record<string, number | null>)[metric];
+          return value == null ? [] : [{ time: entry.created_at, value }];
+        })
+        .toSorted((a, b) => a.time.localeCompare(b.time));
+      return HttpResponse.json({ metric, unit: vitalTrendUnits[metric], range, points });
+    }
+    const trend = labTrends[parameter!];
+    if (!trend) return HttpResponse.json({ parameter: ["Unknown parameter."] }, { status: 400 });
+    return HttpResponse.json({
+      parameter,
+      unit: trend.unit,
+      range,
+      points: who.own ? trend.points.filter((point) => point.time >= since) : [],
+    });
   }),
   http.get(api("/api/records/facilities/mine"), ({ request }) => {
     const who = actingFor(request);

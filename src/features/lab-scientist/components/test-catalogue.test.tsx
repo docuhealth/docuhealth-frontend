@@ -22,7 +22,7 @@ describe("TestCatalogue", () => {
     const { user } = renderWithRouter(<TestCatalogue />);
 
     expect(await screen.findByRole("heading", { name: "Test catalogue" })).toBeInTheDocument();
-    expect(await screen.findByText("Showing 1 to 4 of 4 entries")).toBeInTheDocument();
+    expect(await screen.findByText("Showing 1 to 6 of 6 entries")).toBeInTheDocument();
     expect(row(/Full Blood Count/)).toHaveTextContent(/Numeric · g\/dL.*1 day.*Set up/);
     expect(row(/ESR/)).toHaveTextContent("Not set up");
     expect(screen.queryByRole("button", { name: "Add test" })).not.toBeInTheDocument();
@@ -36,7 +36,7 @@ describe("TestCatalogue", () => {
   it("lets the lab's admin add a test the lab hasn't set up", async () => {
     signInAsLabAdmin();
     const { user } = renderWithRouter(<TestCatalogue />);
-    await screen.findByText("Showing 1 to 4 of 4 entries");
+    await screen.findByText("Showing 1 to 6 of 6 entries");
 
     await user.click(screen.getByRole("button", { name: "Add test" }));
     const dialog = await screen.findByRole("dialog", { name: "Add test" });

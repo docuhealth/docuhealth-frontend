@@ -11,17 +11,36 @@ const categories = [
   { sqid: "cat-bio", name: "Biochemistry" },
 ];
 
+const parameter = (sqid: string, name: string, unit: string, low: number, high: number) => ({
+  sqid,
+  name,
+  unit,
+  loinc_code: "",
+  ref_low: low,
+  ref_high: high,
+  ref_text: "",
+  order: 0,
+});
+const parametersOf: Record<string, ReturnType<typeof parameter>[]> = {
+  "test-fbc": [parameter("param-hb", "Haemoglobin", "g/dL", 12, 17)],
+  "test-hba1c": [parameter("param-a1c", "HbA1c", "%", 4, 5.6)],
+  "test-creat": [parameter("param-cr", "Creatinine", "µmol/L", 60, 110)],
+};
+
 const labTests = [
   ["test-fbc", "Full Blood Count", "cat-haem", false],
   ["test-esr", "ESR", "cat-haem", false],
   ["test-fbg", "Fasting Blood Glucose", "cat-bio", true],
   ["test-lft", "Liver Function Test", "cat-bio", false],
+  ["test-hba1c", "HbA1c", "cat-bio", false],
+  ["test-creat", "Creatinine", "cat-bio", false],
 ].map(([sqid, name, category, fasting]) => ({
   sqid,
   name,
   category: categories.find((c) => c.sqid === category),
   fasting_required: fasting,
-  parameters: [],
+  // The parameters a patient's Trends look up (src/mocks/patient.ts charts them).
+  parameters: parametersOf[sqid as string] ?? [],
   specimens: [],
 }));
 
