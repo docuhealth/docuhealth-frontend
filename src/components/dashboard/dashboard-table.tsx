@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
 import {
   Table,
@@ -22,6 +22,10 @@ import { cn } from "@/lib/utils";
  * Columns have fixed widths except the one without a width class, which takes the rest. To fit
  * narrow cards, give a column `hidden @lg:table-cell` (etc.) — on its header via `columns` and on
  * its cells — so it only shows once the card (a `@container`) is wide enough.
+ *
+ * On a phone each row is a card instead (see the end of index.css): the first column is its title,
+ * a `hideLabel` column (row actions) runs along the bottom, a `header` column (a checkbox) sits in
+ * the top corner, and every other cell shows under its column's label.
  */
 export function DashboardTable({
   columns,
@@ -46,9 +50,15 @@ export function DashboardTable({
   className?: string;
   children: ReactNode;
 }) {
+  const id = useId();
   return (
     // Rounds the header's top corners whichever of its columns are showing.
-    <div className={cn("mt-4 overflow-hidden", !plainHeader && "rounded-t-lg")}>
+    <div
+      data-slot="dashboard-table"
+      data-table={id}
+      className={cn("mt-4 overflow-hidden", !plainHeader && "rounded-t-lg")}
+    >
+      <style>{phoneCardStyle(id, columns)}</style>
       <Table
         className={cn(
           "table-fixed type-caption text-fg-body [&_td:first-child]:pl-4",
@@ -94,6 +104,28 @@ export function DashboardTable({
       </Table>
     </div>
   );
+}
+
+/**
+ * Where each cell goes on a phone's card (the shared card styles are in index.css): the title
+ * and row actions take the whole width, a checkbox column sits in the top corner, and the other
+ * cells get their column's name above them.
+ */
+function phoneCardStyle(
+  id: string,
+  columns: { label: string; hideLabel?: boolean; header?: ReactNode }[],
+) {
+  const control = columns.findIndex((column) => column.header !== undefined);
+  const title = columns.findIndex((column) => column.header === undefined && !column.hideLabel);
+  const cell = (index: number) => `[data-table="${id}"] tbody td:nth-child(${index + 1})`;
+  const rules = columns.map((column, index) => {
+    if (index === control) return `${cell(index)}{position:absolute;top:1rem;right:0}`;
+    if (index === title)
+      return `${cell(index)}{grid-column:1/-1${control >= 0 ? ";margin-right:2rem" : ""}}`;
+    if (column.hideLabel) return `${cell(index)}{grid-column:1/-1}`;
+    return `${cell(index)}{--cell-label:${JSON.stringify(column.label)}}`;
+  });
+  return `@media (width < 40rem){${rules.join("")}}`;
 }
 
 /**

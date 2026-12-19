@@ -2,13 +2,13 @@ import type { ComponentProps, ReactNode } from "react";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
-/** A row of `CountTab`s over a full-width divider. */
+/** A row of `CountTab`s over a full-width divider; a narrow screen scrolls it, with no scrollbar. */
 export function CountTabsList({ className, ...props }: ComponentProps<typeof TabsList>) {
   return (
     <TabsList
       variant="line"
       className={cn(
-        "w-full justify-start gap-7 overflow-x-auto rounded-none border-b p-0 group-data-horizontal/tabs:h-auto",
+        "no-scrollbar w-full justify-start gap-7 overflow-x-auto rounded-none border-b p-0 group-data-horizontal/tabs:h-auto",
         className,
       )}
       {...props}
