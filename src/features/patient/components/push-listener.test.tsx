@@ -23,7 +23,7 @@ vi.mock("@/features/patient/lib/push", () => ({
   },
   listenForPushes: (onPush: (message: PushMessage) => void) => {
     push.onPush = onPush;
-    return Promise.resolve(() => undefined);
+    return () => undefined;
   },
 }));
 

@@ -171,19 +171,32 @@ export type PushMessage = {
   notificationId: string;
 };
 
+const pushListeners = new Set<(push: PushMessage) => void>();
+let listening: Promise<void> | null = null;
+
 /**
  * Pushes that arrive while the tab is open (the browser draws none then): `onPush` gets each one.
  * Returns a function that stops listening.
+ *
+ * Firebase keeps a single in-page handler, and its "stop" clears whichever handler is current. So
+ * we hand Firebase one handler, once, and pass each push on to our listeners: otherwise a listener
+ * stopping late (React starts components twice in development, or a remount) silenced the new one.
  */
-export async function listenForPushes(onPush: (push: PushMessage) => void) {
-  const firebase = await messaging();
-  if (!firebase) return () => undefined;
-  return onMessage(firebase, (payload) =>
-    onPush({
-      title: payload.notification?.title ?? "New notification",
-      type: payload.data?.type ?? "",
-      id: payload.data?.id ?? "",
-      notificationId: payload.data?.notification_id ?? "",
-    }),
-  );
+export function listenForPushes(onPush: (push: PushMessage) => void) {
+  pushListeners.add(onPush);
+  listening ??= messaging().then((firebase) => {
+    if (!firebase) return;
+    onMessage(firebase, (payload) => {
+      const push = {
+        title: payload.notification?.title ?? "New notification",
+        type: payload.data?.type ?? "",
+        id: payload.data?.id ?? "",
+        notificationId: payload.data?.notification_id ?? "",
+      };
+      for (const listener of pushListeners) listener(push);
+    });
+  });
+  return () => {
+    pushListeners.delete(onPush);
+  };
 }

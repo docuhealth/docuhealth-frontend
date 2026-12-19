@@ -53,19 +53,13 @@ export function PushListener() {
       });
     };
 
-    let stopListening: () => void = () => undefined;
-    let stopped = false;
-    void listenForPushes(show).then((stop) => {
-      if (stopped) stop();
-      else stopListening = stop;
-    });
+    const stopListening = listenForPushes(show);
 
     if (import.meta.env.DEV && env.VITE_ENABLE_MOCKS) {
       window.docuhealthPush = async (event = "lab_result_ready") => show(await sendMockPush(event));
     }
 
     return () => {
-      stopped = true;
       stopListening();
       stopForgetting();
       delete window.docuhealthPush;
