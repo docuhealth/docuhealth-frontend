@@ -625,25 +625,29 @@ export const hospitalAdminHandlers = [
       { status: 201 },
     );
   }),
+  // The banner photo (`bg_image`) or the logo (`profile_image`), one per request.
   http.patch(api("/api/auth/facility/branding"), async ({ request }) => {
     // In the browser the photo itself shows; under jsdom (tests) only its name can be read.
-    const photo = await request
+    const form = await request
       .clone()
       .formData()
-      .then((form) => form.get("bg_image"))
       .catch(() => null);
-    const [name] = (await readMultipart(request)).fileNames("bg_image");
+    const files = await readMultipart(request);
+    const field = files.fileNames("profile_image").length ? "profile_image" : "bg_image";
+    const [name] = files.fileNames(field);
     if (!name) {
       return HttpResponse.json({ bg_image: ["No file was submitted."] }, { status: 400 });
     }
+    const photo = form?.get(field);
     // Lives until the page reloads, like the rest of the mock data.
-    hospitalTheme.bg_image =
-      photo instanceof File ? URL.createObjectURL(photo) : `https://example.com/banners/${name}`;
-    return HttpResponse.json({ name: hospitalTheme.name, bg_image: hospitalTheme.bg_image });
+    hospitalTheme[field] =
+      photo instanceof File ? URL.createObjectURL(photo) : `https://example.com/branding/${name}`;
+    return HttpResponse.json({ name: hospitalTheme.name, [field]: hospitalTheme[field] });
   }),
   http.post(api("/api/auth/facility/branding/remove"), async ({ request }) => {
     const { fields } = (await request.json()) as { fields: string[] };
     if (fields.includes("bg_image")) hospitalTheme.bg_image = null;
+    if (fields.includes("profile_image")) hospitalTheme.profile_image = null;
     return HttpResponse.json({ fields });
   }),
   // As the API does: an arm needs a name and an address, which the design's dialog doesn't ask for.

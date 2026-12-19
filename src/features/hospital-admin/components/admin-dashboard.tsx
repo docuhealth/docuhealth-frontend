@@ -29,7 +29,12 @@ export function AdminDashboard({
         period={period}
         onPeriodChange={onPeriodChange}
       />
-      <OverviewBanner stats={overview.stats} period={period} bannerUrl={profile.bannerUrl} />
+      <OverviewBanner
+        stats={overview.stats}
+        period={period}
+        bannerUrl={profile.bannerUrl}
+        logoUrl={profile.logoUrl}
+      />
       <div className="grid gap-6 xl:grid-cols-2">
         <StaffByRoleCard roles={overview.staffByRole} />
         <QueueCard />

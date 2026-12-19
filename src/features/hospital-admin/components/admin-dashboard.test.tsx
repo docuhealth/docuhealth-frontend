@@ -77,7 +77,7 @@ describe("AdminDashboard", () => {
     expect(within(table).queryByText("Michael Oluwaseun")).not.toBeInTheDocument();
   });
 
-  it("uploads a banner photo, then deletes it", async () => {
+  it("uploads a banner photo, then deletes it once the admin confirms", async () => {
     const { user } = renderWithRouter(<AdminDashboard period="month" onPeriodChange={() => {}} />);
     await screen.findByText("Total Staff", {}, OVERVIEW_LOAD);
     const photo = new File(["banner"], "ward.png", { type: "image/png" });
@@ -87,9 +87,34 @@ describe("AdminDashboard", () => {
 
     await user.click(screen.getByRole("button", { name: "Banner photo options" }));
     await user.click(await screen.findByRole("menuitem", { name: /Delete Photo/ }));
+    // Nothing goes until the admin says so.
+    const confirm = await screen.findByRole("dialog", { name: "Delete banner photo" });
+    expect(document.querySelector("img[src$='ward.png']")).toBeInTheDocument();
+    await user.click(within(confirm).getByRole("button", { name: "Delete photo" }));
     expect(await screen.findByText("Banner photo deleted.")).toBeInTheDocument();
     await waitFor(() =>
       expect(document.querySelector("img[src$='ward.png']")).not.toBeInTheDocument(),
     );
+  });
+
+  it("adds the hospital's logo, then removes it", async () => {
+    const { user } = renderWithRouter(<AdminDashboard period="month" onPeriodChange={() => {}} />);
+    await screen.findByText("Total Staff", {}, OVERVIEW_LOAD);
+    await user.click(screen.getByRole("button", { name: "Banner photo options" }));
+    expect(await screen.findByRole("menuitem", { name: /Remove Logo/ })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await user.keyboard("{Escape}");
+
+    const logo = new File(["logo"], "crest.png", { type: "image/png" });
+    await user.upload(screen.getByLabelText("Logo"), logo);
+    expect(await screen.findByText("Logo updated.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Banner photo options" }));
+    await user.click(await screen.findByRole("menuitem", { name: /Remove Logo/ }));
+    const confirm = await screen.findByRole("dialog", { name: "Remove logo" });
+    await user.click(within(confirm).getByRole("button", { name: "Remove logo" }));
+    expect(await screen.findByText("Logo deleted.")).toBeInTheDocument();
   });
 });

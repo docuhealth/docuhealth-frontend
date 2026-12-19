@@ -23,7 +23,7 @@ export type ClinicalDashboard = "doctor" | "nurse";
  * TODO(api): no notification or message counts yet.
  */
 export const clinicalProfileSchema = staffProfileSchema.transform(({ user, hospital }) => ({
-  hospital: { name: hospital.name, bannerUrl: hospital.bannerUrl },
+  hospital: { name: hospital.name, bannerUrl: hospital.bannerUrl, logoUrl: hospital.logoUrl },
   user: {
     /** Their staff sqid: who claimed a check-in or task is compared with it. */
     id: user.id,

@@ -16,7 +16,7 @@ function enumOf<T extends Record<string, string>>(labels: T) {
  * message counts yet, so they're 0; the API has no title (e.g. "Dr.") either.
  */
 export const radiologistProfileSchema = staffProfileSchema.transform(({ user, hospital }) => ({
-  hospital: { name: hospital.name, bannerUrl: hospital.bannerUrl },
+  hospital: { name: hospital.name, bannerUrl: hospital.bannerUrl, logoUrl: hospital.logoUrl },
   user: {
     /** Their staff sqid, e.g. to book appointments with themselves. */
     id: user.id,

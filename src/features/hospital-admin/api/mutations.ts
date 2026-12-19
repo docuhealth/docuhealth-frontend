@@ -50,24 +50,27 @@ export function useUpdateStaffMember() {
 export const BANNER_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const MAX_BANNER_BYTES = 5 * 1024 * 1024;
 
+/** The hospital's branding pictures: the dashboard banner and the logo. */
+export type BrandingImage = "bg_image" | "profile_image";
+
 /**
- * Upload a new banner photo (`file`), or remove the current one (`null`). The replies are the
- * facility, not the profile, so the profile is fetched again.
+ * Upload a new banner photo or logo (`file`), or remove the current one (`null`). The replies
+ * are the facility, not the profile, so the profile is fetched again.
  */
-export function useUpdateBanner() {
+export function useUpdateBranding() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (file: File | null) => {
+    mutationFn: ({ image, file }: { image: BrandingImage; file: File | null }) => {
       if (!file) {
         return request(anyResponseSchema, {
           method: "POST",
           url: "/api/auth/facility/branding/remove",
-          data: { fields: ["bg_image"] },
+          data: { fields: [image] },
         });
       }
       const data = new FormData();
-      data.append("bg_image", file);
+      data.append(image, file);
       return request(anyResponseSchema, {
         method: "PATCH",
         url: "/api/auth/facility/branding",
@@ -76,7 +79,8 @@ export function useUpdateBanner() {
         headers: { "Content-Type": "multipart/form-data" },
       });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: hospitalAdminKeys.all }),
+    // Every dashboard's top bar shows the logo, so refresh the staff profile too.
+    onSuccess: () => queryClient.invalidateQueries(),
   });
 }
 

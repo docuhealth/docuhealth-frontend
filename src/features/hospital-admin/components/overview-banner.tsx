@@ -19,10 +19,12 @@ export function OverviewBanner({
   stats,
   period,
   bannerUrl,
+  logoUrl,
 }: {
   stats: DashboardOverview["stats"];
   period: Period;
   bannerUrl: string | null;
+  logoUrl: string | null;
 }) {
   const change = stats.addedChange;
 
@@ -66,7 +68,10 @@ export function OverviewBanner({
   ];
 
   return (
-    <StatBanner imageUrl={bannerUrl} action={<BannerPhotoMenu hasCustomPhoto={!!bannerUrl} />}>
+    <StatBanner
+      imageUrl={bannerUrl}
+      action={<BannerPhotoMenu bannerUrl={bannerUrl} logoUrl={logoUrl} />}
+    >
       {cards.map((card) => (
         <StatCard key={card.label} {...card} value={<Figure value={card.value} />} />
       ))}

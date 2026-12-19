@@ -17,6 +17,7 @@ export function AdminTopBar({ profile }: { profile: HospitalProfile }) {
   return (
     <DashboardTopBar
       hospitalName={profile.name}
+      hospitalLogoUrl={profile.logoUrl}
       user={{
         name: `${admin.firstName} ${admin.lastName}`,
         email: admin.email,

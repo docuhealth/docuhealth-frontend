@@ -13,6 +13,7 @@ export function RadiologistTopBar({ profile }: { profile: RadiologistProfile }) 
   return (
     <DashboardTopBar
       hospitalName={profile.hospital.name}
+      hospitalLogoUrl={profile.hospital.logoUrl}
       user={{ name: displayName(user), email: user.email, avatarUrl: user.avatarUrl }}
       unreadNotifications={profile.unreadNotifications}
       back={

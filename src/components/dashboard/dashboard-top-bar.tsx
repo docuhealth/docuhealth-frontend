@@ -17,17 +17,20 @@ import { PersonAvatar } from "@/components/dashboard/person-avatar";
 import { useLogOut } from "@/hooks/use-log-out";
 
 /**
- * A hospital dashboard's top bar: the hospital's name (or, on a profile page, `back` to its
- * list), notifications and the signed-in person's account menu.
+ * A hospital dashboard's top bar: the hospital's logo (a building without one) and name (or, on a
+ * profile page, `back` to its list), notifications and the signed-in person's account menu.
  */
 export function DashboardTopBar({
   hospitalName,
+  hospitalLogoUrl,
   user,
   unreadNotifications,
   back,
   settings,
 }: {
   hospitalName: string;
+  /** The logo the hospital's admin uploaded, if any. */
+  hospitalLogoUrl?: string | null;
   user: { name: string; email: string; avatarUrl: string | null };
   unreadNotifications: number;
   back?: { to: LinkProps["to"]; label: string };
@@ -59,7 +62,17 @@ export function DashboardTopBar({
         </Link>
       ) : (
         <>
-          <img src={hospitalIconUrl} alt="" width={20} height={20} className="shrink-0" />
+          {hospitalLogoUrl ? (
+            <img
+              src={hospitalLogoUrl}
+              alt=""
+              width={32}
+              height={32}
+              className="size-8 shrink-0 rounded-md border object-contain"
+            />
+          ) : (
+            <img src={hospitalIconUrl} alt="" width={20} height={20} className="shrink-0" />
+          )}
           <p className="truncate type-body-sm-medium text-fg-heading">{hospitalName}</p>
         </>
       )}

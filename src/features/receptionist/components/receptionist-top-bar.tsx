@@ -12,6 +12,7 @@ export function ReceptionistTopBar({ profile }: { profile: ReceptionistProfile }
   return (
     <DashboardTopBar
       hospitalName={profile.hospital.name}
+      hospitalLogoUrl={profile.hospital.logoUrl}
       user={{
         name: `${user.firstName} ${user.lastName}`,
         email: user.email,

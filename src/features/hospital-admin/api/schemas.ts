@@ -51,6 +51,7 @@ const dateTime = z.iso.datetime({ offset: true });
 export const hospitalProfileSchema = staffProfileSchema.transform(({ user, hospital }) => ({
   name: hospital.name,
   bannerUrl: hospital.bannerUrl,
+  logoUrl: hospital.logoUrl,
   admin: {
     firstName: user.firstName,
     lastName: user.lastName,

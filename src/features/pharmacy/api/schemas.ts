@@ -18,7 +18,7 @@ import { fullName, optionalText, staffProfileSchema, text } from "@/lib/staff-pr
  * `GET /api/auth/staff/profile`. TODO(api): no notification or message counts yet.
  */
 export const pharmacyProfileSchema = staffProfileSchema.transform(({ user, hospital }) => ({
-  hospital: { name: hospital.name, bannerUrl: hospital.bannerUrl },
+  hospital: { name: hospital.name, bannerUrl: hospital.bannerUrl, logoUrl: hospital.logoUrl },
   user: {
     id: user.id,
     firstName: user.firstName,

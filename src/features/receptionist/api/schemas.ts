@@ -18,7 +18,12 @@ const count = z.number().int().nonnegative();
  * message counts yet, so they're 0; the API has no title (e.g. "Dr.") either.
  */
 export const receptionistProfileSchema = staffProfileSchema.transform(({ user, hospital }) => ({
-  hospital: { id: hospital.id, name: hospital.name, bannerUrl: hospital.bannerUrl },
+  hospital: {
+    id: hospital.id,
+    name: hospital.name,
+    bannerUrl: hospital.bannerUrl,
+    logoUrl: hospital.logoUrl,
+  },
   user: { firstName: user.firstName, lastName: user.lastName, email: user.email, avatarUrl: null },
   unreadNotifications: 0,
   unreadMessages: 0,
