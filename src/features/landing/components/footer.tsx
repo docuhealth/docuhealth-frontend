@@ -2,7 +2,8 @@ import { useState } from "react";
 import {
   CaretRightIcon,
   InstagramLogoIcon,
-  TwitterLogoIcon,
+  LinkedinLogoIcon,
+  XLogoIcon,
   YoutubeLogoIcon,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -25,36 +26,27 @@ const companyLinks: { label: string; href: LandingHref }[] = [
   { label: "Privacy policy", href: "/privacy-policy" },
 ];
 
-/** Phosphor's Facebook mark is round; the design uses the square one. */
-function FacebookSquareIcon() {
-  return (
-    <svg aria-hidden viewBox="0 0 24 24" fill="currentColor" className="size-6">
-      <path d="M22 3.5v17c0 .8-.7 1.5-1.5 1.5H16v-7.7h2.6l.4-3H16V9.4c0-.9.2-1.5 1.5-1.5H19V5.2c-.3 0-1.2-.1-2.2-.1-2.2 0-3.8 1.4-3.8 3.9v2.3h-2.6v3H13V22H3.5C2.7 22 2 21.3 2 20.5v-17C2 2.7 2.7 2 3.5 2h17c.8 0 1.5.7 1.5 1.5z" />
-    </svg>
-  );
-}
-
+/** DocuHealth's accounts, as v1's footer links them (without the share buttons' tracking). */
 const socialLinks = [
-  { icon: <FacebookSquareIcon />, href: "https://facebook.com", label: "Facebook" },
+  {
+    icon: <XLogoIcon weight="bold" className="size-6" />,
+    href: "https://x.com/docuhealth_ng",
+    label: "DocuHealth on X",
+  },
   {
     icon: <InstagramLogoIcon className="size-6" />,
-    href: "https://instagram.com",
-    label: "Instagram",
+    href: "https://www.instagram.com/docuhealthservices",
+    label: "DocuHealth on Instagram",
+  },
+  {
+    icon: <LinkedinLogoIcon weight="fill" className="size-6" />,
+    href: "https://www.linkedin.com/company/docuhealthservices",
+    label: "DocuHealth on LinkedIn",
   },
   {
     icon: <YoutubeLogoIcon weight="fill" className="size-6" />,
-    href: "https://youtube.com",
-    label: "YouTube",
-  },
-  {
-    icon: <TwitterLogoIcon weight="fill" className="size-6" />,
-    href: "https://x.com",
-    label: "Twitter",
-  },
-  {
-    icon: <TwitterLogoIcon weight="fill" className="size-6" />,
-    href: "https://x.com",
-    label: "Twitter",
+    href: "https://www.youtube.com/@Docuhealth_ng",
+    label: "DocuHealth on YouTube",
   },
 ];
 
@@ -156,12 +148,12 @@ export function Footer() {
                 </div>
 
                 <div className="mt-8 flex flex-wrap items-center gap-4 lg:mt-27">
-                  {socialLinks.map((social, index) => (
+                  {socialLinks.map((social) => (
                     <a
-                      key={`${social.label}-${index}`}
+                      key={social.href}
                       href={social.href}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       aria-label={social.label}
                       className="flex size-12.5 items-center justify-center rounded-full border border-white/20 text-white transition-colors hover:border-white hover:bg-white/10"
                     >
