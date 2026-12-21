@@ -5,13 +5,12 @@ import {
   FormDialogFooter,
   FormDialogHeader,
 } from "@/components/dashboard/form-dialog";
-import { RequiredMark } from "@/components/required-mark";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import type { Power } from "@/features/patient/api/family";
+import { ProxyDurationChips } from "@/features/patient/components/proxy-duration-chips";
 import { ProxyPowerSwitches } from "@/features/patient/components/proxy-power-switches";
-import { DURATIONS, REQUEST_POWERS, durationHint } from "@/features/patient/lib/family";
-import { cn } from "@/lib/utils";
+import { REQUEST_POWERS } from "@/features/patient/lib/family";
 
 export type ProxyAccess = { powers: Power[]; durationDays: number };
 
@@ -62,33 +61,7 @@ export function AddProxyPowersStep({
           {noPowers && <FieldError>Choose at least one thing they can do.</FieldError>}
         </div>
 
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-3 flex items-center gap-1 type-body-sm-medium text-fg-heading">
-            How long? <RequiredMark />
-          </legend>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-            {DURATIONS.map((option) => (
-              <label
-                key={option.days}
-                className={cn(
-                  "cursor-pointer rounded-full border bg-card px-3 py-1.5 text-center type-body-sm-regular text-fg-caption transition-colors hover:text-fg-heading has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
-                  "has-checked:border-primary has-checked:bg-primary/10 has-checked:text-primary",
-                )}
-              >
-                <input
-                  type="radio"
-                  name="proxy-duration"
-                  value={option.days}
-                  checked={durationDays === option.days}
-                  onChange={() => setDurationDays(option.days)}
-                  className="sr-only"
-                />
-                {option.label}
-              </label>
-            ))}
-          </div>
-          <p className="type-caption text-fg-caption">{durationHint(durationDays, now)}</p>
-        </fieldset>
+        <ProxyDurationChips value={durationDays} onChange={setDurationDays} now={now} />
       </FormDialogBody>
       <FormDialogFooter onBack={() => onBack({ powers, durationDays })} backLabel="Go Back">
         <Button

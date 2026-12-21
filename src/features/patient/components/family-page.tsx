@@ -1,5 +1,6 @@
 import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
+import { Navigate, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
 import { Button } from "@/components/ui/button";
@@ -25,8 +26,11 @@ import { plural } from "@/lib/format";
 /**
  * Family & proxy: the patient's dependants and the proxies they've asked to help them (left),
  * and the people who've made them their proxy (right), with both ways to add someone.
+ * `openGrant` (from a grant's notification) opens that grant once the lists load: one the
+ * patient holds in its dialog, one they gave on its access page. An ended one just shows the page.
  */
-export function FamilyPage() {
+export function FamilyPage({ openGrant }: { openGrant?: string }) {
+  const navigate = useNavigate();
   const dependants = useQuery(dependantsQuery());
   const proxies = useQuery(proxiesQuery());
   const held = useQuery(heldProxiesQuery());
@@ -45,8 +49,23 @@ export function FamilyPage() {
   const helping = heldList ? liveGrants(heldList, now) : [];
   const nobody = !loading && !dependantList.length && !given.length && !helping.length;
 
+  // The grant a notification asked to open, while it's still live (and until it's closed).
+  const linkedHeld = openGrant ? helping.find((grant) => grant.id === openGrant) : undefined;
+  const linkedGiven = !!openGrant && given.some((grant) => grant.id === openGrant);
+  const showing = reviewing ?? linkedHeld ?? null;
+  const closeReview = () => {
+    setReviewing(null);
+    if (openGrant) void navigate({ to: "/patient/family", search: {}, replace: true });
+  };
+
   const addDependant = () => setAdding("dependant");
   const addProxy = () => setAdding("proxy");
+
+  if (linkedGiven) {
+    return (
+      <Navigate to="/patient/family/proxies/$proxyId" params={{ proxyId: openGrant }} replace />
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -174,7 +193,7 @@ export function FamilyPage() {
         open={adding === "proxy"}
         onOpenChange={(open) => setAdding(open ? "proxy" : null)}
       />
-      {reviewing && <ProxyReviewDialog grant={reviewing} onClose={() => setReviewing(null)} />}
+      {showing && <ProxyReviewDialog grant={showing} onClose={closeReview} />}
     </div>
   );
 }

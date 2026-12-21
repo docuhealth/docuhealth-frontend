@@ -202,7 +202,13 @@ export const patientFamilyHandlers = [
       grant.ends_at = new Date(Date.now() + grant.duration_days * DAY).toISOString();
     } else if (action === "decline") {
       grant.status = "declined";
-    } else if (action === "end") {
+    } else if (action === "end" || action === "leave") {
+      if (action === "leave" && grant.status === "pending") {
+        return HttpResponse.json(
+          { detail: "This grant is still waiting for your answer. Decline it instead." },
+          { status: 400 },
+        );
+      }
       grant.status = "ended";
       grant.ends_at = new Date().toISOString();
     } else {
@@ -214,14 +220,34 @@ export const patientFamilyHandlers = [
   // TODO(api): pending data (src/features/patient/api/pending-family.ts).
   http.get(api("/api/pending/patient/family/dependants"), () => HttpResponse.json(state.extras)),
 
-  http.post(
-    api("/api/pending/patient/family/proxies/:sqid/powers"),
-    async ({ params, request }) => {
-      const grant = state.given.find((candidate) => candidate.sqid === params.sqid);
-      if (!grant) return HttpResponse.json({ detail: "Not found." }, { status: 404 });
-      const body = (await request.json()) as { powers?: unknown };
-      grant.powers = Array.isArray(body.powers) ? body.powers.map(String) : grant.powers;
-      return HttpResponse.json(grant);
-    },
-  ),
+  http.patch(api("/api/patients/proxies/:sqid/update"), async ({ params, request }) => {
+    const grant = state.given.find((candidate) => candidate.sqid === params.sqid);
+    if (!grant) return HttpResponse.json({ detail: "Not found." }, { status: 404 });
+    if (grant.status !== "pending" && grant.status !== "accepted") {
+      return HttpResponse.json(
+        { detail: "This grant has ended, expired or been declined." },
+        { status: 400 },
+      );
+    }
+    const body = (await request.json()) as { powers?: unknown; duration_days?: unknown };
+    if (Array.isArray(body.powers)) grant.powers = body.powers.map(String);
+    if (typeof body.duration_days === "number") {
+      if (grant.accepted_at) {
+        const ends = new Date(grant.accepted_at).getTime() + body.duration_days * DAY;
+        if (ends <= Date.now()) {
+          return HttpResponse.json(
+            {
+              duration_days: [
+                "This length would end the grant in the past. End the grant instead.",
+              ],
+            },
+            { status: 400 },
+          );
+        }
+        grant.ends_at = new Date(ends).toISOString();
+      }
+      grant.duration_days = body.duration_days;
+    }
+    return HttpResponse.json(grant);
+  }),
 ];

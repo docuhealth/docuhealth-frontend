@@ -1,16 +1,12 @@
-import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 import { env } from "@/env";
-import type { Power } from "@/features/patient/api/family";
 import { request } from "@/lib/api";
-import { NotAvailableYetError } from "@/lib/not-available";
 
 // TODO(api): what the Family & proxy screens need that the API doesn't serve yet: a dependant's
 // photo, the vaccines they're due and their growth (weight, height and BMI by age, with
-// percentiles), and a way to change a proxy's powers (there's no update endpoint; ending the
-// grant and asking again would cut the proxy off until they accept again). On the mock dev server
-// (`npm run dev`) these come from src/mocks/patient-family.ts; elsewhere they're empty and
-// saving powers fails with "… isn't available yet".
+// percentiles). On the mock dev server (`npm run dev`) these come from
+// src/mocks/patient-family.ts; elsewhere they're empty.
 
 const PENDING = "/api/pending/patient/family";
 
@@ -20,12 +16,6 @@ const mocked = () => import.meta.env.DEV && env.VITE_ENABLE_MOCKS;
 function pendingRequest<T extends z.ZodType>(schema: T, path: string, empty: z.output<T>) {
   if (!mocked()) return Promise.resolve(empty);
   return request(schema, { url: `${PENDING}${path}` });
-}
-
-/** An action on the mock server in dev; everywhere else it fails, saying `what` can't be done yet. */
-function pendingAction<T extends z.ZodType>(schema: T, what: string, path: string, data: unknown) {
-  if (!mocked()) return Promise.reject(new NotAvailableYetError(what));
-  return request(schema, { method: "POST", url: `${PENDING}${path}`, data });
 }
 
 const growthMetricSchema = z.object({
@@ -63,20 +53,3 @@ export const dependantExtrasQuery = () =>
     queryKey: ["patient", "family", "pending", "dependants"] as const,
     queryFn: () => pendingRequest(z.array(dependantExtrasSchema), "/dependants", []),
   });
-
-/** Change what a proxy may do. TODO(api): no endpoint changes a grant's powers. */
-export function useUpdateProxyPowers() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, powers }: { id: string; powers: Power[] }) =>
-      pendingAction(
-        z.unknown(),
-        "Changing a proxy’s access",
-        `/proxies/${encodeURIComponent(id)}/powers`,
-        {
-          powers,
-        },
-      ),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["patient", "family"] }),
-  });
-}

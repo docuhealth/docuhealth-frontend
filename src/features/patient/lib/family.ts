@@ -207,10 +207,15 @@ export function accessLine(grant: Pick<ProxyGrant, "durationDays" | "endsAt">, n
   return ends ? `Access until ${formatDay(ends)}` : "No end date";
 }
 
-/** Under the "How long?" chips. */
-export function durationHint(days: number, now = new Date()) {
+/** When access of `days` counting from `from` ends (far off for "no end"). */
+export const durationEnds = (days: number, from: Date) => addDays(from, days);
+
+/** Under the "How long?" chips. `from`: when the proxy accepted (else the length starts now). */
+export function durationHint(days: number, now = new Date(), from: Date | null = null) {
   if (days >= NO_END_DAYS) return "Access lasts until you end it.";
-  return `Access ends ${formatDay(addDays(now, days))}. We’ll remind you before then.`;
+  const ends = durationEnds(days, from ?? now);
+  if (ends <= now) return "That would end their access already. Remove their access instead.";
+  return `Access ends ${formatDay(ends)}. We’ll remind you before then.`;
 }
 
 /** "her", "him" or "them". */

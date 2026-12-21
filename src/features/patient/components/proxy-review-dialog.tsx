@@ -1,6 +1,7 @@
-import { CheckCircleIcon, ShieldCheckIcon, XIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, ShieldCheckIcon, SignOutIcon, XIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { PersonAvatar } from "@/components/dashboard/person-avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,7 +17,8 @@ import { getErrorMessage } from "@/lib/api";
 
 /**
  * Someone asked the patient to be their proxy (or already has them as one): who, what they'd be
- * able to do, until when. A request is accepted or declined here; an accepted one can be stopped.
+ * able to do, until when. A request is accepted or declined here; an accepted one can be left
+ * ("Stop access", after "Are you sure?"), which tells them.
  */
 export function ProxyReviewDialog({ grant, onClose }: { grant: ProxyGrant; onClose: () => void }) {
   const act = useProxyAction();
@@ -24,8 +26,9 @@ export function ProxyReviewDialog({ grant, onClose }: { grant: ProxyGrant; onClo
   const person = grant.grantedBy;
   const them = pronoun(person.gender);
   const pending = grant.status === "pending";
+  const [leaving, setLeaving] = useState(false);
 
-  const run = (action: "accept" | "decline" | "end", done: string) =>
+  const run = (action: "accept" | "decline" | "leave", done: string) =>
     act.mutate(
       { id: grant.id, action },
       {
@@ -36,6 +39,25 @@ export function ProxyReviewDialog({ grant, onClose }: { grant: ProxyGrant; onClo
         onError: (error) => toast.error(getErrorMessage(error)),
       },
     );
+
+  if (leaving) {
+    return (
+      <ConfirmDialog
+        tone="danger"
+        icon={<SignOutIcon />}
+        title="Stop access"
+        confirmLabel="Stop access"
+        onConfirm={() => run("leave", `You no longer have access for ${person.firstName}`)}
+        pending={act.isPending}
+        onClose={() => setLeaving(false)}
+      >
+        <DialogDescription className="type-body-sm-regular text-fg-body">
+          Are you sure? You won’t be able to act for {person.name} any more, and we’ll let {them}{" "}
+          know. Only {person.firstName} can give you access again.
+        </DialogDescription>
+      </ConfirmDialog>
+    );
+  }
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -131,8 +153,7 @@ export function ProxyReviewDialog({ grant, onClose }: { grant: ProxyGrant; onClo
                 type="button"
                 variant="outline"
                 className="border-error-500 type-heading-sm text-error-500 hover:bg-error-100 hover:text-error-500"
-                loading={act.isPending}
-                onClick={() => run("end", `You no longer have access for ${person.firstName}`)}
+                onClick={() => setLeaving(true)}
               >
                 Stop access
               </Button>

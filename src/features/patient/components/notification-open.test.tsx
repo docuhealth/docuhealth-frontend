@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { env } from "@/env";
 import { NotificationOpen } from "@/features/patient/components/notification-open";
 import { server } from "@/mocks/node";
@@ -26,6 +26,16 @@ describe("Opening a notification", () => {
     expect(screen.getByText("11.2 g/dL")).toBeInTheDocument();
     expect(screen.getByText("Mild anaemia; otherwise normal.")).toBeInTheDocument();
     expect(marked).toBe("n-lab");
+  });
+
+  it("opens Family & proxy on a proxy grant, without switching records", async () => {
+    const { router } = renderWithRouter(
+      <NotificationOpen type="proxy_grant" id="grant-1" notification="" />,
+    );
+    await vi.waitFor(() =>
+      expect(router.state.location.href).toBe("/patient/family?grant=grant-1"),
+    );
+    expect(useActiveProfileStore.getState().profile.kind).toBe("self");
   });
 
   it("says a result is pending until a doctor accepts it", async () => {

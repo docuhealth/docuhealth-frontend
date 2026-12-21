@@ -6,6 +6,7 @@ import {
   ReceiptIcon,
   ScanIcon,
   TestTubeIcon,
+  UsersThreeIcon,
 } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import type { NotificationTarget, PatientNotification } from "@/features/patient/api/notifications";
@@ -20,6 +21,7 @@ const looks: Record<NotificationTarget, { icon: ReactNode; tile: string }> = {
   inpatient_discharge: { icon: <FileTextIcon />, tile: "bg-success-100 text-success-700" },
   prescription: { icon: <PillIcon />, tile: "bg-success-100 text-success-700" },
   billing: { icon: <ReceiptIcon />, tile: "bg-warning-100 text-warning-700" },
+  proxy_grant: { icon: <UsersThreeIcon />, tile: "bg-brand-50 text-primary" },
 };
 
 /** An event the app doesn't know yet still shows, with a plain bell. */

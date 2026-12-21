@@ -5,13 +5,19 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
 import { Button } from "@/components/ui/button";
-import { POWERS, type Power, type ProxyGrant, proxiesQuery } from "@/features/patient/api/family";
-import { useUpdateProxyPowers } from "@/features/patient/api/pending-family";
+import {
+  POWERS,
+  type Power,
+  type ProxyGrant,
+  proxiesQuery,
+  useUpdateProxy,
+} from "@/features/patient/api/family";
 import { FamilyDetailsDialog } from "@/features/patient/components/family-details-dialog";
 import { FamilyProfileCard } from "@/features/patient/components/family-profile-card";
 import { PageHeading } from "@/features/patient/components/page-heading";
 import { PatientEmpty } from "@/features/patient/components/patient-empty";
 import { SectionLabel } from "@/features/patient/components/patient-ui";
+import { ProxyDurationChips } from "@/features/patient/components/proxy-duration-chips";
 import { ProxyPowerSwitches } from "@/features/patient/components/proxy-power-switches";
 import { ProxyRemoveDialog } from "@/features/patient/components/proxy-remove-dialog";
 import { accessLine, liveGrants } from "@/features/patient/lib/family";
@@ -20,7 +26,10 @@ import { formatDay } from "@/lib/format";
 
 const back = { to: "/patient/family" as const, label: "Back to Family & proxy" };
 
-/** A proxy's access: what they may do (switches), saving changes, and removing their access. */
+/**
+ * A proxy's access: what they may do (switches) and for how long, saving changes (at once: the
+ * proxy doesn't accept again), and removing their access.
+ */
 export function ProxyAccessPage({ proxyId }: { proxyId: string }) {
   const navigate = useNavigate();
   const { data, isError } = useQuery(proxiesQuery());
@@ -56,9 +65,9 @@ export function ProxyAccessPage({ proxyId }: { proxyId: string }) {
           />
         </div>
       ) : (
-        // Remounts when the saved powers change, so the switches start from them.
+        // Remounts when the saved access changes, so the switches and chips start from it.
         <ProxyAccess
-          key={grant.powers.join()}
+          key={`${grant.powers.join()}:${grant.durationDays}`}
           grant={grant}
           now={now}
           onRemove={() => setRemoving(grant)}
@@ -78,12 +87,14 @@ function ProxyAccess({
   now: Date;
   onRemove: () => void;
 }) {
-  const save = useUpdateProxyPowers();
+  const save = useUpdateProxy();
   const [powers, setPowers] = useState<Power[]>(grant.powers);
+  const [durationDays, setDurationDays] = useState(grant.durationDays);
   const [showDetails, setShowDetails] = useState(false);
   const first = grant.proxy.firstName;
-  const changed =
+  const powersChanged =
     powers.length !== grant.powers.length || powers.some((power) => !grant.powers.includes(power));
+  const lengthChanged = durationDays !== grant.durationDays;
   const pending = grant.status === "pending";
 
   return (
@@ -108,6 +119,14 @@ function ProxyAccess({
             onChange={setPowers}
             wording="detail"
           />
+          <div className="mt-4">
+            <ProxyDurationChips
+              value={durationDays}
+              onChange={setDurationDays}
+              now={now}
+              from={grant.acceptedAt ? new Date(grant.acceptedAt) : null}
+            />
+          </div>
         </section>
         <div className="flex flex-col gap-3 lg:mt-6">
           <p className="flex items-center gap-2 rounded-lg bg-warning-100 px-4 py-2.5 type-caption text-warning-700">
@@ -117,11 +136,15 @@ function ProxyAccess({
           <Button
             type="button"
             className="h-11 w-full type-heading-sm"
-            disabled={!changed || powers.length === 0}
+            disabled={(!powersChanged && !lengthChanged) || powers.length === 0}
             loading={save.isPending}
             onClick={() =>
               save.mutate(
-                { id: grant.id, powers },
+                {
+                  id: grant.id,
+                  powers: powersChanged ? powers : undefined,
+                  durationDays: lengthChanged ? durationDays : undefined,
+                },
                 {
                   onSuccess: () => toast.success(`${first}’s access is updated`),
                   onError: (error) => toast.error(getErrorMessage(error)),

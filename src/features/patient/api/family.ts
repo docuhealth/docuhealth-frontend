@@ -205,14 +205,43 @@ export function useAddProxy() {
 export const isUnknownHin = (error: unknown) =>
   isAxiosError(error) && error.response?.status === 404;
 
-/** Accept or decline a request to be someone's proxy, or end a grant (given or held). */
+/**
+ * Answer a request to be someone's proxy (accept or decline), end a grant the patient gave
+ * (`end`, the owner only), or stop being someone's proxy (`leave`, the proxy only, once accepted).
+ */
 export function useProxyAction() {
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: ({ id, action }: { id: string; action: "accept" | "decline" | "end" }) =>
+    mutationFn: ({ id, action }: { id: string; action: "accept" | "decline" | "end" | "leave" }) =>
       request(proxyGrantSchema, {
         method: "POST",
         url: `/api/patients/proxies/${encodeURIComponent(id)}/${action}`,
+      }),
+    onSuccess: refresh,
+  });
+}
+
+/**
+ * Change what a proxy may do, or for how long, at once: the proxy doesn't accept again. `powers`
+ * replaces the whole list. The length counts from when they accepted (from when they accept, on
+ * a request still waiting).
+ */
+export function useUpdateProxy() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({
+      id,
+      powers,
+      durationDays,
+    }: {
+      id: string;
+      powers?: Power[];
+      durationDays?: number;
+    }) =>
+      request(proxyGrantSchema, {
+        method: "PATCH",
+        url: `/api/patients/proxies/${encodeURIComponent(id)}/update`,
+        data: { powers, duration_days: durationDays },
       }),
     onSuccess: refresh,
   });

@@ -21,6 +21,8 @@ export const notificationTargets = [
   "inpatient_discharge",
   "prescription",
   "billing",
+  /** A proxy grant asked for, answered, changed, ended or left: opens Family & proxy. */
+  "proxy_grant",
 ] as const;
 export type NotificationTarget = (typeof notificationTargets)[number];
 

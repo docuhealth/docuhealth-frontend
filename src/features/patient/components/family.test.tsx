@@ -179,6 +179,49 @@ describe("Family & proxy", () => {
   });
 });
 
+describe("Being someone's proxy", () => {
+  it("stops acting for them once the patient confirms", async () => {
+    const grace = {
+      hin: "1234567890123",
+      firstname: "Grace",
+      lastname: "Adeyemi",
+      gender: "female",
+      dob: "1960-05-01",
+    };
+    const held = {
+      sqid: "grant-grace",
+      patient_info: grace,
+      proxy_info: grace,
+      granted_by_info: grace,
+      relationship: "Mother",
+      powers: ["view"],
+      duration_days: 30,
+      status: "accepted",
+      created_at: new Date(Date.now() - 86_400_000).toISOString(),
+      accepted_at: new Date(Date.now() - 86_400_000).toISOString(),
+      ends_at: new Date(Date.now() + 29 * 86_400_000).toISOString(),
+    };
+    let left = false;
+    server.use(
+      http.get(api("/api/patients/proxies/held"), () => page(left ? [] : [held])),
+      http.post(api("/api/patients/proxies/grant-grace/leave"), () => {
+        left = true;
+        return HttpResponse.json({ ...held, status: "ended" });
+      }),
+    );
+    const { user } = renderWithRouter(<FamilyPage />);
+    const helping = await screen.findByRole("list", { name: "People you help" });
+    await user.click(within(helping).getByRole("button", { name: /Grace Adeyemi/ }));
+    const dialog = await screen.findByRole("dialog", { name: "You’re Grace’s proxy" });
+    await user.click(within(dialog).getByRole("button", { name: "Stop access" }));
+    const confirm = await screen.findByRole("dialog", { name: "Stop access" });
+    expect(left).toBe(false);
+    await user.click(within(confirm).getByRole("button", { name: "Stop access" }));
+    expect(await screen.findByText("You no longer have access for Grace")).toBeInTheDocument();
+    expect(left).toBe(true);
+  });
+});
+
 describe("Proxy access", () => {
   const folake = {
     hin: "9876543210900",
@@ -214,13 +257,23 @@ describe("Proxy access", () => {
     expect(screen.getByRole("switch", { name: /^View/ })).toBeChecked();
     expect(screen.getByRole("switch", { name: /Message/ })).not.toBeChecked();
     expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    // The length counts from when she accepted: 1 year, and 30 days is already over.
+    expect(screen.getByRole("radio", { name: "1 year" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "30 days" })).toBeDisabled();
 
-    // TODO(api): powers can't be changed yet.
+    // Only what changed is sent: here the powers, not the length.
+    let sent: unknown;
+    server.use(
+      http.patch(api("/api/patients/proxies/grant-folake/update"), async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ ...grant, powers: ["view", "book", "message", "pay"] });
+      }),
+    );
     await user.click(screen.getByRole("switch", { name: /Message/ }));
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(
-      await screen.findByText(/Changing a proxy’s access isn’t available yet/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Folake’s access is updated")).toBeInTheDocument();
+    expect(sent).toEqual({ powers: expect.arrayContaining(["view", "book", "message", "pay"]) });
+    expect(sent).not.toHaveProperty("duration_days");
 
     await user.click(screen.getByRole("button", { name: "Remove access" }));
     const confirm = await screen.findByRole("dialog", { name: "Remove access" });
