@@ -123,6 +123,10 @@ const ordersOf = (id: number, at: string, staff: typeof okafor | null, hospital:
                 sqid: `lab-item-${id}-${index}`,
                 status: test.status,
                 test_info: { name: test.name },
+                // A patient gets the result only once a doctor accepts it.
+                result_info: test.status.startsWith("result_")
+                  ? { parameters_info: [], interpretation: null, comments: null }
+                  : null,
               })),
             },
           ]

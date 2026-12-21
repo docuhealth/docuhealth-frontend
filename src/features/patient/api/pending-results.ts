@@ -3,12 +3,12 @@ import { z } from "zod";
 import { env } from "@/env";
 import { request } from "@/lib/api";
 
-// TODO(api): the lab's side of a patient's test, which the API doesn't serve to patients yet: how
-// far along it is, the specimen and times, reference ranges, earlier readings, amendments and
-// qualitative results. Visit summaries only carry each test's name and order status, and the
-// pending lab results (api/pending.ts) only values with flags. On the mock dev server these come
-// from src/mocks/patient-results.ts; elsewhere they're empty and the pages show what the visit
-// summaries know. When an endpoint lands, point `labReportsQuery` at it and parse its reply.
+// TODO(api): what the lab's side of a test has that the patient's list
+// (`GET /api/lab/test-order-items/mine`, api/results.ts) doesn't: the specimen and method, what
+// the test looks at, what each value means and the patient's earlier readings of it, word
+// (qualitative) results and amendments. On the mock dev server these come from
+// src/mocks/patient-results.ts, keyed by the test's sqid; elsewhere they're empty and the pages
+// show what the list has.
 
 const PENDING = "/api/pending/patient/results";
 
@@ -33,21 +33,14 @@ const reportValueSchema = z.object({
   history: z.array(z.object({ at: z.string(), value: z.number() })),
 });
 
-/** A lab test's report, keyed by the visit and the test's name. */
+/** What the lab says about a test beyond its list row, keyed by the test's sqid (`item`). */
 export const labReportSchema = z.object({
-  visitId: z.string(),
-  test: z.string(),
-  /** Where it is: sample taken, being tested, or results out. */
-  stage: z.enum(["collected", "testing", "ready"]),
-  laboratory: z.string().nullable(),
+  item: z.string(),
   specimen: z.string().nullable(),
   method: z.string().nullable(),
-  orderedBy: z.string().nullable(),
-  collectedAt: z.string().nullable(),
-  receivedAt: z.string().nullable(),
-  resultedAt: z.string().nullable(),
   /** What the test looks at, in plain words. */
   about: z.string().nullable(),
+  /** The values with their meaning and history; empty to use the list row's. */
   values: z.array(reportValueSchema),
   /** A result that's a word, not a number: "Negative", "Not detected". */
   qualitative: z

@@ -1,18 +1,19 @@
+import { useQuery } from "@tanstack/react-query";
 import { scanReportsQuery } from "@/features/patient/api/pending";
-import { scansOf } from "@/features/patient/lib/records";
+import { myScansQuery } from "@/features/patient/api/results";
 import { scanViews } from "@/features/patient/lib/scans";
-import { useVisits } from "@/features/patient/lib/use-visits";
+import { useActiveProfile } from "@/features/patient/lib/use-viewed-person";
 import { useOwnQuery } from "@/features/patient/lib/use-own-query";
 
 /**
- * The patient's scans with their reports, newest first (`undefined` while loading). TODO(api):
- * reports come from the pending scan reports, empty outside the mock dev server.
+ * The scans of whoever's record is showing, with their steps and approved reports, newest first
+ * (`undefined` while loading). TODO(api): images, body part and type come from the pending scan
+ * records, the signed-in patient's own on the mock dev server only.
  */
 export function useScans() {
-  const visits = useVisits();
-  // Pending reports: the signed-in patient's own, none for anyone else.
+  const profile = useActiveProfile();
+  const items = useQuery(myScansQuery(profile.kind === "self" ? null : profile.hin));
   const reports = useOwnQuery(scanReportsQuery(), []);
-  const scans =
-    visits.data && reports.data ? scanViews(scansOf(visits.data), reports.data) : undefined;
-  return { scans, isError: visits.isError || reports.isError };
+  const scans = items.data && reports.data ? scanViews(items.data, reports.data) : undefined;
+  return { scans, isError: items.isError || reports.isError };
 }

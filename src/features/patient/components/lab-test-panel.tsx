@@ -30,14 +30,14 @@ export function LabTestPanel({ test }: { test: LabTest }) {
             ))}
           </RecordList>
         ) : (
-          // TODO(api): the visit says the results are out, but no values were shared.
           <ScanNote>The values will show here once the lab shares them with you.</ScanNote>
         )}
+        {test.note && <ScanNote title="From the lab">{test.note}</ScanNote>}
       </div>
       <DetailRows
         rows={[
           ["Ordered by", test.orderedBy ?? "—"],
-          ["Collected", scanTime(test.at)],
+          ["Collected", test.collectedAt ? scanTime(test.collectedAt) : "—"],
           ["Visit", test.visit ?? "—"],
         ]}
       />

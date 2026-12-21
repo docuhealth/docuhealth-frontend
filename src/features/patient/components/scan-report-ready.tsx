@@ -7,8 +7,8 @@ import type { ScanView } from "@/features/patient/lib/scans";
 import { formatDateCommaTime } from "@/lib/format";
 
 /**
- * A scan whose report is out: its images, the impression and the full report, and who did what.
- * Without a report record (TODO(api)) only the order is known, so it says they're on the way.
+ * A scan whose report is out: its images (TODO(api): pending), the impression, the full report and
+ * the recommendation, and who did what. Without the report only the order is known.
  */
 export function ScanReportReady({ scan }: { scan: ScanView }) {
   const report = scan.report;
@@ -31,6 +31,11 @@ export function ScanReportReady({ scan }: { scan: ScanView }) {
               </ScanCard>
             )}
             {report.findings && <ScanFullReport findings={report.findings} />}
+            {scan.recommendation && (
+              <ScanCard title="Recommendation">
+                <p className="type-body-sm-regular">{scan.recommendation}</p>
+              </ScanCard>
+            )}
           </>
         )}
       </div>

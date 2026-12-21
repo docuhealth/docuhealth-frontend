@@ -12,14 +12,17 @@ import { groupTestsByDay } from "@/features/patient/lib/results";
 import { useTestResults } from "@/features/patient/lib/use-test-results";
 import { plural } from "@/lib/format";
 
-/** The patient's lab tests by day, filtered by facility, each with its status or result. */
+/**
+ * The patient's lab tests by day, filtered by the laboratory that did them (the ones on the
+ * loaded tests: a hospital's lab is a facility of its own), each with its status or result.
+ */
 export function TestResultsPage() {
   const { tests, isError } = useTestResults();
   const [facility, setFacility] = useState<string | null>(null);
   const facilities = [
-    ...new Set((tests ?? []).map((test) => test.facility).filter((name) => name != null)),
+    ...new Set((tests ?? []).map((test) => test.laboratory).filter((name) => name != null)),
   ];
-  const shown = (tests ?? []).filter((test) => !facility || test.facility === facility);
+  const shown = (tests ?? []).filter((test) => !facility || test.laboratory === facility);
   const fresh = (tests ?? []).filter((test) => test.isNew).length;
 
   return (

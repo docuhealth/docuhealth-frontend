@@ -9,13 +9,14 @@ import { ScanResultsPage } from "@/features/patient/components/scan-results-page
 import { ScanViewer } from "@/features/patient/components/scan-viewer";
 import { downloadElementAsPdf } from "@/lib/export-element";
 import { server } from "@/mocks/node";
+import { patientScanListHandler } from "@/mocks/patient-results";
 import { useAuthStore } from "@/stores/auth-store";
 import { renderWithRouter } from "@/test/render";
 
 // The demo patient (src/mocks/patient.ts): one current medicine (Amlodipine 10 mg) and six past;
-// scans "8-0" (an echocardiogram today, in progress) and "7-0" (a chest X-ray, completed), among
-// others. The pending details and reports are empty off the mock dev server, so the tests that
-// need them set them here.
+// scans (src/mocks/patient-results.ts) "8-0" (an echocardiogram today, awaiting its report) and
+// "7-0" (a chest X-ray reported 4 days ago), among others. The pending details and scan records
+// (images, type) are empty off the mock dev server, so the tests that need them set them here.
 
 const pending = vi.hoisted(() => ({
   medications: [] as MedicationDetail[],
@@ -81,6 +82,7 @@ const echo: ScanReport = {
 };
 
 beforeEach(() => {
+  server.use(patientScanListHandler);
   pending.medications = [];
   pending.reports = [];
   useAuthStore.getState().setSession({
@@ -174,23 +176,24 @@ describe("Medications", () => {
 });
 
 describe("Scan results", () => {
-  it("lists scans by day, tagged from the order's status without reports", async () => {
+  it("lists scans by day with where each report is", async () => {
     renderWithRouter(<ScanResultsPage />);
     const today = await screen.findByRole("region", { name: "Today" });
     const echoRow = within(today).getByRole("link", { name: /Echocardiogram/ });
     expect(echoRow).toHaveTextContent("Awaiting report");
     expect(echoRow).toHaveAttribute("href", "/patient/health/scans/8-0");
-    expect(screen.getByRole("link", { name: /Chest X-ray/ })).toHaveTextContent("Final");
+    const chest = screen.getByRole("link", { name: /Chest X-ray/ });
+    expect(chest).toHaveTextContent("New");
+    expect(chest).toHaveTextContent("Report only");
   });
 
-  it("marks a newly reported scan and filters by facility", async () => {
+  it("counts a scan's images and filters by radiology unit", async () => {
     pending.reports = [chestXray, echo];
     const { user } = renderWithRouter(<ScanResultsPage />);
     const chest = await screen.findByRole("link", { name: /Chest X-ray/ });
-    expect(chest).toHaveTextContent("New");
     expect(chest).toHaveTextContent("2 images");
 
-    await user.click(screen.getByRole("button", { name: "ABC Hospital" }));
+    await user.click(screen.getByRole("button", { name: "ABC Hospital Radiology" }));
     expect(
       screen.queryByRole("link", { name: /Echocardiogram.*Awaiting/ }),
     ).not.toBeInTheDocument();
@@ -199,7 +202,7 @@ describe("Scan results", () => {
 
   it("says when there are none", async () => {
     server.use(
-      http.get(`${env.VITE_API_URL}/api/records/summaries`, () =>
+      http.get(`${env.VITE_API_URL}/api/radiology/orders/items/mine`, () =>
         HttpResponse.json({ count: 0, next: null, previous: null, results: [] }),
       ),
     );
@@ -209,7 +212,7 @@ describe("Scan results", () => {
 });
 
 describe("Scan details", () => {
-  it("shows a ready report's images, impression and full report", async () => {
+  it("shows a ready report's images, impression, full report and recommendation", async () => {
     pending.reports = [chestXray];
     const { user } = renderWithRouter(<ScanDetails scanId="7-0" />);
     expect(await screen.findByRole("heading", { name: "Chest X-ray (PA view)" })).toBeVisible();
@@ -218,7 +221,9 @@ describe("Scan details", () => {
       "href",
       "/patient/health/scans/7-0/viewer?image=2",
     );
-    expect(screen.getByText("No acute cardiopulmonary abnormality.")).toBeInTheDocument();
+    // The report's text comes as lists; each line shows.
+    expect(screen.getByText(/^No acute cardiopulmonary abnormality/)).toBeInTheDocument();
+    expect(screen.getByText("No follow-up imaging needed.")).toBeInTheDocument();
     expect(screen.getByText("Dr. Tunde Bello, Radiologist")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Read full report" }));
     expect(screen.getByRole("button", { name: "Show less" })).toHaveAttribute(
@@ -227,23 +232,48 @@ describe("Scan details", () => {
     );
   });
 
-  it("says a final scan's report isn't shared yet when there's no report record", async () => {
-    renderWithRouter(<ScanDetails scanId="7-0" />);
-    expect(
-      await screen.findByText("Images and the report will show here once they’re shared with you."),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Final")).toBeInTheDocument();
+  it("says when a scan wasn't done, and why", async () => {
+    server.use(
+      http.get(`${env.VITE_API_URL}/api/radiology/orders/items/mine`, () =>
+        HttpResponse.json({
+          count: 1,
+          next: null,
+          previous: null,
+          results: [
+            {
+              sqid: "mri",
+              scan_info: { sqid: "s-mri", name: "MRI brain" },
+              facility_info: {
+                name: "LUTH Radiology",
+                email: null,
+                sqid: "rad",
+                type: "radiology",
+              },
+              ordered_at: hoursAgo(5),
+              current_step: "not_done",
+              steps: [{ step: "ordered", at: hoursAgo(5) }],
+              rejection_reason: "The scanner is under repair.",
+              result_info: null,
+            },
+          ],
+        }),
+      ),
+    );
+    renderWithRouter(<ScanDetails scanId="mri" />);
+    expect(await screen.findByText("This scan wasn’t done")).toBeInTheDocument();
+    expect(screen.getByText("The scanner is under repair.")).toBeInTheDocument();
+    expect(screen.getByText("Not done")).toBeInTheDocument();
   });
 
   it("shows how far along a scan awaiting its report is", async () => {
     pending.reports = [echo];
     renderWithRouter(<ScanDetails scanId="8-0" />);
     const progress = await screen.findByRole("region", { name: "Progress" });
-    expect(within(progress).getByText("Specialist reviewing").closest("li")).toHaveAttribute(
+    expect(within(progress).getByText("Report ready").closest("li")).toHaveAttribute(
       "aria-current",
       "step",
     );
-    expect(within(progress).getByText("We’ll notify you")).toBeInTheDocument();
+    expect(within(progress).getByText("Usually 2–3 working days")).toBeInTheDocument();
     expect(screen.getByText("Awaiting report")).toBeInTheDocument();
   });
 });

@@ -25,7 +25,7 @@ export function ResultValueDetails({ resultId, valueId }: { resultId: string; va
           label: `Back to ${test.name}`,
         }
       : { to: "/patient/health/results" as const, label: "Back to Test results" };
-  const resultedAt = test?.report?.resultedAt;
+  const resultedAt = test?.resultedAt;
 
   return (
     <div className="flex flex-col gap-5">

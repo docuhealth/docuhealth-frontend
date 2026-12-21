@@ -1,19 +1,32 @@
 import type { ScanReport } from "@/features/patient/api/pending";
-import type { scansOf } from "@/features/patient/lib/records";
+import type { ResultStep, ScanItem } from "@/features/patient/api/results";
 import { formatDateCommaTime, formatDayMonth, formatTime, plural } from "@/lib/format";
 import { compareTimes } from "@/lib/compare-times";
 
-// Working out the scan pages' views from the scans ordered at visits and, where there is one, the
-// scan's report record. TODO(api): reports, stages and images aren't served to patients yet
-// (api/pending.ts), so without a record only the order's status is known.
-
-/** A scan ordered at a visit. */
-export type Scan = ReturnType<typeof scansOf>[number];
+// Working out the scan pages' views from the patient's scans (`api/results.ts`) and, where there
+// is one, the pending report record. TODO(api): images, the body part and the scan's type aren't
+// served to patients yet (api/pending.ts), so without the record only the scan, its steps and its
+// approved report are known.
 
 /** A scan with its report (if any) and what the pages show for it. */
-export type ScanView = Scan & {
+export type ScanView = {
+  /** The scan's sqid. */
+  id: string;
+  name: string;
+  /** When it was ordered. */
+  at: string;
+  /** The radiology unit that did it. */
+  facility: string | null;
+  /** TODO(api): the scans list doesn't say who ordered it. */
+  orderedBy: string | null;
+  steps: ResultStep[];
+  /** How far along it is: `ordered`, `received`, `image_collected` or `result_ready`. */
+  step: string;
+  /** The unit refused it: its reason, or "" without one. Null for a scan that's going ahead. */
+  notDone: string | null;
   report: ScanReport | null;
-  /** When it was done: the report's scan time, else the visit's. */
+  recommendation: string | null;
+  /** When the images were taken, else when it was ordered. */
   scannedAt: string;
   /** The report is out (`ready`), or it's still being worked on (`progress`). */
   state: "ready" | "progress";
@@ -21,42 +34,68 @@ export type ScanView = Scan & {
   isNew: boolean;
 };
 
-/** Order statuses that mean the scan's report is finished. */
-const finalStatuses = new Set([
-  "final",
-  "completed",
-  "result_ready",
-  "result_accepted_by_lab_admin",
-  "result_accepted_by_doctor",
-]);
+const SCAN_STEPS = ["ordered", "received", "image_collected", "result_ready"] as const;
 
 const NEW_FOR_DAYS = 14;
 const DAY = 24 * 60 * 60_000;
 
+/** When `step` happened, if it has a time. */
+export const stepAt = (steps: ResultStep[], step: string) =>
+  steps.find((entry) => entry.step === step)?.at ?? null;
+
 /** Every scan with its report and state, newest first. */
-export function scanViews(scans: Scan[], reports: ScanReport[], now = new Date()): ScanView[] {
-  return scans
-    .map((scan) => {
-      const report = reports.find((candidate) => candidate.scanId === scan.id) ?? null;
-      const ready = report ? report.stage === "ready" : finalStatuses.has(scan.status ?? "");
-      const reportedAt = report?.reportedAt ? new Date(report.reportedAt).getTime() : null;
+export function scanViews(items: ScanItem[], reports: ScanReport[], now = new Date()): ScanView[] {
+  return items
+    .map((item) => {
+      const pending = reports.find((candidate) => candidate.scanId === item.id) ?? null;
+      const notDone = item.step === "not_done" ? (item.rejection ?? "") : null;
+      // A report is only sent once approved, whatever the step says.
+      const ready = notDone == null && (!!item.report || item.step === "result_ready");
+      const capturedAt = stepAt(item.steps, "image_collected");
+      const reportedAt = item.report?.reportedAt ?? stepAt(item.steps, "result_ready");
+      const scannedAt = capturedAt ?? item.orderedAt;
+      const report: ScanReport | null = item.report
+        ? {
+            scanId: item.id,
+            stage: "ready",
+            scannedAt,
+            capturedAt,
+            // TODO(api): no images for patients yet; the pending record's count on the mock server.
+            images: pending?.images ?? 0,
+            bodyPart: pending?.bodyPart ?? null,
+            type: pending?.type ?? null,
+            reportedBy: item.report.reportedBy ?? pending?.reportedBy ?? null,
+            reportedAt,
+            impression: item.report.impression,
+            findings: item.report.findings,
+          }
+        : pending && { ...pending, stage: pending.stage === "ready" ? "reviewing" : pending.stage };
+      const reported = ready && reportedAt ? new Date(reportedAt).getTime() : null;
       return {
-        ...scan,
+        id: item.id,
+        name: item.name,
+        at: item.orderedAt,
+        facility: item.unit?.name ?? null,
+        orderedBy: null,
+        steps: item.steps,
+        step: ready ? "result_ready" : item.step,
+        notDone,
         report,
-        scannedAt: report?.scannedAt ?? scan.at,
+        recommendation: item.report?.recommendation ?? null,
+        scannedAt,
         state: ready ? ("ready" as const) : ("progress" as const),
         isNew:
-          ready &&
-          reportedAt != null &&
-          now.getTime() - reportedAt < NEW_FOR_DAYS * DAY &&
-          reportedAt <= now.getTime(),
+          reported != null &&
+          now.getTime() - reported < NEW_FOR_DAYS * DAY &&
+          reported <= now.getTime(),
       };
     })
     .sort((a, b) => compareTimes(b.scannedAt, a.scannedAt));
 }
 
-/** The tag a scan wears: awaiting its report, newly reported, or final. */
+/** The tag a scan wears: not done, awaiting its report, newly reported, or final. */
 export function scanTag(scan: ScanView) {
+  if (scan.notDone != null) return { tone: "error" as const, label: "Not done" };
   if (scan.state === "progress") return { tone: "warning" as const, label: "Awaiting report" };
   if (scan.isNew) return { tone: "info" as const, label: "New" };
   return { tone: "brand" as const, label: "Final" };
@@ -111,27 +150,47 @@ export type ProgressStep = {
   detail: string;
 };
 
-/** Steps done so far at each stage (the images being taken is part of the scan). */
-const stepsDone = { scanned: 1, captured: 2, reviewing: 2, ready: 4 };
+const scanSteps: Record<(typeof SCAN_STEPS)[number], { label: string; hint: string }> = {
+  ordered: { label: "Scan ordered", hint: "" },
+  received: { label: "Received by radiology", hint: "Waiting for your scan" },
+  image_collected: { label: "Images captured", hint: "In progress" },
+  result_ready: { label: "Report ready", hint: "Usually 2–3 working days" },
+};
 
 /**
- * A scan's way to its report: scan done, images captured, a specialist reviewing, report ready.
- * Without a report record only the scan itself is known.
+ * Steps from `order` with their state: done up to the current step (or a later one that has a
+ * time: a step can be passed without one), then the next one in progress. A refused test has no
+ * step in progress.
  */
-export function progressSteps(scan: ScanView, now = new Date()): ProgressStep[] {
-  const done = stepsDone[scan.report?.stage ?? "scanned"];
-  const steps = [
-    { label: "Scan done", at: scan.scannedAt, hint: "" },
-    { label: "Images captured", at: scan.report?.capturedAt ?? null, hint: "In progress" },
-    { label: "Specialist reviewing", at: null, hint: "Usually 2–3 working days" },
-    { label: "Report ready", at: scan.report?.reportedAt ?? null, hint: "We’ll notify you" },
-  ];
-  return steps.map((step, index) => {
-    const state = index < done ? "done" : index === done ? "current" : "pending";
+export function stepStates<T extends string>(
+  order: readonly T[],
+  steps: ResultStep[],
+  current: string,
+  info: Record<T, { label: string; hint: string }>,
+  now = new Date(),
+): ProgressStep[] {
+  const timed = order.reduce((last, step, index) => (stepAt(steps, step) ? index : last), -1);
+  const reached = Math.max(order.indexOf(current as T), timed);
+  const stopped = current === "not_done";
+  return order.map((step, index) => {
+    const at = stepAt(steps, step);
+    const state =
+      index <= reached ? "done" : index === reached + 1 && !stopped ? "current" : "pending";
     return {
-      label: step.label,
+      label: info[step].label,
       state,
-      detail: state === "done" ? (step.at ? scanTime(step.at, now) : "") : step.hint,
+      detail: state === "done" ? (at ? scanTime(at, now) : "") : info[step].hint,
     };
   });
+}
+
+/** A scan's way to its report: ordered, received, images captured, report ready. */
+export function progressSteps(scan: ScanView, now = new Date()): ProgressStep[] {
+  return stepStates(
+    SCAN_STEPS,
+    scan.steps,
+    scan.notDone != null ? "not_done" : scan.step,
+    scanSteps,
+    now,
+  );
 }

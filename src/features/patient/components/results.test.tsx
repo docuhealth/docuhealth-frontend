@@ -11,10 +11,9 @@ import { server } from "@/mocks/node";
 import { useAuthStore } from "@/stores/auth-store";
 import { renderWithRouter } from "@/test/render";
 
-// Lab reports are TODO(api) records: off the mock dev server they're empty, so the populated
-// screens are tested with reports handed to the pending query here. The tests themselves come
-// from the demo patient's visits (src/mocks/patient.ts): a Full Blood Count and Lipid Profile at
-// visit 7 (ABC Hospital), Creatinine and HbA1c at visit 6, a malaria test at visit 5 (LUTH).
+// The tests come from `GET /api/lab/test-order-items/mine`, set per test here. The lab's extras
+// (meanings, history, word results, amendments) are TODO(api) records: off the mock dev server
+// they're empty, so they're handed to the pending query here, keyed by the test's sqid.
 const pending = vi.hoisted(() => ({ reports: [] as unknown[] }));
 
 vi.mock("@/features/patient/api/pending-results", async (importOriginal) => {
@@ -28,17 +27,79 @@ vi.mock("@/features/patient/api/pending-results", async (importOriginal) => {
   };
 });
 
-const report = (visitId: string, test: string, fields: Partial<LabReport> = {}): LabReport => ({
-  visitId,
-  test,
-  stage: "ready",
-  laboratory: "ABC Hospital Laboratory",
+const api = (path: string) => `${env.VITE_API_URL}${path}`;
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+
+type Param = { name: string; value: string; low?: number; high?: number; unit?: string };
+
+/** A `PatientLabTestListItem`. */
+function item(
+  sqid: string,
+  name: string,
+  fields: {
+    lab?: string;
+    hospital?: string;
+    step?: string;
+    collectedAt?: string | null;
+    resultedAt?: string | null;
+    values?: Param[] | null;
+    rejection?: string;
+    interpretation?: string;
+  } = {},
+) {
+  const step = fields.step ?? "result_ready";
+  const values = fields.values === undefined ? [] : fields.values;
+  return {
+    sqid,
+    test_info: { sqid: `t-${sqid}`, name, category: null },
+    facility_info: {
+      name: fields.lab ?? "ABC Hospital Laboratory",
+      email: null,
+      sqid: `lab-${fields.lab ?? "abc"}`,
+      type: "laboratory",
+    },
+    ordered_at: hoursAgo(200),
+    ordered_by: "Dr. Adaeze Okafor",
+    visit_info: { hospital: fields.hospital ?? "ABC Hospital", date: "2026-12-10T09:00:00Z" },
+    current_step: step,
+    steps: [
+      { step: "ordered", at: hoursAgo(200) },
+      { step: "received_by_lab", at: null },
+      { step: "sample_collected", at: fields.collectedAt ?? null },
+      { step: "result_ready", at: fields.resultedAt ?? null },
+    ],
+    rejection_reason: fields.rejection ?? null,
+    result_info:
+      values === null
+        ? null
+        : {
+            parameters_info: values.map((value) => ({
+              name: value.name,
+              unit: value.unit ?? "g/dL",
+              value: value.value,
+              ref_low: value.low ?? null,
+              ref_high: value.high ?? null,
+              ref_text: "",
+            })),
+            interpretation: fields.interpretation ?? null,
+            clinical_correlation: null,
+            comments: null,
+          },
+  };
+}
+
+function serve(...items: ReturnType<typeof item>[]) {
+  server.use(
+    http.get(api("/api/lab/test-order-items/mine"), () =>
+      HttpResponse.json({ count: items.length, next: null, previous: null, results: items }),
+    ),
+  );
+}
+
+const report = (itemId: string, fields: Partial<LabReport> = {}): LabReport => ({
+  item: itemId,
   specimen: "Blood",
   method: null,
-  orderedBy: null,
-  collectedAt: null,
-  receivedAt: null,
-  resultedAt: new Date().toISOString(),
   about: null,
   values: [],
   qualitative: null,
@@ -46,38 +107,48 @@ const report = (visitId: string, test: string, fields: Partial<LabReport> = {}):
   ...fields,
 });
 
-const value = (name: string, reading: string, low: string, high: string, flag = "normal") => ({
-  name,
-  value: reading,
-  unit: "g/dL",
-  flag: flag as "normal" | "low" | "high",
-  low,
-  high,
-  about: null,
-  history: [],
+const fbc = item("fbc", "Full Blood Count", {
+  collectedAt: hoursAgo(30),
+  resultedAt: hoursAgo(26),
+  values: [
+    { name: "Haemoglobin", value: "12.8", low: 13, high: 17 },
+    { name: "MCV", value: "88", low: 80, high: 100 },
+  ],
+  interpretation: "Mild anaemia; otherwise normal.",
 });
-
-const fbc = report("7", "Full Blood Count", {
+const fbcExtras = report("fbc", {
   values: [
     {
-      ...value("Haemoglobin", "12.8", "13.0", "17.0", "low"),
+      name: "Haemoglobin",
+      value: "12.8",
+      unit: "g/dL",
+      flag: "low",
+      low: "13.0",
+      high: "17.0",
       about: "Haemoglobin helps carry oxygen around your body.",
       history: [
         { at: "2025-03-10T10:00:00Z", value: 10.2 },
         { at: "2025-11-10T10:00:00Z", value: 11.4 },
       ],
     },
-    value("MCV", "88", "80", "100"),
   ],
 });
-const lipids = report("7", "Lipid Profile", {
-  stage: "testing",
-  specimen: "Blood (fasting)",
+const lipids = item("lipids", "Lipid Profile", {
+  step: "sample_collected",
   collectedAt: new Date().toISOString(),
-  resultedAt: null,
+  values: null,
+});
+const lipidExtras = report("lipids", {
+  specimen: "Blood (fasting)",
   about: "Total cholesterol, LDL, HDL and triglycerides.",
 });
-const malaria = report("5", "Malaria Parasite Test", {
+const malaria = item("malaria", "Malaria Parasite Test", {
+  lab: "LUTH Laboratory",
+  hospital: "LUTH",
+  collectedAt: "2026-11-10T10:00:00Z",
+  resultedAt: "2026-11-10T12:00:00Z",
+});
+const malariaExtras = report("malaria", {
   method: "Rapid diagnostic test",
   qualitative: {
     result: "Negative",
@@ -86,8 +157,14 @@ const malaria = report("5", "Malaria Parasite Test", {
     explanation: "No malaria parasites were found in your blood sample.",
   },
 });
-const urinalysis = report("4", "Urinalysis", {
-  values: [{ ...value("Protein", "Negative", "", ""), low: null, high: null, unit: "" }],
+const urinalysis = item("urine", "Urinalysis", {
+  lab: "LUTH Laboratory",
+  hospital: "LUTH",
+  collectedAt: "2026-09-01T10:00:00Z",
+  resultedAt: "2026-09-01T14:00:00Z",
+  values: [{ name: "Protein", value: "Negative", unit: "" }],
+});
+const urinalysisExtras = report("urine", {
   amendment: {
     at: "2026-09-03T10:00:00Z",
     summary: "The lab updated one value after a re-check.",
@@ -114,11 +191,7 @@ beforeEach(() => {
 
 describe("Test results", () => {
   it("says there are none yet", async () => {
-    server.use(
-      http.get(`${env.VITE_API_URL}/api/records/summaries`, () =>
-        HttpResponse.json({ count: 0, next: null, previous: null, results: [] }),
-      ),
-    );
+    serve();
     renderWithRouter(<TestResultsPage />);
     expect(await screen.findByText("No test results yet")).toBeInTheDocument();
     expect(
@@ -126,8 +199,9 @@ describe("Test results", () => {
     ).toBeInTheDocument();
   });
 
-  it("lists tests by day with what came back, and filters by facility", async () => {
-    pending.reports = [fbc, lipids, malaria, urinalysis];
+  it("lists tests by day with what came back, and filters by laboratory", async () => {
+    serve(fbc, lipids, malaria, urinalysis);
+    pending.reports = [lipidExtras, malariaExtras, urinalysisExtras];
     const { user } = renderWithRouter(<TestResultsPage />);
     const today = await screen.findByRole("list", { name: "Tests on Today" });
     const lipidRow = within(today).getByRole("link", { name: /Lipid Profile/ });
@@ -137,7 +211,7 @@ describe("Test results", () => {
     const fbcRow = screen.getByRole("link", { name: /Full Blood Count/ });
     expect(fbcRow).toHaveTextContent("2 tests · ABC Hospital · Dr. Okafor");
     expect(fbcRow).toHaveTextContent("New");
-    expect(fbcRow).toHaveAttribute("href", "/patient/health/results/7-full-blood-count");
+    expect(fbcRow).toHaveAttribute("href", "/patient/health/results/fbc");
     expect(screen.getByRole("link", { name: /Malaria Parasite Test/ })).toHaveTextContent(
       "Negative · LUTH",
     );
@@ -145,34 +219,47 @@ describe("Test results", () => {
       "LUTH · Amended 3 Sep",
     );
 
-    await user.click(screen.getByRole("button", { name: "LUTH" }));
+    await user.click(screen.getByRole("button", { name: "LUTH Laboratory" }));
     expect(screen.queryByRole("link", { name: /Full Blood Count/ })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Urinalysis/ })).toBeInTheDocument();
+  });
+
+  it("shows a test with an accepted result as ready, whatever its step says", async () => {
+    serve(
+      item("hbsag", "Hepatitis B Screening", {
+        step: "sample_collected",
+        collectedAt: "2026-11-01T10:00:00Z",
+        values: [{ name: "HBsAg", value: "Non-reactive", unit: "" }],
+      }),
+    );
+    renderWithRouter(<TestResultsPage />);
+    const row = await screen.findByRole("link", { name: /Hepatitis B Screening/ });
+    expect(row).toHaveTextContent("Non-reactive");
+    expect(row).not.toHaveTextContent("Processing");
   });
 });
 
 describe("A lab test", () => {
-  it("lists a panel's values against their ranges", async () => {
-    pending.reports = [fbc];
-    renderWithRouter(<LabTestDetails resultId="7-full-blood-count" />);
+  it("lists a panel's values against their ranges, with the lab's note", async () => {
+    serve(fbc);
+    renderWithRouter(<LabTestDetails resultId="fbc" />);
     const results = await screen.findByRole("list", { name: "Results" });
     const haemoglobin = within(results).getByRole("link", { name: /Haemoglobin/ });
-    expect(haemoglobin).toHaveTextContent("12.8 g/dL · Normal 13.0–17.0");
+    expect(haemoglobin).toHaveTextContent("12.8 g/dL · Normal 13–17");
     expect(haemoglobin).toHaveTextContent("Low");
-    expect(haemoglobin).toHaveAttribute(
-      "href",
-      "/patient/health/results/7-full-blood-count/haemoglobin",
-    );
+    expect(haemoglobin).toHaveAttribute("href", "/patient/health/results/fbc/haemoglobin");
+    expect(screen.getByText("Mild anaemia; otherwise normal.")).toBeInTheDocument();
     expect(screen.getByText("Dr. Adaeze Okafor")).toBeInTheDocument();
-    expect(screen.getByText("Follow-up · Internal Medicine")).toBeInTheDocument();
+    expect(screen.getByText("ABC Hospital · 10 Dec 2026")).toBeInTheDocument();
   });
 
   it("shows how far along a processing test is", async () => {
-    pending.reports = [lipids];
-    renderWithRouter(<LabTestDetails resultId="7-lipid-profile" />);
+    serve(lipids);
+    pending.reports = [lipidExtras];
+    renderWithRouter(<LabTestDetails resultId="lipids" />);
     expect(await screen.findByText("Processing")).toBeInTheDocument();
     const current = screen.getByRole("listitem", { current: "step" });
-    expect(current).toHaveTextContent("Testing in progress");
+    expect(current).toHaveTextContent("Results ready");
     expect(current).toHaveTextContent("Usually ready within 24 hours");
     expect(screen.getByRole("region", { name: "Test details" })).toHaveTextContent(
       "Total cholesterol",
@@ -180,9 +267,38 @@ describe("A lab test", () => {
     expect(screen.getByText("Blood (fasting)")).toBeInTheDocument();
   });
 
+  it("counts a step passed without a time as done", async () => {
+    serve(
+      item("x", "Lipid Profile", {
+        step: "received_by_lab",
+        collectedAt: hoursAgo(2),
+        values: null,
+      }),
+    );
+    renderWithRouter(<LabTestDetails resultId="x" />);
+    const current = await screen.findByRole("listitem", { current: "step" });
+    expect(current).toHaveTextContent("Results ready");
+  });
+
+  it("says when the lab couldn't do a test, and why", async () => {
+    serve(
+      item("vitd", "Vitamin D", {
+        step: "not_done",
+        values: null,
+        rejection: "The sample was damaged.",
+      }),
+    );
+    renderWithRouter(<LabTestDetails resultId="vitd" />);
+    expect(await screen.findByText("Not done")).toBeInTheDocument();
+    expect(screen.getByText("The lab couldn’t do this test")).toBeInTheDocument();
+    expect(screen.getByText("The sample was damaged.")).toBeInTheDocument();
+    expect(screen.queryByRole("listitem", { current: "step" })).not.toBeInTheDocument();
+  });
+
   it("explains a corrected result", async () => {
-    pending.reports = [urinalysis];
-    renderWithRouter(<LabTestDetails resultId="4-urinalysis" />);
+    serve(urinalysis);
+    pending.reports = [urinalysisExtras];
+    renderWithRouter(<LabTestDetails resultId="urine" />);
     expect(await screen.findByText("Corrected on 3 Sep")).toBeInTheDocument();
     const changed = screen.getByRole("region", { name: "What changed" });
     expect(changed).toHaveTextContent("Protein");
@@ -193,8 +309,9 @@ describe("A lab test", () => {
   });
 
   it("shows a word result and how it was found", async () => {
-    pending.reports = [malaria];
-    renderWithRouter(<LabTestDetails resultId="5-malaria-parasite-test" />);
+    serve(malaria);
+    pending.reports = [malariaExtras];
+    renderWithRouter(<LabTestDetails resultId="malaria" />);
     const result = await screen.findByRole("region", { name: "Result" });
     expect(result).toHaveTextContent("Negative");
     expect(result).toHaveTextContent("Not detected");
@@ -203,6 +320,7 @@ describe("A lab test", () => {
   });
 
   it("says when a test isn't on record", async () => {
+    serve();
     renderWithRouter(<LabTestDetails resultId="nope" />);
     expect(await screen.findByText("Test not found")).toBeInTheDocument();
   });
@@ -210,8 +328,9 @@ describe("A lab test", () => {
 
 describe("A test result", () => {
   it("shows the value against its range, and its trend", async () => {
-    pending.reports = [fbc];
-    renderWithRouter(<ResultValueDetails resultId="7-full-blood-count" valueId="haemoglobin" />);
+    serve(fbc);
+    pending.reports = [fbcExtras];
+    renderWithRouter(<ResultValueDetails resultId="fbc" valueId="haemoglobin" />);
     expect(await screen.findByText("Slightly below normal")).toBeInTheDocument();
     expect(screen.getByText("Normal 13.0 – 17.0")).toBeInTheDocument();
     expect(

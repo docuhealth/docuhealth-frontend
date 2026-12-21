@@ -78,18 +78,30 @@ const named = (value: { name: string; status: string | null }): Ordered[] =>
 /**
  * `lab_tests_info`: the visit's lab orders (`LabTestOrderRead`), each test in them with its
  * status. TODO(api): `items_info` is still a `string` in the schema; it arrives as the order's
- * items, each with `test_info` and `status`.
+ * items, each with `test_info` and `status`. A patient gets a test's `result_info` only once a
+ * doctor accepts it, so a test the lab has finished but no doctor has accepted is "result pending".
  */
 const labOrders = lenientList(
   z.object({
     items_info: lenientList(
-      z.object({ test_info: z.object({ name: text }).nullish(), status: optionalText }),
+      z.object({
+        test_info: z.object({ name: text }).nullish(),
+        status: optionalText,
+        result_info: z.unknown().optional(),
+      }),
     ),
   }),
 ).transform((orders) =>
   orders.flatMap((order) =>
     order.items_info.flatMap((item) =>
-      named({ name: item.test_info?.name ?? "", status: item.status }),
+      named({
+        name: item.test_info?.name ?? "",
+        status: item.result_info
+          ? item.status
+          : item.status?.startsWith("result_")
+            ? "result_pending"
+            : item.status,
+      }),
     ),
   ),
 );

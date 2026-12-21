@@ -318,6 +318,8 @@ export const radiologistHandlers = [
     ),
   ),
   http.get(api("/api/radiology/orders/items/:sqid"), ({ params }) => {
+    // The patient's own list (`…/items/mine`) is served by the patient mocks.
+    if (params.sqid === "mine") return;
     const item = items.find(({ sqid }) => sqid === params.sqid);
     if (!item) return HttpResponse.json({ detail: "Not found." }, { status: 404 });
     return HttpResponse.json(read(item));

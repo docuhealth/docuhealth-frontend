@@ -1,16 +1,14 @@
-import type { LabResult } from "@/features/patient/api/pending";
 import type { LabReport } from "@/features/patient/api/pending-results";
-import type { VisitSummary } from "@/features/patient/api/schemas";
-import { orderStatusLabel } from "@/features/patient/lib/records";
-import { dayLabel, type ProgressStep, scanTime } from "@/features/patient/lib/scans";
+import type { LabItem, ResultStep } from "@/features/patient/api/results";
+import { dayLabel, type ProgressStep, stepAt, stepStates } from "@/features/patient/lib/scans";
 import type { TrendBucket } from "@/features/patient/lib/vitals";
 import { formatDay, formatDayMonth, formatTime, plural } from "@/lib/format";
 import { compareTimes } from "@/lib/compare-times";
 
-// Working out the Test results pages from the lab tests ordered at visits, their values (pending
-// lab results) and, where there is one, the lab's report. TODO(api): reports, ranges, specimens,
-// amendments and qualitative results aren't served to patients yet (api/pending-results.ts), so
-// without a report only the test's name, order status and any shared values are known.
+// Working out the Test results pages from the patient's lab tests (`api/results.ts`) and, where
+// there is one, the lab's extras (`api/pending-results.ts`). TODO(api): specimens, what a value
+// means, earlier readings, amendments and word results aren't served to patients yet, so without
+// the extras only the test, its steps and its accepted values are known.
 
 type Flag = "normal" | "low" | "high";
 
@@ -29,18 +27,28 @@ export type ResultValue = {
 
 /** A lab test with what the pages show for it. */
 export type LabTest = {
+  /** The test's sqid. */
   id: string;
-  visitId: string;
   name: string;
-  status: string | null;
-  /** When the sample was taken: the report's time, else the visit's. */
+  /** When the sample was taken, else when it was ordered. */
   at: string;
+  /** When the sample was taken, if known. */
+  collectedAt: string | null;
+  /** Where the patient was seen: the visit's hospital, else the lab. */
   facility: string | null;
-  /** The lab that ran it: the report's, else the facility. */
+  /** The laboratory that did it. */
   laboratory: string | null;
   orderedBy: string | null;
-  /** The visit it was ordered at, e.g. "Follow-up · Internal Medicine". */
+  /** The visit it was ordered at, e.g. "ABC Hospital · 12 Dec 2026". */
   visit: string | null;
+  steps: ResultStep[];
+  /** How far along it is: `ordered`, `received_by_lab`, `sample_collected` or `result_ready`. */
+  step: string;
+  /** The lab refused it: its reason, or "" without one. Null for a test that's going ahead. */
+  notDone: string | null;
+  resultedAt: string | null;
+  /** The lab's interpretation and comments, once accepted. */
+  note: string | null;
   report: LabReport | null;
   values: ResultValue[];
   /** Which details page it gets: still processing, amended, a word result, or a list of values. */
@@ -49,19 +57,10 @@ export type LabTest = {
   isNew: boolean;
 };
 
-/** Order statuses that mean the results are out. */
-const finalStatuses = new Set([
-  "final",
-  "completed",
-  "result_ready",
-  "result_accepted_by_lab_admin",
-  "result_accepted_by_doctor",
-]);
+const LAB_STEPS = ["ordered", "received_by_lab", "sample_collected", "result_ready"] as const;
 
 const NEW_FOR_DAYS = 7;
 const DAY = 24 * 60 * 60_000;
-
-const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** A name as a URL segment: "Full Blood Count" → "full-blood-count". */
 export const slug = (name: string) =>
@@ -70,72 +69,76 @@ export const slug = (name: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-/**
- * Every lab test ordered at a visit, plus any the lab reported for a visit whose summary doesn't
- * list it, each with its values and report, newest first.
- */
-export function labTestsOf(
-  visits: VisitSummary[],
-  results: LabResult[],
-  reports: LabReport[],
-  now = new Date(),
-): LabTest[] {
-  return visits
-    .flatMap((visit) => {
-      const ordered = visit.labTests.map((test) => ({ name: test.name, status: test.status }));
-      const extra = reports
-        .filter(
-          (report) =>
-            report.visitId === visit.id && !ordered.some((test) => same(test.name, report.test)),
-        )
-        .map((report) => ({ name: report.test, status: null }));
-      return [...ordered, ...extra].map((test) => {
-        const report =
-          reports.find((entry) => entry.visitId === visit.id && same(entry.test, test.name)) ??
-          null;
-        const shared =
-          results.find((entry) => entry.visitId === visit.id && same(entry.test, test.name))
-            ?.values ?? [];
-        const values: ResultValue[] = report?.values.length
-          ? report.values.map((value) => ({ ...value, id: slug(value.name) }))
-          : shared.map((value) => ({
-              ...value,
-              id: slug(value.name),
-              low: null,
-              high: null,
-              about: null,
-              history: [],
-            }));
-        const ready = report
-          ? report.stage === "ready"
-          : finalStatuses.has(test.status ?? "") || values.length > 0;
-        const resultedAt = report?.resultedAt ? new Date(report.resultedAt).getTime() : null;
-        return {
-          id: `${visit.id}-${slug(test.name)}`,
-          visitId: visit.id,
-          name: test.name,
-          status: test.status,
-          at: report?.collectedAt ?? visit.at,
-          facility: visit.facility,
-          laboratory: report?.laboratory ?? visit.facility,
-          orderedBy: report?.orderedBy ?? visit.clinician?.name ?? null,
-          visit: visit.complaint ?? visit.facility,
-          report,
-          values,
-          layout: !ready
-            ? ("processing" as const)
-            : report?.amendment
-              ? ("amended" as const)
-              : report?.qualitative
-                ? ("qualitative" as const)
-                : ("panel" as const),
-          isNew:
-            ready &&
-            resultedAt != null &&
-            resultedAt <= now.getTime() &&
-            now.getTime() - resultedAt < NEW_FOR_DAYS * DAY,
-        };
-      });
+/** Low or high against the range; a word, or a value without a range, is normal. */
+function flagOf(value: string, low: number | null, high: number | null): Flag {
+  const reading = Number(value);
+  if (!value.trim() || Number.isNaN(reading)) return "normal";
+  if (low != null && reading < low) return "low";
+  if (high != null && reading > high) return "high";
+  return "normal";
+}
+
+/** "13", "13.5": a range end as text. */
+const rangeEnd = (end: number | null) => (end == null ? null : String(end));
+
+/** The patient's lab tests with the lab's extras where there are any, newest first. */
+export function labTestsOf(items: LabItem[], reports: LabReport[], now = new Date()): LabTest[] {
+  return items
+    .map((item) => {
+      const report = reports.find((entry) => entry.item === item.id) ?? null;
+      const values: ResultValue[] = report?.values.length
+        ? report.values.map((value) => ({ ...value, id: slug(value.name) }))
+        : (item.result?.values ?? []).map((value) => ({
+            id: slug(value.name),
+            name: value.name,
+            value: value.value,
+            unit: value.unit,
+            flag: flagOf(value.value, value.low, value.high),
+            low: rangeEnd(value.low),
+            high: rangeEnd(value.high),
+            about: value.rangeText,
+            history: [],
+          }));
+      const notDone = item.step === "not_done" ? (item.rejection ?? "") : null;
+      // A result is only sent once a doctor accepts it, whatever the step says.
+      const ready = notDone == null && (!!item.result || item.step === "result_ready");
+      const collectedAt = stepAt(item.steps, "sample_collected");
+      const resultedAt = stepAt(item.steps, "result_ready");
+      const resulted = resultedAt ? new Date(resultedAt).getTime() : null;
+      return {
+        id: item.id,
+        name: item.name,
+        at: collectedAt ?? item.orderedAt,
+        collectedAt,
+        facility: item.visit?.hospital ?? item.laboratory?.name ?? null,
+        laboratory: item.laboratory?.name ?? null,
+        orderedBy: item.orderedBy,
+        visit: item.visit
+          ? [item.visit.hospital, formatDay(new Date(item.visit.at))].filter(Boolean).join(" · ")
+          : null,
+        steps: item.steps,
+        step: ready ? "result_ready" : item.step,
+        notDone,
+        resultedAt,
+        note:
+          [item.result?.interpretation, item.result?.correlation, item.result?.comments]
+            .filter(Boolean)
+            .join(" ") || null,
+        report,
+        values,
+        layout: !ready
+          ? ("processing" as const)
+          : report?.amendment
+            ? ("amended" as const)
+            : report?.qualitative
+              ? ("qualitative" as const)
+              : ("panel" as const),
+        isNew:
+          ready &&
+          resulted != null &&
+          resulted <= now.getTime() &&
+          now.getTime() - resulted < NEW_FOR_DAYS * DAY,
+      };
     })
     .sort((a, b) => compareTimes(b.at, a.at));
 }
@@ -151,8 +154,9 @@ const flagTags: Record<Flag, { tone: Tone; label: string }> = {
 /** A value's tag: Normal, Low or High. */
 export const flagTag = (flag: Flag) => flagTags[flag];
 
-/** The tag a test wears on its details page: Processing, Amended or Final. */
+/** The tag a test wears on its details page: Not done, Processing, Amended or Final. */
 export function statusTag(test: LabTest): { tone: Tone; label: string } {
+  if (test.notDone != null) return { tone: "error", label: "Not done" };
   if (test.layout === "processing") return { tone: "neutral", label: "Processing" };
   if (test.layout === "amended") return { tone: "brand", label: "Amended" };
   return { tone: "brand", label: "Final" };
@@ -187,18 +191,21 @@ const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 export function testRowDetail(test: LabTest, now = new Date()) {
   const single = singleValue(test);
   const at = new Date(test.at);
+  const when = sameDay(at, now) ? formatTime(at) : formatDayMonth(at);
   const parts =
-    test.layout === "processing"
-      ? [test.facility, `Collected ${sameDay(at, now) ? formatTime(at) : formatDayMonth(at)}`]
-      : test.layout === "amended" && test.report?.amendment
-        ? [test.facility, `Amended ${formatDayMonth(new Date(test.report.amendment.at))}`]
-        : test.layout === "qualitative" && test.report?.qualitative
-          ? [test.report.qualitative.result, test.facility]
-          : single
-            ? [valueWithUnit(single), test.facility]
-            : test.values.length
-              ? [plural(test.values.length, "test"), test.facility, shortDoctor(test.orderedBy)]
-              : [test.facility, orderStatusLabel(test.status)];
+    test.notDone != null
+      ? [test.facility, `Ordered ${when}`]
+      : test.layout === "processing"
+        ? [test.facility, `${test.collectedAt ? "Collected" : "Ordered"} ${when}`]
+        : test.layout === "amended" && test.report?.amendment
+          ? [test.facility, `Amended ${formatDayMonth(new Date(test.report.amendment.at))}`]
+          : test.layout === "qualitative" && test.report?.qualitative
+            ? [test.report.qualitative.result, test.facility]
+            : single
+              ? [valueWithUnit(single), test.facility]
+              : test.values.length
+                ? [plural(test.values.length, "test"), test.facility, shortDoctor(test.orderedBy)]
+                : [test.facility, "Results ready"];
   return parts.filter(Boolean).join(" · ");
 }
 
@@ -242,7 +249,7 @@ export function testHeaderLine(test: LabTest, now = new Date()) {
 
 /** "Blood · 25 Sep, 8:12 AM": the specimen and when it was taken. */
 export function specimenLine(test: LabTest) {
-  const at = test.report?.collectedAt ? new Date(test.report.collectedAt) : null;
+  const at = test.collectedAt ? new Date(test.collectedAt) : null;
   return (
     [test.report?.specimen, at && `${formatDayMonth(at)}, ${formatTime(at)}`]
       .filter(Boolean)
@@ -250,26 +257,22 @@ export function specimenLine(test: LabTest) {
   );
 }
 
-/** Steps done so far at each stage. */
-const stepsDone = { collected: 1, testing: 2, ready: 4 };
+const labSteps: Record<(typeof LAB_STEPS)[number], { label: string; hint: string }> = {
+  ordered: { label: "Test ordered", hint: "" },
+  received_by_lab: { label: "Received by the lab", hint: "On its way to the lab" },
+  sample_collected: { label: "Sample collected", hint: "Waiting for your sample" },
+  result_ready: { label: "Results ready", hint: "Usually ready within 24 hours" },
+};
 
-/** A test's way to its results: sample collected, received by the lab, testing, results ready. */
+/** A test's way to its results: ordered, received by the lab, sample collected, results ready. */
 export function labProgressSteps(test: LabTest, now = new Date()): ProgressStep[] {
-  const done = stepsDone[test.report?.stage ?? "collected"];
-  const steps = [
-    { label: "Sample collected", at: test.at, hint: "" },
-    { label: "Received by the lab", at: test.report?.receivedAt ?? null, hint: "On its way" },
-    { label: "Testing in progress", at: null, hint: "Usually ready within 24 hours" },
-    { label: "Results ready", at: test.report?.resultedAt ?? null, hint: "We’ll notify you" },
-  ];
-  return steps.map((step, index) => {
-    const state = index < done ? "done" : index === done ? "current" : "pending";
-    return {
-      label: step.label,
-      state,
-      detail: state === "done" ? (step.at ? scanTime(step.at, now) : "") : step.hint,
-    };
-  });
+  return stepStates(
+    LAB_STEPS,
+    test.steps,
+    test.notDone != null ? "not_done" : test.step,
+    labSteps,
+    now,
+  );
 }
 
 /** Where a value sits against its range, in words: "Slightly below normal", "Within normal range". */
@@ -320,7 +323,7 @@ export function valueTrend(
   const current = Number(value.value);
   const readings = [
     ...value.history,
-    ...(Number.isNaN(current) ? [] : [{ at: test.report?.resultedAt ?? test.at, value: current }]),
+    ...(Number.isNaN(current) ? [] : [{ at: test.resultedAt ?? test.at, value: current }]),
   ];
   return readings
     .filter((reading) => period === "all" || new Date(reading.at) >= from)

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { LabResult } from "@/features/patient/api/pending";
 import type { LabReport } from "@/features/patient/api/pending-results";
-import type { VisitSummary } from "@/features/patient/api/schemas";
+import type { LabItem } from "@/features/patient/api/results";
 import {
   groupTestsByDay,
   labProgressSteps,
@@ -21,31 +20,37 @@ import {
 
 const now = new Date("2026-11-25T15:00:00");
 
-const visit = (id: string, at: string, labTests: VisitSummary["labTests"]): VisitSummary => ({
+/** A lab test as `api/results.ts` reads it. */
+const item = (
+  id: string,
+  name: string,
+  times: { ordered?: string; received?: string; collected?: string; resulted?: string },
+  fields: Partial<LabItem> = {},
+): LabItem => ({
   id,
-  at,
-  complaint: "Follow-up · Internal Medicine",
-  diagnosis: null,
-  facility: "ABC Hospital",
-  clinician: { name: "Dr. Adaeze Okafor", specialty: null },
-  vitals: null,
-  labTests,
-  scans: [],
-  drugs: [],
-  note: null,
+  name,
+  laboratory: { id: "lab-abc", name: "ABC Hospital Laboratory" },
+  orderedAt: times.ordered ?? "2026-11-01T09:00:00",
+  orderedBy: "Dr. Adaeze Okafor",
+  visit: { hospital: "ABC Hospital", at: "2026-11-01T09:00:00" },
+  step: times.resulted ? "result_ready" : times.collected ? "sample_collected" : "ordered",
+  steps: [
+    { step: "ordered", at: times.ordered ?? "2026-11-01T09:00:00" },
+    { step: "received_by_lab", at: times.received ?? null },
+    { step: "sample_collected", at: times.collected ?? null },
+    { step: "result_ready", at: times.resulted ?? null },
+  ],
+  rejection: null,
+  result: times.resulted
+    ? { values: [], interpretation: null, correlation: null, comments: null }
+    : null,
+  ...fields,
 });
 
-const report = (visitId: string, test: string, fields: Partial<LabReport> = {}): LabReport => ({
-  visitId,
-  test,
-  stage: "ready",
-  laboratory: "ABC Hospital Laboratory",
+const extras = (itemId: string, fields: Partial<LabReport> = {}): LabReport => ({
+  item: itemId,
   specimen: "Blood",
   method: null,
-  orderedBy: null,
-  collectedAt: "2026-11-20T08:12:00",
-  receivedAt: null,
-  resultedAt: "2026-11-20T14:40:00",
   about: null,
   values: [],
   qualitative: null,
@@ -67,90 +72,152 @@ const haemoglobin: ResultValue = {
     { at: "2025-11-10T10:00:00", value: 11.4 },
   ],
 };
-const { id: _id, ...haemoglobinReport } = haemoglobin;
+const { id: _id, ...haemoglobinExtras } = haemoglobin;
 
-const shared: LabResult[] = [
-  {
-    visitId: "6",
-    test: "Creatinine",
-    values: [{ name: "Creatinine", value: "88", unit: "µmol/L", flag: "normal" }],
-  },
-];
+const value = (name: string, reading: string, low: number | null, high: number | null) => ({
+  name,
+  value: reading,
+  unit: "µmol/L",
+  low,
+  high,
+  rangeText: null,
+});
 
 describe("labTestsOf", () => {
-  const visits = [
-    visit("7", "2026-11-20T10:00:00", [
-      { name: "Full Blood Count", status: "result_ready" },
-      { name: "Lipid Profile", status: "result_ready" },
-    ]),
-    visit("6", "2026-11-13T10:00:00", [
-      { name: "Creatinine", status: "result_ready" },
-      { name: "HbA1c", status: "pending" },
-    ]),
-  ];
-  const reports = [
-    report("7", "full blood count", {
-      values: [haemoglobinReport, { ...haemoglobinReport, name: "MCV", flag: "normal" }],
-    }),
-    report("7", "Lipid Profile", { stage: "testing", collectedAt: "2026-11-25T08:40:00" }),
-    report("6", "Urinalysis", {
-      collectedAt: "2026-11-13T09:00:00",
-      amendment: {
-        at: "2026-11-15T10:00:00",
-        summary: "Updated",
-        changes: [],
-        reason: null,
-        by: null,
+  const items = [
+    item(
+      "fbc",
+      "Full Blood Count",
+      { collected: "2026-11-20T08:12:00", resulted: "2026-11-20T14:40:00" },
+      {
+        result: {
+          values: [value("Haemoglobin", "12.8", 13, 17), value("MCV", "88", 80, 100)],
+          interpretation: "Mild anaemia.",
+          correlation: null,
+          comments: "Repeat in 3 months.",
+        },
       },
+    ),
+    item("lipids", "Lipid Profile", { collected: "2026-11-25T08:40:00" }),
+    item(
+      "creatinine",
+      "Creatinine",
+      { collected: "2026-11-13T09:00:00", resulted: "2026-11-13T15:00:00" },
+      {
+        result: {
+          values: [value("Creatinine", "130", 62, 106)],
+          interpretation: null,
+          correlation: null,
+          comments: null,
+        },
+      },
+    ),
+    // Accepted, though the list still says "sample collected" (staging does this).
+    item(
+      "hba1c",
+      "HbA1c",
+      { collected: "2026-11-13T09:00:00" },
+      {
+        step: "sample_collected",
+        result: {
+          values: [value("HbA1c", "5.6", 4, 5.6)],
+          interpretation: null,
+          correlation: null,
+          comments: null,
+        },
+      },
+    ),
+    item("urine", "Urinalysis", {
+      collected: "2026-11-13T08:00:00",
+      resulted: "2026-11-13T12:00:00",
     }),
+    item(
+      "vitd",
+      "Vitamin D",
+      { received: "2026-11-12T10:00:00" },
+      {
+        step: "not_done",
+        rejection: "Sample damaged.",
+      },
+    ),
   ];
-  const tests = labTestsOf(visits, shared, reports, now);
+  const tests = labTestsOf(
+    items,
+    [
+      extras("fbc", {
+        values: [haemoglobinExtras, { ...haemoglobinExtras, name: "MCV", flag: "normal" }],
+      }),
+      extras("urine", {
+        amendment: {
+          at: "2026-11-15T10:00:00",
+          summary: "Updated",
+          changes: [],
+          reason: null,
+          by: null,
+        },
+      }),
+    ],
+    now,
+  );
 
-  it("joins visits' tests with their reports and values, newest first", () => {
+  it("builds each test from the list and the lab's extras, newest first", () => {
     expect(tests.map((test) => test.id)).toEqual([
-      "7-lipid-profile",
-      "7-full-blood-count",
-      "6-creatinine",
-      "6-hba1c",
-      "6-urinalysis",
+      "lipids",
+      "fbc",
+      "creatinine",
+      "hba1c",
+      "urine",
+      "vitd",
     ]);
     const fbc = tests[1];
     expect(fbc).toMatchObject({
       layout: "panel",
+      facility: "ABC Hospital",
       laboratory: "ABC Hospital Laboratory",
       orderedBy: "Dr. Adaeze Okafor",
+      visit: "ABC Hospital · 1 Nov 2026",
+      note: "Mild anaemia. Repeat in 3 months.",
       isNew: true,
     });
     expect(fbc?.values[0]).toEqual(haemoglobin);
   });
 
-  it("picks the layout from what's known", () => {
+  it("flags the list's values against their ranges, and picks the layout", () => {
     expect(tests.map((test) => test.layout)).toEqual([
       "processing",
       "panel",
       "panel",
-      "processing",
+      "panel",
       "amended",
+      "processing",
     ]);
-    // Values shared without a report have no range.
-    expect(tests[2]?.values[0]).toMatchObject({ id: "creatinine", low: null, high: null });
+    expect(tests[2]?.values[0]).toMatchObject({
+      id: "creatinine",
+      low: "62",
+      high: "106",
+      flag: "high",
+    });
     expect(tests[2]?.isNew).toBe(false);
+    expect(tests[3]?.step).toBe("result_ready");
+    expect(tests[5]?.notDone).toBe("Sample damaged.");
   });
 
   it("tags and describes each row", () => {
     expect(tests.map((test) => listTag(test).label)).toEqual([
       "Processing",
       "New",
+      "High",
       "Normal",
-      "Processing",
       "Amended",
+      "Not done",
     ]);
     expect(tests.map((test) => testRowDetail(test, now))).toEqual([
       "ABC Hospital · Collected 8:40 AM",
       "2 tests · ABC Hospital · Dr. Okafor",
-      "88 µmol/L · ABC Hospital",
-      "ABC Hospital · Collected 13 Nov",
+      "130 µmol/L · ABC Hospital",
+      "5.6 µmol/L · ABC Hospital",
       "ABC Hospital · Amended 15 Nov",
+      "ABC Hospital · Ordered 1 Nov",
     ]);
   });
 
@@ -159,17 +226,27 @@ describe("labTestsOf", () => {
       "Today",
       "20 Nov, 2026",
       "13 Nov, 2026",
+      "1 Nov, 2026",
     ]);
     expect(testHeaderLine(tests[0]!, now)).toBe("Today · ABC Hospital Laboratory");
     expect(testHeaderLine(tests[1]!, now)).toBe("20 Nov 2026 · ABC Hospital Laboratory · 2 tests");
   });
 
-  it("steps a processing test through the lab", () => {
+  it("steps a test through the lab, counting a step passed without a time as done", () => {
     expect(labProgressSteps(tests[0]!, now).map((step) => [step.state, step.detail])).toEqual([
-      ["done", "Today, 8:40 AM"],
+      ["done", "1 Nov 2026, 9:00 AM"],
       ["done", ""],
+      ["done", "Today, 8:40 AM"],
       ["current", "Usually ready within 24 hours"],
-      ["pending", "We’ll notify you"],
+    ]);
+  });
+
+  it("stops a refused test where it got to, with nothing in progress", () => {
+    expect(labProgressSteps(tests[5]!, now).map((step) => step.state)).toEqual([
+      "done",
+      "done",
+      "pending",
+      "pending",
     ]);
   });
 });
@@ -197,9 +274,13 @@ describe("values", () => {
 
   it("charts a value's readings over the chosen period", () => {
     const test = labTestsOf(
-      [visit("7", "2026-09-25T10:00:00", [{ name: "Full Blood Count", status: null }])],
+      [
+        item("fbc", "Full Blood Count", {
+          collected: "2026-09-25T08:00:00",
+          resulted: "2026-09-25T14:40:00",
+        }),
+      ],
       [],
-      [report("7", "Full Blood Count", { resultedAt: "2026-09-25T14:40:00" })],
       now,
     )[0]!;
     expect(valueTrend(haemoglobin, test, "all", now).map((bucket) => bucket.label)).toEqual([

@@ -1,12 +1,16 @@
 import { HttpResponse, http } from "msw";
+import type { LabReport } from "@/features/patient/api/pending-results";
 import { env } from "@/env";
 
-const api = (path: string) => `${env.VITE_API_URL}/api/pending/patient/results${path}`;
+const api = (path: string) => `${env.VITE_API_URL}${path}`;
 
-// TODO(api): demo lab reports for the Test results pages (src/features/patient/api/
-// pending-results.ts), keyed to the demo patient's visits in src/mocks/patient.ts: Full Blood
-// Count and Lipid Profile at visit 7 (ABC Hospital), Creatinine and HbA1c at visit 6 (Reddington
-// Lab), a malaria RDT at visit 5 and a urinalysis at visit 4 (LUTH).
+// The demo patient's lab tests and scans (`GET /api/lab/test-order-items/mine`,
+// `GET /api/radiology/orders/items/mine`), matching their visits in src/mocks/patient.ts: Full
+// Blood Count and Lipid Profile at visit 7 (ABC Hospital), Creatinine and HbA1c at visit 6
+// (Reddington Lab), a malaria RDT at visit 5 and a urinalysis at visit 4 (LUTH), and a vitamin D
+// test the lab couldn't do. The scans' sqids are the pending scan records' ids (patient-pending.ts).
+// TODO(api): the lab's extras for each test (src/features/patient/api/pending-results.ts), keyed by
+// the test's sqid, are served at /api/pending/patient/results/reports.
 
 const daysAgo = (days: number, hour = 10, minute = 0) => {
   const date = new Date();
@@ -47,7 +51,28 @@ const value = (
 
 const negative = (name: string) => value(name, "Negative", "", null, null);
 
-const reports = [
+type DemoTest = {
+  visitId: string;
+  test: string;
+  /** How far the lab got: sample taken, testing, or results accepted. */
+  stage: "collected" | "testing" | "ready";
+  laboratory: string | null;
+  specimen: string | null;
+  method: string | null;
+  orderedBy: string | null;
+  collectedAt: string | null;
+  receivedAt: string | null;
+  resultedAt: string | null;
+  about: string | null;
+  values: ReturnType<typeof value>[];
+  qualitative: LabReport["qualitative"];
+  amendment: LabReport["amendment"];
+  /** The list's `current_step` when it differs from what the stage says. */
+  step?: string;
+  rejection?: string;
+};
+
+const tests: DemoTest[] = [
   {
     ...blood,
     visitId: "7",
@@ -108,6 +133,8 @@ const reports = [
     visitId: "6",
     test: "HbA1c",
     stage: "ready",
+    // As staging sometimes sends: an accepted result still at "sample collected".
+    step: "sample_collected",
     laboratory: "Reddington Lab",
     orderedBy: "Dr. Adaeze Okafor",
     collectedAt: daysAgo(12, 9, 5),
@@ -161,4 +188,205 @@ const reports = [
   },
 ];
 
-export const patientResultHandlers = [http.get(api("/reports"), () => HttpResponse.json(reports))];
+const notDone: DemoTest = {
+  ...blood,
+  visitId: "6",
+  test: "Vitamin D",
+  stage: "collected",
+  laboratory: "Reddington Lab",
+  orderedBy: "Dr. Adaeze Okafor",
+  collectedAt: daysAgo(12, 9, 5),
+  resultedAt: null,
+  values: [],
+  step: "not_done",
+  rejection: "The sample was damaged on the way to the lab. Please come back for a new one.",
+};
+
+const visits: Record<string, { hospital: string; at: string; doctor: string | null }> = {
+  "7": { hospital: "ABC Hospital", at: daysAgo(5), doctor: "Dr. Adaeze Okafor" },
+  "6": { hospital: "Reddington Lab", at: daysAgo(12), doctor: null },
+  "5": { hospital: "LUTH", at: daysAgo(40), doctor: "Dr. Tunde Bello" },
+  "4": { hospital: "LUTH", at: daysAgo(46), doctor: "Dr. Tunde Bello" },
+};
+
+const slug = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+const itemId = (test: DemoTest) => `${test.visitId}-${slug(test.test)}`;
+
+/** `PatientLabTestListItem`. */
+function labItem(test: DemoTest) {
+  const visit = visits[test.visitId] ?? { hospital: "ABC Hospital", at: daysAgo(5), doctor: null };
+  const lab = test.laboratory ?? visit.hospital;
+  const ready = test.stage === "ready";
+  return {
+    sqid: itemId(test),
+    test_info: { sqid: `test-${slug(test.test)}`, name: test.test, category: null },
+    facility_info: { name: lab, email: null, sqid: `lab-${slug(lab)}`, type: "laboratory" },
+    ordered_at: visit.at,
+    ordered_by: test.orderedBy ?? visit.doctor,
+    visit_info: { hospital: visit.hospital, date: visit.at },
+    current_step: test.step ?? (ready ? "result_ready" : "sample_collected"),
+    steps: [
+      { step: "ordered", at: visit.at },
+      { step: "received_by_lab", at: test.receivedAt },
+      { step: "sample_collected", at: test.collectedAt },
+      { step: "result_ready", at: test.resultedAt },
+    ],
+    rejection_reason: test.rejection ?? null,
+    result_info: ready
+      ? {
+          parameters_info: test.values.map((entry) => ({
+            name: entry.name,
+            unit: entry.unit,
+            value: entry.value,
+            ref_low: entry.low == null ? null : Number(entry.low),
+            ref_high: entry.high == null ? null : Number(entry.high),
+            ref_text: "",
+          })),
+          interpretation: null,
+          clinical_correlation: null,
+          comments: null,
+        }
+      : null,
+  };
+}
+
+/** The lab's extras, which the API doesn't serve yet. */
+const reportOf = (test: DemoTest) => ({
+  item: itemId(test),
+  specimen: test.specimen,
+  method: test.method,
+  about: test.about,
+  values: test.values,
+  qualitative: test.qualitative,
+  amendment: test.amendment,
+});
+
+const radiology = (name: string) => ({
+  name,
+  email: null,
+  sqid: `rad-${slug(name)}`,
+  type: "radiology",
+});
+
+/** `PatientScanListItem`s; ids match the pending scan records (patient-pending.ts). */
+const scans = [
+  {
+    sqid: "8-0",
+    scan_info: { sqid: "scan-echo", name: "Echocardiogram" },
+    facility_info: radiology("Reddington Hospital Radiology"),
+    ordered_at: daysAgo(0, 8, 30),
+    current_step: "image_collected",
+    // As staging sometimes sends: a step passed without a time.
+    steps: [
+      { step: "ordered", at: daysAgo(0, 8, 30) },
+      { step: "received", at: null },
+      { step: "image_collected", at: daysAgo(0, 10) },
+      { step: "result_ready", at: null },
+    ],
+    rejection_reason: null,
+    result_info: null,
+  },
+  {
+    sqid: "7-0",
+    scan_info: { sqid: "scan-cxr", name: "Chest X-ray (PA view)" },
+    facility_info: radiology("ABC Hospital Radiology"),
+    ordered_at: daysAgo(5, 8, 30),
+    current_step: "result_ready",
+    steps: [
+      { step: "ordered", at: daysAgo(5, 8, 30) },
+      { step: "received", at: daysAgo(5, 8, 45) },
+      { step: "image_collected", at: daysAgo(5, 9) },
+      { step: "result_ready", at: daysAgo(4, 11) },
+    ],
+    rejection_reason: null,
+    // Lists of text, as staging sends them.
+    result_info: {
+      findings: [
+        "The lungs are clear bilaterally with no focal consolidation, effusion or pneumothorax.",
+        "The cardiomediastinal silhouette is within normal limits. No bony abnormality is seen.",
+      ],
+      impression: [
+        "No acute cardiopulmonary abnormality. Heart size is within normal limits. Lungs are clear.",
+      ],
+      recommendation: ["No follow-up imaging needed."],
+      reporter_name: "Dr. Tunde Bello",
+      reporter_specialty: "Radiologist",
+      reported_at: daysAgo(4, 11),
+      attachments: [],
+    },
+  },
+  {
+    sqid: "4-0",
+    scan_info: { sqid: "scan-us", name: "Abdominal ultrasound" },
+    facility_info: radiology("LUTH Radiology"),
+    ordered_at: daysAgo(46, 9),
+    current_step: "result_ready",
+    steps: [
+      { step: "ordered", at: daysAgo(46, 9) },
+      { step: "received", at: daysAgo(46, 9, 20) },
+      { step: "image_collected", at: daysAgo(46, 10) },
+      { step: "result_ready", at: daysAgo(45) },
+    ],
+    rejection_reason: null,
+    result_info: {
+      findings:
+        "Both kidneys are normal in size and echotexture with no hydronephrosis or calculi. The bladder is well filled with a smooth wall.",
+      impression: "Normal kidneys and bladder. No stones or obstruction.",
+      recommendation: null,
+      reporter_name: "Dr. Kemi Lawal",
+      reporter_specialty: "Radiologist",
+      reported_at: daysAgo(45),
+      attachments: [],
+    },
+  },
+  {
+    sqid: "1-0",
+    scan_info: { sqid: "scan-echo-old", name: "Echocardiogram" },
+    facility_info: radiology("Reddington Hospital Radiology"),
+    ordered_at: daysAgo(1250, 9),
+    current_step: "result_ready",
+    steps: [
+      { step: "ordered", at: null },
+      { step: "received", at: null },
+      { step: "image_collected", at: null },
+      { step: "result_ready", at: daysAgo(1249) },
+    ],
+    rejection_reason: null,
+    result_info: {
+      findings: "Normal left ventricular size and function. No valve disease.",
+      impression: "Normal heart structure and function.",
+      recommendation: null,
+      reporter_name: "Dr. Femi Ade",
+      reporter_specialty: "Cardiologist",
+      reported_at: daysAgo(1249),
+      attachments: [],
+    },
+  },
+];
+
+const allTests: DemoTest[] = [...tests, notDone];
+
+const page = <T>(results: T[]) =>
+  HttpResponse.json({ count: results.length, next: null, previous: null, results });
+
+/**
+ * The demo scans list. NOTE: the radiologist's `/api/radiology/orders/items/:sqid` handler
+ * (mocks/radiologist.ts) is registered first and also matches `/mine`, so tests put this one first
+ * with `server.use`.
+ */
+export const patientScanListHandler = http.get(api("/api/radiology/orders/items/mine"), () =>
+  page(scans),
+);
+
+export const patientResultHandlers = [
+  http.get(api("/api/lab/test-order-items/mine"), () => page(allTests.map(labItem))),
+  patientScanListHandler,
+  http.get(api("/api/pending/patient/results/reports"), () =>
+    HttpResponse.json(allTests.map(reportOf)),
+  ),
+];

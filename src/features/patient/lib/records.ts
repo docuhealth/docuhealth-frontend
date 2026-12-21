@@ -2,50 +2,6 @@ import type { Appointment, Vitals, VisitSummary } from "@/features/patient/api/s
 
 // Working out the screens' views from the patient's visits, appointments and vitals.
 
-/** A diagnosis from a visit. TODO(api): no condition status; the latest diagnosed visit's counts as active. */
-export type Condition = {
-  id: string;
-  name: string;
-  at: string;
-  facility: string | null;
-  clinician: string | null;
-  active: boolean;
-};
-
-export function conditionsOf(visits: VisitSummary[]): Condition[] {
-  // The newest visit that recorded a diagnosis (a visit for a scan or a lab test may not).
-  const latest = visits.find((visit) => visit.diagnosis)?.id;
-  return visits.flatMap((visit) =>
-    visit.diagnosis
-      ? [
-          {
-            id: visit.id,
-            name: visit.diagnosis,
-            at: visit.at,
-            facility: visit.facility,
-            clinician: visit.clinician?.name ?? null,
-            active: visit.id === latest,
-          },
-        ]
-      : [],
-  );
-}
-
-/** Every scan ordered at a visit, newest first. */
-export function scansOf(visits: VisitSummary[]) {
-  return visits.flatMap((visit) =>
-    visit.scans.map((scan, index) => ({
-      id: `${visit.id}-${index}`,
-      visitId: visit.id,
-      name: scan.name,
-      status: scan.status,
-      at: visit.at,
-      facility: visit.facility,
-      orderedBy: visit.clinician?.name ?? null,
-    })),
-  );
-}
-
 /** The newest vital signs that have a reading for `pick`, and the one before it. */
 export function latestVitals(visits: VisitSummary[], pick: (vitals: Vitals) => unknown) {
   const readings = visits
@@ -127,6 +83,7 @@ const orderStatusLabels: Record<string, string> = {
   sample_collected: "Sample taken",
   image_collected: "Images taken",
   result_ready: "Ready",
+  result_pending: "Result pending",
   result_accepted_by_lab_admin: "Ready",
   result_accepted_by_doctor: "Reviewed",
   completed: "Final",
