@@ -160,12 +160,91 @@ describe("Notes on an admission", () => {
     });
   });
 
-  it("shows a care plan's problems with their goals and interventions", async () => {
+  it("shows a care plan's problems, goals and interventions, read only for the doctor", async () => {
     const { user } = renderWithRouter(<PatientNotes hin="5413702791337" kinds={["care-plan"]} />);
     const notes = await screen.findByRole("region", { name: "Notes" });
     await user.click(await within(notes).findByRole("button", { name: /Pressure area care/ }));
-    expect(within(notes).getByText("Problem: Risk of pressure sores")).toBeInTheDocument();
-    expect(within(notes).getByText(/Goal: Skin stays intact · In progress/)).toBeInTheDocument();
+    const problem = within(notes).getByRole("article");
+    expect(
+      within(problem).getByRole("heading", { name: "Risk of pressure sores" }),
+    ).toBeInTheDocument();
+    expect(within(problem).getByText("High priority")).toBeInTheDocument();
+    expect(within(problem).getByText("Skin stays intact")).toBeInTheDocument();
+    expect(within(problem).getByText("Every 2 hours")).toBeInTheDocument();
+    expect(within(notes).queryByRole("button", { name: "Edit plan" })).not.toBeInTheDocument();
+    expect(
+      within(problem).queryByRole("button", { name: /Problem actions/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lets the nurse evaluate a goal, mark an intervention done and add a goal", async () => {
+    const { user } = renderWithRouter(
+      <PatientNotes hin="5413702791337" kinds={["care-plan"]} editCarePlans />,
+    );
+    const notes = await screen.findByRole("region", { name: "Notes" });
+    await user.click(await within(notes).findByRole("button", { name: /Pressure area care/ }));
+
+    await user.click(
+      within(notes).getByRole("button", { name: "Goal actions: Skin stays intact" }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Evaluate" }));
+    let dialog = await screen.findByRole("dialog", { name: "Evaluate goal" });
+    await user.click(within(dialog).getByRole("button", { name: "Save evaluation" }));
+    expect(within(dialog).getByText("Choose how the goal is going.")).toBeInTheDocument();
+    expect(within(dialog).getByText("Write what you found.")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("radio", { name: "Improving" }));
+    await user.type(within(dialog).getByLabelText(/Note/), "Less redness today");
+    await user.click(within(dialog).getByRole("button", { name: "Save evaluation" }));
+    expect(await screen.findByText("The goal is evaluated.")).toBeInTheDocument();
+    expect(await within(notes).findByText("Improving")).toBeInTheDocument();
+
+    await user.click(
+      within(notes).getByRole("button", { name: "Goal actions: Skin stays intact" }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Evaluations" }));
+    dialog = await screen.findByRole("dialog", { name: "Evaluations" });
+    expect(await within(dialog).findByText("Less redness today")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await user.click(
+      within(notes).getByRole("button", { name: "Intervention actions: Turn every 2 hours" }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Mark done" }));
+    expect(await screen.findByText("The intervention is done.")).toBeInTheDocument();
+    expect(await within(notes).findByText("Done")).toBeInTheDocument();
+
+    await user.click(
+      within(notes).getByRole("button", { name: "Problem actions: Risk of pressure sores" }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Add goal" }));
+    dialog = await screen.findByRole("dialog", { name: "Add goal" });
+    await user.type(within(dialog).getByLabelText(/^Goal/), "Moves in bed without help");
+    await user.click(within(dialog).getByRole("button", { name: "Add" }));
+    expect(await screen.findByText("The goal is added.")).toBeInTheDocument();
+    expect(await within(notes).findByText("Moves in bed without help")).toBeInTheDocument();
+  });
+
+  it("stops the nurse changing a completed plan", async () => {
+    const { user } = renderWithRouter(
+      <PatientNotes hin="5413702791337" kinds={["care-plan"]} editCarePlans />,
+    );
+    const notes = await screen.findByRole("region", { name: "Notes" });
+    await user.click(await within(notes).findByRole("button", { name: /Pressure area care/ }));
+    await user.click(within(notes).getByRole("button", { name: "Edit plan" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit plan" });
+    await user.click(within(dialog).getByRole("combobox", { name: /Status/ }));
+    await pickOption("Completed");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("The care plan is updated.")).toBeInTheDocument();
+    expect(
+      await within(notes).findByText(
+        "This plan has finished, so it can’t be changed or evaluated.",
+      ),
+    ).toBeInTheDocument();
+    expect(within(notes).queryByRole("button", { name: "Edit plan" })).not.toBeInTheDocument();
+    expect(
+      within(notes).getByRole("button", { name: "Goal actions: Skin stays intact" }),
+    ).toBeInTheDocument();
   });
 
   it("lets the doctor write a progress note, every part of it", async () => {

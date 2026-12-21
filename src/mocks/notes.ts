@@ -1,25 +1,6 @@
 import { HttpResponse, http } from "msw";
 import { env } from "@/env";
 
-/** A care plan's problem as the API reads it back (`CarePlanProblemRead`), goals not yet evaluated. */
-function carePlanProblem(description: string, goals: string[], interventions: string[]) {
-  return {
-    sqid: `problem-${description.length}-${goals.length}`,
-    description,
-    status: "active",
-    goals: goals.map((goal) => ({
-      description: goal,
-      target: "",
-      timeframe: "",
-      status: "in_progress",
-    })),
-    interventions: interventions.map((step) => ({
-      description: step,
-      frequency: "",
-      status: "not_started",
-    })),
-  };
-}
 import { savedVitals, vitalsRefusal } from "@/mocks/vital-signs";
 
 // A patient's clinical notes and the staff's handovers, faked with the real API's paths and
@@ -40,6 +21,55 @@ const heritech = { sqid: "staff-3", firstname: "Heritech", lastname: "Riel", rol
 const ibrahim = { sqid: "staff-4", firstname: "Ibrahim", lastname: "Sani", role: "nurse" };
 
 type Row = Record<string, unknown> & { sqid: string; created_at: string };
+
+let carePlanPart = 0;
+const partId = (kind: string) => `${kind}-${++carePlanPart}`;
+
+type Goal = Record<string, unknown> & { sqid: string; status: string };
+type Intervention = Record<string, unknown> & { sqid: string; status: string };
+type Problem = Record<string, unknown> & {
+  sqid: string;
+  goals: Goal[];
+  interventions: Intervention[];
+};
+type Evaluation = Record<string, unknown> & { goal: string };
+
+const carePlanGoal = (goal: Record<string, unknown>): Goal => ({
+  target: "",
+  timeframe: "",
+  note: "",
+  ...goal,
+  sqid: partId("goal"),
+  status: "in_progress",
+  last_evaluated_at: null,
+  last_evaluated_by_info: null,
+});
+const carePlanIntervention = (step: Record<string, unknown>): Intervention => ({
+  frequency: "",
+  ...step,
+  sqid: partId("intervention"),
+  status: "not_started",
+});
+
+/** A care plan's problem as the API reads it back (`CarePlanProblemRead`), goals not yet evaluated. */
+function carePlanProblem(
+  problem: Record<string, unknown> & {
+    goals?: Record<string, unknown>[];
+    interventions?: Record<string, unknown>[];
+  },
+): Problem {
+  return {
+    priority: "",
+    ...problem,
+    sqid: partId("problem"),
+    status: "active",
+    goals: (problem.goals ?? []).map(carePlanGoal),
+    interventions: (problem.interventions ?? []).map(carePlanIntervention),
+  };
+}
+
+/** Goal evaluations, oldest first. */
+const evaluations: Evaluation[] = [];
 type Notes = Record<"admission" | "progress" | "case" | "care-plan" | "vitals" | "shared", Row[]>;
 
 const vitals = (sqid: string, hours: number, staff: object, extra: object = {}) => ({
@@ -121,7 +151,12 @@ function notesOf(hin: string): Notes {
         name: "Pressure area care",
         status: "active",
         problems: [
-          carePlanProblem("Risk of pressure sores", ["Skin stays intact"], ["Turn every 2 hours"]),
+          carePlanProblem({
+            description: "Risk of pressure sores",
+            priority: "high",
+            goals: [{ description: "Skin stays intact", timeframe: "Through the stay" }],
+            interventions: [{ description: "Turn every 2 hours", frequency: "q2h" }],
+          }),
         ],
       },
     ],
@@ -168,6 +203,37 @@ function page(rows: Row[], request: Request) {
 const required = (field: string) => ({ [field]: ["This field is required."] });
 
 const author = { sqid: "staff-3", firstname: "Heritech", lastname: "Riel", role: "nurse" };
+
+/** The first care plan, across every patient, that `match` picks. */
+function findPlan(match: (plan: Row) => boolean) {
+  for (const patient of notes.values()) {
+    const plan = patient["care-plan"].find(match);
+    if (plan) return plan;
+  }
+  return undefined;
+}
+
+/** The part of a care plan `pick` finds in one of its problems, with its plan. */
+function findPart<T>(pick: (problem: Problem) => T | undefined) {
+  for (const patient of notes.values()) {
+    for (const plan of patient["care-plan"]) {
+      for (const problem of plan.problems as Problem[]) {
+        const part = pick(problem);
+        if (part) return { plan, part };
+      }
+    }
+  }
+  return undefined;
+}
+
+/** A completed or ended plan refuses changes, with the API's message. */
+function frozenPlan(plan: Row) {
+  if (plan.status === "active" || plan.status === "on_hold") return null;
+  return HttpResponse.json(
+    { care_plan: "This care plan is completed or revoked and can no longer be changed." },
+    { status: 400 },
+  );
+}
 
 /** Handovers, as `DoctorHandoverRead` and the nurse's received and sent rows. */
 const patientInfo = {
@@ -334,16 +400,104 @@ export const noteHandlers = [
       staff_info: author,
       name: body.name,
       status: "active",
-      problems: body.problems.map((problem) =>
-        carePlanProblem(
-          problem.description,
-          (problem.goals ?? []).map((goal) => goal.description),
-          (problem.interventions ?? []).map((step) => step.description),
-        ),
-      ),
+      problems: body.problems.map(carePlanProblem),
     };
     notesOf(body.patient)["care-plan"].push(row);
     return HttpResponse.json(row, { status: 201 });
+  }),
+  http.patch(api("/api/records/care-plans/:sqid"), async ({ params, request }) => {
+    const plan = findPlan((row) => row.sqid === params.sqid);
+    if (!plan) return HttpResponse.json({ detail: "Not found." }, { status: 404 });
+    const frozen = frozenPlan(plan);
+    if (frozen) return frozen;
+    Object.assign(plan, await request.json(), { updated_at: new Date().toISOString() });
+    return HttpResponse.json(plan);
+  }),
+  http.post(api("/api/records/care-plans/:sqid/problems"), async ({ params, request }) => {
+    const plan = findPlan((row) => row.sqid === params.sqid);
+    if (!plan) return HttpResponse.json({ detail: "Not found." }, { status: 404 });
+    const frozen = frozenPlan(plan);
+    if (frozen) return frozen;
+    const body = (await request.json()) as Record<string, unknown>;
+    if (!body.description) return HttpResponse.json(required("description"), { status: 400 });
+    const problem = carePlanProblem(body);
+    (plan.problems as Problem[]).push(problem);
+    return HttpResponse.json(problem, { status: 201 });
+  }),
+  http.patch(api("/api/records/care-plans/problems/:sqid"), async ({ params, request }) => {
+    const found = findPart((problem) => (problem.sqid === params.sqid ? problem : undefined));
+    if (!found) return HttpResponse.json({ detail: "Not found." }, { status: 404 });
+    const frozen = frozenPlan(found.plan);
+    if (frozen) return frozen;
+    Object.assign(found.part, await request.json());
+    return HttpResponse.json(found.part);
+  }),
+  ...(["goals", "interventions"] as const).map((kind) =>
+    http.post(
+      api(`/api/records/care-plans/problems/:sqid/${kind}`),
+      async ({ params, request }) => {
+        const found = findPart((problem) => (problem.sqid === params.sqid ? problem : undefined));
+        if (!found) return HttpResponse.json({ detail: "Not found." }, { status: 404 });
+        const frozen = frozenPlan(found.plan);
+        if (frozen) return frozen;
+        const body = (await request.json()) as Record<string, unknown>;
+        if (!body.description) return HttpResponse.json(required("description"), { status: 400 });
+        const made = kind === "goals" ? carePlanGoal(body) : carePlanIntervention(body);
+        (found.part[kind] as Record<string, unknown>[]).push(made);
+        return HttpResponse.json(made, { status: 201 });
+      },
+    ),
+  ),
+  http.patch(api("/api/records/care-plans/goals/:sqid"), async ({ params, request }) => {
+    const found = findPart((problem) => problem.goals.find((goal) => goal.sqid === params.sqid));
+    if (!found) return HttpResponse.json({ detail: "Not found." }, { status: 404 });
+    const frozen = frozenPlan(found.plan);
+    if (frozen) return frozen;
+    // A goal's status changes only through an evaluation, as on the API.
+    const { status: _status, ...body } = (await request.json()) as Record<string, unknown>;
+    Object.assign(found.part, body);
+    return HttpResponse.json(found.part);
+  }),
+  http.patch(api("/api/records/care-plans/interventions/:sqid"), async ({ params, request }) => {
+    const found = findPart((problem) =>
+      problem.interventions.find((step) => step.sqid === params.sqid),
+    );
+    if (!found) return HttpResponse.json({ detail: "Not found." }, { status: 404 });
+    const frozen = frozenPlan(found.plan);
+    if (frozen) return frozen;
+    Object.assign(found.part, await request.json());
+    return HttpResponse.json(found.part);
+  }),
+  http.get(api("/api/records/care-plans/goals/:sqid/evaluations"), ({ params, request }) =>
+    HttpResponse.json(
+      page(evaluations.filter((entry) => entry.goal === params.sqid) as unknown as Row[], request),
+    ),
+  ),
+  http.post(api("/api/records/care-plans/goals/:sqid/evaluations"), async ({ params, request }) => {
+    const found = findPart((problem) => problem.goals.find((goal) => goal.sqid === params.sqid));
+    if (!found) return HttpResponse.json({ detail: "Not found." }, { status: 404 });
+    const frozen = frozenPlan(found.plan);
+    if (frozen) return frozen;
+    const body = (await request.json()) as { outcome?: string; action?: string; note?: string };
+    for (const field of ["outcome", "action", "note"] as const) {
+      if (!body[field]) return HttpResponse.json(required(field), { status: 400 });
+    }
+    const at = new Date().toISOString();
+    const entry: Evaluation = {
+      goal: String(params.sqid),
+      sqid: partId("evaluation"),
+      previous_status: found.part.status,
+      ...body,
+      evaluated_by_info: author,
+      evaluated_at: at,
+    };
+    evaluations.push(entry);
+    Object.assign(found.part, {
+      status: body.outcome,
+      last_evaluated_at: at,
+      last_evaluated_by_info: author,
+    });
+    return HttpResponse.json(entry, { status: 201 });
   }),
   http.get(api("/api/records/patients/:hin/vital-signs"), ({ params, request }) =>
     HttpResponse.json(page(notesOf(String(params.hin)).vitals, request)),

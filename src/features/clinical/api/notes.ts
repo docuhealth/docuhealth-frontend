@@ -32,6 +32,8 @@ type Note = {
   sections: { label: string; text: string }[];
   /** The admission it was written for, when the API says. */
   admissionId: string | null;
+  /** A care plan's problems, goals and interventions, which its view shows and acts on. */
+  carePlan?: CarePlan;
 };
 
 export type NotePage = { total: number; items: Note[] };
@@ -144,25 +146,61 @@ const caseNote = z
     ]),
   }));
 
-/** A goal's or intervention's status, in words: "in_progress" → "In progress". */
-const statusWord = (status: string | null | undefined) => (status ? sentence(status) : null);
+const carePlanGoal = z
+  .object({
+    sqid: z.string(),
+    description: text,
+    target: optionalText,
+    timeframe: optionalText,
+    note: optionalText,
+    status: optionalText,
+    last_evaluated_at: dateTime.nullish().catch(null),
+    last_evaluated_by_info: personSchema.catch(null),
+  })
+  .transform((goal) => ({
+    id: goal.sqid,
+    description: goal.description,
+    target: goal.target ?? null,
+    timeframe: goal.timeframe ?? null,
+    note: goal.note ?? null,
+    status: goal.status ?? "in_progress",
+    lastEvaluatedAt: goal.last_evaluated_at ?? null,
+    lastEvaluatedBy: goal.last_evaluated_by_info,
+  }));
 
-const carePlanGoal = z.object({
-  description: text,
-  target: optionalText,
-  timeframe: optionalText,
-  status: optionalText,
-});
-const carePlanIntervention = z.object({
-  description: text,
-  frequency: optionalText,
-  status: optionalText,
-});
+const carePlanIntervention = z
+  .object({
+    sqid: z.string(),
+    description: text,
+    frequency: optionalText,
+    status: optionalText,
+  })
+  .transform((step) => ({
+    id: step.sqid,
+    description: step.description,
+    frequency: step.frequency ?? null,
+    status: step.status ?? "not_started",
+  }));
 
-/**
- * `CarePlanRead`: a named plan with its status, and its problems, each with goals and
- * interventions. On the notes list, each problem is a section, its goals and interventions lines.
- */
+const carePlanProblem = z
+  .object({
+    sqid: z.string(),
+    description: text,
+    priority: optionalText,
+    status: optionalText,
+    goals: z.array(carePlanGoal).catch([]),
+    interventions: z.array(carePlanIntervention).catch([]),
+  })
+  .transform((problem) => ({
+    id: problem.sqid,
+    description: problem.description,
+    priority: problem.priority ?? null,
+    status: problem.status ?? "active",
+    goals: problem.goals,
+    interventions: problem.interventions,
+  }));
+
+/** `CarePlanRead`: a named plan with its status, and its problems with goals and interventions. */
 const carePlan = z
   .object({
     sqid: z.string(),
@@ -170,16 +208,7 @@ const carePlan = z
     staff_info: personSchema,
     name: optionalText,
     status: optionalText,
-    problems: z
-      .array(
-        z.object({
-          description: text,
-          status: optionalText,
-          goals: z.array(carePlanGoal).catch([]),
-          interventions: z.array(carePlanIntervention).catch([]),
-        }),
-      )
-      .catch([]),
+    problems: z.array(carePlanProblem).catch([]),
   })
   .transform((plan): Note => ({
     id: plan.sqid,
@@ -187,33 +216,24 @@ const carePlan = z
     at: plan.created_at,
     by: plan.staff_info,
     admissionId: null,
-    sections: sections([
-      ["Status", statusWord(plan.status)],
-      ...plan.problems.map((problem): [string, string] => [
-        `Problem: ${problem.description}${problem.status === "resolved" ? " (resolved)" : ""}`,
-        [
-          ...problem.goals.map((goal) =>
-            [
-              `Goal: ${goal.description}`,
-              [goal.target, goal.timeframe].filter(Boolean).join(", ") || null,
-              statusWord(goal.status),
-            ]
-              .filter(Boolean)
-              .join(" · "),
-          ),
-          ...problem.interventions.map((step) =>
-            [
-              `Intervention: ${step.description}`,
-              step.frequency?.toUpperCase(),
-              statusWord(step.status),
-            ]
-              .filter(Boolean)
-              .join(" · "),
-          ),
-        ].join("\n") || "No goals or interventions yet.",
-      ]),
-    ]),
+    sections: [],
+    carePlan: {
+      id: plan.sqid,
+      name: plan.name ?? "Care plan",
+      status: plan.status ?? "active",
+      problems: plan.problems,
+    },
   }));
+
+export type CarePlan = {
+  id: string;
+  name: string;
+  status: string;
+  problems: z.output<typeof carePlanProblem>[];
+};
+export type CarePlanProblem = CarePlan["problems"][number];
+export type CarePlanGoal = CarePlanProblem["goals"][number];
+export type CarePlanIntervention = CarePlanProblem["interventions"][number];
 
 const vitalsRecord = z
   .object({ sqid: z.string(), staff_info: personSchema })

@@ -15,6 +15,7 @@ import {
   noteKindLabels,
   patientNotesQuery,
 } from "@/features/clinical/api/notes";
+import { CarePlanView } from "@/features/clinical/components/care-plan-view";
 import { formatDayAndTime } from "@/lib/format";
 import { EmptyState } from "@/components/empty-state";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
@@ -34,9 +35,19 @@ function failure(error: unknown) {
 
 /**
  * The patient's notes of one kind at a time (`kinds` are the ones this dashboard offers), newest
- * first; each opens to show what was written.
+ * first; each opens to show what was written. A care plan opens to its problems, goals and
+ * interventions, which the nurse can change (`editCarePlans`).
  */
-export function PatientNotes({ hin, kinds }: { hin: string; kinds: readonly NoteKind[] }) {
+export function PatientNotes({
+  hin,
+  kinds,
+  editCarePlans = false,
+}: {
+  hin: string;
+  kinds: readonly NoteKind[];
+  /** The nurse can change care plans and evaluate their goals. */
+  editCarePlans?: boolean;
+}) {
   const [kind, setKind] = useState<NoteKind>(kinds[0] ?? "admission");
   const [page, setPage] = useState(1);
   const { data, error } = useQuery(patientNotesQuery(hin, kind, page));
@@ -86,7 +97,9 @@ export function PatientNotes({ hin, kinds }: { hin: string; kinds: readonly Note
                   </span>
                 </AccordionTrigger>
                 <AccordionContent>
-                  {note.sections.length === 0 ? (
+                  {note.carePlan ? (
+                    <CarePlanView plan={note.carePlan} editable={editCarePlans} />
+                  ) : note.sections.length === 0 ? (
                     <p className="pb-2 type-body-sm-regular text-fg-caption">Nothing written.</p>
                   ) : (
                     <dl className="flex flex-col divide-y rounded-lg border">

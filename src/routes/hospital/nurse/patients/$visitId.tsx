@@ -67,6 +67,7 @@ function VisitPage() {
                     hin={visit.patient.hin}
                     // As in v1, with the encounter notes the doctors share with the nurses.
                     kinds={["admission", "shared", "case", "care-plan", "vitals", "progress"]}
+                    editCarePlans
                   />
                 ),
               },
