@@ -1,5 +1,25 @@
 import { HttpResponse, http } from "msw";
 import { env } from "@/env";
+
+/** A care plan's problem as the API reads it back (`CarePlanProblemRead`), goals not yet evaluated. */
+function carePlanProblem(description: string, goals: string[], interventions: string[]) {
+  return {
+    sqid: `problem-${description.length}-${goals.length}`,
+    description,
+    status: "active",
+    goals: goals.map((goal) => ({
+      description: goal,
+      target: "",
+      timeframe: "",
+      status: "in_progress",
+    })),
+    interventions: interventions.map((step) => ({
+      description: step,
+      frequency: "",
+      status: "not_started",
+    })),
+  };
+}
 import { savedVitals, vitalsRefusal } from "@/mocks/vital-signs";
 
 // A patient's clinical notes and the staff's handovers, faked with the real API's paths and
@@ -98,10 +118,11 @@ function notesOf(hin: string): Notes {
         sqid: id("care-plan", 1),
         created_at: hoursAgo(20),
         staff_info: heritech,
-        problem: "Risk of pressure sores",
-        goals: ["Skin stays intact"],
-        intervention: ["Turn every 2 hours"],
-        evaluation: [],
+        name: "Pressure area care",
+        status: "active",
+        problems: [
+          carePlanProblem("Risk of pressure sores", ["Skin stays intact"], ["Turn every 2 hours"]),
+        ],
       },
     ],
     vitals: [
@@ -289,15 +310,37 @@ export const noteHandlers = [
     HttpResponse.json(page(notesOf(String(params.hin))["care-plan"], request)),
   ),
   http.post(api("/api/records/care-plans"), async ({ request }) => {
-    const body = (await request.json()) as Record<string, unknown> & { patient: string };
+    const body = (await request.json()) as {
+      patient: string;
+      admission?: string;
+      name?: string;
+      problems?: {
+        description: string;
+        goals?: { description: string }[];
+        interventions?: { description: string }[];
+      }[];
+    } & Record<string, unknown>;
+    // The old shape is refused, as on the API since the care plan rework.
+    const old = ["problem", "goals", "intervention", "evaluation"].find((field) => field in body);
+    if (old) return HttpResponse.json({ [old]: `Invalid field: ${old}` }, { status: 400 });
     if (!body.patient || !body.admission) {
       return HttpResponse.json(required(body.patient ? "admission" : "patient"), { status: 400 });
     }
+    if (!body.name) return HttpResponse.json(required("name"), { status: 400 });
+    if (!body.problems?.length) return HttpResponse.json(required("problems"), { status: 400 });
     const row = {
-      ...body,
       sqid: `care-plan-${Date.now()}`,
       created_at: new Date().toISOString(),
       staff_info: author,
+      name: body.name,
+      status: "active",
+      problems: body.problems.map((problem) =>
+        carePlanProblem(
+          problem.description,
+          (problem.goals ?? []).map((goal) => goal.description),
+          (problem.interventions ?? []).map((step) => step.description),
+        ),
+      ),
     };
     notesOf(body.patient)["care-plan"].push(row);
     return HttpResponse.json(row, { status: 201 });

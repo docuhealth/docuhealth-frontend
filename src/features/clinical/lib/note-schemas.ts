@@ -59,37 +59,6 @@ export const textNotes = {
       },
     ],
   },
-  "care-plan": {
-    title: "New care plan",
-    description: "The nursing problem and how it’s being handled, for",
-    done: "The care plan is saved.",
-    fields: [
-      {
-        name: "problem",
-        label: "Problem",
-        placeholder: "e.g. Risk of pressure sores",
-        required: true,
-      },
-      {
-        name: "goals",
-        label: "Goals",
-        placeholder: "e.g. Skin stays intact through the stay",
-        list: true,
-      },
-      {
-        name: "intervention",
-        label: "Intervention",
-        placeholder: "e.g. Turn every 2 hours",
-        list: true,
-      },
-      {
-        name: "evaluation",
-        label: "Evaluation",
-        placeholder: "e.g. No redness on day 3",
-        list: true,
-      },
-    ],
-  },
   progress: {
     title: "New progress note",
     description: "Today’s review (SOAP) of",
@@ -159,3 +128,19 @@ export const recordVitalsSchema = z.object({
   notes: z.string().trim(),
 });
 export type RecordVitalsValues = z.infer<typeof recordVitalsSchema>;
+
+/** One problem on a new care plan: what it is, and its goals and interventions, one per line. */
+const carePlanProblemSchema = z.object({
+  description: z.string().trim().min(1, "Describe the problem."),
+  goals: z.string(),
+  interventions: z.string(),
+});
+
+/** A new care plan: its name and at least one problem. */
+export const carePlanFormSchema = z.object({
+  name: z.string().trim().min(1, "Give the plan a name.").max(200),
+  problems: z.array(carePlanProblemSchema).min(1),
+});
+export type CarePlanFormValues = z.infer<typeof carePlanFormSchema>;
+
+export const emptyCarePlanProblem = { description: "", goals: "", interventions: "" };

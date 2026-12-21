@@ -144,27 +144,74 @@ const caseNote = z
     ]),
   }));
 
+/** A goal's or intervention's status, in words: "in_progress" → "In progress". */
+const statusWord = (status: string | null | undefined) => (status ? sentence(status) : null);
+
+const carePlanGoal = z.object({
+  description: text,
+  target: optionalText,
+  timeframe: optionalText,
+  status: optionalText,
+});
+const carePlanIntervention = z.object({
+  description: text,
+  frequency: optionalText,
+  status: optionalText,
+});
+
+/**
+ * `CarePlanRead`: a named plan with its status, and its problems, each with goals and
+ * interventions. On the notes list, each problem is a section, its goals and interventions lines.
+ */
 const carePlan = z
   .object({
     sqid: z.string(),
     created_at: dateTime,
     staff_info: personSchema,
-    problem: optionalText,
-    goals: lines,
-    intervention: lines,
-    evaluation: lines,
+    name: optionalText,
+    status: optionalText,
+    problems: z
+      .array(
+        z.object({
+          description: text,
+          status: optionalText,
+          goals: z.array(carePlanGoal).catch([]),
+          interventions: z.array(carePlanIntervention).catch([]),
+        }),
+      )
+      .catch([]),
   })
   .transform((plan): Note => ({
     id: plan.sqid,
-    title: plan.problem ?? "Care plan",
+    title: plan.name ?? "Care plan",
     at: plan.created_at,
     by: plan.staff_info,
     admissionId: null,
     sections: sections([
-      ["Problem", plan.problem],
-      ["Goals", plan.goals],
-      ["Intervention", plan.intervention],
-      ["Evaluation", plan.evaluation],
+      ["Status", statusWord(plan.status)],
+      ...plan.problems.map((problem): [string, string] => [
+        `Problem: ${problem.description}${problem.status === "resolved" ? " (resolved)" : ""}`,
+        [
+          ...problem.goals.map((goal) =>
+            [
+              `Goal: ${goal.description}`,
+              [goal.target, goal.timeframe].filter(Boolean).join(", ") || null,
+              statusWord(goal.status),
+            ]
+              .filter(Boolean)
+              .join(" · "),
+          ),
+          ...problem.interventions.map((step) =>
+            [
+              `Intervention: ${step.description}`,
+              step.frequency?.toUpperCase(),
+              statusWord(step.status),
+            ]
+              .filter(Boolean)
+              .join(" · "),
+          ),
+        ].join("\n") || "No goals or interventions yet.",
+      ]),
     ]),
   }));
 

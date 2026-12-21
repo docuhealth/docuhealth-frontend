@@ -3,7 +3,12 @@ import { z } from "zod";
 import { request } from "@/lib/api";
 import { toVitalSignsWrite, type VitalsFormValues } from "@/lib/vitals-form";
 import { clinicalKeys } from "@/features/clinical/api/queries";
-import type { Mobility, Nutrition, TextNoteKind } from "@/features/clinical/lib/note-schemas";
+import type {
+  CarePlanFormValues,
+  Mobility,
+  Nutrition,
+  TextNoteKind,
+} from "@/features/clinical/lib/note-schemas";
 
 // What the doctor and the nurse write on an admission: the nurse's admission note, case notes,
 // care plans and vital signs, and the doctor's progress notes. Each refreshes the patient's
@@ -74,18 +79,6 @@ const textNoteWrites: Record<
       follow_up: linesOf(value("followUp")),
     },
   }),
-  // TODO(api): goals, intervention and evaluation are untyped; they're sent as lists, as v1 did.
-  "care-plan": ({ hin, admissionId }, value) => ({
-    url: "/api/records/care-plans",
-    data: {
-      patient: hin,
-      admission: admissionId,
-      problem: value("problem"),
-      goals: linesOf(value("goals")),
-      intervention: linesOf(value("intervention")),
-      evaluation: linesOf(value("evaluation")),
-    },
-  }),
   progress: ({ hin, admissionId }, value) => ({
     url: "/api/records/progress-notes",
     data: {
@@ -99,13 +92,38 @@ const textNoteWrites: Record<
   }),
 };
 
-/** A case note, care plan or progress note, from its form's boxes. */
+/** A case note or progress note, from its form's boxes. */
 export function useWriteTextNote(kind: TextNoteKind) {
   return useMutation({
     mutationFn: ({ values, ...ref }: AdmissionRef & { values: Record<string, string> }) => {
       const { url, data } = textNoteWrites[kind](ref, (name) => values[name]?.trim() ?? "");
       return request(anyResponse, { method: "POST", url, data });
     },
+    onSuccess: useNotesChanged(),
+  });
+}
+
+/**
+ * A new care plan on an admission: its name, and each problem with its goals and interventions
+ * (typed one per line). Goals start "in progress": they change only when a nurse evaluates them.
+ */
+export function useWriteCarePlan() {
+  return useMutation({
+    mutationFn: ({ hin, admissionId, plan }: AdmissionRef & { plan: CarePlanFormValues }) =>
+      request(anyResponse, {
+        method: "POST",
+        url: "/api/records/care-plans",
+        data: {
+          patient: hin,
+          admission: admissionId,
+          name: plan.name.trim(),
+          problems: plan.problems.map((problem) => ({
+            description: problem.description.trim(),
+            goals: linesOf(problem.goals).map((description) => ({ description })),
+            interventions: linesOf(problem.interventions).map((description) => ({ description })),
+          })),
+        },
+      }),
     onSuccess: useNotesChanged(),
   });
 }

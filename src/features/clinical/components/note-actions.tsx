@@ -14,6 +14,7 @@ import { ListSkeleton } from "@/components/dashboard/skeletons";
 import { EmptyState } from "@/components/empty-state";
 import { AdmissionNotePrompt } from "@/features/clinical/components/admission-note-prompt";
 import { HandoverDialog } from "@/features/clinical/components/handover-dialog";
+import { CarePlanDialog } from "@/features/clinical/components/care-plan-dialog";
 import {
   AdmissionNoteDialog,
   RecordVitalsDialog,
@@ -146,7 +147,12 @@ export function NoteActions({
         onOpenChange={toggle("vitals")}
         target={target}
       />
-      {(["case", "care-plan", "progress"] as const).map((kind) => (
+      <CarePlanDialog
+        open={dialog === "care-plan"}
+        onOpenChange={toggle("care-plan")}
+        target={target}
+      />
+      {(["case", "progress"] as const).map((kind) => (
         <TextNoteDialog
           key={kind}
           kind={kind}

@@ -119,6 +119,55 @@ describe("Notes on an admission", () => {
     expect(within(notes).getByText("Gave ondansetron")).toBeInTheDocument();
   });
 
+  it("lets the nurse write a care plan with its problems, goals and interventions", async () => {
+    let sent: unknown;
+    server.use(
+      http.post(`${env.VITE_API_URL}/api/records/care-plans`, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    const { user } = renderWithRouter(
+      <Admission staff="nurse" visitId="admission-2" kinds={["care-plan"]} />,
+    );
+    await user.click(await screen.findByRole("button", { name: /Notes/ }));
+    await user.click(await screen.findByRole("menuitem", { name: "Care plan" }));
+    const dialog = await screen.findByRole("dialog", { name: "New care plan" });
+    await user.click(within(dialog).getByRole("button", { name: "Save plan" }));
+    expect(await within(dialog).findByText("Give the plan a name.")).toBeInTheDocument();
+    expect(within(dialog).getByText("Describe the problem.")).toBeInTheDocument();
+
+    await user.type(within(dialog).getByLabelText(/Plan name/), "Pressure area care");
+    await user.type(within(dialog).getByLabelText(/^Problem/), "Risk of pressure sores");
+    await user.type(within(dialog).getByLabelText("Goals"), "Skin stays intact\nNo redness");
+    await user.type(within(dialog).getByLabelText("Interventions"), "Turn every 2 hours");
+    await user.click(within(dialog).getByRole("button", { name: "Add another problem" }));
+    await user.type(within(dialog).getAllByLabelText(/^Problem/)[1]!, "Poor appetite");
+    await user.click(within(dialog).getByRole("button", { name: "Save plan" }));
+    expect(await screen.findByText("The care plan is saved.")).toBeInTheDocument();
+    expect(sent).toEqual({
+      patient: expect.any(String),
+      admission: "admission-2",
+      name: "Pressure area care",
+      problems: [
+        {
+          description: "Risk of pressure sores",
+          goals: [{ description: "Skin stays intact" }, { description: "No redness" }],
+          interventions: [{ description: "Turn every 2 hours" }],
+        },
+        { description: "Poor appetite", goals: [], interventions: [] },
+      ],
+    });
+  });
+
+  it("shows a care plan's problems with their goals and interventions", async () => {
+    const { user } = renderWithRouter(<PatientNotes hin="5413702791337" kinds={["care-plan"]} />);
+    const notes = await screen.findByRole("region", { name: "Notes" });
+    await user.click(await within(notes).findByRole("button", { name: /Pressure area care/ }));
+    expect(within(notes).getByText("Problem: Risk of pressure sores")).toBeInTheDocument();
+    expect(within(notes).getByText(/Goal: Skin stays intact · In progress/)).toBeInTheDocument();
+  });
+
   it("lets the doctor write a progress note, every part of it", async () => {
     const { user } = renderWithRouter(
       <Admission staff="doctor" visitId="admission-2" kinds={["progress"]} />,
