@@ -234,6 +234,7 @@ const recordTypeLabels: Record<string, string> = {
   seizure_event_log: "Seizure event",
   vital_signs: "Vital signs",
   soap_note: "Encounter note",
+  encounter_diagnosis: "Diagnosis",
 };
 
 /** Keys a record carries that aren't for reading (ids, links, nested people and patients). */

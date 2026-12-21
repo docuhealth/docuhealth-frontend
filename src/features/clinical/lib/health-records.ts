@@ -210,3 +210,13 @@ export function recordValues({ kind, row }: AnyRecord): Record<string, string | 
       return { genotype: row.value, test_source: row.source ?? null };
   }
 }
+
+/** The doctor's diagnosis: for a condition already on the list its name is that condition's. */
+export const diagnosisFields = (forCondition: boolean): FormField[] => [
+  ...(forCondition
+    ? []
+    : [{ name: "name", label: "Diagnosis", placeholder: "e.g. Malaria", required: true }]),
+  { name: "severity", label: "Severity", kind: "select", options: severityLabels },
+  { name: "body_site", label: "Body site", placeholder: "e.g. Left knee" },
+  { name: "notes", label: "Notes", kind: "textarea" },
+];

@@ -1,4 +1,4 @@
-import { PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon, StethoscopeIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { useState } from "react";
@@ -10,8 +10,10 @@ import {
   type HealthRecordKind,
   healthRecordsQuery,
   type RecordVisit,
+  type StaffCondition,
   useSaveHealthRecord,
 } from "@/features/clinical/api/health-records";
+import { DiagnosisDialog } from "@/features/clinical/components/diagnosis-dialog";
 import { FieldsDialog } from "@/features/clinical/components/fields-dialog";
 import { HealthRecordRow } from "@/features/clinical/components/health-record-row";
 import {
@@ -38,7 +40,7 @@ function failure(error: unknown) {
 
 /**
  * One kind of the patient's health record during the visit: its rows, newest first, with Add.
- * A nurse's entry waits for a doctor to confirm it.
+ * A nurse's entry waits for a doctor to confirm it. On conditions the doctor can also diagnose.
  */
 export function HealthRecordSection({
   hin,
@@ -56,6 +58,9 @@ export function HealthRecordSection({
   const save = useSaveHealthRecord(hin, kind, visit);
   // Adding (null id) or correcting a row, when the form is open.
   const [editing, setEditing] = useState<{ record: AnyRecord | null } | null>(null);
+  // The doctor diagnoses a condition on the list, or a new one (null).
+  const canDiagnose = kind === "conditions" && staff === "doctor";
+  const [diagnosing, setDiagnosing] = useState<{ condition: StaffCondition | null } | null>(null);
 
   function run(request: Parameters<typeof save.mutate>[0], done: string, close = false) {
     save.mutate(request, {
@@ -74,16 +79,28 @@ export function HealthRecordSection({
     >
       <div className="flex items-center justify-between gap-3 border-b pb-3">
         <h3 className="type-h5">{config.title}</h3>
-        <Button
-          type="button"
-          variant="outline"
-          className="h-9 px-3 type-body-sm-medium text-primary"
-          aria-label={`Add ${config.one}`}
-          onClick={() => setEditing({ record: null })}
-        >
-          <PlusIcon data-icon="inline-start" />
-          Add
-        </Button>
+        <div className="flex gap-2">
+          {canDiagnose && (
+            <Button
+              type="button"
+              className="h-9 px-3 type-body-sm-medium"
+              onClick={() => setDiagnosing({ condition: null })}
+            >
+              <StethoscopeIcon data-icon="inline-start" />
+              Diagnose
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            className="h-9 px-3 type-body-sm-medium text-primary"
+            aria-label={`Add ${config.one}`}
+            onClick={() => setEditing({ record: null })}
+          >
+            <PlusIcon data-icon="inline-start" />
+            Add
+          </Button>
+        </div>
       </div>
       {error ? (
         <EmptyState compact description={failure(error)} />
@@ -101,6 +118,16 @@ export function HealthRecordSection({
                 record={record}
                 staff={staff}
                 onCorrect={() => setEditing({ record })}
+                extraItems={
+                  canDiagnose && row.verification !== "refuted"
+                    ? [
+                        {
+                          label: "Diagnose",
+                          onSelect: () => setDiagnosing({ condition: row as StaffCondition }),
+                        },
+                      ]
+                    : []
+                }
                 onReview={(review) =>
                   run({ id: row.id, review }, `The ${config.one} is ${reviewDone[review]}.`)
                 }
@@ -110,6 +137,14 @@ export function HealthRecordSection({
         </ul>
       )}
 
+      {canDiagnose && (
+        <DiagnosisDialog
+          visit={visit}
+          open={!!diagnosing}
+          condition={diagnosing?.condition ?? null}
+          onClose={() => setDiagnosing(null)}
+        />
+      )}
       <FieldsDialog
         open={!!editing}
         onOpenChange={(open) => !open && setEditing(null)}

@@ -87,3 +87,21 @@ export function useSaveHealthRecord(hin: string, kind: HealthRecordKind, visit: 
     onSuccess: () => queryClient.invalidateQueries({ queryKey: healthRecordKeys(hin) }),
   });
 }
+
+/**
+ * The doctor's diagnosis in this visit: filed as a record against the visit (the patient doesn't
+ * see it), and it confirms the patient's condition (`condition`), or adds a confirmed one.
+ */
+export function useRecordDiagnosis(visit: RecordVisit) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: Record<string, string | null>) =>
+      request(anyResponse, {
+        method: "POST",
+        url: "/api/records/encounter-diagnoses",
+        data: { ...visitParams(visit), ...data },
+      }),
+    // Its condition, and the visit's records.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: clinicalKeys.all }),
+  });
+}

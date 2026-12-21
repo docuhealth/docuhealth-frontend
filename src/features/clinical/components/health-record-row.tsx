@@ -1,6 +1,6 @@
 import { StatusPill } from "@/components/dashboard/status-pill";
 import type { HealthRecordKind } from "@/features/clinical/api/health-records";
-import { RowMenu } from "@/features/clinical/components/row-menu";
+import { RowMenu, type RowMenuItem } from "@/features/clinical/components/row-menu";
 import {
   type AnyRecord,
   healthRecordKinds,
@@ -23,11 +23,14 @@ export function HealthRecordRow({
   staff,
   onCorrect,
   onReview,
+  extraItems = [],
 }: {
   record: AnyRecord;
   staff: "doctor" | "nurse";
   onCorrect: () => void;
   onReview: (review: Review) => void;
+  /** More actions for this kind, first in the menu (the doctor's Diagnose). */
+  extraItems?: RowMenuItem[];
 }) {
   const { row, kind } = record;
   const { title, details } = recordSummary(record);
@@ -66,6 +69,7 @@ export function HealthRecordRow({
       <RowMenu
         label={`Actions: ${title}`}
         items={[
+          ...extraItems,
           ...reviews.map(([value, label]) => ({ label, onSelect: () => onReview(value) })),
           ...(canCorrect ? [{ label: "Correct", onSelect: onCorrect }] : []),
         ]}

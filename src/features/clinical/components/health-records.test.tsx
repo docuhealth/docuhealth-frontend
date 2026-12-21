@@ -99,6 +99,55 @@ describe("The health record during a visit", () => {
     expect(screen.getByRole("menuitem", { name: "Correct" })).toBeInTheDocument();
   });
 
+  it("lets the doctor diagnose a condition on the list, or a new one", async () => {
+    const sent: unknown[] = [];
+    server.use(
+      http.post(`${env.VITE_API_URL}/api/records/encounter-diagnoses`, async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    const visit = { kind: "check_in", id: "checkin-1" } as const;
+    const { user } = renderWithRouter(
+      <HealthRecordsPanel hin={HIN} visit={visit} staff="doctor" />,
+    );
+    const conditions = await screen.findByRole("region", { name: "Conditions" });
+    await user.click(await within(conditions).findByRole("button", { name: "Actions: Asthma" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Diagnose" }));
+    let dialog = await screen.findByRole("dialog", { name: "Diagnose Asthma" });
+    expect(within(dialog).queryByLabelText(/^Diagnosis/)).not.toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText(/Notes/), "Wheeze on exertion");
+    await user.click(within(dialog).getByRole("button", { name: "Save diagnosis" }));
+    expect(await screen.findByText("The diagnosis is saved.")).toBeInTheDocument();
+
+    await user.click(within(conditions).getByRole("button", { name: "Diagnose" }));
+    dialog = await screen.findByRole("dialog", { name: "Diagnose" });
+    await user.click(within(dialog).getByRole("button", { name: "Save diagnosis" }));
+    expect(within(dialog).getByText("Enter the diagnosis.")).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText(/^Diagnosis/), "Malaria");
+    await user.click(within(dialog).getByRole("button", { name: "Save diagnosis" }));
+    await screen.findByText("The diagnosis is saved.");
+
+    expect(sent).toEqual([
+      {
+        check_in: "checkin-1",
+        condition: expect.any(String),
+        name: "Asthma",
+        severity: "mild",
+        body_site: "",
+        notes: "Wheeze on exertion",
+      },
+      { check_in: "checkin-1", name: "Malaria", body_site: "", notes: "" },
+    ]);
+  });
+
+  it("doesn't offer the nurse a diagnosis", async () => {
+    renderWithRouter(<HealthRecordsPanel hin={HIN} visit={admission} staff="nurse" />);
+    const conditions = await screen.findByRole("region", { name: "Conditions" });
+    await within(conditions).findByText("Asthma");
+    expect(within(conditions).queryByRole("button", { name: "Diagnose" })).not.toBeInTheDocument();
+  });
+
   it("says why when the records can't be read outside an open visit", async () => {
     server.use(
       http.get(`${env.VITE_API_URL}/api/patients/:hin/:kind`, () =>

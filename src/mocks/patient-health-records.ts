@@ -304,6 +304,58 @@ function current<T extends { verification_status: string; created_at: string }>(
 let uploads = 0;
 
 export const patientHealthRecordHandlers = [
+  // The doctor's diagnosis: it confirms the condition named, or adds a confirmed one.
+  http.post(api("/api/records/encounter-diagnoses"), async ({ request }) => {
+    const body = (await request.json()) as Record<string, unknown>;
+    const refused = staffRefusal(body);
+    if (refused) return refused;
+    if (!body.name) {
+      return HttpResponse.json({ name: ["This field is required."] }, { status: 400 });
+    }
+    const at = new Date().toISOString();
+    const rows = staffRows.conditions!;
+    let found = body.condition ? rows.find((item) => item.sqid === body.condition) : undefined;
+    if (body.condition && !found) {
+      return HttpResponse.json({ condition: ["Not on this patient's list."] }, { status: 400 });
+    }
+    if (found) {
+      Object.assign(found, { verification_status: "confirmed", verified_at: at });
+    } else {
+      found = {
+        ...row({ sqid: `conditions-${Date.now()}`, created_at: at }),
+        recorded_by_info: doctor,
+        can_edit: false,
+        name: body.name,
+        severity: body.severity ?? "",
+        body_site: body.body_site ?? "",
+        notes: body.notes ?? "",
+        clinical_status: "active",
+        onset_date: null,
+        abatement_date: null,
+      };
+      rows.push(found);
+    }
+    return HttpResponse.json(
+      {
+        sqid: `diagnosis-${Date.now()}`,
+        created_at: at,
+        name: body.name,
+        code: "",
+        code_system: "",
+        severity: body.severity ?? "",
+        body_site: body.body_site ?? "",
+        notes: body.notes ?? "",
+        staff_info: doctor,
+        condition_info: {
+          sqid: found.sqid,
+          name: found.name,
+          clinical_status: found.clinical_status,
+          verification_status: "confirmed",
+        },
+      },
+      { status: 201 },
+    );
+  }),
   // The nurse's and doctor's reads and writes during a visit.
   http.get(api("/api/patients/:hin/:kind"), ({ params, request }) => {
     const rows = staffRows[String(params.kind)];
