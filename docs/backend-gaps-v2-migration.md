@@ -667,3 +667,48 @@ result pending until accepted; the timeline, a visit's records, the facilities a
    the patient's "Dispensed by" stays pending demo data.
 7. **A facility's photo.** `facilities/mine` has the address but no photo; the web uses the
    bookable hospital's photo when there is one, else the initials.
+
+### Proxy grants, results and sharing handoff (20 Dec), with the mobile team's findings
+
+The mobile team tested this handoff on staging; the web shares these points, since it calls the
+same endpoints. Points that only concern the mobile app aren't repeated here.
+
+1. **An accepted lab result shows at the wrong step.** In `GET /api/lab/test-order-items/mine`,
+   Hepatitis B Screening `BhrH6PQ` has `current_step: "sample_collected"` but a filled
+   `result_info`; its single read says `result_ready`. The list seems to map only
+   `result_accepted_by_doctor` to `result_ready`, not the older item status `result_ready`. The web
+   shows a test with a result as ready whatever the step says.
+2. **A shared `lab_results` read leaves out older results.** `GET /api/records/shared/Alql3FD?
+kind=lab_results` gave 1 of the patient's 4 accepted results; the 3 missing ones are from
+   September and have no timeline entry. Backfilling the timeline would likely fix it.
+3. **Scan results send lists, not text.** In `GET /api/radiology/orders/items/mine`,
+   `result_info.findings`, `impression` and `recommendation` are lists of text, as on the shared
+   `scan_result`. The web reads both; please confirm lists and fix the handoff.
+4. **Unknown body fields answer with a string, not a list** (`{"access": "Invalid field:
+access"}`). The web shows either; please pick one and fix the handoff.
+5. **A step can have no time when later ones do** (scan `eRMYTBa`: `received` has `at: null`, the
+   next two have times, from October). Can that happen on new orders? The web shows such a step as
+   done, without a time.
+6. **Share kinds.** The design shares allergies, immunisations, care plans, documents and the
+   health summary too; `kinds` has only lab results, radiology reports, medications and visit
+   summaries. The patient endpoints for most of these now exist (05b), but sharing them doesn't.
+   The web offers only the four kinds the API lists.
+7. **Access level.** The design has "View only" / "View and download"; a share has no such field
+   and staff have no download. The web shows every share as view only.
+8. **Share lengths.** The design offers 24 hours and 7 days when sharing, and "No end" when
+   changing; the API takes 30, 60, 90 or 365 days. The web offers only those four. Could it take
+   1, 7 and 14 days, and no end?
+9. **Notifications about shares.** Nothing reaches the patient when their share is accepted or
+   read, or the staff member when it's changed or stopped. The web no longer tells the patient
+   "they'll be notified". Could these be inbox events, like the grant events?
+10. **Facility consent and revoked access.** The privacy screens' facility on/off switches and
+    revoked-access list have no endpoint; they stay demo data. Is facility-level consent planned?
+11. **A secure link.** The design's last step offers a link as well as the code; there's only the
+    code, so the web shows the code alone. Keep the link in the design, or drop it?
+12. **Facilities in the access history.** The facility filter can only be built from loaded
+    entries, so a facility first seen on a later page isn't offered. An endpoint listing the
+    facilities in a patient's history would fix it.
+13. **Starting a share again** while one waits for its code gave a `code_expires_at` about a second
+    earlier than the first start's. Harmless, but both answers should give the same time.
+14. **A pharmacist opening an order isn't logged.** `GET /api/pharmacy/orders/<sqid>` shows the
+    patient's details and vitals but writes no `record_viewed` entry; only dispensing does. Meant?
