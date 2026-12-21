@@ -2,7 +2,7 @@ import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query
 import { z } from "zod";
 import { actingHeaders } from "@/features/patient/lib/acting-for";
 import { paginated, request } from "@/lib/api";
-import { frequencyOf } from "@/lib/clinical";
+import { frequencyOf, personSchema } from "@/lib/clinical";
 
 // The patient's health records (05b handoff): allergies, blood group, genotype, conditions, the
 // Health page's summary, uploaded documents and care plans. Every read takes `X-Acting-For`, so a
@@ -45,6 +45,8 @@ const rowFields = {
   verified_at: z.string().nullish(),
   created_at: z.string(),
   can_edit: z.boolean().catch(false),
+  // Only on the staff's reads.
+  recorded_by_info: personSchema.catch(null),
 };
 
 const rowOf = (row: {
@@ -55,6 +57,7 @@ const rowOf = (row: {
   verified_at?: string | null;
   created_at: string;
   can_edit: boolean;
+  recorded_by_info?: string | null;
 }) => ({
   id: row.sqid,
   verification: row.verification_status,
@@ -67,12 +70,14 @@ const rowOf = (row: {
   verifiedAt: row.verified_at ?? null,
   /** Still the patient's to change: no nurse or doctor has touched it. */
   canEdit: row.can_edit,
+  /** The nurse or doctor who recorded it, on the staff's reads. */
+  recordedBy: row.recorded_by_info ?? null,
 });
 
 const allergyCategories = ["medication", "food", "environment", "biologic", "other"] as const;
 
 /** `Allergy`. Active means the allergy still holds and no doctor ruled it out. */
-const allergySchema = z
+export const allergySchema = z
   .object({
     ...rowFields,
     allergen: z.string(),
@@ -90,6 +95,7 @@ const allergySchema = z
     reaction: allergy.reaction,
     severity: allergy.severity,
     refuted: allergy.verification_status === "refuted",
+    status: allergy.clinical_status,
     active: allergy.clinical_status === "active" && allergy.verification_status !== "refuted",
     onset: allergy.onset_date ?? null,
     note: allergy.notes,
@@ -97,18 +103,30 @@ const allergySchema = z
 export type Allergy = z.output<typeof allergySchema>;
 
 /** `BloodGroup`: "O+" and the like, one row per recording. */
-const bloodGroupSchema = z
-  .object({ ...rowFields, display: z.string() })
-  .transform((row) => ({ ...rowOf(row), value: row.display }));
+export const bloodGroupSchema = z
+  .object({
+    ...rowFields,
+    display: z.string(),
+    blood_group: z.string().nullish(),
+    rhesus: z.string().nullish(),
+  })
+  .transform((row) => ({
+    ...rowOf(row),
+    value: row.display,
+    group: row.blood_group ?? null,
+    rhesus: row.rhesus ?? null,
+  }));
 
 /** `Genotype`: "AA" and the like, one row per recording. */
-const genotypeSchema = z
+export const genotypeSchema = z
   .object({ ...rowFields, genotype: z.string(), test_source: optionalText })
   .transform((row) => ({ ...rowOf(row), value: row.genotype, source: row.test_source }));
-export type Recording = z.output<typeof bloodGroupSchema> & { source?: string | null };
+export type Recording = Omit<z.output<typeof bloodGroupSchema>, "group" | "rhesus"> & {
+  source?: string | null;
+};
 
 /** `Condition`. Only a doctor ends one (resolved or in remission). */
-const conditionSchema = z
+export const conditionSchema = z
   .object({
     ...rowFields,
     name: z.string(),
@@ -298,7 +316,7 @@ export const conditionQuery = (id: string) =>
 export const recordingsQuery = (kind: "blood-groups" | "genotypes") =>
   queryOptions({
     queryKey: healthKeys.of(kind),
-    queryFn: () =>
+    queryFn: (): Promise<{ items: Recording[]; total: number }> =>
       kind === "blood-groups"
         ? read(paginated(bloodGroupSchema), "/api/patients/blood-groups/mine", PAGE)
         : read(paginated(genotypeSchema), "/api/patients/genotypes/mine", PAGE),

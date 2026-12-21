@@ -3,10 +3,10 @@ import { toast } from "sonner";
 import { StatusPill } from "@/components/dashboard/status-pill";
 import { useChangeCarePlan } from "@/features/clinical/api/care-plan-writes";
 import type { CarePlanProblem } from "@/features/clinical/api/notes";
-import { CarePlanFieldsDialog } from "@/features/clinical/components/care-plan-fields-dialog";
+import { FieldsDialog } from "@/features/clinical/components/fields-dialog";
 import { CarePlanGoalRow } from "@/features/clinical/components/care-plan-goal-row";
 import { CarePlanInterventionRow } from "@/features/clinical/components/care-plan-intervention-row";
-import { CarePlanRowMenu } from "@/features/clinical/components/care-plan-row-menu";
+import { RowMenu } from "@/features/clinical/components/row-menu";
 import {
   goalFields,
   interventionFields,
@@ -108,7 +108,7 @@ export function CarePlanProblemCard({
         <StatusPill tone={resolved ? "success" : problem.status === "active" ? "info" : "neutral"}>
           {statusWord(problemStatusLabels, problem.status)}
         </StatusPill>
-        <CarePlanRowMenu
+        <RowMenu
           label={`Problem actions: ${problem.description}`}
           items={
             editable
@@ -146,7 +146,7 @@ export function CarePlanProblemCard({
         ))}
       </Section>
 
-      <CarePlanFieldsDialog
+      <FieldsDialog
         open={!!form}
         onOpenChange={(open) => !open && close()}
         title={form?.title ?? ""}

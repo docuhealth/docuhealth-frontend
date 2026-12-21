@@ -6,11 +6,12 @@ import {
   ActionMenuItem,
 } from "@/features/hospital-admin/components/action-menu";
 
-export type CarePlanMenuItem = { label: string; onSelect: () => void };
+export type RowMenuItem = { label: string; onSelect: () => void };
 
-/** The ⋯ on a problem, goal or intervention: its actions, named for screen readers by `label`. */
-export function CarePlanRowMenu({ label, items }: { label: string; items: CarePlanMenuItem[] }) {
-  if (!items.length) return null;
+/** The ⋯ on a record (a care plan part, an allergy, a condition): its actions, named for screen readers by `label`. */
+export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] }) {
+  // No actions: keep the space, so the statuses beside it line up with the rows that have one.
+  if (!items.length) return <span aria-hidden className="size-7 shrink-0" />;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

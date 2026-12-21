@@ -5,6 +5,7 @@ import {
   FormDialogFooter,
   FormDialogHeader,
 } from "@/components/dashboard/form-dialog";
+import { DateInput } from "@/components/date-input";
 import { RequiredMark } from "@/components/required-mark";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -17,14 +18,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import type { CarePlanField } from "@/features/clinical/lib/care-plan-fields";
+import type { FormField } from "@/features/clinical/lib/form-fields";
 
 /**
- * A small form for one part of a care plan: renaming the plan or changing its status, or adding
- * or changing a problem, goal or intervention. `values` fills it in when changing; Save hands the
+ * A small form for one record: a part of a care plan, an allergy, a condition, a blood group or a
+ * genotype. `values` fills it in when changing; Save hands the
  * boxes, trimmed, to `onSave`, which closes it when the change is saved.
  */
-export function CarePlanFieldsDialog({
+export function FieldsDialog({
   open,
   onOpenChange,
   title,
@@ -39,7 +40,7 @@ export function CarePlanFieldsDialog({
   onOpenChange: (open: boolean) => void;
   title: string;
   description: string;
-  fields: CarePlanField[];
+  fields: FormField[];
   values?: Partial<Record<string, unknown>>;
   saveLabel?: string;
   pending: boolean;
@@ -73,7 +74,7 @@ function FieldsForm({
 }: {
   title: string;
   description: string;
-  fields: CarePlanField[];
+  fields: FormField[];
   values?: Partial<Record<string, unknown>>;
   saveLabel: string;
   pending: boolean;
@@ -88,7 +89,8 @@ function FieldsForm({
     ),
   );
   const [submitted, setSubmitted] = useState(false);
-  const missing = (field: CarePlanField) => !!field.required && !form[field.name]?.trim();
+  const [today] = useState(() => new Date());
+  const missing = (field: FormField) => !!field.required && !form[field.name]?.trim();
   const set = (name: string, value: string) =>
     setForm((current) => ({ ...current, [name]: value }));
 
@@ -128,6 +130,14 @@ function FieldsForm({
                     ))}
                   </SelectContent>
                 </Select>
+              ) : field.kind === "date" ? (
+                <DateInput
+                  id={id}
+                  value={form[field.name] ?? ""}
+                  max={today}
+                  invalid={invalid}
+                  onChange={(value) => set(field.name, value)}
+                />
               ) : field.kind === "textarea" ? (
                 <Textarea
                   id={id}

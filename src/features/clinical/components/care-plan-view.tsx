@@ -5,7 +5,7 @@ import { StatusPill } from "@/components/dashboard/status-pill";
 import { Button } from "@/components/ui/button";
 import { useChangeCarePlan } from "@/features/clinical/api/care-plan-writes";
 import type { CarePlan } from "@/features/clinical/api/notes";
-import { CarePlanFieldsDialog } from "@/features/clinical/components/care-plan-fields-dialog";
+import { FieldsDialog } from "@/features/clinical/components/fields-dialog";
 import { CarePlanProblemCard } from "@/features/clinical/components/care-plan-problem-card";
 import { planFields, problemFields } from "@/features/clinical/lib/care-plan-fields";
 import {
@@ -81,7 +81,7 @@ export function CarePlanView({ plan, editable }: { plan: CarePlan; editable: boo
         <p className="type-body-sm-regular text-fg-caption">No problems on this plan.</p>
       )}
 
-      <CarePlanFieldsDialog
+      <FieldsDialog
         open={dialog === "edit"}
         onOpenChange={(open) => !open && close()}
         title="Edit plan"
@@ -91,7 +91,7 @@ export function CarePlanView({ plan, editable }: { plan: CarePlan; editable: boo
         pending={change.isPending}
         onSave={(data) => save({ kind: "plan", id: plan.id, data }, "The care plan is updated.")}
       />
-      <CarePlanFieldsDialog
+      <FieldsDialog
         open={dialog === "add-problem"}
         onOpenChange={(open) => !open && close()}
         title="Add problem"

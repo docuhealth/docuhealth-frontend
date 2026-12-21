@@ -4,6 +4,8 @@ import { useState } from "react";
 import { z } from "zod";
 import { clinicalProfileQuery, visitQuery } from "@/features/clinical/api/queries";
 import { visitListSchema } from "@/features/clinical/api/schemas";
+import type { Visit } from "@/features/clinical/api/schemas";
+import { HealthRecordsPanel } from "@/features/clinical/components/health-records-panel";
 import { AdmissionCharts } from "@/features/clinical/components/admission-charts";
 import { AdmissionNotePrompt } from "@/features/clinical/components/admission-note-prompt";
 import { AdmissionNoteGate, NoteActions } from "@/features/clinical/components/note-actions";
@@ -21,9 +23,23 @@ export const Route = createFileRoute("/hospital/nurse/patients/$visitId")({
   component: VisitPage,
 });
 
+/** The patient's allergies, conditions, blood group and genotype, recorded during the visit. */
+const health = (visit: Visit) => ({
+  value: "health",
+  label: "Health record",
+  content: (
+    <HealthRecordsPanel
+      hin={visit.patient.hin}
+      visit={{ kind: visit.kind, id: visit.id }}
+      staff="nurse"
+    />
+  ),
+});
+
 /**
  * The patient page, with the nurse's notes, tasks and charts on an admission (the tasks once the
- * admission note is written), and the doctors' shared notes on a check-in.
+ * admission note is written), and the doctors' shared notes on a check-in; and the patient's
+ * health record on both.
  */
 function VisitPage() {
   const { visitId } = Route.useParams();
@@ -76,6 +92,7 @@ function VisitPage() {
                 label: "Charts",
                 content: <AdmissionCharts admissionId={visit.id} />,
               },
+              health(visit),
             ]
           : [
               {
@@ -83,6 +100,7 @@ function VisitPage() {
                 label: "Shared encounter notes",
                 content: <PatientNotes hin={visit.patient.hin} kinds={["shared", "vitals"]} />,
               },
+              health(visit),
             ]
       }
     />

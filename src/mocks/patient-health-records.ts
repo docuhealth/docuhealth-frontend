@@ -1,4 +1,5 @@
 import { HttpResponse, http } from "msw";
+import { mockStaffRole } from "@/mocks/auth";
 import { env } from "@/env";
 
 const api = (path: string) => `${env.VITE_API_URL}${path}`;
@@ -265,6 +266,30 @@ const carePlans = [
   },
 ];
 
+const doctor = { sqid: "staff-1", firstname: "Raphael", lastname: "Jonnas", role: "doctor" };
+const nurse = { sqid: "staff-3", firstname: "Heritech", lastname: "Riel", role: "nurse" };
+
+type StaffRow = Record<string, unknown> & { sqid: string; verification_status: string };
+
+/** The rows staff read and write, by kind: the demo patient's own, for every patient. */
+const staffRows: Record<string, StaffRow[]> = {
+  allergies: allergies as StaffRow[],
+  conditions: conditions as StaffRow[],
+  "blood-groups": bloodGroups as StaffRow[],
+  genotypes: genotypes as StaffRow[],
+};
+
+/** What a staff write is missing or not allowed, as the API's 400 or 403. */
+function staffRefusal(body: Record<string, unknown>) {
+  if (!body.admission && !body.check_in) {
+    return HttpResponse.json(
+      { detail: "Send the admission or check-in this is recorded in." },
+      { status: 400 },
+    );
+  }
+  return null;
+}
+
 const page = (items: unknown[]) =>
   HttpResponse.json({ count: items.length, next: null, previous: null, results: items });
 
@@ -279,6 +304,87 @@ function current<T extends { verification_status: string; created_at: string }>(
 let uploads = 0;
 
 export const patientHealthRecordHandlers = [
+  // The nurse's and doctor's reads and writes during a visit.
+  http.get(api("/api/patients/:hin/:kind"), ({ params, request }) => {
+    const rows = staffRows[String(params.kind)];
+    if (!rows || params.hin === "health-summary") return undefined;
+    const url = new URL(request.url);
+    if (!url.searchParams.get("admission") && !url.searchParams.get("check_in")) {
+      return HttpResponse.json(
+        { detail: "Send the admission or check-in you're reading in." },
+        { status: 400 },
+      );
+    }
+    return page([...rows].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))));
+  }),
+  http.post(api("/api/patients/:hin/:kind"), async ({ params, request }) => {
+    const rows = staffRows[String(params.kind)];
+    if (!rows) return undefined;
+    const body = (await request.json()) as Record<string, unknown>;
+    const refused = staffRefusal(body);
+    if (refused) return refused;
+    const byDoctor = mockStaffRole() === "doctor";
+    const at = new Date().toISOString();
+    const { admission: _admission, check_in: _checkIn, ...fields } = body;
+    const made: StaffRow = {
+      ...row({
+        sqid: `${String(params.kind)}-${Date.now()}`,
+        verification_status: byDoctor ? "confirmed" : "unconfirmed",
+        created_at: at,
+      }),
+      verified_at: byDoctor ? at : null,
+      can_edit: false,
+      recorded_by_info: byDoctor ? doctor : nurse,
+      code: "",
+      code_system: "",
+      reaction: "",
+      severity: "",
+      notes: "",
+      body_site: "",
+      clinical_status: "active",
+      onset_date: null,
+      abatement_date: null,
+      ...fields,
+      ...(params.kind === "blood-groups"
+        ? { display: `${String(fields.blood_group)}${fields.rhesus === "negative" ? "−" : "+"}` }
+        : {}),
+    };
+    rows.push(made);
+    return HttpResponse.json(made, { status: 201 });
+  }),
+  http.patch(api("/api/patients/:hin/:kind/:sqid"), async ({ params, request }) => {
+    const found = staffRows[String(params.kind)]?.find((item) => item.sqid === params.sqid);
+    if (!found) return undefined;
+    const body = (await request.json()) as Record<string, unknown>;
+    const refused = staffRefusal(body);
+    if (refused) return refused;
+    const decided = ["confirmed", "refuted"].includes(found.verification_status);
+    if (decided && mockStaffRole() !== "doctor") {
+      return HttpResponse.json(
+        { detail: "A doctor has decided on this, so only a doctor can change it." },
+        { status: 403 },
+      );
+    }
+    const { admission: _admission, check_in: _checkIn, ...fields } = body;
+    Object.assign(found, fields, { can_edit: false });
+    if (typeof found.blood_group === "string") {
+      found.display = `${found.blood_group}${found.rhesus === "negative" ? "−" : "+"}`;
+    }
+    return HttpResponse.json(found);
+  }),
+  http.post(api("/api/patients/:hin/:kind/:sqid/review"), async ({ params, request }) => {
+    const found = staffRows[String(params.kind)]?.find((item) => item.sqid === params.sqid);
+    if (!found) return notFound();
+    const body = (await request.json()) as Record<string, unknown>;
+    const refused = staffRefusal(body);
+    if (refused) return refused;
+    Object.assign(found, {
+      verification_status: body.verification_status,
+      verified_at: new Date().toISOString(),
+      reviewed_by_info: doctor,
+    });
+    return HttpResponse.json(found);
+  }),
   http.get(api("/api/patients/health-summary"), () => {
     const activeAllergies = allergies.filter(
       (each) => each.clinical_status === "active" && each.verification_status !== "refuted",

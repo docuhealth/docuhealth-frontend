@@ -85,6 +85,13 @@ function mockSession(): Record<string, unknown> | null {
   }
 }
 
+/** The signed-in staff member's role ("doctor", "nurse"…), or null when none is signed in. */
+export function mockStaffRole(): string | null {
+  const actingAs = mockSession()?.acting_as;
+  const first = Array.isArray(actingAs) ? (actingAs[0] as { role?: unknown } | undefined) : null;
+  return typeof first?.role === "string" ? first.role : null;
+}
+
 function saveMockSession(data: Record<string, unknown> | null) {
   try {
     if (data) sessionStorage.setItem(MOCK_SESSION, JSON.stringify(data));

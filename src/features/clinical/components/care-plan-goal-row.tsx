@@ -4,9 +4,9 @@ import { StatusPill } from "@/components/dashboard/status-pill";
 import { useChangeCarePlan } from "@/features/clinical/api/care-plan-writes";
 import type { CarePlanGoal } from "@/features/clinical/api/notes";
 import { CarePlanEvaluateDialog } from "@/features/clinical/components/care-plan-evaluate-dialog";
-import { CarePlanFieldsDialog } from "@/features/clinical/components/care-plan-fields-dialog";
+import { FieldsDialog } from "@/features/clinical/components/fields-dialog";
 import { CarePlanGoalHistoryDialog } from "@/features/clinical/components/care-plan-goal-history-dialog";
-import { CarePlanRowMenu } from "@/features/clinical/components/care-plan-row-menu";
+import { RowMenu } from "@/features/clinical/components/row-menu";
 import { goalFields } from "@/features/clinical/lib/care-plan-fields";
 import { goalStatusLabels, goalStatusTones, statusWord } from "@/features/clinical/lib/care-plans";
 import { getErrorMessage } from "@/lib/api";
@@ -36,7 +36,7 @@ export function CarePlanGoalRow({ goal, editable }: { goal: CarePlanGoal; editab
       <StatusPill tone={goalStatusTones[goal.status] ?? "neutral"}>
         {statusWord(goalStatusLabels, goal.status)}
       </StatusPill>
-      <CarePlanRowMenu
+      <RowMenu
         label={`Goal actions: ${goal.description}`}
         items={[
           ...(editable
@@ -51,7 +51,7 @@ export function CarePlanGoalRow({ goal, editable }: { goal: CarePlanGoal; editab
 
       {dialog === "evaluate" && <CarePlanEvaluateDialog goal={goal} onClose={close} />}
       {dialog === "history" && <CarePlanGoalHistoryDialog goal={goal} onClose={close} />}
-      <CarePlanFieldsDialog
+      <FieldsDialog
         open={dialog === "edit"}
         onOpenChange={(open) => !open && close()}
         title="Edit goal"

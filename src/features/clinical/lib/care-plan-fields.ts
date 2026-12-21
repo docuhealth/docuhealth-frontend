@@ -1,24 +1,16 @@
 import { planStatusLabels, priorityLabels } from "@/features/clinical/lib/care-plans";
 import { frequencyOf } from "@/lib/clinical";
 
+import type { FormField } from "@/features/clinical/lib/form-fields";
+
 // The boxes each part of a care plan's add and edit forms asks for.
 
-/** One box on the form: a line, a few lines, or a choice from `options` (code → words). */
-export type CarePlanField = {
-  name: string;
-  label: string;
-  kind?: "text" | "textarea" | "select";
-  placeholder?: string;
-  required?: boolean;
-  options?: Record<string, string>;
-};
-
-export const planFields: CarePlanField[] = [
+export const planFields: FormField[] = [
   { name: "name", label: "Plan name", required: true },
   { name: "status", label: "Status", kind: "select", options: planStatusLabels, required: true },
 ];
 
-export const problemFields: CarePlanField[] = [
+export const problemFields: FormField[] = [
   {
     name: "description",
     label: "Problem",
@@ -28,7 +20,7 @@ export const problemFields: CarePlanField[] = [
   { name: "priority", label: "Priority", kind: "select", options: priorityLabels },
 ];
 
-export const goalFields: CarePlanField[] = [
+export const goalFields: FormField[] = [
   {
     name: "description",
     label: "Goal",
@@ -66,7 +58,7 @@ const interventionFrequencies = Object.fromEntries(
   ].map((code) => [code, frequencyOf(code) ?? code]),
 );
 
-export const interventionFields: CarePlanField[] = [
+export const interventionFields: FormField[] = [
   {
     name: "description",
     label: "Intervention",

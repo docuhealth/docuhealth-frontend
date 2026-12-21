@@ -3,8 +3,8 @@ import { toast } from "sonner";
 import { StatusPill } from "@/components/dashboard/status-pill";
 import { useChangeCarePlan } from "@/features/clinical/api/care-plan-writes";
 import type { CarePlanIntervention } from "@/features/clinical/api/notes";
-import { CarePlanFieldsDialog } from "@/features/clinical/components/care-plan-fields-dialog";
-import { CarePlanRowMenu } from "@/features/clinical/components/care-plan-row-menu";
+import { FieldsDialog } from "@/features/clinical/components/fields-dialog";
+import { RowMenu } from "@/features/clinical/components/row-menu";
 import { interventionFields } from "@/features/clinical/lib/care-plan-fields";
 import {
   interventionStatusLabels,
@@ -60,7 +60,7 @@ export function CarePlanInterventionRow({
       <StatusPill tone={interventionStatusTones[intervention.status] ?? "neutral"}>
         {statusWord(interventionStatusLabels, intervention.status)}
       </StatusPill>
-      <CarePlanRowMenu
+      <RowMenu
         label={`Intervention actions: ${intervention.description}`}
         items={
           editable
@@ -83,7 +83,7 @@ export function CarePlanInterventionRow({
         }
       />
 
-      <CarePlanFieldsDialog
+      <FieldsDialog
         open={editing}
         onOpenChange={setEditing}
         title="Edit intervention"

@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { clinicalProfileQuery, visitQuery } from "@/features/clinical/api/queries";
 import { visitListSchema } from "@/features/clinical/api/schemas";
+import { HealthRecordsPanel } from "@/features/clinical/components/health-records-panel";
 import { AdmissionCharts } from "@/features/clinical/components/admission-charts";
 import { PatientPage } from "@/features/clinical/components/patient-page";
 import { CareTaskHistory } from "@/features/doctor/components/care-task-history";
@@ -54,6 +55,17 @@ function VisitPage() {
           value: "notes",
           label: "Encounter notes",
           content: <EncounterNotes hin={visit.patient.hin} />,
+        },
+        {
+          value: "health",
+          label: "Health record",
+          content: (
+            <HealthRecordsPanel
+              hin={visit.patient.hin}
+              visit={{ kind: visit.kind, id: visit.id }}
+              staff="doctor"
+            />
+          ),
         },
         { value: "lab", label: "Lab results", content: <LabResults hin={visit.patient.hin} /> },
         {
