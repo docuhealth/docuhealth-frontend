@@ -30,23 +30,23 @@ export function MessageBubble({
 }) {
   const ours = messageSide(message, side) === "ours";
   const who = senderLine(message, chat, side);
-  const avatarName = message.mine ? "You" : (message.sender.name ?? chatTitle(chat, side));
+  const avatarName = message.sender.name ?? chatTitle(chat, side);
+  // Your own messages have no avatar ("You" is in the line under them), so nothing to indent past.
+  const indent = message.mine ? "" : ours ? "pr-8" : "pl-8";
   const remove = useDeleteMessage(side, chat.id);
   const [confirming, setConfirming] = useState(false);
 
   return (
     <li className={cn("group flex flex-col gap-1", ours ? "items-end" : "items-start")}>
-      {who && (
-        <span className={cn("type-caption-medium text-fg-caption", ours ? "pr-8" : "pl-8")}>
-          {who}
-        </span>
-      )}
+      {who && <span className={cn("type-caption-medium text-fg-caption", indent)}>{who}</span>}
       <div
         className={cn("flex max-w-[85%] items-end gap-2 sm:max-w-md", ours && "flex-row-reverse")}
       >
-        <span className="shrink-0">
-          <PersonAvatar name={avatarName} src={null} size="sm" />
-        </span>
+        {!message.mine && (
+          <span className="shrink-0">
+            <PersonAvatar name={avatarName} src={null} size="sm" />
+          </span>
+        )}
         {message.deleted ? (
           <p className="rounded-xl border border-dashed px-3 py-2 type-body-sm-regular text-fg-caption italic">
             This message was deleted
@@ -68,7 +68,7 @@ export function MessageBubble({
           />
         )}
       </div>
-      <span className={cn("type-caption text-fg-caption", ours ? "pr-8" : "pl-8")}>
+      <span className={cn("type-caption text-fg-caption", indent)}>
         {messageMeta(message, side)}
       </span>
       {confirming && (

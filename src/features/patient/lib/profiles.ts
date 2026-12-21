@@ -138,7 +138,7 @@ const ACCOUNT_PAGES = [
 
 /**
  * Record pages built from what the API serves with `X-Acting-For` (visit summaries, appointments,
- * drug records, vital signs, check-ins, allergies, conditions, documents, care plans), for a dependant or the person a proxy acts for. Pending
+ * drug records, vital signs, check-ins, allergies, conditions, documents, care plans, chats), for a dependant or the person a proxy acts for. Pending
  * data they also use is left out while viewing someone else (`useOwnQuery`).
  */
 const RECORD_PAGES = [
@@ -155,6 +155,8 @@ const RECORD_PAGES = [
   "/patient/health/trends",
   "/patient/health/visits",
   "/patient/health/vitals",
+  // Chats (features/messaging): the list, picker and new chats are read with `X-Acting-For`.
+  "/patient/messages",
   "/patient/sharing",
 ];
 
@@ -171,7 +173,7 @@ const under = (pathname: string, base: string) =>
 /**
  * Whether the page at `pathname` can show `person`'s record: the home page, the Health overview
  * and the record pages. A proxy needs the power for the section ("view" for records), else it
- * "hasn't shared this". The rest (immunizations, facilities, bills, messages, sharing) would show the signed-in patient's own data, so "not available yet".
+ * "hasn't shared this". The rest (immunizations, facilities, bills) would show the signed-in patient's own data, so "not available yet".
  * TODO(api): those aren't served with `X-Acting-For` yet.
  */
 export function pageAccess(pathname: string, person: ViewedPerson): PageAccess {

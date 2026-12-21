@@ -222,6 +222,12 @@ function NewMessageForm({
                     ))}
                   </SelectContent>
                 </Select>
+                {person === ANYONE && (
+                  <p className="type-caption text-fg-caption">
+                    Everyone who works at {role.unit?.name ?? "this unit"} sees this chat, and any
+                    of them can reply.
+                  </p>
+                )}
                 {staff.data && Object.keys(options).length === 0 && (
                   <p className="type-caption text-fg-caption">No one to message here yet.</p>
                 )}

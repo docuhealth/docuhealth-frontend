@@ -160,8 +160,9 @@ describe("messages", () => {
 
   it("shows Read once staff have read the patient's", () => {
     const sent = message({ mine: true, readByStaff: true, at: "2026-11-25T09:40:00" });
-    expect(messageMeta(sent, "patient")).toMatch(/9:40.*· Read/);
-    expect(messageMeta(sent, "staff")).not.toMatch(/Read/);
+    expect(messageMeta(sent, "patient")).toMatch(/^You · 9:40.* · Read$/);
+    expect(messageMeta(sent, "staff")).toMatch(/^You · 9:40 AM$/);
+    expect(messageMeta(message({ at: "2026-11-25T09:40:00" }), "patient")).toMatch(/^9:40 AM$/);
   });
 
   it("groups by day and times the rows", () => {

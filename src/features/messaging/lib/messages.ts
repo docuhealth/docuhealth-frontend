@@ -134,7 +134,7 @@ export function messageSide(message: ChatMessage, side: Side) {
  */
 export function senderLine(message: ChatMessage, chat: Conversation, side: Side) {
   const { sender } = message;
-  if (message.mine) return sender.forPatient && side === "patient" ? "You, for the patient" : null;
+  if (message.mine) return null;
   if (sender.patientSide) {
     if (!sender.forPatient && side === "staff") return null;
     return sender.forPatient ? `${sender.name ?? "Someone"}, for the patient` : sender.name;
@@ -150,10 +150,17 @@ export function senderLine(message: ChatMessage, chat: Conversation, side: Side)
   );
 }
 
-/** The line under a message: "9:40 AM", and "· Read" once staff have read the patient side's. */
+/**
+ * The line under a message: "9:40 AM", and for your own "You · 9:40 AM" ("You, for the patient"
+ * when typing for them), with "· Read" once staff have read the patient side's.
+ */
 export function messageMeta(message: ChatMessage, side: Side) {
   const time = formatTime(new Date(message.at));
-  return side === "patient" && message.mine && message.readByStaff ? `${time} · Read` : time;
+  if (!message.mine) return time;
+  const you = message.sender.forPatient && side === "patient" ? "You, for the patient" : "You";
+  return [you, time, side === "patient" && message.readByStaff ? "Read" : null]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /** A role's word for the picker's chips: "Pharmacist", "Lab Scientist". */

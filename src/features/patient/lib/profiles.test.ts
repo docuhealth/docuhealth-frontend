@@ -121,6 +121,7 @@ describe("pageAccess", () => {
       "/patient/health/vitals",
       "/patient/appointments",
       "/patient/appointments/appt-dami",
+      "/patient/messages",
       "/patient/family",
       "/patient/settings",
     ]) {
@@ -140,7 +141,9 @@ describe("pageAccess", () => {
     expect(pageAccess("/patient/appointments", grace)).toBe("show");
     expect(pageAccess("/patient/bills", grace)).toBe("not-shared");
     expect(pageAccess("/patient/sharing", grace)).toBe("not-shared");
-    expect(pageAccess("/patient/messages", grace)).toBe("not-yet");
+    // Grace may message for the patient; without that power Messages wasn't shared.
+    expect(pageAccess("/patient/messages", grace)).toBe("show");
+    expect(pageAccess("/patient/messages", { ...grace, powers: ["view"] })).toBe("not-shared");
     expect(pageAccess("/patient/health/allergies", grace)).toBe("show");
     expect(pageAccess("/patient/health/immunizations", grace)).toBe("not-yet");
     const noView = { ...grace, powers: [] };

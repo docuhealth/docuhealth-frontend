@@ -19,14 +19,14 @@ export function PendingBubble({
     <li className="flex flex-col items-end gap-1">
       <p
         className={cn(
-          "max-w-[85%] rounded-xl bg-brand-50 px-3 py-2 type-body-sm-regular break-words whitespace-pre-wrap text-fg-heading sm:mr-8 sm:max-w-md",
+          "max-w-[85%] rounded-xl bg-brand-50 px-3 py-2 type-body-sm-regular break-words whitespace-pre-wrap text-fg-heading sm:max-w-md",
           !failed && "opacity-70",
         )}
       >
         {message.body}
       </p>
       {failed ? (
-        <span className="flex items-center gap-1 pr-8 type-caption text-error-500">
+        <span className="flex items-center gap-1 type-caption text-error-500">
           <WarningCircleIcon aria-hidden className="size-4" />
           Not sent.
           <Button
@@ -48,7 +48,7 @@ export function PendingBubble({
           </Button>
         </span>
       ) : (
-        <span className="pr-8 type-caption text-fg-caption">Sending…</span>
+        <span className="type-caption text-fg-caption">You · Sending…</span>
       )}
     </li>
   );
