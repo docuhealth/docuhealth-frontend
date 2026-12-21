@@ -712,3 +712,24 @@ access"}`). The web shows either; please pick one and fix the handoff.
     earlier than the first start's. Harmless, but both answers should give the same time.
 14. **A pharmacist opening an order isn't logged.** `GET /api/pharmacy/orders/<sqid>` shows the
     patient's details and vitals but writes no `record_viewed` entry; only dispensing does. Meant?
+
+### Patient health records handoff (05b, 21 Dec)
+
+Wired on the web (patient side): the health summary, allergies, blood group and genotype with their
+history, conditions (active and past), documents (upload, list, delete), care plans in the new
+shape, and the four new notification targets.
+
+1. **Who recorded a row.** Patients get no clinician's name on an allergy, condition, blood group
+   or genotype; the design showed "Recorded by Dr …". Could patient reads carry the recorder's
+   name (not the staff-only verification details)?
+2. **Care plans and conditions.** A plan has no link to a condition or to appointments, and no
+   next-review date, so the condition page's "Related" section was dropped.
+3. **Care-plan list rows** carry no problems or goals, so the list can't show progress without
+   reading each plan.
+4. **Document `title`** is required on upload. The web sends the file's name; the API could
+   default to it the same way.
+5. **Blood group and genotype notifications** point at one recording, but there's no patient page
+   for a single recording (the web opens the history). Confirm `target_id` is the recording's
+   sqid.
+6. **Still missing for patients:** immunisations, facility-made documents, "what to avoid" for an
+   allergy, "what this means" for a condition, care-plan reasons and evaluation notes.
