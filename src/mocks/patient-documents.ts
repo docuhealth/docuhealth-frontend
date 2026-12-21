@@ -4,9 +4,8 @@ import { env } from "@/env";
 const api = (path = "") => `${env.VITE_API_URL}/api/pending/patient/documents${path}`;
 
 // TODO(api): demo documents for the patient (src/features/patient/api/pending-documents.ts).
-// Only the mock dev server asks for these: 14 files from ABC Hospital, LUTH, Reddington Lab and
-// Reddington Hospital, two of them uploaded by the patient. Uploading adds one here, in memory,
-// until the page reloads.
+// Only the mock dev server asks for these: 12 files from ABC Hospital, LUTH, Reddington Lab and
+// Reddington Hospital. The patient's own uploads are real now (src/mocks/patient-health-records.ts).
 
 const daysAgo = (days: number, hour = 10, minute = 0) => {
   const date = new Date();
@@ -168,16 +167,6 @@ const documents: DemoDocument[] = [
   },
   {
     ...base,
-    id: "doc-insurance-card",
-    title: "Insurance card.pdf",
-    kind: "upload",
-    facility: null,
-    facilityArea: null,
-    addedAt: daysAgo(88, 18, 5),
-    sizeBytes: 1_200_000,
-  },
-  {
-    ...base,
     ...reddingtonLab,
     id: "doc-lipids",
     title: "Lipid profile",
@@ -248,16 +237,6 @@ const documents: DemoDocument[] = [
   },
   {
     ...base,
-    id: "doc-old-results",
-    title: "Old lab results.jpg",
-    kind: "upload",
-    facility: null,
-    facilityArea: null,
-    addedAt: daysAgo(200, 20, 10),
-    sizeBytes: 850_000,
-  },
-  {
-    ...base,
     ...reddington,
     id: "doc-referral",
     title: "Referral letter",
@@ -283,30 +262,8 @@ const documents: DemoDocument[] = [
   },
 ];
 
-let uploads = 0;
-
 export const patientDocumentHandlers = [
   http.get(api(), () =>
     HttpResponse.json([...documents].sort((a, b) => b.addedAt.localeCompare(a.addedAt))),
   ),
-
-  http.post(api(), async ({ request }) => {
-    const file = (await request.formData()).get("file");
-    if (!(file instanceof File)) {
-      return HttpResponse.json({ detail: "Choose a file to upload." }, { status: 400 });
-    }
-    uploads += 1;
-    const document: DemoDocument = {
-      ...base,
-      id: `doc-upload-${uploads}`,
-      title: file.name,
-      kind: "upload",
-      facility: null,
-      facilityArea: null,
-      addedAt: new Date().toISOString(),
-      sizeBytes: file.size,
-    };
-    documents.unshift(document);
-    return HttpResponse.json(document, { status: 201 });
-  }),
 ];

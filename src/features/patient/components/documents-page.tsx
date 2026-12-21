@@ -14,7 +14,9 @@ import {
   groupDocuments,
   shownDocuments,
 } from "@/features/patient/lib/documents";
+import { canManage } from "@/features/patient/lib/profiles";
 import { useDocuments } from "@/features/patient/lib/use-documents";
+import { useViewedPerson } from "@/features/patient/lib/use-viewed-person";
 import { plural } from "@/lib/format";
 
 /**
@@ -23,9 +25,11 @@ import { plural } from "@/lib/format";
  */
 export function DocumentsPage({ upload = false }: { upload?: boolean }) {
   const { documents, isError } = useDocuments();
+  // Uploading needs the "manage" power when acting for someone.
+  const manage = canManage(useViewedPerson());
   const [filter, setFilter] = useState<DocumentFilter>("all");
   const [search, setSearch] = useState("");
-  const [uploading, setUploading] = useState(upload);
+  const [uploading, setUploading] = useState(upload && manage);
   const shown = shownDocuments(documents ?? [], filter, search);
 
   return (
@@ -43,13 +47,15 @@ export function DocumentsPage({ upload = false }: { upload?: boolean }) {
           title="No documents yet"
           description="Results, prescriptions and reports from your facilities will appear here. You can also upload your own."
           action={
-            <Button
-              className="mt-2 h-11 w-full max-w-xs type-heading-sm"
-              onClick={() => setUploading(true)}
-            >
-              <UploadSimpleIcon data-icon="inline-start" />
-              Upload a document
-            </Button>
+            manage && (
+              <Button
+                className="mt-2 h-11 w-full max-w-xs type-heading-sm"
+                onClick={() => setUploading(true)}
+              >
+                <UploadSimpleIcon data-icon="inline-start" />
+                Upload a document
+              </Button>
+            )
           }
         />
       ) : (
@@ -65,15 +71,17 @@ export function DocumentsPage({ upload = false }: { upload?: boolean }) {
           />
           <div className="flex items-start justify-between gap-3">
             <DocumentFilterChips value={filter} onChange={setFilter} />
-            <Button
-              variant="outline"
-              size="icon-lg"
-              aria-label="Upload a document"
-              onClick={() => setUploading(true)}
-              className="shrink-0 rounded-full bg-card"
-            >
-              <UploadSimpleIcon className="size-4" />
-            </Button>
+            {manage && (
+              <Button
+                variant="outline"
+                size="icon-lg"
+                aria-label="Upload a document"
+                onClick={() => setUploading(true)}
+                className="shrink-0 rounded-full bg-card"
+              >
+                <UploadSimpleIcon className="size-4" />
+              </Button>
+            )}
           </div>
           {shown.length === 0 ? (
             <DocumentsEmpty
@@ -99,7 +107,7 @@ export function DocumentsPage({ upload = false }: { upload?: boolean }) {
           )}
         </>
       )}
-      <DocumentUploadDialog open={uploading} onOpenChange={setUploading} />
+      {manage && <DocumentUploadDialog open={uploading} onOpenChange={setUploading} />}
     </div>
   );
 }

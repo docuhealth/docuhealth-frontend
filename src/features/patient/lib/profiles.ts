@@ -116,6 +116,14 @@ export function canBook(viewed: ViewedState) {
   return viewed === "self" || (viewed !== "loading" && viewed.powers.includes("book"));
 }
 
+/**
+ * Whether adding to or removing from the record (e.g. uploading a document) is open: on their own
+ * record, a dependant's, or as a proxy given the "manage" power.
+ */
+export function canManage(viewed: ViewedState) {
+  return viewed === "self" || (viewed !== "loading" && viewed.powers.includes("manage"));
+}
+
 /** What a page shows while viewing someone else. */
 export type PageAccess = "show" | "not-yet" | "not-shared";
 
@@ -130,12 +138,15 @@ const ACCOUNT_PAGES = [
 
 /**
  * Record pages built from what the API serves with `X-Acting-For` (visit summaries, appointments,
- * drug records, vital signs, check-ins), for a dependant or the person a proxy acts for. Pending
+ * drug records, vital signs, check-ins, allergies, conditions, documents, care plans), for a dependant or the person a proxy acts for. Pending
  * data they also use is left out while viewing someone else (`useOwnQuery`).
  */
 const RECORD_PAGES = [
   "/patient/appointments",
+  "/patient/health/allergies",
+  "/patient/health/care-plans",
   "/patient/health/conditions",
+  "/patient/health/documents",
   "/patient/health/growth",
   "/patient/health/medications",
   "/patient/health/results",
@@ -144,6 +155,7 @@ const RECORD_PAGES = [
   "/patient/health/trends",
   "/patient/health/visits",
   "/patient/health/vitals",
+  "/patient/sharing",
 ];
 
 /** The power a proxy needs for a section; every other record page needs "view". */
@@ -159,8 +171,7 @@ const under = (pathname: string, base: string) =>
 /**
  * Whether the page at `pathname` can show `person`'s record: the home page, the Health overview
  * and the record pages. A proxy needs the power for the section ("view" for records), else it
- * "hasn't shared this". The rest (allergies, care plans, immunizations, documents, facilities,
- * bills, messages, sharing) would show the signed-in patient's own data, so "not available yet".
+ * "hasn't shared this". The rest (immunizations, facilities, bills, messages, sharing) would show the signed-in patient's own data, so "not available yet".
  * TODO(api): those aren't served with `X-Acting-For` yet.
  */
 export function pageAccess(pathname: string, person: ViewedPerson): PageAccess {

@@ -12,6 +12,7 @@ import { patientProfileHandlers } from "@/mocks/patient-profiles";
 import { patientBillHandlers } from "@/mocks/patient-bills";
 import { patientSharingHandlers } from "@/mocks/patient-sharing";
 import { patientHealthHandlers } from "@/mocks/patient-health";
+import { patientHealthRecordHandlers } from "@/mocks/patient-health-records";
 import { patientFacilityHandlers } from "@/mocks/patient-facilities";
 import { patientResultHandlers } from "@/mocks/patient-results";
 import { patientMessageHandlers } from "@/mocks/patient-messages";
@@ -64,6 +65,7 @@ export const handlers: RequestHandler[] = [
   ...patientBillHandlers,
   ...patientSharingHandlers,
   ...patientHealthHandlers,
+  ...patientHealthRecordHandlers,
   ...patientFacilityHandlers,
   ...patientResultHandlers,
   ...patientMessageHandlers,

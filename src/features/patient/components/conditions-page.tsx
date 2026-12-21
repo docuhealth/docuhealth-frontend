@@ -1,7 +1,9 @@
 import { BookOpenIcon } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import conditionIconUrl from "@/assets/svgs/condition-detail-icon.svg";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
+import { conditionsQuery } from "@/features/patient/api/health-records";
 import { ConditionStatusTag } from "@/features/patient/components/condition-status-tag";
 import { PageHeading } from "@/features/patient/components/page-heading";
 import { PatientEmpty } from "@/features/patient/components/patient-empty";
@@ -11,27 +13,26 @@ import {
   ReportChange,
   Segments,
 } from "@/features/patient/components/patient-ui";
-import { conditionLine } from "@/features/patient/lib/conditions";
-import { conditionsOf } from "@/features/patient/lib/records";
-import { useVisits } from "@/features/patient/lib/use-visits";
+import { UnverifiedTag } from "@/features/patient/components/unverified-tag";
+import { conditionLine, conditionSource } from "@/features/patient/lib/conditions";
 
 /**
- * Diagnoses from the patient's visits. TODO(api): conditions have no status, so the newest
- * diagnosis counts as active and earlier ones as past.
+ * The patient's conditions: active (including one that came back) and past (resolved, in
+ * remission, or ruled out by a doctor). One not yet confirmed by a doctor is "Unverified".
  */
 export function ConditionsPage() {
-  const { data, isError } = useVisits();
+  const active = useQuery(conditionsQuery("active"));
+  const past = useQuery(conditionsQuery("past"));
   const [tab, setTab] = useState<"active" | "past">("active");
-  const conditions = data ? conditionsOf(data) : [];
-  const active = conditions.filter((condition) => condition.active);
-  const past = conditions.filter((condition) => !condition.active);
-  const shown = tab === "active" ? active : past;
+  const shownQuery = tab === "active" ? active : past;
+  const shown = shownQuery.data ?? [];
+  const counted = active.data && past.data;
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeading
         title="Conditions"
-        subtitle={data ? `${active.length} active · ${past.length} past` : null}
+        subtitle={counted ? `${active.data.length} active · ${past.data.length} past` : null}
         back={{ to: "/patient/health", label: "Back to Health" }}
       />
       <Segments
@@ -39,17 +40,17 @@ export function ConditionsPage() {
         value={tab}
         onChange={setTab}
         options={[
-          { value: "active", label: `Active (${active.length})` },
-          { value: "past", label: `Past (${past.length})` },
+          { value: "active", label: `Active (${active.data?.length ?? 0})` },
+          { value: "past", label: `Past (${past.data?.length ?? 0})` },
         ]}
       />
-      {!data && !isError ? (
+      {!shownQuery.data && !shownQuery.isError ? (
         <ListSkeleton />
       ) : shown.length === 0 ? (
         <PatientEmpty
           icon={<BookOpenIcon />}
           title="No conditions recorded"
-          description="When a doctor records a diagnosis at a connected facility, you’ll see it here with the date and who recorded it."
+          description="When a doctor records a diagnosis at a connected facility, you’ll see it here with the date and where it was recorded."
         />
       ) : (
         <RecordList label="Conditions">
@@ -59,8 +60,13 @@ export function ConditionsPage() {
               icon={<img src={conditionIconUrl} alt="" className="size-5" />}
               title={condition.name}
               detail={conditionLine(condition)}
-              meta={[condition.facility, condition.clinician].filter(Boolean).join(" · ")}
-              status={<ConditionStatusTag active={condition.active} />}
+              meta={conditionSource(condition) ?? undefined}
+              status={
+                <span className="flex flex-wrap justify-end gap-1">
+                  {!condition.verified && !condition.refuted && <UnverifiedTag />}
+                  <ConditionStatusTag condition={condition} />
+                </span>
+              }
               to="/patient/health/conditions/$conditionId"
               params={{ conditionId: condition.id }}
             />

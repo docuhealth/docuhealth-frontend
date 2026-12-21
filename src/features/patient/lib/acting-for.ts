@@ -38,6 +38,8 @@ const RECORD_KEYS = new Set([
   "check-ins",
   "visit-metrics",
   "dashboard",
+  // Allergies, blood group, genotype, conditions, documents, care plans (api/health-records.ts).
+  "health",
 ]);
 
 /** Drop every record read, so the next person's never shows the last one's. */

@@ -13,7 +13,7 @@ import radiologyIconUrl from "@/assets/svgs/radiology.svg";
 import visitsIconUrl from "@/assets/svgs/visits.svg";
 import vitalSignsIconUrl from "@/assets/svgs/vital-signs.svg";
 import { Button } from "@/components/ui/button";
-import { allergiesQuery, carePlansQuery, healthProfileQuery } from "@/features/patient/api/pending";
+import { carePlansQuery, healthSummaryQuery } from "@/features/patient/api/health-records";
 import { immunizationsQuery } from "@/features/patient/api/pending-immunizations";
 import { appointmentsQuery, drugsQuery, visitMetricsQuery } from "@/features/patient/api/queries";
 import { HealthSummary } from "@/features/patient/components/health-summary";
@@ -24,10 +24,17 @@ import { type RecordKind, RecordTile } from "@/features/patient/components/recor
 import { attentionItems } from "@/features/patient/lib/attention";
 import { dated } from "@/features/patient/lib/dated";
 import { splitVaccines } from "@/features/patient/lib/immunizations";
-import { conditionsOf, facilitiesOf, latestVitals, scansOf } from "@/features/patient/lib/records";
+import { splitPlans } from "@/features/patient/lib/care-plans";
+import { facilitiesOf, latestVitals } from "@/features/patient/lib/records";
+import { canManage } from "@/features/patient/lib/profiles";
+import { useConditionCounts } from "@/features/patient/lib/use-condition-counts";
+import { useDocuments } from "@/features/patient/lib/use-documents";
 import { usePatient } from "@/features/patient/lib/use-patient";
+import { useViewedPerson } from "@/features/patient/lib/use-viewed-person";
 import { useVisits } from "@/features/patient/lib/use-visits";
 import { plural } from "@/lib/format";
+import { useScans } from "@/features/patient/lib/use-scans";
+import { useTestResults } from "@/features/patient/lib/use-test-results";
 import { useOwnQuery } from "@/features/patient/lib/use-own-query";
 
 /** The patient's health: documents, facilities, a summary, and every kind of record. */
@@ -37,31 +44,30 @@ export function PatientHealth() {
   const appointments = useQuery(appointmentsQuery()).data;
   const drugs = useQuery(drugsQuery()).data;
   const metrics = useQuery(visitMetricsQuery()).data;
-  // TODO(api): blood group, genotype, documents, allergies and care plans are pending records
-  // (api/pending.ts), and immunizations too (api/pending-immunizations.ts): demo data on the mock
-  // server, empty elsewhere.
-  // Pending records: the signed-in patient's own, none for anyone else.
-  const profile = useOwnQuery(healthProfileQuery(), undefined).data;
+  const summary = useQuery(healthSummaryQuery()).data;
+  const manage = canManage(useViewedPerson());
+  const conditionCounts = useConditionCounts();
+  const { uploadCount } = useDocuments();
+  const carePlans = useQuery(carePlansQuery()).data ?? [];
+  const activePlans = splitPlans(carePlans).active;
+  // TODO(api): immunizations are pending records (api/pending-immunizations.ts): demo data on the
+  // mock server, the signed-in patient's own only, empty elsewhere.
   const vaccines = useOwnQuery(immunizationsQuery(), []).data ?? [];
   const dueVaccines = splitVaccines(vaccines).due.length;
-  const allergies = (useOwnQuery(allergiesQuery(), []).data ?? []).filter(
-    (allergy) => allergy.active,
-  );
-  const carePlans = useOwnQuery(carePlansQuery(), []).data ?? [];
-  const activePlans = carePlans.filter((plan) => plan.status === "active");
+  // Active allergies a doctor hasn't ruled out (the summary leaves those out).
+  const allergies = summary?.allergies ?? [];
   const [search, setSearch] = useState("");
 
-  const conditions = visits ? conditionsOf(visits) : [];
   const facilities = facilitiesOf(visits ?? [], appointments ?? []);
-  const labCount = visits?.reduce((total, visit) => total + visit.labTests.length, 0) ?? 0;
+  // The same lists the Test results and Scan results pages show.
+  const labCount = useTestResults().tests?.length ?? 0;
   const newResults = visits
     ? (attentionItems(visits, []).find((item) => item.key === "results")?.newCount ?? 0)
     : 0;
-  const scanCount = visits ? scansOf(visits).length : 0;
+  const scanCount = useScans().scans?.length ?? 0;
   const lastVitals = visits ? latestVitals(visits, (vitals) => vitals.at).latest : null;
   const current = drugs?.filter((drug) => drug.status === "ongoing").length ?? 0;
   const past = (drugs?.length ?? 0) - current;
-  const activeConditions = conditions.filter((condition) => condition.active).length;
 
   const records: RecordKind[] = [
     {
@@ -99,15 +105,16 @@ export function PatientHealth() {
     {
       label: "Diagnoses & conditions",
       icon: diagnosisIconUrl,
-      detail: conditions.length
-        ? `${activeConditions} active · ${conditions.length - activeConditions} past`
-        : null,
+      detail:
+        conditionCounts && conditionCounts.active + conditionCounts.past
+          ? `${conditionCounts.active} active · ${conditionCounts.past} past`
+          : null,
       to: "/patient/health/conditions",
     },
     {
       label: "Allergies",
       icon: allergiesRecordIconUrl,
-      detail: allergies.length ? `${allergies.length} recorded` : null,
+      detail: summary?.activeAllergies ? `${summary.activeAllergies} recorded` : null,
       to: "/patient/health/allergies",
     },
     {
@@ -153,17 +160,21 @@ export function PatientHealth() {
           icon={<img src={documentsIconUrl} alt="" className="size-5.5" />}
           iconClass="bg-info-100"
           title="Documents"
-          // TODO(api): documents are pending (api/pending-documents.ts), and so is this count.
           detail={
-            profile?.documents
-              ? `${plural(profile.documents, "file")} · reports, prescriptions and scans`
+            uploadCount
+              ? `${plural(uploadCount, "file")} · reports, prescriptions and scans`
               : "No files yet · upload reports, prescriptions or scans"
           }
           action={
+            // Uploading needs the "manage" power when acting for someone.
             <Button variant="outline" className="h-10 px-5" asChild>
-              <Link to="/patient/health/documents" search={{ upload: true }}>
-                Upload
-              </Link>
+              {manage ? (
+                <Link to="/patient/health/documents" search={{ upload: true }}>
+                  Upload
+                </Link>
+              ) : (
+                <Link to="/patient/health/documents">View</Link>
+              )}
             </Button>
           }
         />
@@ -185,14 +196,14 @@ export function PatientHealth() {
       </div>
 
       <HealthSummary
-        bloodGroup={profile?.bloodGroup ?? null}
-        genotype={profile?.genotype ?? null}
-        activeConditions={activeConditions}
+        bloodGroup={summary?.bloodGroup ?? null}
+        genotype={summary?.genotype ?? null}
+        activeConditions={summary?.activeConditions ?? conditionCounts?.active ?? null}
         allergies={
           allergies.length
             ? allergies.length === 1
               ? allergies[0]!.name
-              : `${allergies[0]!.name}, +${allergies.length - 1} more`
+              : `${allergies[0]!.name}, +${(summary?.activeAllergies ?? allergies.length) - 1} more`
             : null
         }
       />

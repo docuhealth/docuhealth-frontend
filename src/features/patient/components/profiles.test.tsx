@@ -233,12 +233,12 @@ describe("Viewing a dependant", () => {
 
   it("keeps a page the API doesn't serve for them yet held back", async () => {
     renderWithRouter(
-      <PatientShell pathname="/patient/health/allergies">
-        <p>The patient’s own allergies</p>
+      <PatientShell pathname="/patient/health/immunizations">
+        <p>The patient’s own immunizations</p>
       </PatientShell>,
     );
     expect(await screen.findByText("Not available for Damilola yet")).toBeInTheDocument();
-    expect(screen.queryByText("The patient’s own allergies")).not.toBeInTheDocument();
+    expect(screen.queryByText("The patient’s own immunizations")).not.toBeInTheDocument();
   });
 });
 

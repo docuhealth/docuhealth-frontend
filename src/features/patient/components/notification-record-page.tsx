@@ -14,10 +14,12 @@ const headings: Record<RecordTarget, string> = {
   scan_result: "Scan result",
   soap_note: "Consultation note",
   inpatient_discharge: "Discharge summary",
+  blood_group: "Blood group",
+  genotype: "Genotype",
 };
 
 /**
- * A result, consultation note or discharge summary a notification opened: what it is, who and
+ * A result, consultation note, discharge summary, blood group or genotype a notification opened: what it is, who and
  * when, then its rows. `actingFor` is the HIN of the dependant or person the patient is proxy
  * for it's about; one they can't open (no longer linked, or not shared) says so.
  */

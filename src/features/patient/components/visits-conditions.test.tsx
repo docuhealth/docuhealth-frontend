@@ -118,40 +118,30 @@ describe("Visits", () => {
 });
 
 describe("Conditions", () => {
-  it("lists the newest diagnosis as active and the rest as past", async () => {
+  // Conditions come from `GET /api/patients/conditions/mine` (src/mocks/patient-health-records.ts).
+  it("lists active conditions, then past ones", async () => {
     const { user } = renderWithRouter(<ConditionsPage />);
     const list = await screen.findByRole("list", { name: "Conditions" });
-    expect(within(list).getByRole("link", { name: /High blood pressure/ })).toHaveAttribute(
+    expect(within(list).getByRole("link", { name: /Hypertension/ })).toHaveAttribute(
       "href",
-      "/patient/health/conditions/7",
+      "/patient/health/conditions/condition-hypertension",
     );
-    expect(within(list).getByText("Active")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("tab", { name: "Past (5)" }));
+    await user.click(screen.getByRole("tab", { name: "Past (1)" }));
     expect(
-      within(screen.getByRole("list", { name: "Conditions" })).getAllByText("Resolved"),
-    ).toHaveLength(5);
-    expect(screen.getByText("Report a change")).toBeInTheDocument();
+      within(screen.getByRole("list", { name: "Conditions" })).getByText("Resolved"),
+    ).toBeInTheDocument();
   });
 
   it("says when no conditions are recorded", async () => {
-    server.use(http.get(`${env.VITE_API_URL}/api/records/summaries`, empty));
+    server.use(http.get(`${env.VITE_API_URL}/api/patients/conditions/mine`, empty));
     renderWithRouter(<ConditionsPage />);
     expect(await screen.findByText("No conditions recorded")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Active (0)" })).toBeInTheDocument();
   });
 
-  it("shows a condition's details and what goes with it", async () => {
-    renderWithRouter(<ConditionDetails conditionId="7" />);
-    expect(await screen.findByRole("heading", { name: "High blood pressure" })).toBeInTheDocument();
-    expect(screen.getByText("What this means")).toBeInTheDocument();
-    expect(screen.getByText("Follow-up · Internal Medicine")).toBeInTheDocument();
-
-    const related = screen.getByRole("list", { name: "Related" });
-    expect(within(related).getByRole("link", { name: /Amlodipine 10 mg/ })).toHaveAttribute(
-      "href",
-      "/patient/health/medications",
-    );
-    expect(await within(related).findByText("Blood pressure 128/80")).toBeInTheDocument();
+  it("shows a condition's details", async () => {
+    renderWithRouter(<ConditionDetails conditionId="condition-hypertension" />);
+    expect(await screen.findByRole("heading", { name: "Hypertension" })).toBeInTheDocument();
+    expect(screen.getByText("Started")).toBeInTheDocument();
   });
 });

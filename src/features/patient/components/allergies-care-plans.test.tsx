@@ -1,94 +1,26 @@
 import { screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import type * as Pending from "@/features/patient/api/pending";
-import type { Allergy, CarePlan } from "@/features/patient/api/pending";
+import { HttpResponse, http } from "msw";
+import { beforeEach, describe, expect, it } from "vitest";
+import { env } from "@/env";
 import { AllergiesPage } from "@/features/patient/components/allergies-page";
 import { AllergyDetails } from "@/features/patient/components/allergy-details";
 import { CarePlanDetails } from "@/features/patient/components/care-plan-details";
 import { CarePlansPage } from "@/features/patient/components/care-plans-page";
+import { ConditionDetails } from "@/features/patient/components/condition-details";
+import { ConditionsPage } from "@/features/patient/components/conditions-page";
+import { server } from "@/mocks/node";
 import { useAuthStore } from "@/stores/auth-store";
 import { renderWithRouter } from "@/test/render";
 
-// Allergies and care plans are TODO(api) records: off the mock dev server they're empty, so the
-// populated screens are tested with records handed to the pending queries here.
-const pending = vi.hoisted(() => ({ allergies: [] as unknown[], carePlans: [] as unknown[] }));
+// The demo records (src/mocks/patient-health-records.ts): Peanuts (severe) and Penicillin
+// (moderate) confirmed, Latex added by the patient and unverified, Shellfish ruled out;
+// Hypertension (active), Asthma (the patient's, unverified), Malaria (resolved); a running blood
+// pressure plan and a completed malaria one.
 
-vi.mock("@/features/patient/api/pending", async (importOriginal) => {
-  const actual = await importOriginal<typeof Pending>();
-  return {
-    ...actual,
-    allergiesQuery: () => ({
-      ...actual.allergiesQuery(),
-      queryFn: () => Promise.resolve(pending.allergies as Allergy[]),
-    }),
-    carePlansQuery: () => ({
-      ...actual.carePlansQuery(),
-      queryFn: () => Promise.resolve(pending.carePlans as CarePlan[]),
-    }),
-  };
-});
-
-const penicillin: Allergy = {
-  id: "allergy-penicillin",
-  name: "Penicillin",
-  kind: "medicine",
-  reaction: "Hives (urticaria)",
-  severity: "moderate",
-  active: true,
-  facility: "ABC Hospital, Ikeja",
-  recordedBy: "Dr. Adaeze Okafor",
-  at: "2025-03-12T10:00:00Z",
-  avoid: "Penicillin and related antibiotics such as amoxicillin and ampicillin.",
-  note: "Rash appeared 2 days after starting amoxicillin.",
-};
-const peanuts: Allergy = {
-  ...penicillin,
-  id: "allergy-peanuts",
-  name: "Peanuts",
-  kind: "food",
-  reaction: "Swelling, trouble breathing",
-  severity: "severe",
-  facility: "LUTH",
-};
-
-const hypertension: CarePlan = {
-  id: "plan-hypertension",
-  name: "Hypertension plan",
-  status: "active",
-  facility: "ABC Hospital",
-  setBy: "Dr. Adaeze Okafor",
-  startedAt: "2023-03-14T10:00:00Z",
-  updatedAt: "2026-10-25T10:00:00Z",
-  nextReview: "2026-12-15T10:00:00Z",
-  endedAt: null,
-  careTeam: "Internal Medicine, ABC Hospital",
-  conditionId: "7",
-  goal: {
-    target: "128/80",
-    unit: "mmHg",
-    latest: "128/80",
-    latestAt: "2026-10-25T10:00:00Z",
-    onTrack: true,
-  },
-  items: [
-    { kind: "medication", title: "Amlodipine 10 mg", detail: "Dose increased from 5 mg" },
-    { kind: "monitoring", title: "Check blood pressure at home", detail: "Twice a week" },
-  ],
-};
-const malaria: CarePlan = {
-  ...hypertension,
-  id: "plan-malaria",
-  name: "Post-malaria recovery",
-  status: "completed",
-  facility: "LUTH",
-  nextReview: null,
-  endedAt: "2026-08-30T10:00:00Z",
-  goal: null,
-};
+const api = (path: string) => `${env.VITE_API_URL}${path}`;
+const empty = () => HttpResponse.json({ count: 0, next: null, previous: null, results: [] });
 
 beforeEach(() => {
-  pending.allergies = [];
-  pending.carePlans = [];
   useAuthStore.getState().setSession({
     accountType: "patient",
     actingAs: [{ as: "self" }],
@@ -104,70 +36,81 @@ beforeEach(() => {
 
 describe("Allergies", () => {
   it("says none are recorded", async () => {
+    server.use(http.get(api("/api/patients/allergies/mine"), empty));
     renderWithRouter(<AllergiesPage />);
     expect(await screen.findByText("No allergies recorded")).toBeInTheDocument();
-    expect(
-      screen.getByText("None of your facilities have recorded an allergy for you yet."),
-    ).toBeInTheDocument();
   });
 
-  it("lists active allergies, the most severe first", async () => {
-    pending.allergies = [penicillin, peanuts];
+  it("lists active allergies, the most severe first, and keeps ruled-out ones apart", async () => {
     renderWithRouter(<AllergiesPage />);
-    const list = await screen.findByRole("list", { name: "2 active allergies" });
+    const list = await screen.findByRole("list", { name: "3 active allergies" });
     const rows = within(list).getAllByRole("link");
     expect(rows[0]).toHaveTextContent("Peanuts");
     expect(rows[0]).toHaveTextContent("Food · swelling, trouble breathing");
     expect(rows[0]).toHaveTextContent("Severe");
-    expect(rows[1]).toHaveTextContent("Moderate");
+    expect(rows[0]).not.toHaveTextContent("Unverified");
     expect(rows[1]).toHaveAttribute("href", "/patient/health/allergies/allergy-penicillin");
+    expect(rows[2]).toHaveTextContent("Latex");
+    expect(rows[2]).toHaveTextContent("Added by you");
+    expect(rows[2]).toHaveTextContent("Unverified");
+    const ruledOut = screen.getByRole("list", { name: "Ruled out by your doctor" });
+    expect(ruledOut).toHaveTextContent("Shellfish");
   });
 
-  it("shows what to avoid, the details and the care team's note", async () => {
-    pending.allergies = [penicillin];
+  it("shows the details and notes", async () => {
     renderWithRouter(<AllergyDetails allergyId="allergy-penicillin" />);
     expect(await screen.findByText("Medicine allergy")).toBeInTheDocument();
-    expect(screen.getByText("What to avoid")).toBeInTheDocument();
     expect(screen.getByText("Hives (urticaria)")).toBeInTheDocument();
-    expect(screen.getByText("Dr. Adaeze Okafor")).toBeInTheDocument();
-    expect(
-      screen.getByText("Rash appeared 2 days after starting amoxicillin."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Lagos University Teaching Hospital")).toBeInTheDocument();
+    expect(screen.getByText(/Rash appeared 2 days after/)).toBeInTheDocument();
+  });
+});
+
+describe("Conditions", () => {
+  it("lists active conditions, then past ones", async () => {
+    const { user } = renderWithRouter(<ConditionsPage />);
+    const list = await screen.findByRole("list", { name: "Conditions" });
+    expect(within(list).getByRole("link", { name: /Hypertension/ })).toHaveAttribute(
+      "href",
+      "/patient/health/conditions/condition-hypertension",
+    );
+    expect(within(list).getByRole("link", { name: /Asthma/ })).toHaveTextContent("Unverified");
+    await user.click(screen.getByRole("tab", { name: "Past (1)" }));
+    expect(await screen.findByRole("link", { name: /Malaria/ })).toHaveTextContent("Resolved");
+  });
+
+  it("shows one condition's details", async () => {
+    renderWithRouter(<ConditionDetails conditionId="condition-malaria" />);
+    expect(await screen.findByRole("heading", { name: "Malaria" })).toBeInTheDocument();
+    expect(screen.getAllByText("Resolved").length).toBeGreaterThan(0);
+    expect(screen.getByText("Ended")).toBeInTheDocument();
+    expect(screen.getByText("Lagos University Teaching Hospital")).toBeInTheDocument();
   });
 });
 
 describe("Care plans", () => {
   it("says there are none yet", async () => {
+    server.use(http.get(api("/api/records/care-plans/mine"), empty));
     renderWithRouter(<CarePlansPage />);
     expect(await screen.findByText("No care plans yet")).toBeInTheDocument();
-    expect(
-      screen.getByText("Any care plans created by your healthcare team will appear here."),
-    ).toBeInTheDocument();
   });
 
   it("splits running plans from ended ones", async () => {
-    pending.carePlans = [hypertension, malaria];
     const { user } = renderWithRouter(<CarePlansPage />);
-    expect(await screen.findByText("Hypertension plan")).toBeInTheDocument();
-    expect(screen.getByText("ABC Hospital · Review 15 Dec 2026")).toBeInTheDocument();
+    expect(await screen.findByText("Blood pressure plan")).toBeInTheDocument();
+    expect(screen.getByText(/^ABC Hospital · Started/)).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Ended (1)" }));
-    expect(await screen.findByText("Post-malaria recovery")).toBeInTheDocument();
-    expect(screen.getByText("LUTH · Ended 30 Aug 2026")).toBeInTheDocument();
+    expect(await screen.findByText("Malaria recovery")).toBeInTheDocument();
     expect(screen.getByText("Completed")).toBeInTheDocument();
   });
 
-  it("shows the goal and what's in the plan", async () => {
-    pending.carePlans = [hypertension];
-    renderWithRouter(<CarePlanDetails planId="plan-hypertension" />);
-    const goal = await screen.findByRole("region", { name: "Your goal" });
-    expect(within(goal).getByText("128/80")).toBeInTheDocument();
-    expect(within(goal).getByText("Latest 128/80 on 25 Oct")).toBeInTheDocument();
-    expect(within(goal).getByText("On track")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Amlodipine 10 mg/ })).toHaveAttribute(
-      "href",
-      "/patient/health/medications",
-    );
-    expect(screen.getByText("Check blood pressure at home")).toBeInTheDocument();
-    expect(screen.getByText("Internal Medicine, ABC Hospital")).toBeInTheDocument();
+  it("shows each problem with its goals and care", async () => {
+    renderWithRouter(<CarePlanDetails planId="plan-bp" />);
+    const problem = await screen.findByRole("region", { name: "High blood pressure" });
+    expect(within(problem).getByText("Bring blood pressure down")).toBeInTheDocument();
+    expect(within(problem).getByText(/Under 130\/80 mmHg · within 3 months/)).toBeInTheDocument();
+    expect(within(problem).getByText("Improving")).toBeInTheDocument();
+    expect(within(problem).getByText("Take amlodipine 5 mg")).toBeInTheDocument();
+    expect(within(problem).getByText("Once daily")).toBeInTheDocument();
   });
 });

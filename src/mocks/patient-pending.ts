@@ -14,99 +14,12 @@ const daysAgo = (days: number, hour = 10) => {
   date.setHours(hour, 0, 0, 0);
   return date.toISOString();
 };
-const daysAhead = (days: number, hour = 10) => daysAgo(-days, hour);
 
 const profile = {
-  bloodGroup: "O positive",
-  genotype: "AA",
-  documents: 14,
   immunizations: { doses: 9, due: 1 },
   outstandingBill: 40000,
   glucose: { value: 5.4, at: daysAgo(12), context: "pre-meal" },
 };
-
-const allergies = [
-  {
-    id: "allergy-peanuts",
-    name: "Peanuts",
-    kind: "food",
-    reaction: "Swelling, trouble breathing",
-    severity: "severe",
-    active: true,
-    recordedBy: "Dr. Tunde Bello",
-    at: daysAgo(40),
-    avoid:
-      "Peanuts and anything made with them: groundnut oil, some sauces and snacks. Read labels and ask when eating out.",
-    note: "Carry your adrenaline pen at all times.",
-  },
-  {
-    id: "allergy-penicillin",
-    name: "Penicillin",
-    kind: "medicine",
-    reaction: "Hives (urticaria)",
-    severity: "moderate",
-    active: true,
-    recordedBy: "Dr. Adaeze Okafor",
-    at: daysAgo(620),
-    avoid:
-      "Penicillin and related antibiotics such as amoxicillin and ampicillin. Your doctor can choose a safe alternative.",
-    note: "Rash appeared 2 days after starting amoxicillin for a throat infection. Settled after stopping the medicine.",
-  },
-  {
-    id: "allergy-latex",
-    name: "Latex",
-    kind: "material",
-    reaction: "Skin rash",
-    severity: "mild",
-    active: true,
-    recordedBy: "Dr. Adaeze Okafor",
-    at: daysAgo(620),
-    avoid: "Latex gloves and balloons. Tell staff before any procedure.",
-    note: null,
-  },
-];
-
-const carePlans = [
-  {
-    id: "plan-hypertension",
-    name: "Hypertension plan",
-    status: "active",
-    setBy: "Dr. Adaeze Okafor",
-    startedAt: daysAgo(980),
-    updatedAt: daysAgo(5),
-    nextReview: daysAhead(20),
-    endedAt: null,
-    careTeam: "Internal Medicine, ABC Hospital",
-    conditionId: "7",
-    goal: { target: "128/80", unit: "mmHg", latest: "128/80", latestAt: daysAgo(5), onTrack: true },
-    items: [
-      { kind: "medication", title: "Amlodipine 10 mg", detail: "Dose increased from 5 mg" },
-      {
-        kind: "monitoring",
-        title: "Check blood pressure at home",
-        detail: "Twice a week · log readings with your nurse",
-      },
-      { kind: "visit", title: "Follow-up visit", detail: "Booked" },
-    ],
-  },
-  {
-    id: "plan-malaria",
-    name: "Post-malaria recovery",
-    status: "completed",
-    setBy: "Dr. Tunde Bello",
-    startedAt: daysAgo(40),
-    updatedAt: daysAgo(30),
-    nextReview: null,
-    endedAt: daysAgo(30),
-    careTeam: "General Medicine, LUTH",
-    conditionId: "5",
-    goal: null,
-    items: [
-      { kind: "medication", title: "Artemether/Lumefantrine", detail: "Finish the full course" },
-      { kind: "test", title: "Malaria parasite test", detail: "Two weeks after discharge" },
-    ],
-  },
-];
 
 const scanReports = [
   {
@@ -240,8 +153,6 @@ const medicationDetails = [
 
 export const patientPendingHandlers = [
   http.get(api("/profile"), () => HttpResponse.json(profile)),
-  http.get(api("/allergies"), () => HttpResponse.json(allergies)),
-  http.get(api("/care-plans"), () => HttpResponse.json(carePlans)),
   http.get(api("/scan-reports"), () => HttpResponse.json(scanReports)),
   http.get(api("/lab-results"), () => HttpResponse.json(labResults)),
   http.get(api("/visit-details"), () => HttpResponse.json(visitDetails)),

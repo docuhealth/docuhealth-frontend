@@ -73,7 +73,9 @@ describe("Patient home, with nothing on record yet", () => {
 describe("Patient health", () => {
   it("counts each kind of record and links the ones with pages", async () => {
     renderWithRouter(<PatientHealth />);
-    expect(await screen.findByText("5 results")).toBeInTheDocument();
+    // The same lists as the Test results and Scan results pages.
+    expect(await screen.findByText("7 results")).toBeInTheDocument();
+    expect(screen.getByText("4 reports")).toBeInTheDocument();
     expect(screen.getByText("1 current · 6 past")).toBeInTheDocument();
     expect(screen.getByText(/^9 visits · last /)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Diagnoses & conditions/ })).toHaveAttribute(
@@ -84,12 +86,12 @@ describe("Patient health", () => {
 });
 
 describe("Patient records", () => {
-  it("lists the latest diagnosis as active and earlier ones as past", async () => {
+  it("lists active conditions, and resolved ones under Past", async () => {
     const { user } = renderWithRouter(<ConditionsPage />);
-    expect(await screen.findByText("High blood pressure")).toBeInTheDocument();
-    await user.click(screen.getByRole("tab", { name: "Past (5)" }));
-    expect((await screen.findAllByText("Malaria")).length).toBe(2);
-    expect(screen.queryByText("High blood pressure")).not.toBeInTheDocument();
+    expect(await screen.findByText("Hypertension")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Past (1)" }));
+    expect(await screen.findByText("Malaria")).toBeInTheDocument();
+    expect(screen.queryByText("Hypertension")).not.toBeInTheDocument();
   });
 
   it("lists upcoming and past visits together", async () => {

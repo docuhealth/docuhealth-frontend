@@ -36,6 +36,9 @@ const fbc: PatientDocument = {
     { name: "MCV", value: "88", unit: "fL", flag: "normal", low: "80", high: "100" },
   ],
   summary: null,
+  url: null,
+  contentType: null,
+  uploadedBy: null,
 };
 const amlodipine: PatientDocument = {
   ...fbc,
@@ -129,10 +132,12 @@ describe("a document's page", () => {
 describe("uploadProblem", () => {
   const file = (type: string, bytes: number) => new File([new Uint8Array(bytes)], "file", { type });
 
-  it("takes a PDF, JPG or PNG up to 10 MB", () => {
+  it("takes a PDF or a photo (JPG, PNG, WebP, HEIC) up to 10 MB", () => {
     expect(uploadProblem(file("application/pdf", 2_000))).toBeNull();
     expect(uploadProblem(file("image/png", 2_000))).toBeNull();
-    expect(uploadProblem(file("image/gif", 2_000))).toBe("Choose a PDF, JPG or PNG file.");
+    expect(uploadProblem(file("image/gif", 2_000))).toBe(
+      "Choose a PDF, JPG, PNG, WebP or HEIC file.",
+    );
     expect(uploadProblem(file("image/jpeg", 11 * 1024 * 1024))).toBe(
       "That file is over 10 MB. Choose a smaller one.",
     );

@@ -38,6 +38,29 @@ describe("Opening a notification", () => {
     expect(useActiveProfileStore.getState().profile.kind).toBe("self");
   });
 
+  it("opens an allergy or a condition a doctor updated on its page", async () => {
+    const { router } = renderWithRouter(
+      <NotificationOpen type="allergy" id="allergy-peanuts" notification="" />,
+    );
+    await vi.waitFor(() =>
+      expect(router.state.location.href).toBe("/patient/health/allergies/allergy-peanuts"),
+    );
+    const condition = renderWithRouter(
+      <NotificationOpen type="condition" id="condition-malaria" notification="" />,
+    );
+    await vi.waitFor(() =>
+      expect(condition.router.state.location.href).toBe(
+        "/patient/health/conditions/condition-malaria",
+      ),
+    );
+  });
+
+  it("shows a blood group recording and whether a doctor confirmed it", async () => {
+    renderWithRouter(<NotificationOpen type="blood_group" id="bg-2" notification="" />);
+    expect(await screen.findByRole("heading", { name: "Blood group: O+" })).toBeInTheDocument();
+    expect(screen.getByText("Confirmed")).toBeInTheDocument();
+  });
+
   it("says a result is pending until a doctor accepts it", async () => {
     renderWithRouter(<NotificationOpen type="lab_result" id="lab-item-waiting" notification="" />);
     expect(await screen.findByRole("heading", { name: "Lipid Profile" })).toBeInTheDocument();

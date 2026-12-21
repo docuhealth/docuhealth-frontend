@@ -1,12 +1,14 @@
+import type { Condition } from "@/features/patient/api/health-records";
 import { Tag } from "@/features/patient/components/tag";
+import { conditionStatusLabel } from "@/features/patient/lib/conditions";
 
-/** A condition list row's state: Active in red, Resolved in green. */
-export function ConditionStatusTag({ active }: { active: boolean }) {
-  if (!active) return <Tag tone="success">Resolved</Tag>;
-  // Tag has no red tone; the same shape on the error tint.
+/** A condition's state: Active (or Came back) in red, Resolved in green, the rest in grey. */
+export function ConditionStatusTag({ condition }: { condition: Condition }) {
+  const label = conditionStatusLabel(condition);
+  if (condition.active) return <Tag tone="error">{label}</Tag>;
   return (
-    <span className="rounded-md bg-error-100 px-2 py-0.5 type-caption-semibold text-error-700">
-      Active
-    </span>
+    <Tag tone={condition.status === "resolved" && !condition.refuted ? "success" : "neutral"}>
+      {label}
+    </Tag>
   );
 }

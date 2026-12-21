@@ -1,56 +1,66 @@
-import type { CarePlan } from "@/features/patient/api/pending";
+import type {
+  CarePlan,
+  CarePlanGoal,
+  CarePlanIntervention,
+} from "@/features/patient/api/health-records";
 import { dated } from "@/features/patient/lib/dated";
 
 const statuses: Record<CarePlan["status"], string> = {
   active: "Active",
+  on_hold: "On hold",
   completed: "Completed",
-  stopped: "Stopped",
+  // Ended early, e.g. at discharge.
+  revoked: "Stopped",
 };
 
-/** "Active", "Completed", "Stopped". */
+/** "Active", "On hold", "Completed", "Stopped". */
 export const planStatusLabel = (plan: CarePlan) => statuses[plan.status];
 
-/** Plans still running, and ones that ended (completed or stopped). */
+/** Plans still running (active or on hold), and ones that ended (completed or stopped). */
 export function splitPlans(plans: CarePlan[]) {
+  const running = (plan: CarePlan) => plan.status === "active" || plan.status === "on_hold";
   return {
-    active: plans.filter((plan) => plan.status === "active"),
-    ended: plans.filter((plan) => plan.status !== "active"),
+    active: plans.filter(running),
+    ended: plans.filter((plan) => !running(plan)),
   };
 }
 
-/** A row's line: "ABC Hospital · Review 15 Dec 2026", or "LUTH · Ended 30 Aug 2026". */
+/** A row's line: "ABC Hospital · Started 15 Oct 2026", or "LUTH · Ended 30 Aug 2026". */
 export function planLine(plan: CarePlan) {
-  const when =
-    plan.status === "active"
-      ? plan.nextReview && `Review ${dated(plan.nextReview)}`
-      : plan.endedAt && `Ended ${dated(plan.endedAt)}`;
+  const when = plan.endedAt ? `Ended ${dated(plan.endedAt)}` : `Started ${dated(plan.startedAt)}`;
   return [plan.facility, when].filter(Boolean).join(" · ");
 }
 
-/** Under the title: "Set by Dr. Adaeze Okafor · ABC Hospital · Updated 25 Sep 2026". */
-export function planByline(plan: CarePlan) {
-  return [plan.setBy && `Set by ${plan.setBy}`, plan.facility, `Updated ${dated(plan.updatedAt)}`]
+const goalStatuses: Record<CarePlanGoal["status"], { label: string; tone: GoalTone }> = {
+  in_progress: { label: "In progress", tone: "info" },
+  improving: { label: "Improving", tone: "info" },
+  met: { label: "Met", tone: "success" },
+  partially_met: { label: "Partly met", tone: "warning" },
+  not_met: { label: "Not met", tone: "warning" },
+  withdrawn: { label: "Withdrawn", tone: "neutral" },
+};
+type GoalTone = "info" | "success" | "warning" | "neutral";
+
+/** A goal's state as the nurse last judged it: "Improving", "Met", "Withdrawn"… */
+export const goalStatus = (goal: CarePlanGoal) => goalStatuses[goal.status];
+
+/** Under a goal: "Under 130/80 mmHg · within 3 months · Checked 20 Dec 2026". */
+export const goalLine = (goal: CarePlanGoal) =>
+  [
+    goal.target,
+    goal.timeframe && `within ${goal.timeframe}`,
+    goal.lastCheckedAt && `Checked ${dated(goal.lastCheckedAt)}`,
+  ]
     .filter(Boolean)
-    .join(" · ");
-}
+    .join(" · ") || null;
 
-const dayMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+const interventionStatuses: Record<CarePlanIntervention["status"], string> = {
+  not_started: "Not started",
+  in_progress: "Ongoing",
+  completed: "Done",
+  discontinued: "Stopped",
+};
 
-/** The goal's latest reading: "Latest 128/80 on 25 Sep", or null with no reading. */
-export function goalLatest(goal: NonNullable<CarePlan["goal"]>) {
-  if (!goal.latest) return null;
-  return goal.latestAt
-    ? `Latest ${goal.latest} on ${dayMonth.format(new Date(goal.latestAt))}`
-    : `Latest ${goal.latest}`;
-}
-
-/**
- * A plan item's line. A booked visit shows the next appointment's date ("15 Dec 2026 · Booked")
- * when there is one. TODO(api): plan items aren't linked to the appointment they're for.
- */
-export function planItemLine(item: CarePlan["items"][number], nextAppointmentAt?: string | null) {
-  if (item.kind === "visit" && nextAppointmentAt) {
-    return `${dated(nextAppointmentAt)} · ${item.detail}`;
-  }
-  return item.detail;
-}
+/** "Not started", "Ongoing", "Done", "Stopped". */
+export const interventionStatus = (intervention: CarePlanIntervention) =>
+  interventionStatuses[intervention.status];

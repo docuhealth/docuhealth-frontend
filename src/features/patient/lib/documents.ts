@@ -8,8 +8,8 @@ import {
   formatTime,
 } from "@/lib/format";
 
-// Working out the Documents pages from the patient's documents. TODO(api): documents are pending
-// records (api/pending-documents.ts), empty outside the mock dev server.
+// Working out the Documents pages from the patient's documents: their uploads (the API) and the
+// facilities' documents (TODO(api): pending records, api/pending-documents.ts).
 
 /** The chips over the list: all documents, or one kind of them. */
 export const documentFilters = [
@@ -95,7 +95,10 @@ export function isNewDocument(document: PatientDocument, now = new Date()) {
 export function documentCaption(document: PatientDocument) {
   const parts =
     document.kind === "upload"
-      ? ["Uploaded by you", document.sizeBytes == null ? null : formatFileSize(document.sizeBytes)]
+      ? [
+          uploaderLine(document),
+          document.sizeBytes == null ? null : formatFileSize(document.sizeBytes),
+        ]
       : [
           kindLabel(document.kind),
           document.kind === "prescription"
@@ -120,9 +123,15 @@ export function documentAdded(at: string, now = new Date()) {
   return sameDay(date, now) ? `Today, ${formatTime(date)}` : formatDateCommaTime(date);
 }
 
+/** Who uploaded a file: "Uploaded by you", or by the guardian or proxy who did. */
+export const uploaderLine = (document: PatientDocument) =>
+  document.uploadedBy && document.uploadedBy !== "you"
+    ? `Uploaded by ${document.uploadedBy}`
+    : "Uploaded by you";
+
 /** The line under the page title: "ABC Hospital · Today, 9:12 AM". */
 export const documentHeadingLine = (document: PatientDocument, now = new Date()) =>
-  [document.facility ?? "Uploaded by you", documentAdded(document.addedAt, now)].join(" · ");
+  [document.facility ?? uploaderLine(document), documentAdded(document.addedAt, now)].join(" · ");
 
 /** The line under the title on the paper: when it was collected and who asked for it. */
 export function paperLine(document: PatientDocument) {
@@ -151,11 +160,17 @@ export const outsideRange = (document: PatientDocument) =>
   document.values.filter((value) => value.flag !== "normal").length;
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
-const uploadTypes = new Set(["application/pdf", "image/jpeg", "image/png"]);
+const uploadTypes = new Set([
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/heic",
+]);
 
-/** Why a file can't be uploaded (not a PDF, JPG or PNG, or over 10 MB), or null when it can. */
+/** Why a file can't be uploaded (not a PDF or a photo the API takes, or over 10 MB), or null. */
 export function uploadProblem(file: File) {
-  if (!uploadTypes.has(file.type)) return "Choose a PDF, JPG or PNG file.";
+  if (!uploadTypes.has(file.type)) return "Choose a PDF, JPG, PNG, WebP or HEIC file.";
   if (file.size > MAX_UPLOAD_BYTES) return "That file is over 10 MB. Choose a smaller one.";
   if (file.size === 0) return "That file is empty. Choose another one.";
   return null;

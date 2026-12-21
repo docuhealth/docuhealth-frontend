@@ -3,12 +3,16 @@ import allergiesIconUrl from "@/assets/svgs/allergies.svg";
 import bloodGroupIconUrl from "@/assets/svgs/blood-group.svg";
 import conditionsIconUrl from "@/assets/svgs/conditions.svg";
 import genotypeIconUrl from "@/assets/svgs/genotype.svg";
+import { useState } from "react";
+import { RecordingHistoryDialog } from "@/features/patient/components/recording-history-dialog";
 import { SummaryTile } from "@/features/patient/components/summary-tile";
 import { notYet } from "@/features/patient/lib/not-yet";
 
+type Fact = { value: string; verified: boolean } | null;
+
 /**
- * The Health page's summary: blood group, genotype, active conditions and allergies.
- * TODO(api): blood group, genotype and allergies are pending records (api/pending.ts).
+ * The Health page's summary: blood group, genotype, active conditions and allergies. Blood group
+ * and genotype open every recording of them; one no doctor confirmed says "Unverified".
  */
 export function HealthSummary({
   bloodGroup,
@@ -16,12 +20,13 @@ export function HealthSummary({
   activeConditions,
   allergies,
 }: {
-  bloodGroup: string | null;
-  genotype: string | null;
+  bloodGroup: Fact;
+  genotype: Fact;
   activeConditions: number | null;
   /** e.g. "Penicillin, +2 more". */
   allergies: string | null;
 }) {
+  const [history, setHistory] = useState<"blood-groups" | "genotypes" | null>(null);
   return (
     <section aria-labelledby="summary-heading" className="flex flex-col gap-3">
       <div className="flex items-center justify-between rounded-lg bg-card px-4 py-3">
@@ -39,8 +44,20 @@ export function HealthSummary({
         </button>
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <SummaryTile icon={bloodGroupIconUrl} label="Blood group" value={bloodGroup} />
-        <SummaryTile icon={genotypeIconUrl} label="Genotype" value={genotype} />
+        <SummaryTile
+          icon={bloodGroupIconUrl}
+          label="Blood group"
+          value={bloodGroup?.value ?? null}
+          unverified={!!bloodGroup && !bloodGroup.verified}
+          onOpen={() => setHistory("blood-groups")}
+        />
+        <SummaryTile
+          icon={genotypeIconUrl}
+          label="Genotype"
+          value={genotype?.value ?? null}
+          unverified={!!genotype && !genotype.verified}
+          onOpen={() => setHistory("genotypes")}
+        />
         <SummaryTile
           icon={conditionsIconUrl}
           label="Conditions"
@@ -48,6 +65,7 @@ export function HealthSummary({
         />
         <SummaryTile icon={allergiesIconUrl} label="Allergies" value={allergies} alert />
       </div>
+      {history && <RecordingHistoryDialog kind={history} onClose={() => setHistory(null)} />}
     </section>
   );
 }

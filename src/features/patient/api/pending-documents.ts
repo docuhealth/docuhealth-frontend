@@ -1,15 +1,12 @@
-import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 import { env } from "@/env";
 import { request } from "@/lib/api";
-import { NotAvailableYetError } from "@/lib/not-available";
 
-// TODO(api): the patient's documents (Health → Documents). The API has no list of a patient's
-// files: no results, prescriptions, reports, bills or vaccination records as documents, no PDF of
-// any of them, and no way for a patient to upload their own (e.g. an insurance card). Like
-// api/pending.ts: demo data from src/mocks/patient-documents.ts on the mock dev server, empty
-// everywhere else, and uploading fails there with "… isn't available yet". When the endpoints
-// land, point these at them.
+// TODO(api): the facilities' documents (Health → Documents). The API serves the files a patient
+// uploaded (api/health-records.ts) but not results, prescriptions, reports, bills or vaccination
+// records as documents, nor a PDF of any of them. Like api/pending.ts: demo data from
+// src/mocks/patient-documents.ts on the mock dev server, empty everywhere else.
 
 const PENDING = "/api/pending/patient/documents";
 
@@ -19,21 +16,6 @@ const mocked = () => import.meta.env.DEV && env.VITE_ENABLE_MOCKS;
 function pendingRequest<T extends z.ZodType>(schema: T, path: string, empty: z.output<T>) {
   if (!mocked()) return Promise.resolve(empty);
   return request(schema, { url: `${PENDING}${path}` });
-}
-
-/**
- * A multipart POST to the mock server in dev; everywhere else it fails, saying `what` isn't
- * available.
- */
-function pendingAction<T extends z.ZodType>(schema: T, what: string, path: string, data: FormData) {
-  if (!mocked()) return Promise.reject(new NotAvailableYetError(what));
-  return request(schema, {
-    method: "POST",
-    url: `${PENDING}${path}`,
-    data,
-    // The client defaults to JSON; let the browser set the multipart boundary.
-    headers: { "Content-Type": "multipart/form-data" },
-  });
 }
 
 const documentKeys = { all: ["patient", "pending", "documents"] as const };
@@ -86,25 +68,18 @@ export const patientDocumentSchema = z.object({
   values: z.array(documentValueSchema),
   /** What a document that isn't a lab result says, in short. */
   summary: z.string().nullable(),
+  /** An uploaded file's address, to open or download it. */
+  url: z.string().nullable().default(null),
+  /** An uploaded file's type, e.g. "application/pdf". */
+  contentType: z.string().nullable().default(null),
+  /** Who uploaded it: "you", or their name (a guardian or proxy). */
+  uploadedBy: z.string().nullable().default(null),
 });
 export type PatientDocument = z.output<typeof patientDocumentSchema>;
 
-/** Every document in the patient's record, newest first. */
+/** The facilities' documents in the patient's record (no uploads), newest first. */
 export const documentsQuery = () =>
   queryOptions({
     queryKey: documentKeys.all,
     queryFn: () => pendingRequest(z.array(patientDocumentSchema), "", []),
   });
-
-/** Add a file (a photo or a PDF) to the patient's documents. TODO(api): no upload endpoint. */
-export function useUploadDocument() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (file: File) => {
-      const data = new FormData();
-      data.append("file", file);
-      return pendingAction(patientDocumentSchema, "Uploading documents", "", data);
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: documentKeys.all }),
-  });
-}

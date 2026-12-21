@@ -129,12 +129,7 @@ describe("pageAccess", () => {
   });
 
   it("holds back pages the API doesn't serve for someone else yet", () => {
-    for (const path of [
-      "/patient/health/allergies",
-      "/patient/health/documents",
-      "/patient/health/immunizations",
-      "/patient/bills",
-    ]) {
+    for (const path of ["/patient/health/immunizations", "/patient/bills"]) {
       expect(pageAccess(path, child)).toBe("not-yet");
     }
   });
@@ -146,7 +141,8 @@ describe("pageAccess", () => {
     expect(pageAccess("/patient/bills", grace)).toBe("not-shared");
     expect(pageAccess("/patient/sharing", grace)).toBe("not-shared");
     expect(pageAccess("/patient/messages", grace)).toBe("not-yet");
-    expect(pageAccess("/patient/health/allergies", grace)).toBe("not-yet");
+    expect(pageAccess("/patient/health/allergies", grace)).toBe("show");
+    expect(pageAccess("/patient/health/immunizations", grace)).toBe("not-yet");
     const noView = { ...grace, powers: [] };
     expect(pageAccess("/patient/health/results", noView)).toBe("not-shared");
   });

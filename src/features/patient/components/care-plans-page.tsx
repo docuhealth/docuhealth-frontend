@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
 import { Button } from "@/components/ui/button";
-import { carePlansQuery } from "@/features/patient/api/pending";
+import { carePlansQuery } from "@/features/patient/api/health-records";
 import { CarePlanEmpty } from "@/features/patient/components/care-plan-empty";
 import { CarePlanRow } from "@/features/patient/components/care-plan-row";
 import { PageHeading } from "@/features/patient/components/page-heading";
@@ -13,7 +13,7 @@ import { notYet } from "@/features/patient/lib/not-yet";
 
 const back = { to: "/patient/health", label: "Back to Health" } as const;
 
-/** The patient's care plans, running and ended. TODO(api): they come from `pending.ts`. */
+/** The patient's care plans: running (active or on hold) and ended (completed or stopped). */
 export function CarePlansPage() {
   const { data, isError } = useQuery(carePlansQuery());
   const [tab, setTab] = useState<"active" | "ended">("active");

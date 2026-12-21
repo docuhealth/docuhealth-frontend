@@ -23,6 +23,13 @@ export const notificationTargets = [
   "billing",
   /** A proxy grant asked for, answered, changed, ended or left: opens Family & proxy. */
   "proxy_grant",
+  // A health record staff added or a doctor reviewed (`record_updated`,
+  // `health_record_reviewed`): allergies and conditions open their page, blood group and
+  // genotype show here.
+  "allergy",
+  "condition",
+  "blood_group",
+  "genotype",
 ] as const;
 export type NotificationTarget = (typeof notificationTargets)[number];
 
@@ -356,6 +363,35 @@ const dischargeSummary = z
     ]),
   }));
 
+const verificationWords: Record<string, string> = {
+  confirmed: "Confirmed",
+  refuted: "Ruled out",
+  presumed: "Unverified",
+  unconfirmed: "Unverified",
+};
+
+/** A blood group or genotype recording (`BloodGroup`'s `display`, `Genotype`'s `genotype`). */
+const recording = (title: string, field: "display" | "genotype") =>
+  z
+    .looseObject({
+      verification_status: z.string().catch("unconfirmed"),
+      report_source: z.string().catch(""),
+      facility_info: z.object({ name: z.string() }).nullish().catch(null),
+      created_at: z.string(),
+    })
+    .transform((row): NotificationRecord => ({
+      title: `${title}: ${typeof row[field] === "string" ? row[field] : "—"}`,
+      subtitle:
+        [
+          row.report_source === "patient" ? "Added by you" : row.facility_info?.name,
+          formatWhen(row.created_at),
+        ]
+          .filter(Boolean)
+          .join(" · ") || null,
+      status: verificationWords[row.verification_status] ?? null,
+      sections: [],
+    }));
+
 const recordReads = {
   lab_result: { url: (id: string) => `/api/lab/test-order-items/mine/${id}`, schema: labResult },
   scan_result: {
@@ -366,6 +402,14 @@ const recordReads = {
   inpatient_discharge: {
     url: (id: string) => `/api/records/discharge-forms/mine/${id}`,
     schema: dischargeSummary,
+  },
+  blood_group: {
+    url: (id: string) => `/api/patients/blood-groups/mine/${id}`,
+    schema: recording("Blood group", "display"),
+  },
+  genotype: {
+    url: (id: string) => `/api/patients/genotypes/mine/${id}`,
+    schema: recording("Genotype", "genotype"),
   },
 } as const;
 export type RecordTarget = keyof typeof recordReads;

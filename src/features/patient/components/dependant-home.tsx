@@ -8,6 +8,7 @@ import medicationIconUrl from "@/assets/svgs/medication-pill.svg";
 import trendsIconUrl from "@/assets/svgs/trends.svg";
 import visitsIconUrl from "@/assets/svgs/visits.svg";
 import vitalSignsIconUrl from "@/assets/svgs/vital-signs.svg";
+import { healthSummaryQuery } from "@/features/patient/api/health-records";
 import { dependantExtrasQuery } from "@/features/patient/api/pending-family";
 import { profileExtrasQuery } from "@/features/patient/api/pending-profiles";
 import { appointmentsQuery } from "@/features/patient/api/queries";
@@ -22,27 +23,28 @@ import {
   nextAppointmentLine,
   type ViewedPerson,
 } from "@/features/patient/lib/profiles";
-import { conditionsOf, latestVitals, nextAppointment } from "@/features/patient/lib/records";
+import { latestVitals, nextAppointment } from "@/features/patient/lib/records";
+import { useConditionCounts } from "@/features/patient/lib/use-condition-counts";
 import { useVisits } from "@/features/patient/lib/use-visits";
 import { plural } from "@/lib/format";
 
 /**
  * A dependant's home, while the patient views their record: the vaccines they're due and a tile
- * per kind of record. Appointments, diagnoses, results, visits and vital signs are read with
- * `X-Acting-For`; the rest is TODO(api) pending data.
+ * per kind of record. Appointments, conditions, allergies, results, visits and vital signs are
+ * read with `X-Acting-For`; the rest is TODO(api) pending data.
  */
 export function DependantHome({ person }: { person: ViewedPerson }) {
   const visits = useVisits().data ?? [];
   const next = nextAppointment(useQuery(appointmentsQuery()).data ?? []);
-  // TODO(api): due vaccines and growth (api/pending-family.ts), and immunizations, medicines
-  // and allergies (api/pending-profiles.ts) are pending data.
+  // TODO(api): due vaccines and growth (api/pending-family.ts), and immunizations and medicines
+  // (api/pending-profiles.ts) are pending data.
   const family = useQuery(dependantExtrasQuery()).data ?? [];
   const extra = family.find((each) => each.hin === person.hin);
   const profile = useQuery(profileExtrasQuery(person.hin)).data;
   const first = person.firstName;
 
-  const conditions = conditionsOf(visits);
-  const active = conditions.filter((condition) => condition.active).length;
+  const conditions = useConditionCounts();
+  const summary = useQuery(healthSummaryQuery()).data;
   const lastVitals = latestVitals(visits, (vitals) => vitals.at).latest;
   const immunizations = profile?.immunizations;
 
@@ -71,7 +73,10 @@ export function DependantHome({ person }: { person: ViewedPerson }) {
     {
       label: "Diagnoses & conditions",
       icon: diagnosisIconUrl,
-      detail: conditions.length ? `${active} active · ${conditions.length - active} past` : null,
+      detail:
+        conditions && conditions.active + conditions.past
+          ? `${conditions.active} active · ${conditions.past} past`
+          : null,
       to: "/patient/health/conditions",
     },
     {
@@ -101,7 +106,7 @@ export function DependantHome({ person }: { person: ViewedPerson }) {
     {
       label: "Allergies",
       icon: allergiesIconUrl,
-      detail: profile?.allergies ? `${profile.allergies} recorded` : null,
+      detail: summary?.activeAllergies ? `${summary.activeAllergies} recorded` : null,
       to: "/patient/health/allergies",
     },
   ];

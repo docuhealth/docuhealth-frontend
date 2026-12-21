@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
-import { useUploadDocument } from "@/features/patient/api/pending-documents";
+import { useUploadDocument } from "@/features/patient/api/health-records";
 import { RecordList } from "@/features/patient/components/patient-ui";
 import { SettingRow } from "@/features/patient/components/setting-row";
 import { uploadProblem } from "@/features/patient/lib/documents";
@@ -29,23 +29,24 @@ const sources = [
     key: "photos",
     icon: <ImageIcon />,
     title: "Choose from photos",
-    detail: "JPG or PNG from your gallery",
-    accept: "image/*",
+    detail: "JPG, PNG, WebP or HEIC from your gallery",
+    accept: "image/jpeg,image/png,image/webp,image/heic",
     capture: undefined,
   },
   {
     key: "file",
     icon: <FileTextIcon />,
     title: "Choose a file",
-    detail: "PDF, JPG or PNG, up to 10 MB",
-    accept: "application/pdf,image/jpeg,image/png",
+    detail: "PDF, JPG, PNG, WebP or HEIC, up to 10 MB",
+    accept: "application/pdf,image/jpeg,image/png,image/webp,image/heic",
     capture: undefined,
   },
 ];
 
 /**
- * "Upload a document": take a photo, pick one from the gallery, or choose a PDF, JPG or PNG of up
- * to 10 MB. A file that isn't one of those is turned away here, before uploading.
+ * "Upload a document": take a photo, pick one from the gallery, or choose a PDF, JPEG, PNG, WebP or
+ * HEIC of up to 10 MB, titled by its file name. A file that isn't one of those is turned away
+ * here, before uploading.
  */
 export function DocumentUploadDialog({
   open,

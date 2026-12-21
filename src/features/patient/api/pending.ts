@@ -23,12 +23,11 @@ const pendingKeys = {
   of: (what: string) => [...pendingKeys.all, what] as const,
 };
 
-/** Facts about the patient that aren't in any visit: blood group, genotype, counts, glucose. */
+/**
+ * Facts about the patient the API doesn't serve yet: immunization counts, what they owe, glucose.
+ * (Blood group, genotype and documents are real now: api/health-records.ts.)
+ */
 export const healthProfileSchema = z.object({
-  bloodGroup: z.string().nullable(),
-  genotype: z.string().nullable(),
-  /** Files the patient or a facility uploaded. */
-  documents: z.number(),
   immunizations: z.object({ doses: z.number(), due: z.number() }),
   /** Naira owed across facilities. */
   outstandingBill: z.number().nullable(),
@@ -37,9 +36,6 @@ export const healthProfileSchema = z.object({
 export type HealthProfile = z.output<typeof healthProfileSchema>;
 
 const emptyProfile: HealthProfile = {
-  bloodGroup: null,
-  genotype: null,
-  documents: 0,
   immunizations: { doses: 0, due: 0 },
   outstandingBill: null,
   glucose: null,
@@ -49,68 +45,6 @@ export const healthProfileQuery = () =>
   queryOptions({
     queryKey: pendingKeys.of("profile"),
     queryFn: () => pendingRequest(healthProfileSchema, "/profile", emptyProfile),
-  });
-
-export const allergySchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  kind: z.enum(["food", "medicine", "material", "other"]),
-  /** What happens, e.g. "Hives (urticaria)". */
-  reaction: z.string(),
-  severity: z.enum(["severe", "moderate", "mild"]),
-  active: z.boolean(),
-  facility: z.string().nullable(),
-  recordedBy: z.string().nullable(),
-  at: z.string(),
-  /** "What to avoid", in plain words. */
-  avoid: z.string().nullable(),
-  /** The care team's note. */
-  note: z.string().nullable(),
-});
-export type Allergy = z.output<typeof allergySchema>;
-
-export const allergiesQuery = () =>
-  queryOptions({
-    queryKey: pendingKeys.of("allergies"),
-    queryFn: () => pendingRequest(z.array(allergySchema), "/allergies", []),
-  });
-
-const planItemSchema = z.object({
-  kind: z.enum(["medication", "monitoring", "visit", "test"]),
-  title: z.string(),
-  detail: z.string(),
-});
-
-export const carePlanSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  status: z.enum(["active", "completed", "stopped"]),
-  facility: z.string().nullable(),
-  setBy: z.string().nullable(),
-  startedAt: z.string(),
-  updatedAt: z.string(),
-  nextReview: z.string().nullable(),
-  endedAt: z.string().nullable(),
-  careTeam: z.string().nullable(),
-  /** The diagnosis it's for: the visit id the condition pages use. */
-  conditionId: z.string().nullable(),
-  goal: z
-    .object({
-      target: z.string(),
-      unit: z.string(),
-      latest: z.string().nullable(),
-      latestAt: z.string().nullable(),
-      onTrack: z.boolean(),
-    })
-    .nullable(),
-  items: z.array(planItemSchema),
-});
-export type CarePlan = z.output<typeof carePlanSchema>;
-
-export const carePlansQuery = () =>
-  queryOptions({
-    queryKey: pendingKeys.of("care-plans"),
-    queryFn: () => pendingRequest(z.array(carePlanSchema), "/care-plans", []),
   });
 
 /** A scan's report and images, keyed by the scan pages' id (`{visitId}-{index}`). */
