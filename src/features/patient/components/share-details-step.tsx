@@ -11,21 +11,20 @@ import {
 import { RequiredMark } from "@/components/required-mark";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
-import { appointmentsQuery } from "@/features/patient/api/queries";
 import {
+  reasonLabels,
   recordParts,
   type ShareRequest,
+  shareablePartsQuery,
   shareDurations,
   shareReasons,
-  sharingPeopleQuery,
-} from "@/features/patient/api/pending-sharing";
+  sharingFacilitiesQuery,
+} from "@/features/patient/api/sharing";
 import { ShareItemsField } from "@/features/patient/components/share-items-field";
 import { SharePersonPicker } from "@/features/patient/components/share-person-picker";
 import { ShareSelect } from "@/features/patient/components/share-select";
 import { ShareSelectAll } from "@/features/patient/components/share-select-all";
-import { facilitiesOf } from "@/features/patient/lib/records";
-import { durationLabels, reasonLabels, sharingFacilities } from "@/features/patient/lib/sharing";
-import { useVisits } from "@/features/patient/lib/use-visits";
+import { durationLabels, facilityLabel } from "@/features/patient/lib/sharing";
 
 const shareSchema = z.object({
   facility: z.string().min(1, "Choose a facility"),
@@ -36,7 +35,10 @@ const shareSchema = z.object({
 });
 type ShareValues = z.input<typeof shareSchema>;
 
-/** Sharing, step 1 of 2: where, who, what, for how long and why. */
+/**
+ * Sharing, step 1 of 2: where (any facility: a hospital's pharmacy, lab or radiology unit is one
+ * of its own), who there, what (only the parts the API can share), for how long and why.
+ */
 export function ShareDetailsStep({
   defaultValues,
   pending,
@@ -46,15 +48,13 @@ export function ShareDetailsStep({
   pending: boolean;
   onSubmit: (share: ShareRequest) => void;
 }) {
-  const { data: visits = [] } = useVisits();
-  const { data: appointments = [] } = useQuery(appointmentsQuery());
-  const { data: people = [] } = useQuery(sharingPeopleQuery());
+  const { data: facilities = [] } = useQuery(sharingFacilitiesQuery());
+  const { data: parts = [] } = useQuery(shareablePartsQuery());
   const form = useForm<ShareValues>({
     resolver: zodResolver(shareSchema),
     defaultValues: { facility: "", personId: "", items: [], reason: null, ...defaultValues },
   });
   const facility = useWatch({ control: form.control, name: "facility" });
-  const facilities = sharingFacilities(facilitiesOf(visits, appointments), people);
 
   return (
     <>
@@ -79,7 +79,9 @@ export function ShareDetailsStep({
                 </FieldLabel>
                 <ShareSelect
                   id="share-facility"
-                  items={Object.fromEntries(facilities.map((name) => [name, name]))}
+                  items={Object.fromEntries(
+                    facilities.map((each) => [each.id, facilityLabel(each)]),
+                  )}
                   value={field.value}
                   invalid={fieldState.invalid}
                   onBlur={field.onBlur}
@@ -102,7 +104,6 @@ export function ShareDetailsStep({
                   Who are you sharing with? <RequiredMark />
                 </FieldLegend>
                 <SharePersonPicker
-                  people={people}
                   facility={facility}
                   value={field.value}
                   invalid={fieldState.invalid}
@@ -122,9 +123,10 @@ export function ShareDetailsStep({
                   <FieldLegend variant="label" className="mb-0 flex gap-1">
                     What do you want to share? <RequiredMark />
                   </FieldLegend>
-                  <ShareSelectAll value={field.value} onChange={field.onChange} />
+                  <ShareSelectAll parts={parts} value={field.value} onChange={field.onChange} />
                 </div>
                 <ShareItemsField
+                  parts={parts}
                   value={field.value}
                   invalid={fieldState.invalid}
                   onChange={field.onChange}

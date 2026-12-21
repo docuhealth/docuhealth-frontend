@@ -4,11 +4,10 @@ import { useState } from "react";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
 import { proxiesQuery } from "@/features/patient/api/family";
 import {
-  accessHistoryQuery,
   facilityAccessQuery,
   revokedFacilitiesQuery,
-  sharesQuery,
 } from "@/features/patient/api/pending-sharing";
+import { shareSummaryQuery } from "@/features/patient/api/sharing";
 import { FacilityAccessList } from "@/features/patient/components/facility-access-list";
 import { PatientEmpty } from "@/features/patient/components/patient-empty";
 import { SectionLabel } from "@/features/patient/components/patient-ui";
@@ -29,12 +28,12 @@ function loaded<T>(query: { data?: T[]; isError: boolean }) {
 /**
  * "Privacy & consent": the facilities that can see the record (switch one off to revoke it), and
  * the way to the patient's shares, proxies, access history and revoked permissions. The proxies
- * are the real `GET /api/patients/proxies`; TODO(api): the rest comes from `pending-sharing.ts`.
+ * and the shares' counts and last access are real; TODO(api): the facilities and revoked access
+ * come from `pending-sharing.ts`.
  */
 export function PrivacyConsentTab() {
   const facilities = loaded(useQuery(facilityAccessQuery()));
-  const shares = loaded(useQuery(sharesQuery()));
-  const history = loaded(useQuery(accessHistoryQuery()));
+  const summary = useQuery(shareSummaryQuery());
   const revoked = loaded(useQuery(revokedFacilitiesQuery()));
   const proxies = loaded(useQuery(proxiesQuery()));
   // Counts as of when the tab opened.
@@ -66,9 +65,15 @@ export function PrivacyConsentTab() {
         <section aria-label="Sharing and permissions" className="flex flex-col gap-2">
           <SectionLabel>Sharing & permissions</SectionLabel>
           <SharingPermissions
-            shares={shares ? sharesSummary(shares, now) : null}
+            shares={summary.data ? sharesSummary(summary.data) : summary.isError ? "—" : null}
             proxies={proxies ? proxiesLine(actingProxies(proxies, now)) : null}
-            history={history ? lastViewedLine(history) : null}
+            history={
+              summary.data
+                ? lastViewedLine(summary.data.lastAccessedAt)
+                : summary.isError
+                  ? "—"
+                  : null
+            }
             revoked={
               revoked && proxies ? `${revokedPermissions(revoked, proxies).length} revoked` : null
             }

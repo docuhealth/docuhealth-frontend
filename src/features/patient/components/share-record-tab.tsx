@@ -1,7 +1,7 @@
 import { ShareNetworkIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
-import type { Share } from "@/features/patient/api/pending-sharing";
+import type { Share } from "@/features/patient/api/sharing";
 import { PatientEmpty } from "@/features/patient/components/patient-empty";
 import { SectionLabel } from "@/features/patient/components/patient-ui";
 import { ShareDialog } from "@/features/patient/components/share-dialog";

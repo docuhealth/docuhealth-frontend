@@ -8,7 +8,7 @@ import { FileDropzone } from "@/components/file-dropzone";
 import { RequiredMark } from "@/components/required-mark";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
-import { accessHistoryQuery } from "@/features/patient/api/pending-sharing";
+import { accessHistoryQuery } from "@/features/patient/api/sharing";
 import type { NewReport, ReportKind } from "@/features/patient/api/pending-support";
 import { SupportChips } from "@/features/patient/components/support-chips";
 import { SupportDeviceSwitch } from "@/features/patient/components/support-device-switch";

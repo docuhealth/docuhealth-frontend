@@ -75,6 +75,7 @@ import { Route as HospitalDoctorMessagesRouteImport } from './routes/hospital/do
 import { Route as HospitalDoctorPersonnelRouteImport } from './routes/hospital/doctor/personnel'
 import { Route as HospitalDoctorResultsRouteImport } from './routes/hospital/doctor/results'
 import { Route as HospitalDoctorSettingsRouteImport } from './routes/hospital/doctor/settings'
+import { Route as HospitalDoctorSharedRouteImport } from './routes/hospital/doctor/shared'
 import { Route as HospitalLabScientistIndexRouteImport } from './routes/hospital/lab-scientist/index'
 import { Route as HospitalLabScientistAppointmentsRouteImport } from './routes/hospital/lab-scientist/appointments'
 import { Route as HospitalLabScientistAuditLogsRouteImport } from './routes/hospital/lab-scientist/audit-logs'
@@ -82,6 +83,7 @@ import { Route as HospitalLabScientistHelpRouteImport } from './routes/hospital/
 import { Route as HospitalLabScientistMessagesRouteImport } from './routes/hospital/lab-scientist/messages'
 import { Route as HospitalLabScientistPersonnelRouteImport } from './routes/hospital/lab-scientist/personnel'
 import { Route as HospitalLabScientistSettingsRouteImport } from './routes/hospital/lab-scientist/settings'
+import { Route as HospitalLabScientistSharedRouteImport } from './routes/hospital/lab-scientist/shared'
 import { Route as HospitalLabScientistTestCatalogueRouteImport } from './routes/hospital/lab-scientist/test-catalogue'
 import { Route as HospitalNurseIndexRouteImport } from './routes/hospital/nurse/index'
 import { Route as HospitalNurseAppointmentsRouteImport } from './routes/hospital/nurse/appointments'
@@ -91,6 +93,7 @@ import { Route as HospitalNurseHelpRouteImport } from './routes/hospital/nurse/h
 import { Route as HospitalNurseMessagesRouteImport } from './routes/hospital/nurse/messages'
 import { Route as HospitalNursePersonnelRouteImport } from './routes/hospital/nurse/personnel'
 import { Route as HospitalNurseSettingsRouteImport } from './routes/hospital/nurse/settings'
+import { Route as HospitalNurseSharedRouteImport } from './routes/hospital/nurse/shared'
 import { Route as HospitalNurseTasksRouteImport } from './routes/hospital/nurse/tasks'
 import { Route as HospitalPharmacyIndexRouteImport } from './routes/hospital/pharmacy/index'
 import { Route as HospitalPharmacyAppointmentsRouteImport } from './routes/hospital/pharmacy/appointments'
@@ -98,12 +101,14 @@ import { Route as HospitalPharmacyHelpRouteImport } from './routes/hospital/phar
 import { Route as HospitalPharmacyMessagesRouteImport } from './routes/hospital/pharmacy/messages'
 import { Route as HospitalPharmacyPersonnelRouteImport } from './routes/hospital/pharmacy/personnel'
 import { Route as HospitalPharmacySettingsRouteImport } from './routes/hospital/pharmacy/settings'
+import { Route as HospitalPharmacySharedRouteImport } from './routes/hospital/pharmacy/shared'
 import { Route as HospitalRadiologistIndexRouteImport } from './routes/hospital/radiologist/index'
 import { Route as HospitalRadiologistAppointmentsRouteImport } from './routes/hospital/radiologist/appointments'
 import { Route as HospitalRadiologistHelpRouteImport } from './routes/hospital/radiologist/help'
 import { Route as HospitalRadiologistMessagesRouteImport } from './routes/hospital/radiologist/messages'
 import { Route as HospitalRadiologistPersonnelRouteImport } from './routes/hospital/radiologist/personnel'
 import { Route as HospitalRadiologistSettingsRouteImport } from './routes/hospital/radiologist/settings'
+import { Route as HospitalRadiologistSharedRouteImport } from './routes/hospital/radiologist/shared'
 import { Route as HospitalReceptionistIndexRouteImport } from './routes/hospital/receptionist/index'
 import { Route as HospitalReceptionistAdmissionsRouteImport } from './routes/hospital/receptionist/admissions'
 import { Route as HospitalReceptionistAppointmentsRouteImport } from './routes/hospital/receptionist/appointments'
@@ -512,6 +517,11 @@ const HospitalDoctorSettingsRoute = HospitalDoctorSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => HospitalDoctorRoute,
 } as any)
+const HospitalDoctorSharedRoute = HospitalDoctorSharedRouteImport.update({
+  id: '/shared',
+  path: '/shared',
+  getParentRoute: () => HospitalDoctorRoute,
+} as any)
 const HospitalLabScientistIndexRoute =
   HospitalLabScientistIndexRouteImport.update({
     id: '/',
@@ -552,6 +562,12 @@ const HospitalLabScientistSettingsRoute =
   HospitalLabScientistSettingsRouteImport.update({
     id: '/settings',
     path: '/settings',
+    getParentRoute: () => HospitalLabScientistRoute,
+  } as any)
+const HospitalLabScientistSharedRoute =
+  HospitalLabScientistSharedRouteImport.update({
+    id: '/shared',
+    path: '/shared',
     getParentRoute: () => HospitalLabScientistRoute,
   } as any)
 const HospitalLabScientistTestCatalogueRoute =
@@ -601,6 +617,11 @@ const HospitalNurseSettingsRoute = HospitalNurseSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => HospitalNurseRoute,
 } as any)
+const HospitalNurseSharedRoute = HospitalNurseSharedRouteImport.update({
+  id: '/shared',
+  path: '/shared',
+  getParentRoute: () => HospitalNurseRoute,
+} as any)
 const HospitalNurseTasksRoute = HospitalNurseTasksRouteImport.update({
   id: '/tasks',
   path: '/tasks',
@@ -640,6 +661,11 @@ const HospitalPharmacySettingsRoute =
     path: '/settings',
     getParentRoute: () => HospitalPharmacyRoute,
   } as any)
+const HospitalPharmacySharedRoute = HospitalPharmacySharedRouteImport.update({
+  id: '/shared',
+  path: '/shared',
+  getParentRoute: () => HospitalPharmacyRoute,
+} as any)
 const HospitalRadiologistIndexRoute =
   HospitalRadiologistIndexRouteImport.update({
     id: '/',
@@ -673,6 +699,12 @@ const HospitalRadiologistSettingsRoute =
   HospitalRadiologistSettingsRouteImport.update({
     id: '/settings',
     path: '/settings',
+    getParentRoute: () => HospitalRadiologistRoute,
+  } as any)
+const HospitalRadiologistSharedRoute =
+  HospitalRadiologistSharedRouteImport.update({
+    id: '/shared',
+    path: '/shared',
     getParentRoute: () => HospitalRadiologistRoute,
   } as any)
 const HospitalReceptionistIndexRoute =
@@ -1154,12 +1186,14 @@ export interface FileRoutesByFullPath {
   '/hospital/doctor/personnel': typeof HospitalDoctorPersonnelRoute
   '/hospital/doctor/results': typeof HospitalDoctorResultsRoute
   '/hospital/doctor/settings': typeof HospitalDoctorSettingsRoute
+  '/hospital/doctor/shared': typeof HospitalDoctorSharedRoute
   '/hospital/lab-scientist/appointments': typeof HospitalLabScientistAppointmentsRoute
   '/hospital/lab-scientist/audit-logs': typeof HospitalLabScientistAuditLogsRoute
   '/hospital/lab-scientist/help': typeof HospitalLabScientistHelpRoute
   '/hospital/lab-scientist/messages': typeof HospitalLabScientistMessagesRoute
   '/hospital/lab-scientist/personnel': typeof HospitalLabScientistPersonnelRoute
   '/hospital/lab-scientist/settings': typeof HospitalLabScientistSettingsRoute
+  '/hospital/lab-scientist/shared': typeof HospitalLabScientistSharedRoute
   '/hospital/lab-scientist/test-catalogue': typeof HospitalLabScientistTestCatalogueRoute
   '/hospital/nurse/appointments': typeof HospitalNurseAppointmentsRoute
   '/hospital/nurse/encounters': typeof HospitalNurseEncountersRoute
@@ -1168,17 +1202,20 @@ export interface FileRoutesByFullPath {
   '/hospital/nurse/messages': typeof HospitalNurseMessagesRoute
   '/hospital/nurse/personnel': typeof HospitalNursePersonnelRoute
   '/hospital/nurse/settings': typeof HospitalNurseSettingsRoute
+  '/hospital/nurse/shared': typeof HospitalNurseSharedRoute
   '/hospital/nurse/tasks': typeof HospitalNurseTasksRoute
   '/hospital/pharmacy/appointments': typeof HospitalPharmacyAppointmentsRoute
   '/hospital/pharmacy/help': typeof HospitalPharmacyHelpRoute
   '/hospital/pharmacy/messages': typeof HospitalPharmacyMessagesRoute
   '/hospital/pharmacy/personnel': typeof HospitalPharmacyPersonnelRoute
   '/hospital/pharmacy/settings': typeof HospitalPharmacySettingsRoute
+  '/hospital/pharmacy/shared': typeof HospitalPharmacySharedRoute
   '/hospital/radiologist/appointments': typeof HospitalRadiologistAppointmentsRoute
   '/hospital/radiologist/help': typeof HospitalRadiologistHelpRoute
   '/hospital/radiologist/messages': typeof HospitalRadiologistMessagesRoute
   '/hospital/radiologist/personnel': typeof HospitalRadiologistPersonnelRoute
   '/hospital/radiologist/settings': typeof HospitalRadiologistSettingsRoute
+  '/hospital/radiologist/shared': typeof HospitalRadiologistSharedRoute
   '/hospital/receptionist/admissions': typeof HospitalReceptionistAdmissionsRoute
   '/hospital/receptionist/appointments': typeof HospitalReceptionistAppointmentsRoute
   '/hospital/receptionist/help': typeof HospitalReceptionistHelpRoute
@@ -1312,12 +1349,14 @@ export interface FileRoutesByTo {
   '/hospital/doctor/personnel': typeof HospitalDoctorPersonnelRoute
   '/hospital/doctor/results': typeof HospitalDoctorResultsRoute
   '/hospital/doctor/settings': typeof HospitalDoctorSettingsRoute
+  '/hospital/doctor/shared': typeof HospitalDoctorSharedRoute
   '/hospital/lab-scientist/appointments': typeof HospitalLabScientistAppointmentsRoute
   '/hospital/lab-scientist/audit-logs': typeof HospitalLabScientistAuditLogsRoute
   '/hospital/lab-scientist/help': typeof HospitalLabScientistHelpRoute
   '/hospital/lab-scientist/messages': typeof HospitalLabScientistMessagesRoute
   '/hospital/lab-scientist/personnel': typeof HospitalLabScientistPersonnelRoute
   '/hospital/lab-scientist/settings': typeof HospitalLabScientistSettingsRoute
+  '/hospital/lab-scientist/shared': typeof HospitalLabScientistSharedRoute
   '/hospital/lab-scientist/test-catalogue': typeof HospitalLabScientistTestCatalogueRoute
   '/hospital/nurse/appointments': typeof HospitalNurseAppointmentsRoute
   '/hospital/nurse/encounters': typeof HospitalNurseEncountersRoute
@@ -1326,17 +1365,20 @@ export interface FileRoutesByTo {
   '/hospital/nurse/messages': typeof HospitalNurseMessagesRoute
   '/hospital/nurse/personnel': typeof HospitalNursePersonnelRoute
   '/hospital/nurse/settings': typeof HospitalNurseSettingsRoute
+  '/hospital/nurse/shared': typeof HospitalNurseSharedRoute
   '/hospital/nurse/tasks': typeof HospitalNurseTasksRoute
   '/hospital/pharmacy/appointments': typeof HospitalPharmacyAppointmentsRoute
   '/hospital/pharmacy/help': typeof HospitalPharmacyHelpRoute
   '/hospital/pharmacy/messages': typeof HospitalPharmacyMessagesRoute
   '/hospital/pharmacy/personnel': typeof HospitalPharmacyPersonnelRoute
   '/hospital/pharmacy/settings': typeof HospitalPharmacySettingsRoute
+  '/hospital/pharmacy/shared': typeof HospitalPharmacySharedRoute
   '/hospital/radiologist/appointments': typeof HospitalRadiologistAppointmentsRoute
   '/hospital/radiologist/help': typeof HospitalRadiologistHelpRoute
   '/hospital/radiologist/messages': typeof HospitalRadiologistMessagesRoute
   '/hospital/radiologist/personnel': typeof HospitalRadiologistPersonnelRoute
   '/hospital/radiologist/settings': typeof HospitalRadiologistSettingsRoute
+  '/hospital/radiologist/shared': typeof HospitalRadiologistSharedRoute
   '/hospital/receptionist/admissions': typeof HospitalReceptionistAdmissionsRoute
   '/hospital/receptionist/appointments': typeof HospitalReceptionistAppointmentsRoute
   '/hospital/receptionist/help': typeof HospitalReceptionistHelpRoute
@@ -1481,12 +1523,14 @@ export interface FileRoutesById {
   '/hospital/doctor/personnel': typeof HospitalDoctorPersonnelRoute
   '/hospital/doctor/results': typeof HospitalDoctorResultsRoute
   '/hospital/doctor/settings': typeof HospitalDoctorSettingsRoute
+  '/hospital/doctor/shared': typeof HospitalDoctorSharedRoute
   '/hospital/lab-scientist/appointments': typeof HospitalLabScientistAppointmentsRoute
   '/hospital/lab-scientist/audit-logs': typeof HospitalLabScientistAuditLogsRoute
   '/hospital/lab-scientist/help': typeof HospitalLabScientistHelpRoute
   '/hospital/lab-scientist/messages': typeof HospitalLabScientistMessagesRoute
   '/hospital/lab-scientist/personnel': typeof HospitalLabScientistPersonnelRoute
   '/hospital/lab-scientist/settings': typeof HospitalLabScientistSettingsRoute
+  '/hospital/lab-scientist/shared': typeof HospitalLabScientistSharedRoute
   '/hospital/lab-scientist/test-catalogue': typeof HospitalLabScientistTestCatalogueRoute
   '/hospital/nurse/appointments': typeof HospitalNurseAppointmentsRoute
   '/hospital/nurse/encounters': typeof HospitalNurseEncountersRoute
@@ -1495,17 +1539,20 @@ export interface FileRoutesById {
   '/hospital/nurse/messages': typeof HospitalNurseMessagesRoute
   '/hospital/nurse/personnel': typeof HospitalNursePersonnelRoute
   '/hospital/nurse/settings': typeof HospitalNurseSettingsRoute
+  '/hospital/nurse/shared': typeof HospitalNurseSharedRoute
   '/hospital/nurse/tasks': typeof HospitalNurseTasksRoute
   '/hospital/pharmacy/appointments': typeof HospitalPharmacyAppointmentsRoute
   '/hospital/pharmacy/help': typeof HospitalPharmacyHelpRoute
   '/hospital/pharmacy/messages': typeof HospitalPharmacyMessagesRoute
   '/hospital/pharmacy/personnel': typeof HospitalPharmacyPersonnelRoute
   '/hospital/pharmacy/settings': typeof HospitalPharmacySettingsRoute
+  '/hospital/pharmacy/shared': typeof HospitalPharmacySharedRoute
   '/hospital/radiologist/appointments': typeof HospitalRadiologistAppointmentsRoute
   '/hospital/radiologist/help': typeof HospitalRadiologistHelpRoute
   '/hospital/radiologist/messages': typeof HospitalRadiologistMessagesRoute
   '/hospital/radiologist/personnel': typeof HospitalRadiologistPersonnelRoute
   '/hospital/radiologist/settings': typeof HospitalRadiologistSettingsRoute
+  '/hospital/radiologist/shared': typeof HospitalRadiologistSharedRoute
   '/hospital/receptionist/admissions': typeof HospitalReceptionistAdmissionsRoute
   '/hospital/receptionist/appointments': typeof HospitalReceptionistAppointmentsRoute
   '/hospital/receptionist/help': typeof HospitalReceptionistHelpRoute
@@ -1650,12 +1697,14 @@ export interface FileRouteTypes {
     | '/hospital/doctor/personnel'
     | '/hospital/doctor/results'
     | '/hospital/doctor/settings'
+    | '/hospital/doctor/shared'
     | '/hospital/lab-scientist/appointments'
     | '/hospital/lab-scientist/audit-logs'
     | '/hospital/lab-scientist/help'
     | '/hospital/lab-scientist/messages'
     | '/hospital/lab-scientist/personnel'
     | '/hospital/lab-scientist/settings'
+    | '/hospital/lab-scientist/shared'
     | '/hospital/lab-scientist/test-catalogue'
     | '/hospital/nurse/appointments'
     | '/hospital/nurse/encounters'
@@ -1664,17 +1713,20 @@ export interface FileRouteTypes {
     | '/hospital/nurse/messages'
     | '/hospital/nurse/personnel'
     | '/hospital/nurse/settings'
+    | '/hospital/nurse/shared'
     | '/hospital/nurse/tasks'
     | '/hospital/pharmacy/appointments'
     | '/hospital/pharmacy/help'
     | '/hospital/pharmacy/messages'
     | '/hospital/pharmacy/personnel'
     | '/hospital/pharmacy/settings'
+    | '/hospital/pharmacy/shared'
     | '/hospital/radiologist/appointments'
     | '/hospital/radiologist/help'
     | '/hospital/radiologist/messages'
     | '/hospital/radiologist/personnel'
     | '/hospital/radiologist/settings'
+    | '/hospital/radiologist/shared'
     | '/hospital/receptionist/admissions'
     | '/hospital/receptionist/appointments'
     | '/hospital/receptionist/help'
@@ -1808,12 +1860,14 @@ export interface FileRouteTypes {
     | '/hospital/doctor/personnel'
     | '/hospital/doctor/results'
     | '/hospital/doctor/settings'
+    | '/hospital/doctor/shared'
     | '/hospital/lab-scientist/appointments'
     | '/hospital/lab-scientist/audit-logs'
     | '/hospital/lab-scientist/help'
     | '/hospital/lab-scientist/messages'
     | '/hospital/lab-scientist/personnel'
     | '/hospital/lab-scientist/settings'
+    | '/hospital/lab-scientist/shared'
     | '/hospital/lab-scientist/test-catalogue'
     | '/hospital/nurse/appointments'
     | '/hospital/nurse/encounters'
@@ -1822,17 +1876,20 @@ export interface FileRouteTypes {
     | '/hospital/nurse/messages'
     | '/hospital/nurse/personnel'
     | '/hospital/nurse/settings'
+    | '/hospital/nurse/shared'
     | '/hospital/nurse/tasks'
     | '/hospital/pharmacy/appointments'
     | '/hospital/pharmacy/help'
     | '/hospital/pharmacy/messages'
     | '/hospital/pharmacy/personnel'
     | '/hospital/pharmacy/settings'
+    | '/hospital/pharmacy/shared'
     | '/hospital/radiologist/appointments'
     | '/hospital/radiologist/help'
     | '/hospital/radiologist/messages'
     | '/hospital/radiologist/personnel'
     | '/hospital/radiologist/settings'
+    | '/hospital/radiologist/shared'
     | '/hospital/receptionist/admissions'
     | '/hospital/receptionist/appointments'
     | '/hospital/receptionist/help'
@@ -1976,12 +2033,14 @@ export interface FileRouteTypes {
     | '/hospital/doctor/personnel'
     | '/hospital/doctor/results'
     | '/hospital/doctor/settings'
+    | '/hospital/doctor/shared'
     | '/hospital/lab-scientist/appointments'
     | '/hospital/lab-scientist/audit-logs'
     | '/hospital/lab-scientist/help'
     | '/hospital/lab-scientist/messages'
     | '/hospital/lab-scientist/personnel'
     | '/hospital/lab-scientist/settings'
+    | '/hospital/lab-scientist/shared'
     | '/hospital/lab-scientist/test-catalogue'
     | '/hospital/nurse/appointments'
     | '/hospital/nurse/encounters'
@@ -1990,17 +2049,20 @@ export interface FileRouteTypes {
     | '/hospital/nurse/messages'
     | '/hospital/nurse/personnel'
     | '/hospital/nurse/settings'
+    | '/hospital/nurse/shared'
     | '/hospital/nurse/tasks'
     | '/hospital/pharmacy/appointments'
     | '/hospital/pharmacy/help'
     | '/hospital/pharmacy/messages'
     | '/hospital/pharmacy/personnel'
     | '/hospital/pharmacy/settings'
+    | '/hospital/pharmacy/shared'
     | '/hospital/radiologist/appointments'
     | '/hospital/radiologist/help'
     | '/hospital/radiologist/messages'
     | '/hospital/radiologist/personnel'
     | '/hospital/radiologist/settings'
+    | '/hospital/radiologist/shared'
     | '/hospital/receptionist/admissions'
     | '/hospital/receptionist/appointments'
     | '/hospital/receptionist/help'
@@ -2575,6 +2637,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HospitalDoctorSettingsRouteImport
       parentRoute: typeof HospitalDoctorRoute
     }
+    '/hospital/doctor/shared': {
+      id: '/hospital/doctor/shared'
+      path: '/shared'
+      fullPath: '/hospital/doctor/shared'
+      preLoaderRoute: typeof HospitalDoctorSharedRouteImport
+      parentRoute: typeof HospitalDoctorRoute
+    }
     '/hospital/lab-scientist/': {
       id: '/hospital/lab-scientist/'
       path: '/'
@@ -2622,6 +2691,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/hospital/lab-scientist/settings'
       preLoaderRoute: typeof HospitalLabScientistSettingsRouteImport
+      parentRoute: typeof HospitalLabScientistRoute
+    }
+    '/hospital/lab-scientist/shared': {
+      id: '/hospital/lab-scientist/shared'
+      path: '/shared'
+      fullPath: '/hospital/lab-scientist/shared'
+      preLoaderRoute: typeof HospitalLabScientistSharedRouteImport
       parentRoute: typeof HospitalLabScientistRoute
     }
     '/hospital/lab-scientist/test-catalogue': {
@@ -2687,6 +2763,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HospitalNurseSettingsRouteImport
       parentRoute: typeof HospitalNurseRoute
     }
+    '/hospital/nurse/shared': {
+      id: '/hospital/nurse/shared'
+      path: '/shared'
+      fullPath: '/hospital/nurse/shared'
+      preLoaderRoute: typeof HospitalNurseSharedRouteImport
+      parentRoute: typeof HospitalNurseRoute
+    }
     '/hospital/nurse/tasks': {
       id: '/hospital/nurse/tasks'
       path: '/tasks'
@@ -2736,6 +2819,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HospitalPharmacySettingsRouteImport
       parentRoute: typeof HospitalPharmacyRoute
     }
+    '/hospital/pharmacy/shared': {
+      id: '/hospital/pharmacy/shared'
+      path: '/shared'
+      fullPath: '/hospital/pharmacy/shared'
+      preLoaderRoute: typeof HospitalPharmacySharedRouteImport
+      parentRoute: typeof HospitalPharmacyRoute
+    }
     '/hospital/radiologist/': {
       id: '/hospital/radiologist/'
       path: '/'
@@ -2776,6 +2866,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/hospital/radiologist/settings'
       preLoaderRoute: typeof HospitalRadiologistSettingsRouteImport
+      parentRoute: typeof HospitalRadiologistRoute
+    }
+    '/hospital/radiologist/shared': {
+      id: '/hospital/radiologist/shared'
+      path: '/shared'
+      fullPath: '/hospital/radiologist/shared'
+      preLoaderRoute: typeof HospitalRadiologistSharedRouteImport
       parentRoute: typeof HospitalRadiologistRoute
     }
     '/hospital/receptionist/': {
@@ -3525,6 +3622,7 @@ interface HospitalDoctorRouteChildren {
   HospitalDoctorPersonnelRoute: typeof HospitalDoctorPersonnelRoute
   HospitalDoctorResultsRoute: typeof HospitalDoctorResultsRoute
   HospitalDoctorSettingsRoute: typeof HospitalDoctorSettingsRoute
+  HospitalDoctorSharedRoute: typeof HospitalDoctorSharedRoute
   HospitalDoctorIndexRoute: typeof HospitalDoctorIndexRoute
   HospitalDoctorPatientsVisitIdRoute: typeof HospitalDoctorPatientsVisitIdRoute
   HospitalDoctorPatientsIndexRoute: typeof HospitalDoctorPatientsIndexRoute
@@ -3539,6 +3637,7 @@ const HospitalDoctorRouteChildren: HospitalDoctorRouteChildren = {
   HospitalDoctorPersonnelRoute: HospitalDoctorPersonnelRoute,
   HospitalDoctorResultsRoute: HospitalDoctorResultsRoute,
   HospitalDoctorSettingsRoute: HospitalDoctorSettingsRoute,
+  HospitalDoctorSharedRoute: HospitalDoctorSharedRoute,
   HospitalDoctorIndexRoute: HospitalDoctorIndexRoute,
   HospitalDoctorPatientsVisitIdRoute: HospitalDoctorPatientsVisitIdRoute,
   HospitalDoctorPatientsIndexRoute: HospitalDoctorPatientsIndexRoute,
@@ -3555,6 +3654,7 @@ interface HospitalLabScientistRouteChildren {
   HospitalLabScientistMessagesRoute: typeof HospitalLabScientistMessagesRoute
   HospitalLabScientistPersonnelRoute: typeof HospitalLabScientistPersonnelRoute
   HospitalLabScientistSettingsRoute: typeof HospitalLabScientistSettingsRoute
+  HospitalLabScientistSharedRoute: typeof HospitalLabScientistSharedRoute
   HospitalLabScientistTestCatalogueRoute: typeof HospitalLabScientistTestCatalogueRoute
   HospitalLabScientistIndexRoute: typeof HospitalLabScientistIndexRoute
   HospitalLabScientistTestOrdersOrderIdRoute: typeof HospitalLabScientistTestOrdersOrderIdRoute
@@ -3568,6 +3668,7 @@ const HospitalLabScientistRouteChildren: HospitalLabScientistRouteChildren = {
   HospitalLabScientistMessagesRoute: HospitalLabScientistMessagesRoute,
   HospitalLabScientistPersonnelRoute: HospitalLabScientistPersonnelRoute,
   HospitalLabScientistSettingsRoute: HospitalLabScientistSettingsRoute,
+  HospitalLabScientistSharedRoute: HospitalLabScientistSharedRoute,
   HospitalLabScientistTestCatalogueRoute:
     HospitalLabScientistTestCatalogueRoute,
   HospitalLabScientistIndexRoute: HospitalLabScientistIndexRoute,
@@ -3588,6 +3689,7 @@ interface HospitalNurseRouteChildren {
   HospitalNurseMessagesRoute: typeof HospitalNurseMessagesRoute
   HospitalNursePersonnelRoute: typeof HospitalNursePersonnelRoute
   HospitalNurseSettingsRoute: typeof HospitalNurseSettingsRoute
+  HospitalNurseSharedRoute: typeof HospitalNurseSharedRoute
   HospitalNurseTasksRoute: typeof HospitalNurseTasksRoute
   HospitalNurseIndexRoute: typeof HospitalNurseIndexRoute
   HospitalNursePatientsVisitIdRoute: typeof HospitalNursePatientsVisitIdRoute
@@ -3602,6 +3704,7 @@ const HospitalNurseRouteChildren: HospitalNurseRouteChildren = {
   HospitalNurseMessagesRoute: HospitalNurseMessagesRoute,
   HospitalNursePersonnelRoute: HospitalNursePersonnelRoute,
   HospitalNurseSettingsRoute: HospitalNurseSettingsRoute,
+  HospitalNurseSharedRoute: HospitalNurseSharedRoute,
   HospitalNurseTasksRoute: HospitalNurseTasksRoute,
   HospitalNurseIndexRoute: HospitalNurseIndexRoute,
   HospitalNursePatientsVisitIdRoute: HospitalNursePatientsVisitIdRoute,
@@ -3618,6 +3721,7 @@ interface HospitalPharmacyRouteChildren {
   HospitalPharmacyMessagesRoute: typeof HospitalPharmacyMessagesRoute
   HospitalPharmacyPersonnelRoute: typeof HospitalPharmacyPersonnelRoute
   HospitalPharmacySettingsRoute: typeof HospitalPharmacySettingsRoute
+  HospitalPharmacySharedRoute: typeof HospitalPharmacySharedRoute
   HospitalPharmacyIndexRoute: typeof HospitalPharmacyIndexRoute
   HospitalPharmacyPrescriptionsPrescriptionIdRoute: typeof HospitalPharmacyPrescriptionsPrescriptionIdRoute
   HospitalPharmacyPrescriptionsIndexRoute: typeof HospitalPharmacyPrescriptionsIndexRoute
@@ -3629,6 +3733,7 @@ const HospitalPharmacyRouteChildren: HospitalPharmacyRouteChildren = {
   HospitalPharmacyMessagesRoute: HospitalPharmacyMessagesRoute,
   HospitalPharmacyPersonnelRoute: HospitalPharmacyPersonnelRoute,
   HospitalPharmacySettingsRoute: HospitalPharmacySettingsRoute,
+  HospitalPharmacySharedRoute: HospitalPharmacySharedRoute,
   HospitalPharmacyIndexRoute: HospitalPharmacyIndexRoute,
   HospitalPharmacyPrescriptionsPrescriptionIdRoute:
     HospitalPharmacyPrescriptionsPrescriptionIdRoute,
@@ -3645,6 +3750,7 @@ interface HospitalRadiologistRouteChildren {
   HospitalRadiologistMessagesRoute: typeof HospitalRadiologistMessagesRoute
   HospitalRadiologistPersonnelRoute: typeof HospitalRadiologistPersonnelRoute
   HospitalRadiologistSettingsRoute: typeof HospitalRadiologistSettingsRoute
+  HospitalRadiologistSharedRoute: typeof HospitalRadiologistSharedRoute
   HospitalRadiologistIndexRoute: typeof HospitalRadiologistIndexRoute
   HospitalRadiologistScanOrdersOrderIdRoute: typeof HospitalRadiologistScanOrdersOrderIdRoute
   HospitalRadiologistScanOrdersIndexRoute: typeof HospitalRadiologistScanOrdersIndexRoute
@@ -3656,6 +3762,7 @@ const HospitalRadiologistRouteChildren: HospitalRadiologistRouteChildren = {
   HospitalRadiologistMessagesRoute: HospitalRadiologistMessagesRoute,
   HospitalRadiologistPersonnelRoute: HospitalRadiologistPersonnelRoute,
   HospitalRadiologistSettingsRoute: HospitalRadiologistSettingsRoute,
+  HospitalRadiologistSharedRoute: HospitalRadiologistSharedRoute,
   HospitalRadiologistIndexRoute: HospitalRadiologistIndexRoute,
   HospitalRadiologistScanOrdersOrderIdRoute:
     HospitalRadiologistScanOrdersOrderIdRoute,

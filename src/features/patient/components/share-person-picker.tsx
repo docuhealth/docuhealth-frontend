@@ -1,32 +1,36 @@
 import { CheckCircleIcon } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useDeferredValue, useState } from "react";
 import { PersonAvatar } from "@/components/dashboard/person-avatar";
 import { SearchField } from "@/components/dashboard/search-field";
-import type { SharingPerson } from "@/features/patient/api/pending-sharing";
-import { peopleAt } from "@/features/patient/lib/sharing";
+import { sharingPeopleQuery } from "@/features/patient/api/sharing";
 import { cn } from "@/lib/utils";
 
-/** Search the people at the chosen facility and pick one. */
+/**
+ * Search the people at the chosen facility (`GET /api/patients/shares/staff`: its doctors,
+ * nurses, pharmacists, lab scientists, radiologists and radiographers) and pick one.
+ */
 export function SharePersonPicker({
-  people,
   facility,
   value,
   invalid,
   onChange,
 }: {
-  people: SharingPerson[];
+  /** The facility's sqid. */
   facility: string;
   value: string;
   invalid: boolean;
   onChange: (personId: string) => void;
 }) {
   const [search, setSearch] = useState("");
-  const matches = facility ? peopleAt(people, facility, search) : [];
+  // Typing doesn't ask the API on every key: it waits for the list to catch up.
+  const query = useDeferredValue(search.trim());
+  const { data: people, isError } = useQuery(sharingPeopleQuery(facility, query));
   return (
     <div className="flex flex-col gap-2">
       <SearchField
         label="Search people"
-        placeholder={facility ? "Search" : "Choose a facility first"}
+        placeholder={facility ? "Search by name or specialty" : "Choose a facility first"}
         value={search}
         onChange={setSearch}
         size="lg"
@@ -36,14 +40,19 @@ export function SharePersonPicker({
         <div
           role="radiogroup"
           aria-label="Who are you sharing with?"
+          aria-busy={!people && !isError}
           className="flex max-h-48 flex-col divide-y overflow-y-auto rounded-md border bg-card"
         >
-          {matches.length === 0 ? (
+          {!people ? (
+            <p className="px-4 py-3 type-caption text-fg-caption">
+              {isError ? "Couldn’t load the people here. Try again." : "Loading…"}
+            </p>
+          ) : people.length === 0 ? (
             <p className="px-4 py-3 type-caption text-fg-caption">
               {search ? "No one matches your search." : "No one to share with here yet."}
             </p>
           ) : (
-            matches.map((person) => {
+            people.map((person) => {
               const chosen = person.id === value;
               return (
                 <label

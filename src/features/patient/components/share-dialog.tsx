@@ -1,3 +1,4 @@
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FormDialog } from "@/components/dashboard/form-dialog";
@@ -9,17 +10,17 @@ import {
   useResendShareCode,
   useStartShare,
   useVerifyShare,
-} from "@/features/patient/api/pending-sharing";
+} from "@/features/patient/api/sharing";
 import { ShareDetailsStep } from "@/features/patient/components/share-details-step";
 import { ShareReadyStep } from "@/features/patient/components/share-ready-step";
 import { ShareVerifyStep } from "@/features/patient/components/share-verify-step";
-import { getErrorMessage } from "@/lib/api";
+import { errorCode, getErrorMessage } from "@/lib/api";
 
 /**
  * "Share my record": who and what, then the one-time code, then the access code to pass on.
  * `onStop` takes the share back from the last step (the dialog closes first). `prefill` starts
- * step 1 from an earlier share ("Share again").
- * TODO(api): nothing here is in the API yet; see `pending-sharing.ts`.
+ * step 1 from an earlier share ("Share again"). Without a verified phone or email the code can't
+ * be sent, so the patient is sent to Settings to add one.
  */
 export function ShareDialog({
   open,
@@ -58,6 +59,7 @@ function ShareSteps({
   const start = useStartShare();
   const resend = useResendShareCode();
   const verify = useVerifyShare();
+  const navigate = useNavigate();
   const [details, setDetails] = useState<Partial<ShareRequest> | null>(prefill);
   const [started, setStarted] = useState<StartedShare | null>(null);
   const [ready, setReady] = useState<ReadyShare | null>(null);
@@ -69,13 +71,14 @@ function ShareSteps({
     return (
       <ShareVerifyStep
         sentTo={started.sentTo}
+        byEmail={started.byEmail}
         pending={verify.isPending}
         error={codeError}
         onBack={() => {
           setStarted(null);
           setCodeError(null);
         }}
-        onResend={() => resend.mutateAsync(started.requestId)}
+        onResend={() => resend.mutateAsync(started.requestId).then(setStarted)}
         onVerify={(code) => {
           setCodeError(null);
           verify.mutate(
@@ -98,7 +101,15 @@ function ShareSteps({
         setDetails(share);
         start.mutate(share, {
           onSuccess: setStarted,
-          onError: (error) => toast.error(getErrorMessage(error)),
+          onError: (error) =>
+            errorCode(error) === "contact_required"
+              ? toast.error(getErrorMessage(error), {
+                  action: {
+                    label: "Settings",
+                    onClick: () => void navigate({ to: "/patient/settings" }),
+                  },
+                })
+              : toast.error(getErrorMessage(error)),
         });
       }}
     />

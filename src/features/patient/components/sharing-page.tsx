@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { sharesQuery } from "@/features/patient/api/pending-sharing";
+import { sharesQuery } from "@/features/patient/api/sharing";
 import { AccessHistoryTab } from "@/features/patient/components/access-history-tab";
 import { PageHeading } from "@/features/patient/components/page-heading";
 import { Segments } from "@/features/patient/components/patient-ui";
@@ -9,8 +9,9 @@ import { type SharingTab, sortShares } from "@/features/patient/lib/sharing";
 import { plural } from "@/lib/format";
 
 /**
- * Sharing & privacy: sharing the record with a doctor, who has looked at it, and consent.
- * TODO(api): all of it comes from `pending-sharing.ts` until the API has sharing.
+ * Sharing & privacy: sharing the record with a doctor, who has looked at it, and consent. The
+ * shares and history are the real API (`sharing.ts`); TODO(api): the facilities with access and
+ * revoked access are pending (`pending-sharing.ts`).
  */
 export function SharingPage({ tab, onTab }: { tab: SharingTab; onTab: (tab: SharingTab) => void }) {
   const { data: shares, isError } = useQuery(sharesQuery());

@@ -7,6 +7,7 @@ import patientIconUrl from "@/assets/svgs/patient.svg";
 import settingsIconUrl from "@/assets/svgs/settings.svg";
 import staffIconUrl from "@/assets/svgs/staff.svg";
 import taskIconUrl from "@/assets/svgs/audit.svg";
+import sharingIconUrl from "@/assets/svgs/sharing.svg";
 import { DashboardSidebar, type NavGroup } from "@/components/dashboard/dashboard-sidebar";
 
 /** The nurse dashboard's navigation. */
@@ -37,6 +38,7 @@ export function NurseSidebar({ unreadMessages }: { unreadMessages: number }) {
     {
       label: "Management",
       items: [
+        { to: "/hospital/nurse/shared", label: "Shared with me", icon: sharingIconUrl },
         { to: "/hospital/nurse/personnel", label: "Health personnel", icon: healthIconUrl },
         { to: "/hospital/nurse/settings", label: "Settings", icon: settingsIconUrl },
       ],

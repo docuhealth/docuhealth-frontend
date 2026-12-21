@@ -6,6 +6,7 @@ import labResultIconUrl from "@/assets/svgs/lab-result.svg";
 import labIconUrl from "@/assets/svgs/lab.svg";
 import messagesIconUrl from "@/assets/svgs/messages.svg";
 import settingsIconUrl from "@/assets/svgs/settings.svg";
+import sharingIconUrl from "@/assets/svgs/sharing.svg";
 import {
   DashboardSidebar,
   type NavGroup,
@@ -56,6 +57,7 @@ export function LabSidebar({ unreadMessages }: { unreadMessages: number }) {
       label: "Management",
       items: [
         ...(admin ? [auditLogs] : []),
+        { to: "/hospital/lab-scientist/shared", label: "Shared with me", icon: sharingIconUrl },
         {
           to: "/hospital/lab-scientist/personnel",
           label: "Health personnel",

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { PersonAvatar } from "@/components/dashboard/person-avatar";
 import { CardSkeleton } from "@/components/dashboard/skeletons";
 import { Button } from "@/components/ui/button";
-import { type Share, shareDetailsQuery } from "@/features/patient/api/pending-sharing";
+import { type Share, shareDetailsQuery } from "@/features/patient/api/sharing";
 import { PageHeading, type PageHeadingValue } from "@/features/patient/components/page-heading";
 import { PatientEmpty } from "@/features/patient/components/patient-empty";
 import { DetailRows, SectionLabel } from "@/features/patient/components/patient-ui";
@@ -15,6 +15,7 @@ import { ShareStopDialog } from "@/features/patient/components/share-stop-dialog
 import { ShareStoppedDialog } from "@/features/patient/components/share-stopped-dialog";
 import { Tag } from "@/features/patient/components/tag";
 import {
+  acceptLine,
   accessLabels,
   facilityLabel,
   includedParts,
@@ -22,6 +23,7 @@ import {
   shareStatus,
   shareTag,
 } from "@/features/patient/lib/sharing";
+import { usePatient } from "@/features/patient/lib/use-patient";
 import { formatDateCommaTime, formatDay } from "@/lib/format";
 
 /** Where the details were opened from, for the way back. */
@@ -37,9 +39,9 @@ const backs: Record<ShareDetailsFrom, NonNullable<PageHeadingValue["back"]>> = {
 };
 
 /**
- * One share: who and where, what they can (or could) see, who made it and when, and, while it
- * runs, Edit access and Stop sharing ("Share again" once it ended). TODO(api): the share comes
- * from `pending-sharing.ts`.
+ * One share: who and where, what they can (or could) see, who made it and when, whether they've
+ * entered the access code yet, and, while it runs, Edit access and Stop sharing ("Share again"
+ * once it ended or was stopped: those are read-only).
  */
 export function ShareDetails({
   shareId,
@@ -49,6 +51,7 @@ export function ShareDetails({
   from?: ShareDetailsFrom;
 }) {
   const { data: share, isPending } = useQuery(shareDetailsQuery(shareId));
+  const { hin } = usePatient();
   // Whether it runs, as of when the page opened.
   const [now] = useState(() => new Date());
   const [editing, setEditing] = useState(false);
@@ -82,6 +85,8 @@ export function ShareDetails({
   const running = shareStatus(share, now) !== "ended";
   const tag = shareTag(share, now);
   const ended = share.stoppedAt ?? share.expiresAt;
+  const waiting = acceptLine(share, now);
+  const sharedBy = !share.sharedBy || share.sharedBy.hin === hin ? "You" : share.sharedBy.name;
 
   return (
     <div className="flex flex-col gap-6">
@@ -98,6 +103,11 @@ export function ShareDetails({
           </p>
         </div>
       </header>
+      {waiting && (
+        <p className="rounded-lg bg-warning-100 px-4 py-2.5 type-caption text-warning-700">
+          {waiting}
+        </p>
+      )}
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <section aria-label="What they can see" className="flex flex-col gap-2">
@@ -106,6 +116,7 @@ export function ShareDetails({
             rows={[
               ["Access", accessLabels[share.access]],
               ["Includes", includedParts(share.items)],
+              ["Reason", share.reason],
             ]}
           />
           <div className="pt-4">
@@ -117,11 +128,17 @@ export function ShareDetails({
           <SectionLabel>Details</SectionLabel>
           <DetailRows
             rows={[
-              ["Shared by", share.sharedBy ?? "You"],
+              ["Shared by", sharedBy],
               ["Started", formatDateCommaTime(new Date(share.createdAt))],
               running
                 ? ["Expires", formatDay(new Date(share.expiresAt))]
                 : ["Ended", formatDay(new Date(ended))],
+              [
+                "Accepted",
+                share.acceptedAt
+                  ? formatDateCommaTime(new Date(share.acceptedAt))
+                  : "Not yet accepted",
+              ],
               [
                 "Last viewed",
                 share.lastViewedAt
@@ -170,7 +187,7 @@ export function ShareDetails({
         onOpenChange={setSharing}
         onStop={setStopping}
         prefill={{
-          facility: share.facility.name,
+          facility: share.facility.id ?? "",
           personId: share.recipient.id ?? "",
           items: share.items,
         }}

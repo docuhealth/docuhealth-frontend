@@ -1,21 +1,23 @@
 import { Checkbox } from "@/components/ui/checkbox";
-import { type RecordPart, recordParts } from "@/features/patient/api/pending-sharing";
+import type { RecordPart } from "@/features/patient/api/sharing";
 import { recordPartLabels } from "@/features/patient/lib/sharing";
 import { cn } from "@/lib/utils";
 
-/** The parts of the record to share, as checkbox chips. */
+/** The parts of the record to share (`parts`, the ones the API can share), as checkbox chips. */
 export function ShareItemsField({
+  parts,
   value,
   invalid,
   onChange,
 }: {
+  parts: RecordPart[];
   value: RecordPart[];
   invalid: boolean;
   onChange: (value: RecordPart[]) => void;
 }) {
   return (
     <div className="flex flex-wrap gap-2">
-      {recordParts.map((part) => {
+      {parts.map((part) => {
         const checked = value.includes(part);
         return (
           <label
@@ -33,7 +35,7 @@ export function ShareItemsField({
               onCheckedChange={(on) =>
                 onChange(
                   on
-                    ? recordParts.filter((each) => each === part || value.includes(each))
+                    ? parts.filter((each) => each === part || value.includes(each))
                     : value.filter((each) => each !== part),
                 )
               }

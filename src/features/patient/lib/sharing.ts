@@ -1,23 +1,26 @@
 import type { ProxyGrant } from "@/features/patient/api/family";
 import type {
-  AccessEvent,
   FacilityAccess,
-  EditDuration,
   PartCount,
-  RecordPart,
   RevokedFacility,
-  Share,
-  ShareAccess,
-  ShareDuration,
-  ShareReason,
-  SharingPerson,
 } from "@/features/patient/api/pending-sharing";
+import {
+  type AccessAction,
+  type AccessEvent,
+  durationDays,
+  type RecordPart,
+  type Share,
+  type ShareAccess,
+  type ShareDuration,
+  type ShareSummary,
+  shareDurations,
+} from "@/features/patient/api/sharing";
 import { liveGrants } from "@/features/patient/lib/family";
 import { formatDay, formatDayMonth, plural } from "@/lib/format";
 import { compareTimes } from "@/lib/compare-times";
 
-// The Sharing & privacy screens: what each share is called, whether it still runs, and who the
-// patient can pick. TODO(api): the shares themselves come from api/pending-sharing.ts.
+// The Sharing & privacy screens: what each share is called, whether it still runs, and what the
+// access history says. The shares and history come from api/sharing.ts.
 
 /** The page's tabs: Share my record, Access history, Privacy & consent. */
 export const sharingTabs = ["share", "history", "privacy"] as const;
@@ -38,19 +41,12 @@ export const recordPartLabels: Record<RecordPart, string> = {
 /** Shorter names for the list of what a share holds: "Health summary, Medications". */
 const shortLabels: Partial<Record<RecordPart, string>> = { medications: "Medications" };
 
+/** The lengths a share can have. TODO(api): no 24 hours, 7 days or "No end" yet. */
 export const durationLabels: Record<ShareDuration, string> = {
-  "24h": "24 hours",
-  "7d": "7 days",
   "30d": "30 days",
+  "60d": "60 days",
   "90d": "90 days",
-};
-
-export const reasonLabels: Record<ShareReason, string> = {
-  second_opinion: "Second opinion",
-  referral: "Referral",
-  insurance: "Insurance",
-  personal: "Personal",
-  other: "Other",
+  "1y": "1 year",
 };
 
 /** "Health summary, Medications". */
@@ -65,7 +61,7 @@ export type ShareStatus = "active" | "expiring" | "ended";
 
 /** Running, running but ending within 3 days, or stopped / expired. */
 export function shareStatus(share: Share, now = new Date()): ShareStatus {
-  if (share.stoppedAt) return "ended";
+  if (share.status !== "active" || share.stoppedAt) return "ended";
   const left = new Date(share.expiresAt).getTime() - now.getTime();
   if (left <= 0) return "ended";
   return left <= SOON_MS ? "expiring" : "active";
@@ -87,26 +83,9 @@ export function facilityLabel(facility: { name: string; area: string | null }) {
   return [facility.name, facility.area].filter(Boolean).join(", ");
 }
 
-/** Facilities to share with: the patient's own first, then any others with people to pick. */
-export function sharingFacilities(own: string[], people: SharingPerson[]) {
-  return [...new Set([...own, ...people.map((person) => person.facility)])];
-}
-
-/** The people at `facility` whose name or role matches `search`. */
-export function peopleAt(people: SharingPerson[], facility: string, search: string) {
-  const query = search.trim().toLowerCase();
-  return people.filter(
-    (person) =>
-      person.facility === facility &&
-      (!query ||
-        person.name.toLowerCase().includes(query) ||
-        (person.role ?? "").toLowerCase().includes(query)),
-  );
-}
-
-/** "7K492Q" → "7K4 - 92Q", as the success panel shows it. */
+/** "7K492Q" → "7K4-92Q", as the success panel shows it (the staff side ignores the dash). */
 export function formatAccessCode(code: string) {
-  return code.length === 6 ? `${code.slice(0, 3)} - ${code.slice(3)}` : code;
+  return code.length === 6 ? `${code.slice(0, 3)}-${code.slice(3)}` : code;
 }
 
 const longDay = new Intl.DateTimeFormat("en-GB", {
@@ -123,52 +102,73 @@ export function formatExpiry(at: string) {
 /** How many digits the one-time code has. */
 export const SHARE_CODE_LENGTH = 6;
 
-/** The "Your shares" chips: every share, the running ones, or the ended ones. */
-export type ShareFilter = "all" | "active" | "expired";
+/** The "Your shares" chips: every share, or the active, expired or stopped ones. */
+export type ShareFilter = "all" | "active" | "expired" | "stopped";
+
+const isStopped = (share: Share) => share.status === "stopped" || !!share.stoppedAt;
 
 /** The shares a chip shows, running first (ending soonest), then ended (latest first). */
 export function filterShares(shares: Share[], filter: ShareFilter, now = new Date()) {
   const { running, ended } = sortShares(shares, now);
   if (filter === "active") return running;
-  if (filter === "expired") return ended;
+  if (filter === "expired") return ended.filter((share) => !isStopped(share));
+  if (filter === "stopped") return ended.filter(isStopped);
   return [...running, ...ended];
 }
 
 /** How many shares each chip holds. */
 export function shareCounts(shares: Share[], now = new Date()): Record<ShareFilter, number> {
   const { running, ended } = sortShares(shares, now);
-  return { all: shares.length, active: running.length, expired: ended.length };
+  const stopped = ended.filter(isStopped).length;
+  return {
+    all: shares.length,
+    active: running.length,
+    expired: ended.length - stopped,
+    stopped,
+  };
 }
 
-/** "1 active · 3 expired", "1 active", or "None yet". */
-export function sharesSummary(shares: Share[], now = new Date()) {
-  const counts = shareCounts(shares, now);
-  if (!counts.all) return "None yet";
-  return [
-    counts.active ? `${counts.active} active` : null,
-    counts.expired ? `${counts.expired} expired` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+/** "1 active · 3 expired · 2 stopped", "1 active", or "None yet". */
+export function sharesSummary(summary: ShareSummary) {
+  const parts = [
+    summary.active ? `${summary.active} active` : null,
+    summary.expired ? `${summary.expired} expired` : null,
+    summary.stopped ? `${summary.stopped} stopped` : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : "None yet";
 }
 
-export const accessLabels: Record<ShareAccess, string> = {
-  view: "View only",
-  download: "View and download",
-  dispensing: "Dispensing",
-};
+/** TODO(api): a share has no access level yet, so every share is view only. */
+export const accessLabels: Record<ShareAccess, string> = { view: "View only" };
 
-/** A share's tag: Active, Stopped, Dispensing (an ended pharmacy share) or Expired. */
+/** A share's tag: Active, Stopped or Expired. */
 export function shareTag(share: Share, now = new Date()) {
   if (shareStatus(share, now) !== "ended") return { tone: "success", label: "Active" } as const;
-  if (share.stoppedAt) return { tone: "error", label: "Stopped" } as const;
-  if (share.access === "dispensing") return { tone: "neutral", label: "Dispensing" } as const;
+  if (isStopped(share)) return { tone: "error", label: "Stopped" } as const;
   return { tone: "neutral", label: "Expired" } as const;
 }
 
-/** "Ends 21 Oct 2026 · View only", "Ended 30 Jun 2026" or "Stopped by you · 2 Mar 2026". */
+/** The staff member has this long after the share starts to enter the access code. */
+const ACCEPT_DAYS = 7;
+
+/**
+ * While a running share waits for the staff member to enter the code: "Not yet accepted · the
+ * code works until 28 Dec", or, past 7 days, that the code can't be used any more. `null` once
+ * accepted, or once it ended.
+ */
+export function acceptLine(share: Share, now = new Date()) {
+  if (share.acceptedAt || shareStatus(share, now) === "ended") return null;
+  const lastDay = new Date(new Date(share.createdAt).getTime() + ACCEPT_DAYS * 86_400_000);
+  return lastDay <= now
+    ? "Not accepted in time: the access code no longer works. Stop this share and share again."
+    : `Not yet accepted · the access code works until ${formatDay(lastDay)}`;
+}
+
+/** "Ends 21 Oct 2026 · View only", "Ended 30 Jun 2026" or "Stopped · 2 Mar 2026". */
 export function shareLine(share: Share, now = new Date()) {
-  if (share.stoppedAt) return `Stopped by you · ${formatDay(new Date(share.stoppedAt))}`;
+  if (isStopped(share)) {
+    return `Stopped · ${formatDay(new Date(share.stoppedAt ?? share.expiresAt))}`;
+  }
   const ends = formatDay(new Date(share.expiresAt));
   return shareStatus(share, now) === "ended"
     ? `Ended ${ends}`
@@ -190,36 +190,25 @@ export function includedParts(items: RecordPart[]) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-export const editDurationLabels: Record<EditDuration, string> = {
-  "30d": "30 days",
-  "60d": "60 days",
-  "90d": "90 days",
-  "1y": "1 year",
-  none: "No end",
-};
-
-const editDays: Record<Exclude<EditDuration, "none">, number> = {
-  "30d": 30,
-  "60d": 60,
-  "90d": 90,
-  "1y": 365,
-};
-
-/** "Edit access" starts from the length closest to what's left of the share ("No end" past 2 years). */
-export function closestEditDuration(share: Share, now = new Date()): EditDuration {
-  const left = (new Date(share.expiresAt).getTime() - now.getTime()) / 86_400_000;
-  if (left > 730) return "none";
-  const [closest] = (Object.keys(editDays) as (keyof typeof editDays)[]).sort(
-    (a, b) => Math.abs(editDays[a] - left) - Math.abs(editDays[b] - left),
+/** "Edit access" starts from the share's length (start to end), or the closest one. */
+export function closestEditDuration(share: Share): ShareDuration {
+  const length =
+    (new Date(share.expiresAt).getTime() - new Date(share.createdAt).getTime()) / 86_400_000;
+  const [closest] = shareDurations.toSorted(
+    (a, b) => Math.abs(durationDays[a] - length) - Math.abs(durationDays[b] - length),
   );
   return closest ?? "30d";
 }
 
+/** When a share of `duration` ends: lengths count from the share's start, not from today. */
+export const editEnds = (share: Share, duration: ShareDuration) =>
+  new Date(new Date(share.createdAt).getTime() + durationDays[duration] * 86_400_000);
+
 /** Under the "How long?" chips. */
-export function editEndHint(duration: EditDuration, now = new Date()) {
-  if (duration === "none") return "Access lasts until you stop sharing.";
-  const ends = new Date(now.getTime() + editDays[duration] * 86_400_000);
-  return `Access will end on ${formatDay(ends)}. You can stop sharing at any time.`;
+export function editEndHint(share: Share, duration: ShareDuration, now = new Date()) {
+  const ends = editEnds(share, duration);
+  if (ends <= now) return "That would end the share already. Stop sharing instead.";
+  return `Counted from when you shared it, access will end on ${formatDay(ends)}. You can stop sharing at any time.`;
 }
 
 const countWords: Partial<Record<RecordPart, [string, string]>> = {
@@ -252,12 +241,8 @@ export function facilityAccessLine(facility: FacilityAccess) {
 }
 
 /** "Last viewed 29 Sep 2026", or "No views yet". */
-export function lastViewedLine(events: AccessEvent[]) {
-  const latest = events.reduce<string | null>(
-    (last, event) => (!last || event.at > last ? event.at : last),
-    null,
-  );
-  return latest ? `Last viewed ${formatDay(new Date(latest))}` : "No views yet";
+export function lastViewedLine(lastAt: string | null) {
+  return lastAt ? `Last viewed ${formatDay(new Date(lastAt))}` : "No views yet";
 }
 
 /** How many people can act for the patient now: accepted grants that haven't ended. */
@@ -310,30 +295,65 @@ export function revokedPermissions(facilities: RevokedFacility[], grants: ProxyG
   ].sort((a, b) => compareTimes(b.revokedAt, a.revokedAt));
 }
 
-/** An access event's tag: Viewed, Dispensing or Shared. */
-export function accessEventTag(event: AccessEvent) {
-  return {
-    viewed: { tone: "info", label: "Viewed" },
-    dispensing: { tone: "neutral", label: "Dispensing" },
-    shared: { tone: "brand", label: "Shared" },
-  }[event.action] as { tone: "info" | "neutral" | "brand"; label: string };
+type Tone = "info" | "neutral" | "brand" | "success" | "error";
+
+const actionTags: Record<AccessAction, { tone: Tone; label: string }> = {
+  record_viewed: { tone: "info", label: "Viewed" },
+  record_dispensed: { tone: "neutral", label: "Dispensed" },
+  share_created: { tone: "brand", label: "Shared" },
+  share_accepted: { tone: "success", label: "Accepted" },
+  share_changed: { tone: "brand", label: "Changed" },
+  share_stopped: { tone: "error", label: "Stopped" },
+};
+
+/** The Access history's action chips. */
+export const accessActionLabels: Record<AccessAction, string> = {
+  record_viewed: "Viewed",
+  record_dispensed: "Dispensed",
+  share_created: "Shared",
+  share_accepted: "Accepted",
+  share_changed: "Changed",
+  share_stopped: "Stopped",
+};
+
+/** An access event's tag: Viewed, Dispensed, Shared, Accepted, Changed or Stopped. */
+export const accessEventTag = (event: AccessEvent) => actionTags[event.action];
+
+/**
+ * The Access history's facility chips: the facilities on the entries loaded so far. TODO(api):
+ * no list of the facilities in a patient's history, so one first seen on a later page is missing.
+ */
+export function accessFacilities(events: AccessEvent[]) {
+  return [...new Set(events.flatMap((event) => (event.facility ? [event.facility] : [])))];
 }
 
-/** The Access history chips: the patient's own facilities, then any other that opened it. */
-export function accessFacilities(own: string[], events: AccessEvent[]) {
-  return [
-    ...new Set([
-      ...own,
-      ...events.flatMap((event) => (event.facility && !event.byPatient ? [event.facility] : [])),
-    ]),
-  ];
-}
-
-/** The events at `facility` (all when `null`), newest first. */
-export function eventsAt(events: AccessEvent[], facility: string | null) {
+/** The events at `facility` and of `action` (all when `null`), newest first. */
+export function eventsAt(
+  events: AccessEvent[],
+  facility: string | null,
+  action: AccessAction | null = null,
+) {
   return events
     .filter((event) => !facility || event.facility === facility)
+    .filter((event) => !action || event.action === action)
     .sort((a, b) => compareTimes(b.at, a.at));
+}
+
+/**
+ * The person an entry names: "You" for the patient themselves, else the staff member, or the
+ * guardian or proxy who acted on the share.
+ */
+export function accessEventName(event: AccessEvent, ownHin: string) {
+  if (event.actor && event.actor.hin === ownHin) return "You";
+  return event.viewer.name;
+}
+
+/**
+ * The line under an entry's name: where, and for a share, its reason ("Lagoon General Hospital ·
+ * Second opinion").
+ */
+export function accessEventPlace(event: AccessEvent) {
+  return [event.facility, event.shareReason].filter(Boolean).join(" · ");
 }
 
 /** The banner over Access history: "1 active share" and "Dr. John Doe · ends 21 Oct". */

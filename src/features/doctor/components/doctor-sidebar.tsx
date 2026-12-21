@@ -7,6 +7,7 @@ import messagesIconUrl from "@/assets/svgs/messages.svg";
 import patientIconUrl from "@/assets/svgs/patient.svg";
 import settingsIconUrl from "@/assets/svgs/settings.svg";
 import staffIconUrl from "@/assets/svgs/staff.svg";
+import sharingIconUrl from "@/assets/svgs/sharing.svg";
 import { DashboardSidebar, type NavGroup } from "@/components/dashboard/dashboard-sidebar";
 
 /** The doctor dashboard's navigation. */
@@ -37,6 +38,7 @@ export function DoctorSidebar({ unreadMessages }: { unreadMessages: number }) {
     {
       label: "Management",
       items: [
+        { to: "/hospital/doctor/shared", label: "Shared with me", icon: sharingIconUrl },
         { to: "/hospital/doctor/personnel", label: "Health personnel", icon: healthIconUrl },
         { to: "/hospital/doctor/settings", label: "Settings", icon: settingsIconUrl },
       ],

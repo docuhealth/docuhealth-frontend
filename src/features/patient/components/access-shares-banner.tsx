@@ -1,6 +1,6 @@
 import { ShareNetworkIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
-import type { Share } from "@/features/patient/api/pending-sharing";
+import type { Share } from "@/features/patient/api/sharing";
 import { activeSharesBanner } from "@/features/patient/lib/sharing";
 
 /**

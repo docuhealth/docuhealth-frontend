@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Share } from "@/features/patient/api/pending-sharing";
+import type { Share } from "@/features/patient/api/sharing";
 import { ShareFacilityIcon } from "@/features/patient/components/share-facility-icon";
 import { ShareStatusTag } from "@/features/patient/components/share-status-tag";
 import { facilityLabel, sharedItems, shareStatus } from "@/features/patient/lib/sharing";

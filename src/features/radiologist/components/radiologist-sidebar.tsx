@@ -4,6 +4,7 @@ import healthIconUrl from "@/assets/svgs/health.svg";
 import messagesIconUrl from "@/assets/svgs/messages.svg";
 import scanIconUrl from "@/assets/svgs/scan.svg";
 import settingsIconUrl from "@/assets/svgs/settings.svg";
+import sharingIconUrl from "@/assets/svgs/sharing.svg";
 import { DashboardSidebar, type NavGroup } from "@/components/dashboard/dashboard-sidebar";
 
 /** The radiologist dashboard's navigation. */
@@ -35,6 +36,7 @@ export function RadiologistSidebar({ unreadMessages }: { unreadMessages: number 
     {
       label: "Management",
       items: [
+        { to: "/hospital/radiologist/shared", label: "Shared with me", icon: sharingIconUrl },
         { to: "/hospital/radiologist/personnel", label: "Health personnel", icon: healthIconUrl },
         { to: "/hospital/radiologist/settings", label: "Settings", icon: settingsIconUrl },
       ],

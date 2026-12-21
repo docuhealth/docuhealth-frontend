@@ -14,18 +14,22 @@ import { formatWait, useResendCooldown } from "@/hooks/use-resend-cooldown";
 import { getErrorMessage } from "@/lib/api";
 
 /**
- * Sharing, step 2 of 2: the one-time code sent by SMS, with "Send again" counting down as on
- * sign-up (verify-code-form.tsx). `error` is why the last code was refused.
+ * Sharing, step 2 of 2: the one-time code sent by SMS (or by email to an account without a phone
+ * that takes codes), with "Send again" counting down as on sign-up (verify-code-form.tsx).
+ * `error` is why the last code was refused. With no code live (`sentTo` null: starting again
+ * after the first code expired), only "Send again" helps.
  */
 export function ShareVerifyStep({
   sentTo,
+  byEmail,
   pending,
   error,
   onBack,
   onVerify,
   onResend,
 }: {
-  sentTo: string;
+  sentTo: string | null;
+  byEmail: boolean;
   pending: boolean;
   error: string | null;
   onBack: () => void;
@@ -65,7 +69,13 @@ export function ShareVerifyStep({
     <>
       <FormDialogHeader
         title="Verify account"
-        description={`Enter the code sent by SMS to ${sentTo}`}
+        description={
+          !sentTo
+            ? "Your last code has expired. Send a new one to carry on."
+            : byEmail
+              ? `Enter the code we emailed to ${sentTo}. Verify a phone number in Settings to get codes by SMS next time.`
+              : `Enter the code sent by SMS to ${sentTo}`
+        }
         progress={{ step: 2, total: 2 }}
       />
       <form

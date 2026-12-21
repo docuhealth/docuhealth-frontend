@@ -1,8 +1,13 @@
 import type { ShareFilter } from "@/features/patient/lib/sharing";
 
-const labels: Record<ShareFilter, string> = { all: "All", active: "Active", expired: "Expired" };
+const labels: Record<ShareFilter, string> = {
+  all: "All",
+  active: "Active",
+  expired: "Expired",
+  stopped: "Stopped",
+};
 
-/** "All (4) / Active (1) / Expired (3)" chips over "Your shares". */
+/** "All (4) / Active (1) / Expired (2) / Stopped (1)" chips over "Your shares". */
 export function ShareFilterChips({
   value,
   counts,

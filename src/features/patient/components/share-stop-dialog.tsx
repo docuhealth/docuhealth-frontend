@@ -2,7 +2,7 @@ import { ProhibitIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { DialogDescription } from "@/components/ui/dialog";
-import { type Share, useStopShare } from "@/features/patient/api/pending-sharing";
+import { type Share, useStopShare } from "@/features/patient/api/sharing";
 import { sharedItems } from "@/features/patient/lib/sharing";
 import { getErrorMessage } from "@/lib/api";
 
@@ -41,7 +41,7 @@ export function ShareStopDialog({
     >
       <DialogDescription className="type-body-sm-regular text-fg-body">
         {share.recipient.name} will no longer see your {sharedItems(share.items).toLowerCase()}.
-        Their access code and link stop working straight away.
+        They lose access straight away, and their access code stops working.
       </DialogDescription>
     </ConfirmDialog>
   );

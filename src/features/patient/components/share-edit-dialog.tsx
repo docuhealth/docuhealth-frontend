@@ -10,14 +10,15 @@ import {
 import { RequiredMark } from "@/components/required-mark";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
+import { partCountsQuery } from "@/features/patient/api/pending-sharing";
 import {
-  type EditDuration,
-  partCountsQuery,
   type RecordPart,
   type Share,
-  type ShareChange,
+  type ShareDuration,
+  shareablePartsQuery,
+  shareDurations,
   useUpdateShare,
-} from "@/features/patient/api/pending-sharing";
+} from "@/features/patient/api/sharing";
 import { SectionLabel } from "@/features/patient/components/patient-ui";
 import { ShareChoiceChips } from "@/features/patient/components/share-choice-chips";
 import { ShareDoneStep } from "@/features/patient/components/share-done-step";
@@ -25,16 +26,17 @@ import { SharePartSwitches } from "@/features/patient/components/share-part-swit
 import {
   accessLabels,
   closestEditDuration,
-  editDurationLabels,
+  durationLabels,
   editEndHint,
+  editEnds,
+  formatExpiry,
 } from "@/features/patient/lib/sharing";
 import { getErrorMessage } from "@/lib/api";
 
-const levels = { view: accessLabels.view, download: accessLabels.download };
-
 /**
- * "Edit access" for a running share: what they can see, how, and for how long from now; then
- * "Access updated!". TODO(api): saving is pending (`pending-sharing.ts`).
+ * "Edit access" for a running share: what they can see and how long it lasts, counted from when
+ * it was shared (a length that would already be over is greyed out); then "Access updated!". It
+ * applies at once: they keep access without entering a code again. Only what changed is sent.
  */
 export function ShareEditDialog({
   share,
@@ -55,25 +57,27 @@ export function ShareEditDialog({
 
 function EditSteps({ share }: { share: Share }) {
   const update = useUpdateShare();
+  // TODO(api): how many of each part the record holds is pending data.
   const { data: counts = [] } = useQuery(partCountsQuery());
+  const { data: parts = [] } = useQuery(shareablePartsQuery());
   const [now] = useState(() => new Date());
   const [items, setItems] = useState<RecordPart[]>(share.items);
-  const [access, setAccess] = useState<ShareChange["access"]>(
-    share.access === "download" ? "download" : "view",
-  );
-  const [duration, setDuration] = useState<EditDuration>(() => closestEditDuration(share, now));
+  const [first] = useState(() => closestEditDuration(share));
+  const [duration, setDuration] = useState<ShareDuration>(first);
   const [submitted, setSubmitted] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<Share | null>(null);
 
   if (saved) {
     return (
       <ShareDoneStep
         title="Access updated!"
-        description={`${share.recipient.name} will be notified of the changes to their access.`}
+        description={`${saved.recipient.name} can see what you chose until ${formatExpiry(saved.expiresAt)}.`}
       />
     );
   }
 
+  const itemsChanged =
+    items.length !== share.items.length || items.some((item) => !share.items.includes(item));
   const noItems = submitted && items.length === 0;
   return (
     <>
@@ -89,9 +93,13 @@ function EditSteps({ share }: { share: Share }) {
           setSubmitted(true);
           if (items.length === 0) return;
           update.mutate(
-            { id: share.id, items, access, duration },
             {
-              onSuccess: () => setSaved(true),
+              id: share.id,
+              items: itemsChanged ? items : undefined,
+              duration: duration !== first ? duration : undefined,
+            },
+            {
+              onSuccess: setSaved,
               onError: (error) => toast.error(getErrorMessage(error)),
             },
           );
@@ -100,20 +108,15 @@ function EditSteps({ share }: { share: Share }) {
         <FormDialogBody>
           <section className="flex flex-col gap-2">
             <SectionLabel>What they can see</SectionLabel>
-            <SharePartSwitches value={items} counts={counts} onChange={setItems} />
-            {noItems && <FieldError>Choose at least one part of your record</FieldError>}
+            <SharePartSwitches parts={parts} value={items} counts={counts} onChange={setItems} />
+            {noItems && (
+              <FieldError>Choose at least one part. To share nothing, stop sharing.</FieldError>
+            )}
           </section>
-          <section className="flex flex-col gap-2">
-            <p className="flex gap-1 type-body-sm-medium text-fg-heading">
-              Access level? <RequiredMark />
-            </p>
-            <ShareChoiceChips
-              name="share-access"
-              legend="Access level"
-              options={levels}
-              value={access}
-              onChange={setAccess}
-            />
+          <section className="flex flex-col gap-1">
+            <p className="type-body-sm-medium text-fg-heading">Access level</p>
+            {/* TODO(api): a share has no access level yet, so it can't be changed. */}
+            <p className="type-body-sm-regular text-fg-body">{accessLabels[share.access]}</p>
           </section>
           <section className="flex flex-col gap-2">
             <p className="flex gap-1 type-body-sm-medium text-fg-heading">
@@ -122,15 +125,21 @@ function EditSteps({ share }: { share: Share }) {
             <ShareChoiceChips
               name="share-duration"
               legend="How long"
-              options={editDurationLabels}
+              options={durationLabels}
               value={duration}
               onChange={setDuration}
+              disabled={shareDurations.filter((each) => editEnds(share, each) <= now)}
             />
-            <p className="type-caption text-fg-caption">{editEndHint(duration, now)}</p>
+            <p className="type-caption text-fg-caption">{editEndHint(share, duration, now)}</p>
           </section>
         </FormDialogBody>
         <FormDialogFooter>
-          <Button type="submit" loading={update.isPending} className="h-11 px-5 type-heading-sm">
+          <Button
+            type="submit"
+            loading={update.isPending}
+            disabled={!itemsChanged && duration === first}
+            className="h-11 px-5 type-heading-sm"
+          >
             Save changes
           </Button>
         </FormDialogFooter>

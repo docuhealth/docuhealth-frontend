@@ -2,13 +2,14 @@ import { ShareNetworkIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
-import { sharesQuery } from "@/features/patient/api/pending-sharing";
+import { sharesQuery } from "@/features/patient/api/sharing";
 import { PageHeading } from "@/features/patient/components/page-heading";
 import { PatientEmpty } from "@/features/patient/components/patient-empty";
 import { RecordList } from "@/features/patient/components/patient-ui";
 import { ShareFilterChips } from "@/features/patient/components/share-filter-chips";
 import { SharePersonRow } from "@/features/patient/components/share-person-row";
 import {
+  acceptLine,
   facilityLabel,
   filterShares,
   type ShareFilter,
@@ -18,8 +19,8 @@ import {
 } from "@/features/patient/lib/sharing";
 
 /**
- * "Your shares": every share the patient made, filtered by All / Active / Expired; each opens its
- * details. TODO(api): the shares come from `pending-sharing.ts`.
+ * "Your shares": every share of the patient's record (whoever started it), filtered by All /
+ * Active / Expired / Stopped; each opens its details.
  */
 export function YourSharesPage() {
   const { data: shares, isError } = useQuery(sharesQuery());
@@ -56,7 +57,7 @@ export function YourSharesPage() {
                 name={share.recipient.name}
                 photoUrl={share.recipient.photoUrl}
                 detail={facilityLabel(share.facility)}
-                when={shareLine(share, now)}
+                when={acceptLine(share, now) ?? shareLine(share, now)}
                 tag={shareTag(share, now)}
                 to="/patient/sharing/shares/$shareId"
                 params={{ shareId: share.id }}

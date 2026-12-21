@@ -4,6 +4,7 @@ import healthIconUrl from "@/assets/svgs/health.svg";
 import messagesIconUrl from "@/assets/svgs/messages.svg";
 import prescriptionIconUrl from "@/assets/svgs/prescription.svg";
 import settingsIconUrl from "@/assets/svgs/settings.svg";
+import sharingIconUrl from "@/assets/svgs/sharing.svg";
 import { DashboardSidebar, type NavGroup } from "@/components/dashboard/dashboard-sidebar";
 
 /** The pharmacy dashboard's navigation. */
@@ -35,6 +36,7 @@ export function PharmacySidebar({ unreadMessages }: { unreadMessages: number }) 
     {
       label: "Management",
       items: [
+        { to: "/hospital/pharmacy/shared", label: "Shared with me", icon: sharingIconUrl },
         { to: "/hospital/pharmacy/personnel", label: "Health personnel", icon: healthIconUrl },
         { to: "/hospital/pharmacy/settings", label: "Settings", icon: settingsIconUrl },
       ],

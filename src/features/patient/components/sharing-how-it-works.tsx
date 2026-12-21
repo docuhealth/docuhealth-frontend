@@ -8,7 +8,7 @@ const steps = [
   { title: "Verify it’s you", text: "Confirm with a one-time code sent to your phone." },
   {
     title: "Give them the code",
-    text: "They use the access code or secure link until it expires.",
+    text: "They enter the access code within 7 days, then can see what you shared until it ends.",
   },
 ];
 

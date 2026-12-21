@@ -1,8 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type * as Sharing from "@/features/patient/api/pending-sharing";
-import type { AccessEvent } from "@/features/patient/api/pending-sharing";
+import type * as Sharing from "@/features/patient/api/sharing";
+import type { AccessEvent } from "@/features/patient/api/sharing";
 import type * as Pending from "@/features/patient/api/pending-support";
 import type { NewReport, SupportReport } from "@/features/patient/api/pending-support";
 import { FaqsPage } from "@/features/patient/components/faqs-page";
@@ -22,13 +22,15 @@ const pending = vi.hoisted(() => ({
   history: [] as unknown[],
 }));
 
-vi.mock("@/features/patient/api/pending-sharing", async (importOriginal) => {
+vi.mock("@/features/patient/api/sharing", async (importOriginal) => {
   const actual = await importOriginal<typeof Sharing>();
   return {
     ...actual,
     accessHistoryQuery: () => ({
       ...actual.accessHistoryQuery(),
-      queryFn: () => Promise.resolve(pending.history as AccessEvent[]),
+      // The real query reads a page: hand it one.
+      queryFn: () =>
+        Promise.resolve({ total: pending.history.length, items: pending.history as AccessEvent[] }),
     }),
   };
 });
@@ -113,11 +115,14 @@ const froze: SupportReport = {
 
 const doeAccess: AccessEvent = {
   id: "ev-1",
+  action: "record_viewed",
   viewer: { name: "Dr. John Doe", role: "Doctor" },
-  facility: "LUTH",
-  place: "LUTH, Idi-Araba",
-  action: "viewed",
+  actor: null,
   byPatient: false,
+  facility: "LUTH",
+  facilityId: "hosp-luth",
+  shareId: "share-1",
+  shareReason: null,
   at: "2026-09-28T14:17:00",
 };
 

@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { ProxyGrant } from "@/features/patient/api/family";
-import type { AccessEvent, Share, SharingPerson } from "@/features/patient/api/pending-sharing";
+import type { AccessEvent, Share } from "@/features/patient/api/sharing";
 import {
+  acceptLine,
+  accessEventName,
+  accessEventPlace,
   accessEventTag,
   accessFacilities,
   actingProxies,
   activeSharesBanner,
   closestEditDuration,
   editEndHint,
+  editEnds,
   eventsAt,
   facilityAccessLine,
   facilityLabel,
@@ -24,10 +28,8 @@ import {
   shareTag,
   formatAccessCode,
   formatExpiry,
-  peopleAt,
   sharedItems,
   shareStatus,
-  sharingFacilities,
   sortShares,
 } from "@/features/patient/lib/sharing";
 
@@ -35,18 +37,20 @@ const now = new Date("2026-11-26T12:00:00Z");
 
 const share = (id: string, fields: Partial<Share>): Share => ({
   id,
-  recipient: { id: null, name: "Dr. Adaeze Okafor", role: null, photoUrl: null },
-  facility: { name: "ABC Hospital", area: "Ikeja" },
-  items: ["health_summary", "medications"],
+  recipient: { id: "doc-okafor", name: "Dr. Adaeze Okafor", role: null, photoUrl: null },
+  facility: { id: "hosp-abc", name: "ABC Hospital", area: null },
+  items: ["visit_summaries", "medications"],
   access: "view",
+  reason: null,
+  status: "active",
   createdAt: "2026-11-01T10:00:00Z",
   expiresAt: "2026-12-02T10:00:00Z",
   stoppedAt: null,
+  sharedBy: null,
+  acceptedAt: "2026-11-01T11:00:00Z",
+  lastViewedAt: null,
   ...fields,
 });
-
-const person = (id: string, name: string, facility: string, role: string | null = null) =>
-  ({ id, name, role, facility, facilityArea: null }) satisfies SharingPerson;
 
 describe("shareStatus", () => {
   it("is active, ending soon within 3 days, and ended once stopped or past expiry", () => {
@@ -54,6 +58,7 @@ describe("shareStatus", () => {
     expect(shareStatus(share("b", { expiresAt: "2026-11-28T10:00:00Z" }), now)).toBe("expiring");
     expect(shareStatus(share("c", { expiresAt: "2026-11-20T10:00:00Z" }), now)).toBe("ended");
     expect(shareStatus(share("d", { stoppedAt: "2026-11-25T10:00:00Z" }), now)).toBe("ended");
+    expect(shareStatus(share("e", { status: "expired" }), now)).toBe("ended");
   });
 });
 
@@ -62,7 +67,7 @@ describe("sortShares", () => {
     const { running, ended } = sortShares(
       [
         share("later", {}),
-        share("stopped", { stoppedAt: "2026-11-25T10:00:00Z" }),
+        share("stopped", { status: "stopped", stoppedAt: "2026-11-25T10:00:00Z" }),
         share("soon", { expiresAt: "2026-11-27T10:00:00Z" }),
       ],
       now,
@@ -75,7 +80,7 @@ describe("sortShares", () => {
 describe("labels", () => {
   it("names what a share holds, shortly", () => {
     expect(sharedItems(["health_summary", "medications"])).toBe("Health summary, Medications");
-    expect(sharedItems(["lab_results", "allergies"])).toBe("Lab results, Allergies");
+    expect(sharedItems(["lab_results", "radiology"])).toBe("Lab results, Radiology reports");
   });
 
   it("names the facility with its area when known", () => {
@@ -84,40 +89,21 @@ describe("labels", () => {
   });
 
   it("splits the access code and writes the expiry in full", () => {
-    expect(formatAccessCode("7K492Q")).toBe("7K4 - 92Q");
+    expect(formatAccessCode("7K492Q")).toBe("7K4-92Q");
     expect(formatExpiry("2026-10-29T10:00:00Z")).toBe("29 October 2026");
-  });
-});
-
-describe("choosing who to share with", () => {
-  const people = [
-    person("1", "Dr. Adaeze Okafor", "ABC Hospital", "Consultant Physician"),
-    person("2", "Dr. John Doe", "ABC Hospital", "Cardiologist"),
-    person("3", "Dr. Kemi Bello", "Reddington Hospital"),
-  ];
-
-  it("offers the patient's facilities first, then any others with people", () => {
-    expect(sharingFacilities(["LUTH", "ABC Hospital"], people)).toEqual([
-      "LUTH",
-      "ABC Hospital",
-      "Reddington Hospital",
-    ]);
-  });
-
-  it("finds people at the facility by name or role", () => {
-    expect(peopleAt(people, "ABC Hospital", "").map((each) => each.id)).toEqual(["1", "2"]);
-    expect(peopleAt(people, "ABC Hospital", "cardio").map((each) => each.id)).toEqual(["2"]);
-    expect(peopleAt(people, "ABC Hospital", "bello")).toEqual([]);
   });
 });
 
 const event = (id: string, fields: Partial<AccessEvent>): AccessEvent => ({
   id,
+  action: "record_viewed",
   viewer: { name: "Dr. John Doe", role: null },
-  facility: "Garki Hospital",
-  place: "Garki Hospital, Abuja",
-  action: "viewed",
+  actor: null,
   byPatient: false,
+  facility: "Garki Hospital",
+  facilityId: "hosp-garki",
+  shareId: "share-1",
+  shareReason: null,
   at: "2026-09-29T08:40:00",
   ...fields,
 });
@@ -150,32 +136,44 @@ describe("Your shares", () => {
   const shares = [
     share("ended", { expiresAt: "2026-06-30T10:00:00" }),
     share("running", { expiresAt: "2026-12-21T10:00:00" }),
-    share("stopped", { stoppedAt: "2026-03-02T10:00:00" }),
-    share("dispensing", { access: "dispensing", expiresAt: "2026-05-12T10:00:00" }),
+    share("stopped", { status: "stopped", stoppedAt: "2026-03-02T10:00:00" }),
+    share("waiting", {
+      acceptedAt: null,
+      createdAt: "2026-11-24T10:00:00Z",
+      expiresAt: "2027-01-20T10:00:00Z",
+    }),
   ];
 
   it("counts and filters them, running first", () => {
-    expect(shareCounts(shares, now)).toEqual({ all: 4, active: 1, expired: 3 });
+    expect(shareCounts(shares, now)).toEqual({ all: 4, active: 2, expired: 1, stopped: 1 });
     expect(filterShares(shares, "all", now).map((each) => each.id)).toEqual([
       "running",
+      "waiting",
       "ended",
-      "dispensing",
       "stopped",
     ]);
-    expect(filterShares(shares, "active", now).map((each) => each.id)).toEqual(["running"]);
-    expect(sharesSummary(shares, now)).toBe("1 active · 3 expired");
-    expect(sharesSummary([], now)).toBe("None yet");
+    expect(filterShares(shares, "stopped", now).map((each) => each.id)).toEqual(["stopped"]);
+    expect(sharesSummary({ active: 1, expired: 3, stopped: 0, lastAccessedAt: null })).toBe(
+      "1 active · 3 expired",
+    );
+    expect(sharesSummary({ active: 0, expired: 0, stopped: 0, lastAccessedAt: null })).toBe(
+      "None yet",
+    );
   });
 
   it("tags and dates each", () => {
-    const [ended, running, stopped, dispensing] = shares as [Share, Share, Share, Share];
+    const [ended, running, stopped, waiting] = shares as [Share, Share, Share, Share];
     expect(shareTag(running, now)).toEqual({ tone: "success", label: "Active" });
     expect(shareTag(ended, now).label).toBe("Expired");
     expect(shareTag(stopped, now)).toEqual({ tone: "error", label: "Stopped" });
-    expect(shareTag(dispensing, now).label).toBe("Dispensing");
+    expect(acceptLine(waiting, now)).toBe(
+      "Not yet accepted · the access code works until 1 Dec 2026",
+    );
+    expect(acceptLine(waiting, new Date("2026-12-05T10:00:00Z"))).toMatch(/Not accepted in time/);
+    expect(acceptLine(running, now)).toBeNull();
     expect(shareLine(running, now)).toBe("Ends 21 Dec 2026 · View only");
     expect(shareLine(ended, now)).toBe("Ended 30 Jun 2026");
-    expect(shareLine(stopped, now)).toBe("Stopped by you · 2 Mar 2026");
+    expect(shareLine(stopped, now)).toBe("Stopped · 2 Mar 2026");
   });
 
   it("gives a share's period and what it includes", () => {
@@ -187,25 +185,25 @@ describe("Your shares", () => {
     expect(sharePeriod(share("r", { createdAt: "2026-09-28T18:12:00" }), now)).toBe(
       "Since 28 Sep 2026",
     );
-    expect(includedParts(["lab_results", "medications", "allergies"])).toBe(
-      "Lab results, medications, allergies",
-    );
+    expect(includedParts(["lab_results", "medications"])).toBe("Lab results, medications");
   });
 });
 
 describe("Edit access", () => {
-  it("starts from the length closest to what's left", () => {
-    expect(closestEditDuration(share("a", { expiresAt: "2027-01-20T12:00:00Z" }), now)).toBe("60d");
-    expect(closestEditDuration(share("b", { expiresAt: "2036-01-01T12:00:00Z" }), now)).toBe(
-      "none",
-    );
+  it("starts from the share's own length", () => {
+    expect(closestEditDuration(share("a", { expiresAt: "2026-12-31T10:00:00Z" }))).toBe("60d");
+    expect(closestEditDuration(share("b", { expiresAt: "2027-11-01T10:00:00Z" }))).toBe("1y");
   });
 
-  it("says when access will end", () => {
-    expect(editEndHint("30d", new Date("2026-11-03T12:00:00"))).toBe(
-      "Access will end on 3 Dec 2026. You can stop sharing at any time.",
+  it("counts a new length from when it was shared", () => {
+    const running = share("a", {});
+    expect(editEnds(running, "30d").toISOString()).toBe("2026-12-01T10:00:00.000Z");
+    expect(editEndHint(running, "60d", now)).toBe(
+      "Counted from when you shared it, access will end on 31 Dec 2026. You can stop sharing at any time.",
     );
-    expect(editEndHint("none", now)).toBe("Access lasts until you stop sharing.");
+    expect(editEndHint(running, "30d", new Date("2026-12-10T10:00:00Z"))).toBe(
+      "That would end the share already. Stop sharing instead.",
+    );
   });
 
   it("counts each part", () => {
@@ -242,10 +240,8 @@ describe("Privacy & consent", () => {
     ).toBe(2);
     expect(proxiesLine(2)).toBe("2 people can act for you");
     expect(proxiesLine(0)).toBe("No one can act for you");
-    expect(lastViewedLine([event("1", {}), event("2", { at: "2026-09-01T10:00:00" })])).toBe(
-      "Last viewed 29 Sep 2026",
-    );
-    expect(lastViewedLine([])).toBe("No views yet");
+    expect(lastViewedLine("2026-09-29T08:40:00")).toBe("Last viewed 29 Sep 2026");
+    expect(lastViewedLine(null)).toBe("No views yet");
   });
 
   it("lists revoked facilities and ended proxies, latest first", () => {
@@ -284,26 +280,31 @@ describe("Access history", () => {
   const events = [
     event("old", { facility: "LUTH", at: "2026-09-01T10:00:00" }),
     event("new", {}),
-    event("you", { byPatient: true, action: "shared", facility: "Garki Hospital" }),
+    event("you", {
+      byPatient: true,
+      action: "share_created",
+      viewer: { name: "Chinonso Okafor", role: null },
+      actor: { hin: "me", name: "Chinonso Okafor" },
+      shareReason: "Second opinion",
+      at: "2026-09-29T09:00:00",
+    }),
   ];
 
-  it("filters by facility, newest first, and offers the patient's facilities first", () => {
+  it("filters by facility and action, newest first, with the facilities it holds", () => {
     expect(eventsAt(events, "LUTH").map((each) => each.id)).toEqual(["old"]);
-    expect(eventsAt(events, null)[2]?.id).toBe("old");
-    expect(accessFacilities(["ABC Hospital"], events)).toEqual([
-      "ABC Hospital",
-      "LUTH",
-      "Garki Hospital",
-    ]);
+    expect(eventsAt(events, null).map((each) => each.id)).toEqual(["you", "new", "old"]);
+    expect(eventsAt(events, null, "share_created").map((each) => each.id)).toEqual(["you"]);
+    expect(accessFacilities(events)).toEqual(["LUTH", "Garki Hospital"]);
   });
 
-  it("tags each event", () => {
-    expect(accessEventTag(event("1", {})).label).toBe("Viewed");
-    expect(accessEventTag(event("2", { action: "dispensing" })).label).toBe("Dispensing");
-    expect(accessEventTag(event("3", { action: "shared" }))).toEqual({
-      tone: "brand",
-      label: "Shared",
-    });
+  it("names and tags each event", () => {
+    const [, viewed, you] = events as [AccessEvent, AccessEvent, AccessEvent];
+    expect(accessEventName(you, "me")).toBe("You");
+    expect(accessEventName(viewed, "me")).toBe("Dr. John Doe");
+    expect(accessEventPlace(you)).toBe("Garki Hospital · Second opinion");
+    expect(accessEventTag(viewed).label).toBe("Viewed");
+    expect(accessEventTag(event("2", { action: "record_dispensed" })).label).toBe("Dispensed");
+    expect(accessEventTag(you).label).toBe("Shared");
   });
 
   it("sums up the running shares", () => {
