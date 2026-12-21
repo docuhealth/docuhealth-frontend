@@ -733,3 +733,24 @@ shape, and the four new notification targets.
    sqid.
 6. **Still missing for patients:** immunisations, facility-made documents, "what to avoid" for an
    allergy, "what this means" for a condition, care-plan reasons and evaluation notes.
+
+**Mobile team's findings (20–21 Dec) that apply to the web too.** The web now also has the staff
+side: care plans (write, edit, evaluate), the visit's Health record tab and the doctor's diagnosis.
+
+7. **Document links are public and permanent (please fix first).** `url` is a public Supabase
+   link that needs no login and never expires, and it kept serving the file after `DELETE`. The
+   web shows images straight from it and downloads from it, so anyone given the link can open the
+   document. Please serve short-lived signed URLs from a private bucket (a fresh one on each list
+   read is enough for the web) and purge the CDN copy on delete.
+8. **Schema vs what's sent.** `facility_info` is `null` on rows the patient added (also after staff
+   edit or review), and a blank `severity` or intervention `frequency` comes back as `""`, which
+   neither enum allows. The web already copes; please fix the schema.
+9. **A patient's row after staff touch it** still has no facility, so the web keeps saying "Added
+   by you" after a nurse corrects it or a doctor confirms it. Should it show the hospital that
+   reviewed it?
+10. **Changes that don't notify.** Only "added" and "reviewed" notify: a doctor resolving a
+    condition or changing a value sends nothing, and care plans never notify the patient. Intended?
+11. **Allergy `code` and `code_system`** reach patients (conditions hide them). The web doesn't
+    show them; please drop them from patient reads as for conditions.
+12. **Ruled-out rows count toward the 50 cap**, and the patient can't remove rows staff have
+    touched, so a file full of ruled-out rows can't take new ones. Intended?
