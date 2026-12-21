@@ -35,6 +35,7 @@ import { Route as HospitalAuthRouteImport } from './routes/hospital/_auth'
 import { Route as HospitalAdminRouteImport } from './routes/hospital/admin'
 import { Route as HospitalDoctorRouteImport } from './routes/hospital/doctor'
 import { Route as HospitalLabScientistRouteImport } from './routes/hospital/lab-scientist'
+import { Route as HospitalMessagesRouteImport } from './routes/hospital/messages'
 import { Route as HospitalNoDashboardRouteImport } from './routes/hospital/no-dashboard'
 import { Route as HospitalNurseRouteImport } from './routes/hospital/nurse'
 import { Route as HospitalPharmacyRouteImport } from './routes/hospital/pharmacy'
@@ -309,6 +310,11 @@ const HospitalDoctorRoute = HospitalDoctorRouteImport.update({
 const HospitalLabScientistRoute = HospitalLabScientistRouteImport.update({
   id: '/hospital/lab-scientist',
   path: '/hospital/lab-scientist',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HospitalMessagesRoute = HospitalMessagesRouteImport.update({
+  id: '/hospital/messages',
+  path: '/hospital/messages',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HospitalNoDashboardRoute = HospitalNoDashboardRouteImport.update({
@@ -1147,6 +1153,7 @@ export interface FileRoutesByFullPath {
   '/hospital/admin': typeof HospitalAdminRouteWithChildren
   '/hospital/doctor': typeof HospitalDoctorRouteWithChildren
   '/hospital/lab-scientist': typeof HospitalLabScientistRouteWithChildren
+  '/hospital/messages': typeof HospitalMessagesRoute
   '/hospital/no-dashboard': typeof HospitalNoDashboardRoute
   '/hospital/nurse': typeof HospitalNurseRouteWithChildren
   '/hospital/pharmacy': typeof HospitalPharmacyRouteWithChildren
@@ -1315,6 +1322,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminDashboardIndexRoute
   '/agent/$': typeof AgentSplatRoute
   '/hospital': typeof HospitalIndexRoute
+  '/hospital/messages': typeof HospitalMessagesRoute
   '/hospital/no-dashboard': typeof HospitalNoDashboardRoute
   '/patient/messages': typeof PatientMessagesRoute
   '/patient/settings': typeof PatientSettingsRoute
@@ -1484,6 +1492,7 @@ export interface FileRoutesById {
   '/hospital/admin': typeof HospitalAdminRouteWithChildren
   '/hospital/doctor': typeof HospitalDoctorRouteWithChildren
   '/hospital/lab-scientist': typeof HospitalLabScientistRouteWithChildren
+  '/hospital/messages': typeof HospitalMessagesRoute
   '/hospital/no-dashboard': typeof HospitalNoDashboardRoute
   '/hospital/nurse': typeof HospitalNurseRouteWithChildren
   '/hospital/pharmacy': typeof HospitalPharmacyRouteWithChildren
@@ -1658,6 +1667,7 @@ export interface FileRouteTypes {
     | '/hospital/admin'
     | '/hospital/doctor'
     | '/hospital/lab-scientist'
+    | '/hospital/messages'
     | '/hospital/no-dashboard'
     | '/hospital/nurse'
     | '/hospital/pharmacy'
@@ -1826,6 +1836,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/agent/$'
     | '/hospital'
+    | '/hospital/messages'
     | '/hospital/no-dashboard'
     | '/patient/messages'
     | '/patient/settings'
@@ -1994,6 +2005,7 @@ export interface FileRouteTypes {
     | '/hospital/admin'
     | '/hospital/doctor'
     | '/hospital/lab-scientist'
+    | '/hospital/messages'
     | '/hospital/no-dashboard'
     | '/hospital/nurse'
     | '/hospital/pharmacy'
@@ -2164,6 +2176,7 @@ export interface RootRouteChildren {
   HospitalAdminRoute: typeof HospitalAdminRouteWithChildren
   HospitalDoctorRoute: typeof HospitalDoctorRouteWithChildren
   HospitalLabScientistRoute: typeof HospitalLabScientistRouteWithChildren
+  HospitalMessagesRoute: typeof HospitalMessagesRoute
   HospitalNoDashboardRoute: typeof HospitalNoDashboardRoute
   HospitalNurseRoute: typeof HospitalNurseRouteWithChildren
   HospitalPharmacyRoute: typeof HospitalPharmacyRouteWithChildren
@@ -2355,6 +2368,13 @@ declare module '@tanstack/react-router' {
       path: '/hospital/lab-scientist'
       fullPath: '/hospital/lab-scientist'
       preLoaderRoute: typeof HospitalLabScientistRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hospital/messages': {
+      id: '/hospital/messages'
+      path: '/hospital/messages'
+      fullPath: '/hospital/messages'
+      preLoaderRoute: typeof HospitalMessagesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/hospital/no-dashboard': {
@@ -3824,6 +3844,7 @@ const rootRouteChildren: RootRouteChildren = {
   HospitalAdminRoute: HospitalAdminRouteWithChildren,
   HospitalDoctorRoute: HospitalDoctorRouteWithChildren,
   HospitalLabScientistRoute: HospitalLabScientistRouteWithChildren,
+  HospitalMessagesRoute: HospitalMessagesRoute,
   HospitalNoDashboardRoute: HospitalNoDashboardRoute,
   HospitalNurseRoute: HospitalNurseRouteWithChildren,
   HospitalPharmacyRoute: HospitalPharmacyRouteWithChildren,

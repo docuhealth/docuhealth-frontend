@@ -1,22 +1,17 @@
 import { ChatCircleDotsIcon, PlusIcon } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ListSkeleton } from "@/components/dashboard/skeletons";
 import { Button } from "@/components/ui/button";
-import { conversationsQuery } from "@/features/patient/api/pending-messages";
-import { ChatList } from "@/features/patient/components/chat-list";
-import { ConversationPanel } from "@/features/patient/components/conversation-panel";
-import { NewMessageDialog } from "@/features/patient/components/new-message-dialog";
+import { Inbox } from "@/features/messaging/components/inbox";
+import { NewMessageDialog } from "@/features/messaging/components/new-message-dialog";
+import { unreadCount } from "@/features/messaging/lib/messages";
 import { PageHeading } from "@/features/patient/components/page-heading";
 import { PatientEmpty } from "@/features/patient/components/patient-empty";
-import { unreadCount } from "@/features/patient/lib/messages";
 import { plural } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 /**
- * The patient's chats with their care teams: the chats on the left, the open one (`chatId`, or
- * the newest) on the right. On phones it's one or the other, with a way back to the chats.
- * TODO(api): it all comes from `pending-messages.ts`.
+ * The patient's chats with their care providers (or, acting for someone, that person's): the
+ * chats on the left, the open one (`chatId`, or the newest) on the right. "New chat" opens the
+ * picker; a chat whose staff member left offers a new chat at the same facility.
  */
 export function MessagesPage({
   chatId,
@@ -25,67 +20,69 @@ export function MessagesPage({
   chatId: string | null;
   onChat: (chatId: string | null) => void;
 }) {
-  const { data, isError } = useQuery(conversationsQuery());
-  const [newChat, setNewChat] = useState(false);
-  const loading = !data && !isError;
-  const conversations = data ?? [];
-  const unread = unreadCount(conversations);
-  const chosen = conversations.find((chat) => chat.id === chatId) ?? null;
-  // On wide screens a chat is always open: the chosen one, or the newest.
-  const shown = chosen ?? conversations[0] ?? null;
-
-  const subtitle = loading
-    ? null
-    : conversations.length === 0
-      ? "No messages yet"
-      : unread > 0
-        ? `${unread} unread`
-        : plural(conversations.length, "chat");
+  // The picker, open at a facility (or none).
+  const [picker, setPicker] = useState<{ facility: string | null } | null>(null);
 
   return (
     <>
-      <PageHeading title="Messages" subtitle={subtitle} />
-      {loading ? (
-        <ListSkeleton />
-      ) : conversations.length === 0 ? (
-        <div className="flex flex-col items-center pb-16">
-          <PatientEmpty
-            icon={<ChatCircleDotsIcon />}
-            title="No messages yet"
-            description="Messages from your healthcare providers will appear here."
+      <Inbox
+        side="patient"
+        chatId={chatId}
+        onChat={onChat}
+        heading={(chats) => (
+          <PageHeading
+            title="Messages"
+            subtitle={
+              !chats
+                ? null
+                : chats.length === 0
+                  ? "No messages yet"
+                  : unreadCount(chats) > 0
+                    ? `${unreadCount(chats)} unread`
+                    : plural(chats.length, "chat")
+            }
           />
-          <Button className="-mt-10 h-10 px-5" onClick={() => setNewChat(true)}>
+        )}
+        action={
+          <Button className="h-10 px-4" onClick={() => setPicker({ facility: null })}>
             <PlusIcon />
-            Start a chat
+            New chat
           </Button>
-        </div>
-      ) : (
-        <div className="flex h-[calc(100svh-7rem)] min-h-120 overflow-hidden rounded-xl border bg-card sm:h-[calc(100svh-8rem)]">
-          <section
-            aria-label="Chats"
-            className={cn(
-              "w-full flex-col border-r lg:flex lg:w-80 lg:shrink-0 xl:w-96",
-              chosen ? "hidden" : "flex",
-            )}
-          >
-            <ChatList
-              conversations={conversations}
-              selectedId={shown?.id ?? null}
-              onSelect={onChat}
-              onNewChat={() => setNewChat(true)}
+        }
+        empty={
+          <div className="flex flex-col items-center pb-16">
+            <PatientEmpty
+              icon={<ChatCircleDotsIcon />}
+              title="No messages yet"
+              description="Message the doctors, nurses and teams at places you’ve visited."
             />
-          </section>
-          {shown && (
-            <section
-              aria-label={`Chat with ${shown.name}`}
-              className={cn("min-w-0 flex-1 flex-col lg:flex", chosen ? "flex" : "hidden")}
+            <Button className="-mt-10 h-10 px-5" onClick={() => setPicker({ facility: null })}>
+              <PlusIcon />
+              Start a chat
+            </Button>
+          </div>
+        }
+        cantReply={(chat) => (
+          <>
+            <p className="min-w-0 flex-1 type-body-sm-regular text-fg-body">
+              You can’t reply here: this staff member has left. Start a chat with someone else.
+            </p>
+            <Button
+              variant="outline"
+              className="h-10 px-4"
+              onClick={() => setPicker({ facility: chat.group?.id ?? null })}
             >
-              <ConversationPanel chat={shown} markRead={!!chosen} onBack={() => onChat(null)} />
-            </section>
-          )}
-        </div>
-      )}
-      <NewMessageDialog open={newChat} onOpenChange={setNewChat} onStarted={onChat} />
+              New chat
+            </Button>
+          </>
+        )}
+      />
+      <NewMessageDialog
+        open={!!picker}
+        onOpenChange={(open) => !open && setPicker(null)}
+        facilityId={picker?.facility}
+        onStarted={onChat}
+      />
     </>
   );
 }

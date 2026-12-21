@@ -27,7 +27,6 @@ export const pharmacyProfileSchema = staffProfileSchema.transform(({ user, hospi
     avatarUrl: null as string | null,
   },
   unreadNotifications: 0,
-  unreadMessages: 0,
 }));
 export type PharmacyProfile = z.infer<typeof pharmacyProfileSchema>;
 

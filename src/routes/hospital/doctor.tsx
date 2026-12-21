@@ -1,4 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { StaffPushListener } from "@/features/messaging/components/staff-push-listener";
+import { useUnreadMessages } from "@/features/messaging/lib/use-unread-messages";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { requireDashboard } from "@/lib/auth-guards";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -15,10 +17,12 @@ export const Route = createFileRoute("/hospital/doctor")({
 
 function DoctorLayout() {
   const { data: profile } = useSuspenseQuery(clinicalProfileQuery());
+  const unread = useUnreadMessages("staff");
 
   return (
     <SidebarProvider>
-      <DoctorSidebar unreadMessages={profile.unreadMessages} />
+      <StaffPushListener />
+      <DoctorSidebar unreadMessages={unread} />
       <SidebarInset className="min-w-0 bg-background">
         <ClinicalTopBar dashboard="doctor" profile={profile} />
         <div className="flex-1 p-4 sm:p-8">

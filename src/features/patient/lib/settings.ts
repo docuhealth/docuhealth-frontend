@@ -87,7 +87,7 @@ export function signInDetails(activity: Activity, now = new Date()): [string, st
 }
 
 /** The Push switch: off, no push reaches any of this account's browsers or phones. */
-const PUSH_SETTING = "notifications.channel.push";
+export const PUSH_SETTING = "notifications.channel.push";
 
 /**
  * Stored by the API but doing nothing yet (no email or SMS notifications exist): not shown, as

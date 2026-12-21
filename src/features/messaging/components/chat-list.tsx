@@ -1,50 +1,47 @@
-import { PlusIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { SearchField } from "@/components/dashboard/search-field";
-import { Button } from "@/components/ui/button";
-import type { Conversation } from "@/features/patient/api/pending-messages";
-import { ChatRow } from "@/features/patient/components/chat-row";
+import type { Conversation, Side } from "@/features/messaging/api/messaging";
+import { ChatRow } from "@/features/messaging/components/chat-row";
 import { FacilityFilter } from "@/features/patient/components/facility-filter";
-import { SectionLabel } from "@/features/patient/components/patient-ui";
-import { chatFacilities, filterConversations } from "@/features/patient/lib/messages";
+import { chatGroups, filterChats } from "@/features/messaging/lib/messages";
 
-/** The Messages page's left panel: "Chats", a name search, facility chips and the chats. */
+/** The inbox's left panel: its title (and an action), a search, facility chips and the chats. */
 export function ChatList({
-  conversations,
+  chats,
+  side,
   selectedId,
   onSelect,
-  onNewChat,
+  action,
 }: {
-  conversations: Conversation[];
+  chats: Conversation[];
+  side: Side;
   selectedId: string | null;
   onSelect: (id: string) => void;
-  onNewChat: () => void;
+  /** Beside the title: the patient's "New chat". */
+  action?: ReactNode;
 }) {
   const [search, setSearch] = useState("");
-  const [facility, setFacility] = useState<string | null>(null);
-  const facilities = chatFacilities(conversations);
-  const shown = filterConversations(conversations, { search, facility });
+  const [group, setGroup] = useState<string | null>(null);
+  const groups = chatGroups(chats);
+  const shown = filterChats(chats, side, { search, group });
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="type-title-sm text-fg-heading">Chats</h2>
-        <Button className="h-10 px-4" onClick={onNewChat}>
-          <PlusIcon />
-          New chat
-        </Button>
+        {action}
       </div>
       <SearchField
         size="lg"
-        label="Search chats by name"
-        placeholder="Search name…"
+        label={side === "staff" ? "Search chats by patient or HIN" : "Search chats by name"}
+        placeholder={side === "staff" ? "Search patient or HIN…" : "Search name…"}
         value={search}
         onChange={setSearch}
       />
-      {facilities.length > 1 && (
-        <FacilityFilter facilities={facilities} value={facility} onChange={setFacility} />
+      {groups.length > 1 && (
+        <FacilityFilter facilities={groups} value={group} onChange={setGroup} />
       )}
-      <SectionLabel>Direct messages</SectionLabel>
       {shown.length === 0 ? (
         <p className="px-3 type-body-sm-regular text-fg-caption">No chats match.</p>
       ) : (
@@ -53,6 +50,7 @@ export function ChatList({
             <ChatRow
               key={chat.id}
               chat={chat}
+              side={side}
               selected={chat.id === selectedId}
               onSelect={() => onSelect(chat.id)}
             />

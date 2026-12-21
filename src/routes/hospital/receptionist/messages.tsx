@@ -1,11 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { SectionPlaceholder } from "@/components/dashboard/section-placeholder";
+import { z } from "zod";
+import { StaffMessagesPage } from "@/features/messaging/components/staff-messages-page";
 
-// TODO(design): build this page once it's designed.
 export const Route = createFileRoute("/hospital/receptionist/messages")({
-  component: MessagesPage,
+  // The open chat's id.
+  validateSearch: z.object({ chat: z.string().optional().catch(undefined) }),
+  component: Page,
 });
 
-function MessagesPage() {
-  return <SectionPlaceholder title="Messages" />;
+function Page() {
+  const { chat } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  return (
+    <StaffMessagesPage
+      chatId={chat ?? null}
+      onChat={(next) => void navigate({ search: next ? { chat: next } : {} })}
+    />
+  );
 }

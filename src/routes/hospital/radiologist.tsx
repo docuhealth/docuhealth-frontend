@@ -1,4 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { StaffPushListener } from "@/features/messaging/components/staff-push-listener";
+import { useUnreadMessages } from "@/features/messaging/lib/use-unread-messages";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { requireDashboard } from "@/lib/auth-guards";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -15,10 +17,12 @@ export const Route = createFileRoute("/hospital/radiologist")({
 
 function RadiologistLayout() {
   const { data: profile } = useSuspenseQuery(radiologistProfileQuery());
+  const unread = useUnreadMessages("staff");
 
   return (
     <SidebarProvider>
-      <RadiologistSidebar unreadMessages={profile.unreadMessages} />
+      <StaffPushListener />
+      <RadiologistSidebar unreadMessages={unread} />
       <SidebarInset className="min-w-0 bg-background">
         <RadiologistTopBar profile={profile} />
         <div className="flex-1 p-4 sm:p-8">

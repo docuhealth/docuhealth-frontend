@@ -23,7 +23,6 @@ export const labProfileSchema = staffProfileSchema.transform(({ user, hospital }
     avatarUrl: null as string | null,
   },
   unreadNotifications: 0,
-  unreadMessages: 0,
 }));
 export type LabProfile = z.infer<typeof labProfileSchema>;
 

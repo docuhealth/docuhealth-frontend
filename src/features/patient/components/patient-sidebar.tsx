@@ -8,13 +8,16 @@ import settingsIconUrl from "@/assets/svgs/settings.svg";
 import sharingIconUrl from "@/assets/svgs/sharing.svg";
 import { useQuery } from "@tanstack/react-query";
 import { DashboardSidebar, type NavGroup } from "@/components/dashboard/dashboard-sidebar";
-import { conversationsQuery } from "@/features/patient/api/pending-messages";
-import { unreadCount } from "@/features/patient/lib/messages";
+import { conversationsQuery } from "@/features/messaging/api/messaging";
+import { unreadCount } from "@/features/messaging/lib/messages";
 
 /** The patient side's navigation. */
 export function PatientSidebar() {
-  // TODO(api): unread messages come from pending-messages.ts until the API has chats.
-  const { data: conversations = [] } = useQuery(conversationsQuery());
+  // The Messages badge: refreshed on a push, when the tab comes back, and every minute.
+  const { data: conversations = [] } = useQuery({
+    ...conversationsQuery("patient"),
+    refetchInterval: 60_000,
+  });
   const groups: NavGroup[] = [
     {
       label: "",

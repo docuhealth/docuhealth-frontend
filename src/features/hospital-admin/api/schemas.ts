@@ -60,7 +60,6 @@ export const hospitalProfileSchema = staffProfileSchema.transform(({ user, hospi
     avatarUrl: null as string | null,
   },
   unreadNotifications: 0,
-  unreadMessages: 0,
 }));
 export type HospitalProfile = z.infer<typeof hospitalProfileSchema>;
 

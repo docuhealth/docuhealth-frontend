@@ -754,3 +754,17 @@ side: care plans (write, edit, evaluate), the visit's Health record tab and the 
     show them; please drop them from patient reads as for conditions.
 12. **Ruled-out rows count toward the 50 cap**, and the patient can't remove rows staff have
     touched, so a file full of ruled-out rows can't take new ones. Intended?
+
+### Chat handoff (PR 137, 21 Dec)
+
+The web now has the patient's Messages (list, thread, New message picker) and a staff inbox on
+every staff dashboard, on `/api/messaging`. Open questions:
+
+1. **`sender_info` has no schema.** The web reads a staff sender's `firstname`, `lastname`, `role`
+   and `facility_info.name`, and a patient-side sender's name and `sent_for_patient`. Please put the
+   shape in the OpenAPI so it can't drift.
+2. **Starting a chat with someone in a hospital's arm.** `GET /facilities/{hospital}/staff` lists
+   arm staff with their arm as `facility_info`. The web sends that arm's sqid as `facility` (the
+   unit they work in), not the hospital's. Is that right, or should it be the hospital's sqid?
+3. **No way to see who on a unit has read a message.** `read_by_staff` is one flag; fine for now,
+   just confirming it's "anyone at the unit".

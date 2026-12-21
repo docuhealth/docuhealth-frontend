@@ -11,6 +11,7 @@ import {
   syncPushDevice,
 } from "@/features/patient/lib/push";
 import { beforeLogOut } from "@/lib/before-log-out";
+import { messagingKeys } from "@/features/messaging/api/messaging";
 
 declare global {
   interface Window {
@@ -23,7 +24,8 @@ declare global {
  * While a patient is signed in: registers this browser for pushes on every visit (when
  * notifications are allowed), stops them before logging out, and shows a push that arrives while
  * the tab is open (the browser draws none then) as a toast with "View". The same push can arrive
- * twice: each shows once, by its `notification_id`.
+ * twice: each shows once, by its `notification_id`. A chat's "New message" push fetches the
+ * chats instead, with no toast when that chat is already open.
  */
 export function PushListener() {
   const queryClient = useQueryClient();
@@ -40,7 +42,14 @@ export function PushListener() {
         if (seen.current.has(push.notificationId)) return;
         seen.current.add(push.notificationId);
       }
-      void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+      // A chat's wake-up push carries no text: fetch what's new, and say so unless it's open.
+      if (push.type === "conversation") {
+        void queryClient.invalidateQueries({ queryKey: messagingKeys.all("patient") });
+        const open = new URLSearchParams(window.location.search).get("chat") === push.id;
+        if (open && window.location.pathname.endsWith("/messages")) return;
+      } else {
+        void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+      }
       toast(push.title, {
         action: {
           label: "View",

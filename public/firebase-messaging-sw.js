@@ -1,5 +1,5 @@
 /* global firebase, importScripts, clients */
-// Shows a patient's push notifications while the DocuHealth tab is closed or in the background,
+// Shows a patient's (or a staff member's chat) push notifications while the DocuHealth tab is closed or in the background,
 // and opens the right screen when one is tapped. Registered by src/features/patient/lib/push.ts,
 // which passes the Firebase web config in this file's URL (public values; a file in public/ can't
 // read the app's env). A push carries a title and three data keys: `type`, `id` and
@@ -16,7 +16,11 @@ self.addEventListener("notificationclick", (event) => {
     id: data.id ?? "",
     notification: data.notification_id ?? "",
   });
-  const url = `/patient/notifications/open?${search}`;
+  // Staff (the hospital subdomain) only get chat pushes: their Messages, with the chat open.
+  const staff = self.location.hostname.split(".")[0] === "hospital";
+  const url = staff
+    ? `/messages?${new URLSearchParams({ chat: data.id ?? "" })}`
+    : `/patient/notifications/open?${search}`;
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((open) => {
       const tab = open.find((client) => new URL(client.url).origin === self.location.origin);

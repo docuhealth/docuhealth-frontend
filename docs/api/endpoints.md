@@ -188,6 +188,16 @@ Request and response shapes are in `openapi.json` (`components.schemas`).
 | GET | `/api/lab/test-orders/results-for-review` |
 | PUT | `/api/lab/update-profile` |
 | PATCH | `/api/lab/update-profile` |
+| GET | `/api/messaging/conversations` |
+| POST | `/api/messaging/conversations` |
+| GET | `/api/messaging/conversations/{sqid}` |
+| GET | `/api/messaging/conversations/{sqid}/messages` |
+| POST | `/api/messaging/conversations/{sqid}/messages` |
+| POST | `/api/messaging/conversations/{sqid}/read` |
+| GET | `/api/messaging/facilities` |
+| GET | `/api/messaging/facilities/{sqid}/roles` |
+| GET | `/api/messaging/facilities/{sqid}/staff` |
+| DELETE | `/api/messaging/messages/{sqid}` |
 | GET | `/api/notifications` |
 | POST | `/api/notifications/{sqid}/read` |
 | POST | `/api/notifications/devices/register` |

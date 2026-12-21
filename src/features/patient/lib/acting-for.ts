@@ -40,6 +40,8 @@ const RECORD_KEYS = new Set([
   "dashboard",
   // Allergies, blood group, genotype, conditions, documents, care plans (api/health-records.ts).
   "health",
+  // Chats and the New message picker (features/messaging): each patient's own.
+  "messages",
 ]);
 
 /** Drop every record read, so the next person's never shows the last one's. */

@@ -27,7 +27,6 @@ export const radiologistProfileSchema = staffProfileSchema.transform(({ user, ho
     avatarUrl: null as string | null,
   },
   unreadNotifications: 0,
-  unreadMessages: 0,
 }));
 export type RadiologistProfile = z.infer<typeof radiologistProfileSchema>;
 

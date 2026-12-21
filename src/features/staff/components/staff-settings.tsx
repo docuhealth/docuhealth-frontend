@@ -13,6 +13,7 @@ import { useState } from "react";
 import { PersonAvatar } from "@/components/dashboard/person-avatar";
 import { InfoRow, ProfileCard } from "@/components/dashboard/profile-card";
 import { Button } from "@/components/ui/button";
+import { ChatAlertsCard } from "@/features/messaging/components/chat-alerts-card";
 import { staffProfileQuery } from "@/features/staff/api/queries";
 import { staffRoleLabels } from "@/lib/staff-profile";
 import {
@@ -25,7 +26,7 @@ const outlineButton = "h-10 gap-2 bg-card px-4 type-body-sm-medium text-fg-headi
 
 /**
  * Settings for any staff member: their details (name and phone can be edited), their email
- * (changed with a code sent to the new address) and their password.
+ * (changed with a code sent to the new address), their password and chat alerts.
  */
 export function StaffSettings() {
   const { data: profile } = useSuspenseQuery(staffProfileQuery());
@@ -39,7 +40,7 @@ export function StaffSettings() {
       <div className="flex flex-col gap-0.5">
         <h1 className="type-h4">Settings</h1>
         <p className="type-body-sm-regular text-fg-caption">
-          Manage your personal details, email and password.
+          Manage your personal details, email, password and chat alerts.
         </p>
       </div>
 
@@ -133,6 +134,8 @@ export function StaffSettings() {
               </InfoRow>
             </dl>
           </ProfileCard>
+
+          <ChatAlertsCard />
         </div>
       </div>
 

@@ -858,7 +858,7 @@
     "/api/audits/access-history/mine": {
       "get": {
         "operationId": "api_audits_access_history_mine_list",
-        "description": "Who looked at your record and what changed in your shares, newest first, paged: a staff member reading through a share (`record_viewed`), a pharmacy dispensing your drugs (`record_dispensed`), and a share being made, accepted, changed or stopped. Filter with `facility` (a facility's sqid, matched exactly, so a hospital does not include its laboratory) and `action`; an unknown action is a 400. Needs the `share` power when acting for someone.",
+        "description": "Who looked at your record and what changed in your shares, newest first, paged: a staff member reading through a share (`record_viewed`), a pharmacy dispensing your drugs (`record_dispensed`), a staff member opening one of your chat conversations (`conversation_viewed`, at most once a day per staff member and conversation), and a share being made, accepted, changed or stopped. Filter with `facility` (a facility's sqid, matched exactly, so a hospital does not include its laboratory) and `action`; an unknown action is a 400. Needs the `share` power when acting for someone.",
         "summary": "List my record's access history",
         "parameters": [
           {
@@ -875,6 +875,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "conversation_viewed",
                 "record_dispensed",
                 "record_viewed",
                 "share_accepted",
@@ -11271,6 +11272,922 @@
         }
       }
     },
+    "/api/messaging/conversations": {
+      "get": {
+        "operationId": "api_messaging_conversations_list",
+        "description": "The conversations of the patient you act for, the one with the most recent message first. A conversation with no message yet comes last. Each row has the `last_message` (null when there is none), `unread_count` (your own, from your read position) and `group_info`, the hospital the facility belongs to or the facility itself, for the facility chips. `can_reply` is false when the staff member has left: the thread can still be read.\n\nYour own conversations, or with the `X-Acting-For` header those of a dependant you are a guardian of or a patient whose proxy grant gives you `message`.\n\nA staff member gets the direct conversations addressed to their own membership and the facility conversations of their own facility (an arm's staff do not reach the hospital's, and the reverse), with `patient_info` (HIN and name) on each row. The `X-Acting-For` header is ignored for staff.",
+        "summary": "List my conversations",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "tags": [
+          "Messaging"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedConversationList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "description": "The facility is not one the patient may message, or the `X-Acting-For` HIN is not one you can act for."
+          }
+        }
+      },
+      "post": {
+        "operationId": "api_messaging_conversations_create",
+        "description": "Send the `facility` and `staff` chosen in the New message picker. The facility must be on `GET /api/messaging/facilities` or be an arm of one of them, and the staff member must be active and work at that facility, else the answer is a 400 naming the field. Leave `staff` out to write to a pharmacy, laboratory or radiology unit as a whole (a unit inbox, read and answered by any active staff member of it): a hospital has none, so that is a 400 on `staff`. A new conversation answers 201. When you already have one with that staff member (or that unit) it is opened again and the answer is 200, so a second start never makes a second thread. Two starts at the same moment also end in one thread.\n\nWith the `X-Acting-For` header, it starts for a dependant you are a guardian of or a patient whose proxy grant gives you `message`. Patients only: a staff member gets a 403.",
+        "summary": "Start a conversation with a staff member or a unit",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          }
+        ],
+        "tags": [
+          "Messaging"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartConversation"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/StartConversation"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/StartConversation"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conversation"
+                }
+              }
+            },
+            "description": ""
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conversation"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "The facility or the staff member is not one you may message."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "description": "The facility is not one the patient may message, or the `X-Acting-For` HIN is not one you can act for."
+          }
+        }
+      }
+    },
+    "/api/messaging/conversations/{sqid}": {
+      "get": {
+        "operationId": "api_messaging_conversations_retrieve",
+        "description": "One conversation by its id. It names the patient it is about (`patient_info`: HIN and name), so the app can switch to a dependant or granting patient when it opens a conversation from a push, which carries no HIN. The `X-Acting-For` header is not needed and is ignored: the patient is read from the conversation. A patient you have no link to, and an unknown id, are both 404. A staff member reaches only a direct conversation addressed to their own membership or a facility conversation of their own facility; any other is a 404, and staff whose membership has ended are refused with a 403.",
+        "summary": "Get one conversation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Messaging"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conversation"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "description": "You are a proxy for this patient and your grant does not include `message`."
+          },
+          "404": {
+            "description": "No conversation with this id, or one about a patient you have no link to. The two answers are the same, so nobody can tell whether a conversation exists."
+          }
+        }
+      }
+    },
+    "/api/messaging/conversations/{sqid}/messages": {
+      "get": {
+        "operationId": "api_messaging_conversations_messages_list",
+        "description": "Newest first, in pages. `after_seq=N` returns only messages numbered after N, which is what to fetch on a wake-up push, when a thread opens and when the app resumes. Pages count from the newest message, so a page can repeat a message after new ones arrive: drop repeats by `seq`. A deleted message is listed with an empty `body` and `is_deleted` true. The `X-Acting-For` header is not needed and is ignored.\n\nA staff member reaches only a conversation addressed to their own membership or of their own facility (else 404). Their read writes one `conversation_viewed` entry per staff member, per conversation, per Lagos day, which the patient sees in their access history. A patient's read is not audited.",
+        "summary": "List the messages of a conversation",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "after_seq",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Only messages numbered after this one. A negative or non-number is a 400."
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Messaging"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedMessageList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "`after_seq` is not a whole number of 0 or more."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "description": "You are a proxy for this patient and your grant does not include `message`."
+          },
+          "404": {
+            "description": "No conversation with this id, or one about a patient you have no link to. The two answers are the same, so nobody can tell whether a conversation exists."
+          }
+        }
+      },
+      "post": {
+        "operationId": "api_messaging_conversations_messages_create",
+        "description": "Send a text of 1 to 2000 characters that is not blank, with a `client_id` the app makes for each message. 201 with the saved message. If the same account sends the same `client_id` again, nothing is saved and the first message comes back with 200, so a retry after a bad network is safe. The answer is 403 when the staff member has left (`can_reply` is false), and 429 after 60 sends in a minute. The `X-Acting-For` header is not needed and is ignored. A staff member replies to a conversation they reach, as themselves: the message shows their name, and the role and facility they have when they send it.",
+        "summary": "Send a message",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Messaging"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendMessage"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/SendMessage"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/SendMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            },
+            "description": ""
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "The body is blank or over 2000 characters, or `client_id` is not a UUID."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "description": "No `message` power for this patient, or the staff member has left."
+          },
+          "404": {
+            "description": "No conversation with this id, or one about a patient you have no link to. The two answers are the same, so nobody can tell whether a conversation exists."
+          },
+          "429": {
+            "description": "More than 60 sends in a minute."
+          }
+        }
+      }
+    },
+    "/api/messaging/conversations/{sqid}/read": {
+      "post": {
+        "operationId": "api_messaging_conversations_read_create",
+        "description": "Send the `seq` of the last message you have seen. Your read position moves forward to it: a lower number than your position changes nothing, and a higher one than the last message you can see stops there (a proxy cannot read into the history before their grant). The answer is your position. Each guardian, proxy and staff member has their own, so reading never clears anyone else's unread count. When staff read past a patient's message, the patient sees it as `read_by_staff`. The `X-Acting-For` header is not needed and is ignored.",
+        "summary": "Mark a conversation read up to a message",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Messaging"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkRead"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkRead"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkRead"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadPosition"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "`seq` is missing or not a whole number of 0 or more."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "description": "You are a proxy for this patient and your grant does not include `message`."
+          },
+          "404": {
+            "description": "No conversation with this id, or one about a patient you have no link to. The two answers are the same, so nobody can tell whether a conversation exists."
+          }
+        }
+      }
+    },
+    "/api/messaging/facilities": {
+      "get": {
+        "operationId": "api_messaging_facilities_list",
+        "description": "Step one of the patient app's New message picker. The hospitals the patient has been to (a check-in, an admission or a record they may read), then the standalone laboratories and radiology units where they have a confirmed or completed appointment. A hospital's laboratory, radiology and pharmacy arms are not listed on their own: their staff come with the hospital, in `GET /api/messaging/facilities/<sqid>/roles`. Use a facility's `sqid` there.\n\nYour own facilities, or with the `X-Acting-For` header those of a dependant you are a guardian of or a patient whose proxy grant gives you `message`.",
+        "summary": "List the facilities I can message",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "tags": [
+          "Messaging"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedMessageableFacilityList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          }
+        }
+      }
+    },
+    "/api/messaging/facilities/{sqid}/roles": {
+      "get": {
+        "operationId": "api_messaging_facilities_roles_list",
+        "description": "Step two of the New message picker. The roles of the active staff at the facility and at its active arms, one row per role and unit: a receptionist at the hospital and at its pharmacy are two rows. `facility_info` is the unit those staff work at (the arm, for a pharmacist at a hospital), and `unit_inbox` is true when that unit is not a hospital, so the app can offer \"Anyone at this unit\". Members who have left, have no role or whose login is switched off are not counted. Not paginated. The facility must be on `GET /api/messaging/facilities`, else the answer is a 404.\n\nWith the `X-Acting-For` header, a dependant's or a granting patient's facilities (the `message` power).",
+        "summary": "List the kinds of staff at a facility",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Messaging"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FacilityRole"
+                  }
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "description": "The facility is not one the patient may message, or the `X-Acting-For` HIN is not one you can act for."
+          }
+        }
+      }
+    },
+    "/api/messaging/facilities/{sqid}/staff": {
+      "get": {
+        "operationId": "api_messaging_facilities_staff_list",
+        "description": "Step three of the New message picker. The active staff with the `role` at the facility and at its active arms, by first name, in pages. Each row's `sqid` is the membership to give as `staff` when starting a chat, and `facility_info` is the unit they work at. `role` is required: a missing or unknown one is a 400. The facility must be on `GET /api/messaging/facilities`, else the answer is a 404.\n\nWith the `X-Acting-For` header, a dependant's or a granting patient's facilities (the `message` power).",
+        "summary": "List the staff with a role at a facility",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "role",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "doctor",
+                "lab_scientist",
+                "nurse",
+                "pharmacist",
+                "radiographer",
+                "radiologist",
+                "receptionist"
+              ]
+            },
+            "description": "The kind of staff to list.",
+            "required": true
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Messaging"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedFacilityStaffList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "`role` is missing or not a known role."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "WrongRole": {
+                    "value": {
+                      "detail": "You do not have permission to perform this action."
+                    },
+                    "summary": "Wrong role"
+                  }
+                }
+              }
+            },
+            "description": "Your role may not call this endpoint."
+          },
+          "404": {
+            "description": "The facility is not one the patient may message, or the `X-Acting-For` HIN is not one you can act for."
+          }
+        }
+      }
+    },
+    "/api/messaging/messages/{sqid}": {
+      "delete": {
+        "operationId": "api_messaging_messages_destroy",
+        "description": "Only the person who sent the message may delete it, and only while they still pass the conversation's access check (a proxy whose grant ended, or a staff member who left, cannot). It shows to everyone in the thread as deleted, with `is_deleted` true and an empty `body`. The text stays in the database and the delete is audited without it. Deleting a deleted message is a 204 again. Nobody else can, staff on a patient's message included: that is a 403. A message of a conversation you have no link to, and an unknown id, are the same 404. The `X-Acting-For` header is not needed and is ignored.",
+        "summary": "Delete my own message",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Messaging"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted, or already deleted."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "examples": {
+                  "NotLoggedIn": {
+                    "value": {
+                      "detail": "Authentication credentials were not provided."
+                    },
+                    "summary": "Not logged in"
+                  }
+                }
+              }
+            },
+            "description": "No access token, or it has expired."
+          },
+          "403": {
+            "description": "You did not send this message, or a proxy grant without `message`."
+          },
+          "404": {
+            "description": "No conversation with this id, or one about a patient you have no link to. The two answers are the same, so nobody can tell whether a conversation exists."
+          }
+        }
+      }
+    },
     "/api/notifications": {
       "get": {
         "operationId": "api_notifications_list",
@@ -11378,7 +12295,7 @@
     "/api/notifications/devices/register": {
       "post": {
         "operationId": "api_notifications_devices_register_create",
-        "description": "For a signed-in patient account. Send the `token` Firebase gave this phone or browser and its `platform` (`android`, `ios` or `web`). Phones also send the `device_id` from native sign-in; it must be one of this account's active sign-ins, or the answer is a 400 on `device_id`. Call it after sign-in, when Firebase issues a new token, and on every app open: a known token is switched back on, a token used by another account moves to this one, and a phone that sends a new token for the same `device_id` keeps one entry. A phone stops getting pushes once its sign-in ends. Answers with the device.",
+        "description": "For a signed-in patient account or a staff member with an active membership. Send the `token` Firebase gave this phone or browser and its `platform` (`android`, `ios` or `web`). Phones also send the `device_id` from native sign-in; it must be one of this account's active sign-ins, or the answer is a 400 on `device_id`. Call it after sign-in, when Firebase issues a new token, and on every app open: a known token is switched back on, a token used by another account moves to this one, and a phone that sends a new token for the same `device_id` keeps one entry. A phone stops getting pushes once its sign-in ends. Answers with the device.",
         "summary": "Register this phone or browser for pushes",
         "tags": [
           "Notifications"
@@ -11428,7 +12345,7 @@
     "/api/notifications/devices/remove": {
       "post": {
         "operationId": "api_notifications_devices_remove_create",
-        "description": "For a signed-in patient account. Send the `token` of one of this account's devices; it gets no more pushes until it is registered again. The web app calls this at sign-out. Removing a device already removed is fine. A token that is not one of this account's devices is a 404.",
+        "description": "For a signed-in patient account or a staff member with an active membership. Send the `token` of one of this account's devices; it gets no more pushes until it is registered again. The web app calls this at sign-out. Removing a device already removed is fine. A token that is not one of this account's devices is a 404.",
         "summary": "Stop pushes to this browser or phone",
         "tags": [
           "Notifications"
@@ -22073,7 +22990,7 @@
           "action": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/Action12fEnum"
+                "$ref": "#/components/schemas/Action039Enum"
               }
             ],
             "readOnly": true
@@ -22169,7 +23086,7 @@
         "type": "string",
         "description": "* `patient` - Patient\n* `staff` - Staff"
       },
-      "Action12fEnum": {
+      "Action039Enum": {
         "enum": [
           "test_order_created",
           "test_order_item_accepted",
@@ -22210,10 +23127,13 @@
           "share_created",
           "share_accepted",
           "share_changed",
-          "share_stopped"
+          "share_stopped",
+          "message_sent",
+          "message_deleted",
+          "conversation_viewed"
         ],
         "type": "string",
-        "description": "* `test_order_created` - Test Order Created\n* `test_order_item_accepted` - Test Order Item Accepted\n* `test_order_item_rejected` - Test Order Item Rejected\n* `test_specimen_collection_recorded` - Test Specimen Collection Recorded\n* `test_result_submitted` - Test Result Submitted\n* `test_result_resubmitted` - Test Result Resubmitted\n* `test_result_approved_by_lab_admin` - Test Result Approved by Lab Admin\n* `test_result_approved_by_doctor` - Test Result Approved by Doctor\n* `test_result_rejected_by_lab_admin` - Test Result Rejected by Lab Admin\n* `test_result_rejected_by_doctor` - Test Result Rejected by Doctor\n* `test_result_downloaded` - Test Result Downloaded\n* `scan_result_downloaded` - Scan Result Downloaded\n* `allergy_recorded` - Allergy Recorded\n* `allergy_updated` - Allergy Updated\n* `allergy_reviewed` - Allergy Reviewed\n* `allergy_deleted` - Allergy Deleted\n* `blood_group_recorded` - Blood Group Recorded\n* `blood_group_updated` - Blood Group Updated\n* `blood_group_reviewed` - Blood Group Reviewed\n* `blood_group_deleted` - Blood Group Deleted\n* `genotype_recorded` - Genotype Recorded\n* `genotype_updated` - Genotype Updated\n* `genotype_reviewed` - Genotype Reviewed\n* `genotype_deleted` - Genotype Deleted\n* `condition_recorded` - Condition Recorded\n* `condition_updated` - Condition Updated\n* `condition_reviewed` - Condition Reviewed\n* `condition_deleted` - Condition Deleted\n* `document_uploaded` - Document Uploaded\n* `document_deleted` - Document Deleted\n* `care_plan_updated` - Care Plan Updated\n* `care_plan_part_added` - Care Plan Part Added\n* `care_plan_part_updated` - Care Plan Part Updated\n* `care_plan_goal_evaluated` - Care Plan Goal Evaluated\n* `record_viewed` - Record Viewed\n* `record_dispensed` - Record Dispensed\n* `share_created` - Share Created\n* `share_accepted` - Share Accepted\n* `share_changed` - Share Changed\n* `share_stopped` - Share Stopped"
+        "description": "* `test_order_created` - Test Order Created\n* `test_order_item_accepted` - Test Order Item Accepted\n* `test_order_item_rejected` - Test Order Item Rejected\n* `test_specimen_collection_recorded` - Test Specimen Collection Recorded\n* `test_result_submitted` - Test Result Submitted\n* `test_result_resubmitted` - Test Result Resubmitted\n* `test_result_approved_by_lab_admin` - Test Result Approved by Lab Admin\n* `test_result_approved_by_doctor` - Test Result Approved by Doctor\n* `test_result_rejected_by_lab_admin` - Test Result Rejected by Lab Admin\n* `test_result_rejected_by_doctor` - Test Result Rejected by Doctor\n* `test_result_downloaded` - Test Result Downloaded\n* `scan_result_downloaded` - Scan Result Downloaded\n* `allergy_recorded` - Allergy Recorded\n* `allergy_updated` - Allergy Updated\n* `allergy_reviewed` - Allergy Reviewed\n* `allergy_deleted` - Allergy Deleted\n* `blood_group_recorded` - Blood Group Recorded\n* `blood_group_updated` - Blood Group Updated\n* `blood_group_reviewed` - Blood Group Reviewed\n* `blood_group_deleted` - Blood Group Deleted\n* `genotype_recorded` - Genotype Recorded\n* `genotype_updated` - Genotype Updated\n* `genotype_reviewed` - Genotype Reviewed\n* `genotype_deleted` - Genotype Deleted\n* `condition_recorded` - Condition Recorded\n* `condition_updated` - Condition Updated\n* `condition_reviewed` - Condition Reviewed\n* `condition_deleted` - Condition Deleted\n* `document_uploaded` - Document Uploaded\n* `document_deleted` - Document Deleted\n* `care_plan_updated` - Care Plan Updated\n* `care_plan_part_added` - Care Plan Part Added\n* `care_plan_part_updated` - Care Plan Part Updated\n* `care_plan_goal_evaluated` - Care Plan Goal Evaluated\n* `record_viewed` - Record Viewed\n* `record_dispensed` - Record Dispensed\n* `share_created` - Share Created\n* `share_accepted` - Share Accepted\n* `share_changed` - Share Changed\n* `share_stopped` - Share Stopped\n* `message_sent` - Message Sent\n* `message_deleted` - Message Deleted\n* `conversation_viewed` - Conversation Viewed"
       },
       "Action515Enum": {
         "enum": [
@@ -23238,7 +24158,7 @@
           "action": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/Action12fEnum"
+                "$ref": "#/components/schemas/Action039Enum"
               }
             ],
             "readOnly": true
@@ -23303,10 +24223,12 @@
           "care_plan_goal",
           "care_plan_intervention",
           "record_share",
-          "patient_record"
+          "patient_record",
+          "conversation",
+          "message"
         ],
         "type": "string",
-        "description": "* `lab_test_order` - Test Order\n* `lab_test_order_item` - Test Order Item\n* `lab_test_result` - Test Result\n* `scan_result` - Scan Result\n* `allergy` - Allergy\n* `blood_group` - Blood Group\n* `genotype` - Genotype\n* `condition` - Condition\n* `patient_document` - Patient Document\n* `care_plan` - Care Plan\n* `care_plan_problem` - Care Plan Problem\n* `care_plan_goal` - Care Plan Goal\n* `care_plan_intervention` - Care Plan Intervention\n* `record_share` - Record Share\n* `patient_record` - Patient Record"
+        "description": "* `lab_test_order` - Test Order\n* `lab_test_order_item` - Test Order Item\n* `lab_test_result` - Test Result\n* `scan_result` - Scan Result\n* `allergy` - Allergy\n* `blood_group` - Blood Group\n* `genotype` - Genotype\n* `condition` - Condition\n* `patient_document` - Patient Document\n* `care_plan` - Care Plan\n* `care_plan_problem` - Care Plan Problem\n* `care_plan_goal` - Care Plan Goal\n* `care_plan_intervention` - Care Plan Intervention\n* `record_share` - Record Share\n* `patient_record` - Patient Record\n* `conversation` - Conversation\n* `message` - Message"
       },
       "AuditLogTypeEnum": {
         "enum": [
@@ -23314,10 +24236,11 @@
           "radiology",
           "patient",
           "clinical",
-          "access"
+          "access",
+          "messaging"
         ],
         "type": "string",
-        "description": "* `laboratory` - Laboratory\n* `radiology` - Radiology\n* `patient` - Patient\n* `clinical` - Clinical\n* `access` - Access"
+        "description": "* `laboratory` - Laboratory\n* `radiology` - Radiology\n* `patient` - Patient\n* `clinical` - Clinical\n* `access` - Access\n* `messaging` - Messaging"
       },
       "BlankEnum": {
         "enum": [
@@ -25080,6 +26003,118 @@
         ],
         "type": "string",
         "description": "* `fasting` - Fasting\n* `pre_meal` - Pre-meal\n* `post_meal` - Post-meal\n* `bedtime` - Bedtime\n* `random` - Random"
+      },
+      "Conversation": {
+        "type": "object",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KindEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "patient_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConversationPatient"
+              }
+            ],
+            "readOnly": true
+          },
+          "staff_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StaffMembershipBasicInfo"
+              }
+            ],
+            "readOnly": true
+          },
+          "facility_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FacilityBasicInfo"
+              }
+            ],
+            "readOnly": true
+          },
+          "group_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FacilityBasicInfo"
+              }
+            ],
+            "readOnly": true,
+            "description": "The hospital the facility belongs to, or the facility itself: what the facility chips group by."
+          },
+          "last_message": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Message"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true,
+            "description": "The last message, or null when there is none. Same shape as a message in the thread."
+          },
+          "last_message_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "readOnly": true,
+            "description": "When the last message you can see was sent, or null. Follows `last_message`."
+          },
+          "unread_count": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "Messages you can see, after your read position, that you did not send. Each guardian, proxy and staff member has their own."
+          },
+          "can_reply": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "False when the staff member has left: the thread can be read but not answered."
+          }
+        },
+        "required": [
+          "can_reply",
+          "facility_info",
+          "group_info",
+          "kind",
+          "last_message",
+          "last_message_at",
+          "patient_info",
+          "sqid",
+          "staff_info",
+          "unread_count"
+        ]
+      },
+      "ConversationPatient": {
+        "type": "object",
+        "description": "The patient a conversation is about, so the app can switch to them.",
+        "properties": {
+          "hin": {
+            "type": "string",
+            "readOnly": true
+          },
+          "firstname": {
+            "type": "string",
+            "readOnly": true
+          },
+          "lastname": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "firstname",
+          "hin",
+          "lastname"
+        ]
       },
       "CreateAdmissionRequest": {
         "type": "object",
@@ -27342,6 +28377,87 @@
           "street"
         ]
       },
+      "FacilityRole": {
+        "type": "object",
+        "description": "A kind of staff at a facility and the unit those staff work at.",
+        "properties": {
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Role56fEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "facility_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FacilityBasicInfo"
+              }
+            ],
+            "readOnly": true
+          },
+          "unit_inbox": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "facility_info",
+          "role",
+          "unit_inbox"
+        ]
+      },
+      "FacilityStaff": {
+        "type": "object",
+        "description": "A staff member a patient can start a chat with, and the unit they work at.",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "firstname": {
+            "type": "string",
+            "readOnly": true
+          },
+          "lastname": {
+            "type": "string",
+            "readOnly": true
+          },
+          "role": {
+            "readOnly": true,
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Role56fEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
+              }
+            ]
+          },
+          "specialization": {
+            "type": "string",
+            "readOnly": true
+          },
+          "facility_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FacilityBasicInfo"
+              }
+            ],
+            "readOnly": true
+          }
+        },
+        "required": [
+          "facility_info",
+          "firstname",
+          "lastname",
+          "role",
+          "specialization",
+          "sqid"
+        ]
+      },
       "FacilitySubscription": {
         "type": "object",
         "description": "A facility's current subscription, as its profile shows it.",
@@ -29136,6 +30252,14 @@
         "type": "string",
         "description": "* `lab_test_order` - Lab Test Order"
       },
+      "KindEnum": {
+        "enum": [
+          "direct",
+          "facility"
+        ],
+        "type": "string",
+        "description": "* `direct` - Direct\n* `facility` - Facility"
+      },
       "KindsEnum": {
         "enum": [
           "lab_results",
@@ -30334,6 +31458,20 @@
           "route"
         ]
       },
+      "MarkRead": {
+        "type": "object",
+        "description": "Ensures that serializers only accept known fields.\nRaises a ValidationError if unknown fields are provided.",
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The number of the last message the person has seen. A lower value than their position changes nothing, a higher one than the last message they can see stops there."
+          }
+        },
+        "required": [
+          "seq"
+        ]
+      },
       "MedicalSummary": {
         "type": "object",
         "description": "A patient's own SOAP notes, read through the medical summary.",
@@ -30581,6 +31719,104 @@
           "frequency",
           "quantity",
           "unit"
+        ]
+      },
+      "Message": {
+        "type": "object",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "seq": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "client_id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "body": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Empty for a deleted message."
+          },
+          "is_deleted": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "sent_by_me": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "True when the signed-in account sent it."
+          },
+          "read_by_staff": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "True for a message the patient side sent once a staff member has read past it: the \"Read\" under it. In a unit inbox any staff member counts. Always false for a staff member's message."
+          },
+          "sender_info": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true,
+            "description": "Who typed it. A staff sender shows the facility and role they had when they sent it. A patient-side sender has `sent_for_patient`: true when a guardian or proxy typed it for the patient the conversation is about."
+          }
+        },
+        "required": [
+          "body",
+          "client_id",
+          "created_at",
+          "is_deleted",
+          "read_by_staff",
+          "sender_info",
+          "sent_by_me",
+          "seq",
+          "sqid"
+        ]
+      },
+      "MessageableFacility": {
+        "type": "object",
+        "description": "A facility the patient may start a chat with.",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TypeB40Enum"
+              }
+            ],
+            "readOnly": true
+          },
+          "city": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "city",
+          "name",
+          "sqid",
+          "state",
+          "type"
         ]
       },
       "MobilityAssessmentEnum": {
@@ -31993,6 +33229,37 @@
           }
         }
       },
+      "PaginatedConversationList": {
+        "type": "object",
+        "required": [
+          "count",
+          "results"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "example": 123
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=4"
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=2"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Conversation"
+            }
+          }
+        }
+      },
       "PaginatedDischargeSummaryList": {
         "type": "object",
         "required": [
@@ -32175,6 +33442,37 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FacilityBasicInfo"
+            }
+          }
+        }
+      },
+      "PaginatedFacilityStaffList": {
+        "type": "object",
+        "required": [
+          "count",
+          "results"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "example": 123
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=4"
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=2"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacilityStaff"
             }
           }
         }
@@ -32609,6 +33907,68 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MedicalSummary"
+            }
+          }
+        }
+      },
+      "PaginatedMessageList": {
+        "type": "object",
+        "required": [
+          "count",
+          "results"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "example": 123
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=4"
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=2"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            }
+          }
+        }
+      },
+      "PaginatedMessageableFacilityList": {
+        "type": "object",
+        "required": [
+          "count",
+          "results"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "example": 123
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=4"
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=2"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MessageableFacility"
             }
           }
         }
@@ -37809,6 +39169,19 @@
         "type": "string",
         "description": "* `hours` - Hours\n* `days` - Days\n* `weeks` - Weeks\n* `months` - Months"
       },
+      "ReadPosition": {
+        "type": "object",
+        "properties": {
+          "last_read_seq": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "The person's read position after the call."
+          }
+        },
+        "required": [
+          "last_read_seq"
+        ]
+      },
       "ReceivedNurseHandover": {
         "type": "object",
         "properties": {
@@ -39565,6 +40938,26 @@
           "emergency_standing_order"
         ]
       },
+      "SendMessage": {
+        "type": "object",
+        "description": "Ensures that serializers only accept known fields.\nRaises a ValidationError if unknown fields are provided.",
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Made by the app for each message. Send the same one again to retry safely."
+          },
+          "body": {
+            "type": "string",
+            "description": "1 to 2000 characters, not blank.",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "body",
+          "client_id"
+        ]
+      },
       "SentNurseHandover": {
         "type": "object",
         "properties": {
@@ -41247,6 +42640,23 @@
             "maxLength": 100
           }
         }
+      },
+      "StartConversation": {
+        "type": "object",
+        "description": "Ensures that serializers only accept known fields.\nRaises a ValidationError if unknown fields are provided.",
+        "properties": {
+          "facility": {
+            "type": "string",
+            "description": "The sqid of the facility the staff member works at, from the New message picker."
+          },
+          "staff": {
+            "type": "string",
+            "description": "The sqid of the staff member, from `GET /api/messaging/facilities/<sqid>/staff`. Leave it out to write to the unit as a whole (a unit inbox), which a hospital does not have."
+          }
+        },
+        "required": [
+          "facility"
+        ]
       },
       "StartDependantUpgrade": {
         "type": "object",
