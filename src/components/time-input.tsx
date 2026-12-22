@@ -13,11 +13,11 @@ import { cn } from "@/lib/utils";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const hours = Array.from({ length: 24 }, (_, hour) => pad(hour));
-const minutes = Array.from({ length: 12 }, (_, index) => pad(index * 5));
+const minutes = Array.from({ length: 60 }, (_, minute) => pad(minute));
 
 /**
  * A 24-hour time typed as HH:MM, or picked from the hour and minute columns behind its icon
- * (minutes in fives; any minute can be typed). `value` is "HH:MM", and "" while what's typed
+ * (every minute, 00 to 59). `value` is "HH:MM", and "" while what's typed
  * isn't a whole time.
  */
 export function TimeInput({
