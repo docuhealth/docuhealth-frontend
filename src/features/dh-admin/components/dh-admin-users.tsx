@@ -238,8 +238,13 @@ function SwitchDialog({ user, onClose }: { user: Switching; onClose: () => void 
         setActive.mutate(
           { kind: user.kind, id: user.id, active: activating },
           {
-            onSuccess: () => {
-              toast.success(`${user.name} is ${activating ? "active again" : "deactivated"}.`);
+            onSuccess: (affected) => {
+              if (affected === 0) {
+                toast.error(
+                  `${user.name} wasn’t ${activating ? "reactivated. They may have closed their account" : "deactivated"}.`,
+                );
+              } else
+                toast.success(`${user.name} is ${activating ? "active again" : "deactivated"}.`);
               onClose();
             },
             onError: (error) => toast.error(getErrorMessage(error)),

@@ -174,11 +174,18 @@ export function useRemovePhoto() {
 }
 
 /**
- * Close the patient's app account (`DELETE /api/patients/delete`). TODO(api): it takes no body,
- * so the password the dialog asks for isn't checked by the API.
+ * Close the signed-in patient's own account for good (`DELETE /api/patients/delete`, 22 Dec
+ * handoff). Nothing changes on an error: a wrong password (400 on `password`), the only guardian
+ * of a dependant (400 `sole_guardian`), or Paystack refusing to stop their plan (502
+ * `subscription_cancel_refused`).
  */
 export function useDeleteAccount() {
   return useMutation({
-    mutationFn: () => request(z.unknown(), { method: "DELETE", url: "/api/patients/delete" }),
+    mutationFn: (password: string) =>
+      request(z.unknown(), {
+        method: "DELETE",
+        url: "/api/patients/delete",
+        data: { password },
+      }),
   });
 }

@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
 import { request } from "@/lib/api";
 import { absoluteUrl } from "@/lib/sections";
 import { dhAdminKeys } from "@/features/dh-admin/api/queries";
@@ -13,9 +14,16 @@ function useAdminChanged() {
   return () => queryClient.invalidateQueries({ queryKey: dhAdminKeys.all });
 }
 
+/** How many accounts changed, when the reply says. */
+const affectedSchema = z
+  .object({ total_affected: z.number().optional().catch(undefined) })
+  .catch({})
+  .transform((reply) => reply.total_affected ?? null);
+
 /**
  * Switch an individual (by HIN, with their dependants) or a hospital (by sqid, with its staff)
- * on or off.
+ * on or off. An account its patient closed is skipped, though the API still answers 200: the
+ * result is how many changed (0 for that one), or null when it doesn't say.
  */
 export function useSetUserActive() {
   return useMutation({
@@ -28,7 +36,7 @@ export function useSetUserActive() {
       id: string;
       active: boolean;
     }) =>
-      request(anyResponseSchema, {
+      request(affectedSchema, {
         method: "POST",
         url: `/api/admin/${kind === "patient" ? "patients" : "hospitals"}/${active ? "activate" : "deactivate"}`,
         data: kind === "patient" ? { hins: [id] } : { facilities: [id] },

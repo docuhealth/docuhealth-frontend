@@ -1,5 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, type LinkProps, useNavigate } from "@tanstack/react-router";
+import { isAxiosError } from "axios";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -15,6 +17,7 @@ import {
   staffLoginSchema,
 } from "@/features/auth/lib/schemas";
 import { getErrorMessage } from "@/lib/api";
+import { SUPPORT_EMAIL } from "@/lib/support";
 import { type AccountType, getPostLoginDestination, useAuthStore } from "@/stores/auth-store";
 
 const copy = {
@@ -88,8 +91,11 @@ export function LoginForm({ audience }: { audience: keyof typeof copy }) {
     defaultValues: devPrefill?.login ?? { identifier: "", password: "" },
   });
   const { errors, isSubmitting } = form.formState;
+  // The password was right but the account can't be used (403), e.g. "This account was closed…".
+  const [refused, setRefused] = useState<string | null>(null);
 
   async function onSubmit(values: LoginValues) {
+    setRefused(null);
     try {
       const response = await loginMutation.mutateAsync({
         identifier: values.identifier.trim(),
@@ -104,7 +110,11 @@ export function LoginForm({ audience }: { audience: keyof typeof copy }) {
       const destination = getPostLoginDestination(session);
       await navigate({ to: destination });
     } catch (error) {
-      toast.error(getErrorMessage(error));
+      if (isAxiosError(error) && error.response?.status === 403) {
+        setRefused(getErrorMessage(error));
+      } else {
+        toast.error(getErrorMessage(error));
+      }
     }
   }
 
@@ -128,6 +138,17 @@ export function LoginForm({ audience }: { audience: keyof typeof copy }) {
 
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
         <FieldGroup>
+          {refused && (
+            <div
+              role="alert"
+              className="flex flex-col gap-1 rounded-md border border-error-500/40 bg-error-100 p-4 type-body-sm-regular text-error-700"
+            >
+              {refused}
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="w-fit underline">
+                Contact support
+              </a>
+            </div>
+          )}
           <Field data-invalid={!!errors.identifier}>
             <FieldLabel htmlFor="identifier">{identifierLabel}</FieldLabel>
             <Input

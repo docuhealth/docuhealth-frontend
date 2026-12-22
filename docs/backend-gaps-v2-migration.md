@@ -468,7 +468,7 @@ designs:
     plans, documents, facilities, growth (head circumference and WHO ranges), bills, messages and
     sharing for someone else; the app says "not available yet" there.
 17. **Account and security.**
-    - **Delete account must check the password.** `DELETE /api/patients/delete` takes no password,
+    - ~~**Delete account must check the password.**~~ **Settled 22 Dec, wired in the app.** `DELETE /api/patients/delete` takes no password,
       so anyone holding the session can delete the account. The app asks for the password, but
       nothing checks it. Please require it, as `PATCH /api/auth/password` does.
     - **A new phone number is saved unchecked.** `PATCH /api/patients/profile` changes the phone
@@ -617,7 +617,7 @@ see the emergency contact; desk search sends `+234…`. The "my sign-ins" screen
    because Chrome, Edge and Firefox can't show HEIC; a HEIC uploaded from the app won't show on
    the website for most people. Photos also keep their location data in public storage. Could the
    API convert to JPEG and strip the metadata on upload?
-4. **`email_required` at subscribe.** The patient web app has no subscribe flow (only the hospital
+4. ~~**`email_required` at subscribe.**~~ **Settled 22 Dec, wired in the app.** The patient web app has no subscribe flow (only the hospital
    admin subscribes), so there's nothing to change. Say if patients will subscribe on the web.
 5. **Dependant upgrade.** The handoff's step 1 change (`dependant` plus one contact) has no web
    screen: upgrading a dependant is the app's only. Confirm.
@@ -646,7 +646,7 @@ were already one of `hours|days|weeks|months`; the medicines list's filters and 
 `hospital_info`, `prescribed_by_info` and `pharmacy_info`; admissions in the visits list; a lab
 result pending until accepted; the timeline, a visit's records, the facilities and trends.
 
-1. **A record doesn't name its test or scan.** On the timeline and a visit's records, a
+1. ~~**A record doesn't name its test or scan.**~~ **Settled 22 Dec, wired in the app.** On the timeline and a visit's records, a
    `lab_test_result`'s `record` has `item` (a sqid) but no test name, and a `scan_result`'s has no
    scan name, so the web says "Lab result" or "Scan report". Could the record carry
    `test_info.name` / `scan_info.name`, as the `…/mine/<sqid>` reads do?
@@ -655,7 +655,7 @@ result pending until accepted; the timeline, a visit's records, the facilities a
    haemoglobin on Full Blood Count, creatinine). Please confirm patients may read the catalogue,
    and consider a list of the parameters the patient has accepted results for, so any of them can
    be charted.
-3. **The subscription gate is only on `vital-signs/mine`.** The other record reads need no plan.
+3. ~~**The subscription gate is only on `vital-signs/mine`.**~~ **Settled 22 Dec, wired in the app.** The other record reads need no plan.
    Confirm that's meant, and what the web should say when a patient without a plan opens Vitals
    (today it shows the API's message).
 4. **Which record types may a patient see?** The handoff says this waits on Dr Agenge. The web
@@ -737,12 +737,12 @@ shape, and the four new notification targets.
 **Mobile team's findings (20–21 Dec) that apply to the web too.** The web now also has the staff
 side: care plans (write, edit, evaluate), the visit's Health record tab and the doctor's diagnosis.
 
-7. **Document links are public and permanent (please fix first).** `url` is a public Supabase
+7. ~~**Document links are public and permanent (please fix first).**~~ **Settled 22 Dec, wired in the app.** `url` is a public Supabase
    link that needs no login and never expires, and it kept serving the file after `DELETE`. The
    web shows images straight from it and downloads from it, so anyone given the link can open the
    document. Please serve short-lived signed URLs from a private bucket (a fresh one on each list
    read is enough for the web) and purge the CDN copy on delete.
-8. **Schema vs what's sent.** `facility_info` is `null` on rows the patient added (also after staff
+8. ~~**Schema vs what's sent.**~~ **Settled 22 Dec, wired in the app.** `facility_info` is `null` on rows the patient added (also after staff
    edit or review), and a blank `severity` or intervention `frequency` comes back as `""`, which
    neither enum allows. The web already copes; please fix the schema.
 9. **A patient's row after staff touch it** still has no facility, so the web keeps saying "Added
@@ -750,9 +750,9 @@ side: care plans (write, edit, evaluate), the visit's Health record tab and the 
    reviewed it?
 10. **Changes that don't notify.** Only "added" and "reviewed" notify: a doctor resolving a
     condition or changing a value sends nothing, and care plans never notify the patient. Intended?
-11. **Allergy `code` and `code_system`** reach patients (conditions hide them). The web doesn't
+11. ~~**Allergy `code` and `code_system`**~~ **Settled 22 Dec, wired in the app.** reach patients (conditions hide them). The web doesn't
     show them; please drop them from patient reads as for conditions.
-12. **Ruled-out rows count toward the 50 cap**, and the patient can't remove rows staff have
+12. ~~**Ruled-out rows count toward the 50 cap**~~ **Settled 22 Dec, wired in the app.**, and the patient can't remove rows staff have
     touched, so a file full of ruled-out rows can't take new ones. Intended?
 
 ### Chat handoff (PR 137, 21 Dec)
@@ -768,3 +768,24 @@ every staff dashboard, on `/api/messaging`. Open questions:
    unit they work in), not the hospital's. Is that right, or should it be the hospital's sqid?
 3. **No way to see who on a unit has read a message.** `read_by_staff` is one flag; fine for now,
    just confirming it's "anyone at the unit".
+
+### Handoffs of 22 Dec (PRs 290 and 294, private files, subscriptions and closing an account)
+
+All four are wired in the app. Open questions:
+
+1. **ID card.** The web has no ID card screen, so replacing a card (`POST /api/patients/id-card`
+   again) isn't there to warn about. Is it planned for the web, or the app only?
+2. **Shared radiology reports.** The schema's description still says a shared report has no images,
+   but the handoff adds `attachments`. Please update it and give `attachments` a schema.
+3. **`conversation_viewed`** is in the access history's `action` list but not in the handoff. The
+   web says "Opened your chat". Is that right?
+4. **A closed account's login.** The handoff's 403 has no `code`; the schema's text says
+   `account_closed`. The web shows the `detail` of any 403 there. Please send the code.
+5. **`total_affected`** on `POST /api/admin/{patients,hospitals}/{activate,deactivate}` isn't in the
+   schema. The web reads it when it's there.
+6. **SOAP note `investigation_docs`** aren't shown anywhere on the web, so their expiring links
+   need no change yet.
+7. **Leaving Paystack without paying.** How long does a subscription stay `pending`? The web lets
+   the patient choose a plan again meanwhile; please confirm that doesn't charge twice.
+8. **Support address.** The website gives `support@docuhealthservices.net` and the patient's Help
+   page `support@mydocuhealth.ng`. Which one is right? Closed accounts are sent to the first.

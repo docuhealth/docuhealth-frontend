@@ -10,6 +10,7 @@ import { patientSupportHandlers } from "@/mocks/patient-support";
 import { patientFamilyHandlers } from "@/mocks/patient-family";
 import { patientProfileHandlers } from "@/mocks/patient-profiles";
 import { patientBillHandlers } from "@/mocks/patient-bills";
+import { patientSubscriptionHandlers } from "@/mocks/patient-subscription";
 import { patientSharingHandlers } from "@/mocks/patient-sharing";
 import { patientHealthHandlers } from "@/mocks/patient-health";
 import { patientHealthRecordHandlers } from "@/mocks/patient-health-records";
@@ -46,6 +47,8 @@ export const handlers: RequestHandler[] = [
   ...careTaskHandlers,
   ...clinicalHandlers,
   ...dhAdminHandlers,
+  // Before the hospital's plans: a patient's are here.
+  ...patientSubscriptionHandlers,
   ...hospitalAdminHandlers,
   ...doctorHandlers,
   ...doctorOrderHandlers,

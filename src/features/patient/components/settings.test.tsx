@@ -11,6 +11,8 @@ import type {
 } from "@/features/patient/api/pending-settings";
 import { SettingsPage } from "@/features/patient/components/settings-page";
 import type { SettingsTab } from "@/features/patient/lib/settings";
+import { HttpResponse, http } from "msw";
+import { env } from "@/env";
 import { server } from "@/mocks/node";
 import { useAuthStore } from "@/stores/auth-store";
 import { renderWithRouter } from "@/test/render";
@@ -339,12 +341,42 @@ describe("Settings", () => {
     );
     const remove = within(dialog).getByRole("button", { name: "Delete my account" });
     expect(remove).toBeDisabled();
-    await user.type(within(dialog).getByLabelText(/password to confirm/), "my-password");
+    const password = within(dialog).getByLabelText(/password to confirm/);
+    await user.type(password, "wrong");
     expect(remove).toBeDisabled();
     await user.click(within(dialog).getByRole("checkbox", { name: /can’t be undone/ }));
     expect(remove).toBeEnabled();
     await user.click(remove);
+    expect(await within(dialog).findByText("Password is incorrect.")).toBeInTheDocument();
+    await user.clear(password);
+    await user.type(password, "my-password");
+    expect(within(dialog).queryByText("Password is incorrect.")).not.toBeInTheDocument();
+    await user.click(remove);
     expect(await screen.findByText("Your account is deleted.")).toBeInTheDocument();
+  });
+
+  it("says why an account can't be deleted, and keeps it", async () => {
+    server.use(
+      http.delete(`${env.VITE_API_URL}/api/patients/delete`, () =>
+        HttpResponse.json(
+          {
+            code: "sole_guardian",
+            detail:
+              "You are the only guardian of a dependant. Contact support to delete your account.",
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+    const { user } = renderPage();
+    await user.click(await screen.findByRole("button", { name: "Delete account" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete account" });
+    await user.type(within(dialog).getByLabelText(/password to confirm/), "my-password");
+    await user.click(within(dialog).getByRole("checkbox", { name: /can’t be undone/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Delete my account" }));
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert).toHaveTextContent("You are the only guardian of a dependant.");
+    expect(within(alert).getByRole("link", { name: "Email support" })).toBeInTheDocument();
   });
 
   it("offers ways to change the picture", async () => {

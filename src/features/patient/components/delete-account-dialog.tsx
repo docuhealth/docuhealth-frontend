@@ -1,4 +1,6 @@
 import {
+  CalendarXIcon,
+  CreditCardIcon,
   LockSimpleIcon,
   ShareNetworkIcon,
   ShieldCheckIcon,
@@ -12,25 +14,27 @@ import { PasswordGroupInput } from "@/components/password-group-input";
 import { RequiredMark } from "@/components/required-mark";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 import { useDeleteAccount } from "@/features/patient/api/account";
 import { RecordList } from "@/features/patient/components/patient-ui";
 import { SettingRow } from "@/features/patient/components/setting-row";
 import { WideDialogFooter } from "@/features/patient/components/wide-dialog-footer";
 import { useLogOut } from "@/hooks/use-log-out";
-import { getErrorMessage } from "@/lib/api";
+import { errorCode, fieldErrorMessage, getErrorMessage } from "@/lib/api";
+import { SUPPORT_EMAIL } from "@/lib/support";
 
 /**
  * "Delete account": what happens, the password and "I understand", then
- * `DELETE /api/patients/delete` and back to log in. TODO(api): the endpoint takes no password, so
- * it isn't checked.
+ * `DELETE /api/patients/delete` and back to log in. A wrong password shows on its field; any other
+ * refusal (the only guardian of a dependant, a plan that couldn't be stopped) above the button.
  */
 export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
   const remove = useDeleteAccount();
   const logOut = useLogOut();
   const [password, setPassword] = useState("");
   const [understood, setUnderstood] = useState(false);
+  const wrongPassword = fieldErrorMessage(remove.error, "password");
 
   return (
     <FormDialog open onOpenChange={(open) => !open && onClose()}>
@@ -44,29 +48,41 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
             wrap
             tone="error"
             icon={<UserMinusIcon />}
-            title="Your app account is closed"
-            detail="You’ll be logged out everywhere and can’t sign in with this HIN and password again."
+            title="Your account is closed for good"
+            detail="You can’t sign in again, reopen it, or sign up again with the same details."
           />
           <SettingRow
             wrap
-            icon={<ShieldCheckIcon />}
-            title="Your health record stays"
-            detail="Facilities must keep your record by law. It stays linked to your HIN."
+            icon={<CreditCardIcon />}
+            title="Your plan stops renewing"
+            detail="If you have a paid plan, it ends and isn’t refunded."
+          />
+          <SettingRow
+            wrap
+            icon={<CalendarXIcon />}
+            title="Upcoming appointments are cancelled"
+            detail="The facilities will see that you closed your account."
           />
           <SettingRow
             wrap
             icon={<UsersIcon />}
             title="Family and proxy access ends"
-            detail="People you gave access lose it, and you lose access to your dependants’ records."
+            detail="People who act for you lose access, and you lose access to anyone you act for."
           />
           <SettingRow
             wrap
             icon={<ShareNetworkIcon />}
-            title="Active shares are cancelled"
-            detail="Any links or codes you’ve shared stop working straight away."
+            title="Your record shares stop"
+            detail="Staff you shared your record with can no longer open it."
+          />
+          <SettingRow
+            wrap
+            icon={<ShieldCheckIcon />}
+            title="Your health record stays"
+            detail="Your HIN and medical records stay with your facilities."
           />
         </RecordList>
-        <Field>
+        <Field data-invalid={!!wrongPassword}>
           <FieldLabel htmlFor="delete-password" className="gap-1">
             Enter your password to confirm <RequiredMark />
           </FieldLabel>
@@ -79,9 +95,14 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
               autoComplete="current-password"
               placeholder="Enter password"
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              aria-invalid={!!wrongPassword}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                if (remove.isError) remove.reset();
+              }}
             />
           </InputGroup>
+          <FieldError errors={[wrongPassword ? { message: wrongPassword } : undefined]} />
         </Field>
         <FieldLabel htmlFor="delete-understood" className="gap-3 font-normal">
           <Checkbox
@@ -93,6 +114,19 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
             I understand this can’t be undone
           </span>
         </FieldLabel>
+        {remove.isError && !wrongPassword && (
+          <p role="alert" className="type-body-sm-regular text-error-700">
+            {getErrorMessage(remove.error)}
+            {errorCode(remove.error) === "sole_guardian" && (
+              <>
+                {" "}
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="underline">
+                  Email support
+                </a>
+              </>
+            )}
+          </p>
+        )}
       </FormDialogBody>
       <WideDialogFooter>
         <Button
@@ -100,12 +134,11 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
           disabled={!password || !understood}
           loading={remove.isPending}
           onClick={() =>
-            remove.mutate(undefined, {
+            remove.mutate(password, {
               onSuccess: () => {
                 toast.success("Your account is deleted.");
                 void logOut();
               },
-              onError: (error) => toast.error(getErrorMessage(error)),
             })
           }
           className="bg-error-500 type-heading-sm text-white hover:bg-error-700"

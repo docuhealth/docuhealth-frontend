@@ -157,10 +157,16 @@ export const patientSettingsHandlers = [
     return HttpResponse.json({ profile_image: null });
   }),
   // Real endpoints with no mock elsewhere.
-  http.delete(
-    `${env.VITE_API_URL}/api/patients/delete`,
-    () => new HttpResponse(null, { status: 204 }),
-  ),
+  http.delete(`${env.VITE_API_URL}/api/patients/delete`, async ({ request }) => {
+    const body = (await request.json().catch(() => null)) as { password?: string } | null;
+    if (!body?.password) {
+      return HttpResponse.json({ password: ["This field is required."] }, { status: 400 });
+    }
+    if (body.password === "wrong") {
+      return HttpResponse.json({ password: ["Password is incorrect."] }, { status: 400 });
+    }
+    return new HttpResponse(null, { status: 204 });
+  }),
   http.get(pending("/devices"), () => HttpResponse.json(devices)),
   http.get(pending("/activity"), () => HttpResponse.json(activity)),
   http.get(pending("/security"), () => HttpResponse.json(security)),

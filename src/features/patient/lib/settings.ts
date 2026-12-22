@@ -13,7 +13,13 @@ import { homeContactShape } from "@/lib/home-contact";
 import { isNigerianMobile, NIGERIAN_MOBILE_MESSAGE } from "@/lib/phone";
 
 /** The Settings page's tabs, in order. */
-export const settingsTabs = ["account", "security", "notifications", "language"] as const;
+export const settingsTabs = [
+  "account",
+  "subscription",
+  "security",
+  "notifications",
+  "language",
+] as const;
 export type SettingsTab = (typeof settingsTabs)[number];
 
 /** The Auto-lock dialog's choices. */
