@@ -12,7 +12,9 @@ const categories = [
 ];
 
 const parameter = (sqid: string, name: string, unit: string, low: number, high: number) => ({
-  sqid,
+  // The test's own line for the parameter; a trend goes by `parameter_sqid`.
+  sqid: `line-${sqid}`,
+  parameter_sqid: sqid,
   name,
   unit,
   loinc_code: "",

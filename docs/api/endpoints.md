@@ -1,6 +1,6 @@
 # API endpoints
 
-From `https://api-staging.docuhealthservices.net/api/raw`, fetched 2026-12-21 by `npm run api:schema`.
+From `https://api-staging.docuhealthservices.net/api/raw`, fetched 2026-12-22 by `npm run api:schema`.
 Request and response shapes are in `openapi.json` (`components.schemas`).
 
 | Method | Path |
@@ -295,6 +295,7 @@ Request and response shapes are in `openapi.json` (`components.schemas`).
 | GET | `/api/payments/plans/role/{role}` |
 | POST | `/api/payments/resume` |
 | POST | `/api/payments/subscribe` |
+| GET | `/api/payments/subscription` |
 | GET | `/api/pharmacy/admission/{admission_sqid}/drug-records` |
 | GET | `/api/pharmacy/drugs/autocomplete` |
 | GET | `/api/pharmacy/orders` |

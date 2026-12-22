@@ -858,7 +858,7 @@
     "/api/audits/access-history/mine": {
       "get": {
         "operationId": "api_audits_access_history_mine_list",
-        "description": "Who looked at your record and what changed in your shares, newest first, paged: a staff member reading through a share (`record_viewed`), a pharmacy dispensing your drugs (`record_dispensed`), a staff member opening one of your chat conversations (`conversation_viewed`, at most once a day per staff member and conversation), and a share being made, accepted, changed or stopped. Filter with `facility` (a facility's sqid, matched exactly, so a hospital does not include its laboratory) and `action`; an unknown action is a 400. Needs the `share` power when acting for someone.",
+        "description": "Who looked at your record and what changed in your shares, newest first, paged: a staff member opening your record or reading through a share (`record_viewed`; an open with no share has `via_share` false and a null `kind`; repeat opens on one day are one entry), a pharmacy dispensing your drugs (`record_dispensed`), a staff member opening one of your chat conversations (`conversation_viewed`, at most once a day per staff member and conversation), and a share being made, accepted, changed or stopped. Filter with `facility` (a facility's sqid, matched exactly, so a hospital does not include its laboratory) and `action`; an unknown action is a 400. Needs the `share` power when acting for someone.",
         "summary": "List my record's access history",
         "parameters": [
           {
@@ -10042,6 +10042,7 @@
     "/api/lab/patients/{patient_hin}/test-orders": {
       "get": {
         "operationId": "api_lab_patients_test_orders_list",
+        "description": "For a staff view that returns one patient's clinical data: a successful GET\ngoes into the patient's access history, and fails if it cannot. Goes before the\ngeneric view in the bases. `get_viewed_patient` returns None when this request\nis not about one patient.",
         "summary": "List all lab test orders for a patient at the hospital",
         "parameters": [
           {
@@ -10482,6 +10483,7 @@
     "/api/lab/test-orders/{sqid}": {
       "get": {
         "operationId": "api_lab_test_orders_retrieve",
+        "description": "For a staff view that returns one patient's clinical data: a successful GET\ngoes into the patient's access history, and fails if it cannot. Goes before the\ngeneric view in the bases. `get_viewed_patient` returns None when this request\nis not about one patient.",
         "summary": "Retrieve a single lab test order with items",
         "parameters": [
           {
@@ -11057,6 +11059,7 @@
     "/api/lab/test-orders/patient/{patient_hin}": {
       "get": {
         "operationId": "api_lab_test_orders_patient_list",
+        "description": "For a staff view that returns one patient's clinical data: a successful GET\ngoes into the patient's access history, and fails if it cannot. Goes before the\ngeneric view in the bases. `get_viewed_patient` returns None when this request\nis not about one patient.",
         "summary": "List a patient's lab test orders",
         "parameters": [
           {
@@ -13678,6 +13681,7 @@
     "/api/patients/{hin}/info": {
       "get": {
         "operationId": "api_patients_info_retrieve",
+        "description": "For a staff view that returns one patient's clinical data: a successful GET\ngoes into the patient's access history, and fails if it cannot. Goes before the\ngeneric view in the bases. `get_viewed_patient` returns None when this request\nis not about one patient.",
         "summary": "List patients information",
         "parameters": [
           {
@@ -14805,7 +14809,7 @@
     "/api/patients/delete": {
       "delete": {
         "operationId": "api_patients_delete_destroy",
-        "description": "Send the account's current `password` in the body to confirm. A wrong or missing password is a 400 and nothing is deleted.",
+        "description": "Closes your own account. Send its current `password` in the body to confirm. `X-Acting-For` is ignored.\n\nOn success (204) you are signed out everywhere and can no longer sign in: login answers 403 `account_closed`. A paid plan is cancelled first and runs to its next payment date, with no refund. Proxy grants over you and the ones you hold end, your guardian links end, upcoming appointments are cancelled and your record shares stop. Your HIN and your records stay with the facilities that hold them, and you contact support to return.\n\nNothing changes when: the password is wrong or missing (400); you are the only guardian of a dependant (400, code `sole_guardian`); or Paystack will not cancel your plan (502, code `subscription_cancel_refused`, try again).",
         "summary": "Delete my account",
         "tags": [
           "Patient"
@@ -15535,7 +15539,7 @@
     "/api/patients/id-card": {
       "post": {
         "operationId": "api_patients_id_card_create",
-        "description": "Makes an ID card for you, or with `X-Acting-For` for a dependant you are a guardian of or a patient whose proxy grant gives you `view`.",
+        "description": "Makes an ID card for you, or with `X-Acting-For` for a dependant you are a guardian of or a patient whose proxy grant gives you `view`. A patient has one card: sending this again replaces the old card with the new details (a second number left out is cleared), so the app should ask before it does.",
         "parameters": [
           {
             "in": "header",
@@ -17229,9 +17233,40 @@
         }
       }
     },
+    "/api/payments/subscription": {
+      "get": {
+        "operationId": "api_payments_subscription_retrieve",
+        "description": "Your own current subscription, or `null` when you have none (a cancelled or completed one no longer counts). It never acts for someone else: `X-Acting-For` is ignored.\n\nAfter subscribing, the status stays `pending` until Paystack confirms the payment, then becomes `active`. After a cancel it becomes `non_renewing`, and you keep access until `next_payment_date`.\n\n`grace_period_ends_at` is set only while the status is `attention` (a renewal payment failed). `can_cancel` is true in `active` and `attention`, and `can_resume` in `non_renewing`.",
+        "summary": "Get your current subscription",
+        "tags": [
+          "Subscriptions"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentSubscription"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/pharmacy/admission/{admission_sqid}/drug-records": {
       "get": {
         "operationId": "api_pharmacy_admission_drug_records_list",
+        "description": "For a staff view that returns one patient's clinical data: a successful GET\ngoes into the patient's access history, and fails if it cannot. Goes before the\ngeneric view in the bases. `get_viewed_patient` returns None when this request\nis not about one patient.",
         "parameters": [
           {
             "in": "path",
@@ -17412,6 +17447,7 @@
     "/api/pharmacy/orders/{sqid}": {
       "get": {
         "operationId": "api_pharmacy_orders_retrieve",
+        "description": "For a staff view that returns one patient's clinical data: a successful GET\ngoes into the patient's access history, and fails if it cannot. Goes before the\ngeneric view in the bases. `get_viewed_patient` returns None when this request\nis not about one patient.",
         "summary": "Retrieve full detail of a single drug order",
         "parameters": [
           {
@@ -18842,6 +18878,7 @@
     "/api/radiology/orders/items": {
       "get": {
         "operationId": "api_radiology_orders_items_list",
+        "description": "For a staff view that returns one patient's clinical data: a successful GET\ngoes into the patient's access history, and fails if it cannot. Goes before the\ngeneric view in the bases. `get_viewed_patient` returns None when this request\nis not about one patient.",
         "summary": "List scan order items by status",
         "parameters": [
           {
@@ -21472,6 +21509,7 @@
     "/api/records/patients/{hin}/admission-notes": {
       "get": {
         "operationId": "api_records_patients_admission_notes_list",
+        "description": "For a staff view that returns one patient's clinical data: a successful GET\ngoes into the patient's access history, and fails if it cannot. Goes before the\ngeneric view in the bases. `get_viewed_patient` returns None when this request\nis not about one patient.",
         "summary": "List a patient's admission notes at your hospital",
         "parameters": [
           {
@@ -21537,6 +21575,7 @@
     "/api/records/patients/{hin}/case-notes": {
       "get": {
         "operationId": "api_records_patients_case_notes_list",
+        "description": "For a staff view that returns one patient's clinical data: a successful GET\ngoes into the patient's access history, and fails if it cannot. Goes before the\ngeneric view in the bases. `get_viewed_patient` returns None when this request\nis not about one patient.",
         "summary": "List case notes for a patient",
         "parameters": [
           {
@@ -21594,6 +21633,7 @@
     "/api/records/patients/{hin}/events": {
       "get": {
         "operationId": "api_records_patients_events_list",
+        "description": "For a staff view that returns one patient's clinical data: a successful GET\ngoes into the patient's access history, and fails if it cannot. Goes before the\ngeneric view in the bases. `get_viewed_patient` returns None when this request\nis not about one patient.",
         "summary": "List a patient's recent care activities",
         "parameters": [
           {
@@ -21659,6 +21699,7 @@
     "/api/records/patients/{hin}/soap-notes": {
       "get": {
         "operationId": "api_records_patients_soap_notes_list",
+        "description": "For a staff view that returns one patient's clinical data: a successful GET\ngoes into the patient's access history, and fails if it cannot. Goes before the\ngeneric view in the bases. `get_viewed_patient` returns None when this request\nis not about one patient.",
         "summary": "List soap notes for a patient",
         "parameters": [
           {
@@ -21782,6 +21823,7 @@
     "/api/records/patients/{patient_hin}/drug-charts": {
       "get": {
         "operationId": "api_records_patients_drug_charts_list",
+        "description": "For a staff view that returns one patient's clinical data: a successful GET\ngoes into the patient's access history, and fails if it cannot. Goes before the\ngeneric view in the bases. `get_viewed_patient` returns None when this request\nis not about one patient.",
         "summary": "List patient drug chart",
         "parameters": [
           {
@@ -21839,6 +21881,7 @@
     "/api/records/patients/{patient_hin}/soap-notes/shared": {
       "get": {
         "operationId": "api_records_patients_soap_notes_shared_list",
+        "description": "For a staff view that returns one patient's clinical data: a successful GET\ngoes into the patient's access history, and fails if it cannot. Goes before the\ngeneric view in the bases. `get_viewed_patient` returns None when this request\nis not about one patient.",
         "summary": "Get patients Soap Notes",
         "parameters": [
           {
@@ -21914,6 +21957,7 @@
     "/api/records/patients/{patient_hin}/vital-signs": {
       "get": {
         "operationId": "api_records_patients_vital_signs_list",
+        "description": "For a staff view that returns one patient's clinical data: a successful GET\ngoes into the patient's access history, and fails if it cannot. Goes before the\ngeneric view in the bases. `get_viewed_patient` returns None when this request\nis not about one patient.",
         "summary": "List patient vital signs",
         "parameters": [
           {
@@ -22078,6 +22122,7 @@
     "/api/records/progress-notes/{hin}": {
       "get": {
         "operationId": "api_records_progress_notes_list",
+        "description": "For a staff view that returns one patient's clinical data: a successful GET\ngoes into the patient's access history, and fails if it cannot. Goes before the\ngeneric view in the bases. `get_viewed_patient` returns None when this request\nis not about one patient.",
         "summary": "List of a Patient's Progress Notes",
         "parameters": [
           {
@@ -22605,7 +22650,7 @@
     "/api/records/trends/mine": {
       "get": {
         "operationId": "api_records_trends_mine_retrieve",
-        "description": "The readings of one vital sign or one lab parameter over a range, oldest first, for drawing a chart. Send `range` and exactly one of `metric` and `parameter`.\n\n`range` is `1Y`, `3Y` or `5Y`: that many periods of 365 days back from now.\n\n`metric` is a vital sign: `weight` (kg), `height` (cm), `temp` (°C), `heart_rate` (bpm), `resp_rate` (breaths/min), `spo2` (%) or `blood_pressure` (mmHg). A reading that is missing, or outside the limits a reading may be entered with (for spo2, 0 to 100), is left out. A blood pressure point needs both numbers; old readings that only have the text are not used. The answer holds `metric`, `unit`, `range` and `points`. A point is `time` and `value`, or for blood pressure `time`, `systolic` and `diastolic`.\n\n`parameter` is the id of a lab parameter from the test catalogue. The answer holds `parameter`, `unit` (the parameter's), `range` and `points`. A point is `time` (when the specimen was collected), `value` and `hospital_info` (the facility that produced it, null only when neither is known). Only accepted results with a number are used, from every facility and every test that measures the parameter.\n\nYour own trend, or with the `X-Acting-For` header one of a dependant you are a guardian of or a patient whose proxy grant gives you `view`.",
+        "description": "The readings of one vital sign or one lab parameter over a range, oldest first, for drawing a chart. Send `range` and exactly one of `metric` and `parameter`.\n\n`range` is `1Y`, `3Y` or `5Y`: that many periods of 365 days back from now.\n\n`metric` is a vital sign: `weight` (kg), `height` (cm), `temp` (°C), `heart_rate` (bpm), `resp_rate` (breaths/min), `spo2` (%) or `blood_pressure` (mmHg). A reading that is missing, or outside the limits a reading may be entered with (for spo2, 0 to 100), is left out. A blood pressure point needs both numbers; old readings that only have the text are not used. The answer holds `metric`, `unit`, `range` and `points`. A point is `time` and `value`, or for blood pressure `time`, `systolic` and `diastolic`.\n\n`parameter` is the `parameter_sqid` of a lab result's `parameter_info` (not its `sqid`). The answer holds `parameter`, `unit` (the parameter's), `range` and `points`. A point is `time` (when the specimen was collected), `value` and `hospital_info` (the facility that produced it, null only when neither is known). Only accepted results with a number are used, from every facility and every test that measures the parameter.\n\nYour own trend, or with the `X-Acting-For` header one of a dependant you are a guardian of or a patient whose proxy grant gives you `view`.",
         "summary": "A trend of one vital sign or one lab value",
         "parameters": [
           {
@@ -22639,7 +22684,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The id of a lab parameter. Send this or `metric`, not both."
+            "description": "The `parameter_sqid` of a lab result's `parameter_info`. Send this or `metric`, not both."
           },
           {
             "in": "query",
@@ -22742,7 +22787,7 @@
     "/api/records/vital-signs/mine": {
       "get": {
         "operationId": "api_records_vital_signs_mine_list",
-        "description": "Your vital signs, or with the `X-Acting-For` header those of a dependant you are a guardian of or a patient whose proxy grant gives you `view`. The signed-in account needs a plan, as for your own.",
+        "description": "Your vital signs, or with the `X-Acting-For` header those of a dependant you are a guardian of or a patient whose proxy grant gives you `view`. The signed-in account needs a plan, as for your own. Without one the answer is a 403 with code `subscription_required`.",
         "summary": "List patient vital signs",
         "parameters": [
           {
@@ -23035,6 +23080,19 @@
             "nullable": true,
             "readOnly": true
           },
+          "kind": {
+            "description": "The kind of record read through a share (`record_viewed`). Null on any other entry.",
+            "nullable": true,
+            "readOnly": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Kind35fEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
+              }
+            ]
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -23046,6 +23104,7 @@
           "actor_info",
           "created_at",
           "facility_info",
+          "kind",
           "share_reason",
           "share_sqid",
           "sqid",
@@ -23559,7 +23618,7 @@
       },
       "Allergy": {
         "type": "object",
-        "description": "An allergy as the patient reads it. `can_edit` says whether the row is still\nthe patient's to change (their own, and no clinic has touched it); acting for\nsomeone also needs the `manage` power.",
+        "description": "An allergy as the patient reads it: no `code` or `code_system` (the staff\nserializer adds them). `can_edit` says whether the row is still\nthe patient's to change (their own, and no clinic has touched it); acting for\nsomeone also needs the `manage` power.",
         "properties": {
           "sqid": {
             "type": "string",
@@ -23577,25 +23636,21 @@
             ],
             "readOnly": true
           },
-          "code": {
-            "type": "string",
-            "readOnly": true
-          },
-          "code_system": {
-            "type": "string",
-            "readOnly": true
-          },
           "reaction": {
             "type": "string",
             "readOnly": true
           },
           "severity": {
-            "allOf": [
+            "readOnly": true,
+            "nullable": true,
+            "oneOf": [
               {
                 "$ref": "#/components/schemas/SeverityEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
               }
-            ],
-            "readOnly": true
+            ]
           },
           "clinical_status": {
             "allOf": [
@@ -23637,7 +23692,8 @@
                 "$ref": "#/components/schemas/FacilityBasicInfo"
               }
             ],
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "verified_at": {
             "type": "string",
@@ -23660,8 +23716,6 @@
           "can_edit",
           "category",
           "clinical_status",
-          "code",
-          "code_system",
           "created_at",
           "facility_info",
           "notes",
@@ -24298,7 +24352,8 @@
                 "$ref": "#/components/schemas/FacilityBasicInfo"
               }
             ],
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "verified_at": {
             "type": "string",
@@ -24376,6 +24431,18 @@
       "BookAppointmentRead": {
         "type": "object",
         "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatusD30Enum"
+              }
+            ],
+            "readOnly": true
+          },
           "staff_info": {
             "allOf": [
               {
@@ -24418,7 +24485,9 @@
           "note",
           "patient_info",
           "scheduled_time",
+          "sqid",
           "staff_info",
+          "status",
           "type"
         ]
       },
@@ -24788,12 +24857,16 @@
             "readOnly": true
           },
           "frequency": {
-            "allOf": [
+            "readOnly": true,
+            "nullable": true,
+            "oneOf": [
               {
                 "$ref": "#/components/schemas/FrequencyEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
               }
-            ],
-            "readOnly": true
+            ]
           },
           "duration": {
             "type": "string",
@@ -24858,12 +24931,16 @@
             "maxLength": 100
           },
           "frequency": {
+            "nullable": true,
             "oneOf": [
               {
                 "$ref": "#/components/schemas/FrequencyEnum"
               },
               {
                 "$ref": "#/components/schemas/BlankEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
               }
             ]
           },
@@ -25729,12 +25806,16 @@
             "readOnly": true
           },
           "severity": {
-            "allOf": [
+            "readOnly": true,
+            "nullable": true,
+            "oneOf": [
               {
                 "$ref": "#/components/schemas/SeverityEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
               }
-            ],
-            "readOnly": true
+            ]
           },
           "body_site": {
             "type": "string",
@@ -25790,7 +25871,8 @@
                 "$ref": "#/components/schemas/FacilityBasicInfo"
               }
             ],
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "verified_at": {
             "type": "string",
@@ -26014,7 +26096,7 @@
           "kind": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/KindEnum"
+                "$ref": "#/components/schemas/ConversationKindEnum"
               }
             ],
             "readOnly": true
@@ -26092,6 +26174,14 @@
           "staff_info",
           "unread_count"
         ]
+      },
+      "ConversationKindEnum": {
+        "enum": [
+          "direct",
+          "facility"
+        ],
+        "type": "string",
+        "description": "* `direct` - Direct\n* `facility` - Facility"
       },
       "ConversationPatient": {
         "type": "object",
@@ -26324,6 +26414,109 @@
         ],
         "type": "string",
         "description": "* `head_of_bed_elevated` - Head of bed elevated\n* `flat_supine` - Flat supine"
+      },
+      "CurrentSubscription": {
+        "type": "object",
+        "description": "The account's own subscription as its screen shows it. It never carries the\nemail token, the subscription code or the authorization code.",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionStatusEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "plan": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CurrentSubscriptionPlan"
+              }
+            ],
+            "readOnly": true
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "next_payment_date": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "grace_period_ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "readOnly": true
+          },
+          "can_cancel": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "can_resume": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "can_cancel",
+          "can_resume",
+          "end_date",
+          "grace_period_ends_at",
+          "next_payment_date",
+          "plan",
+          "start_date",
+          "status"
+        ]
+      },
+      "CurrentSubscriptionPlan": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "interval": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Interval58dEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "price": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "readOnly": true
+          },
+          "paystack_plan_code": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "features",
+          "interval",
+          "name",
+          "paystack_plan_code",
+          "price"
+        ]
       },
       "CustomTokenObtainPair": {
         "type": "object",
@@ -28019,7 +28212,9 @@
             "nullable": true,
             "maxLength": 20
           },
-          "documents": {},
+          "documents": {
+            "readOnly": true
+          },
           "status": {
             "$ref": "#/components/schemas/StatusA6fEnum"
           },
@@ -28048,6 +28243,7 @@
         },
         "required": [
           "created_at",
+          "documents",
           "facility",
           "facility_type",
           "name",
@@ -28755,7 +28951,8 @@
                 "$ref": "#/components/schemas/FacilityBasicInfo"
               }
             ],
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "verified_at": {
             "type": "string",
@@ -30204,6 +30401,18 @@
           "volume_ml"
         ]
       },
+      "Interval58dEnum": {
+        "enum": [
+          "daily",
+          "weekly",
+          "monthly",
+          "annually",
+          "quarterly",
+          "biannually"
+        ],
+        "type": "string",
+        "description": "* `daily` - Daily\n* `weekly` - Weekly\n* `monthly` - Monthly\n* `annually` - Annually\n* `quarterly` - Quarterly\n* `biannually` - Biannually"
+      },
       "IntervalAfeEnum": {
         "enum": [
           "stat",
@@ -30252,13 +30461,14 @@
         "type": "string",
         "description": "* `lab_test_order` - Lab Test Order"
       },
-      "KindEnum": {
+      "Kind35fEnum": {
         "enum": [
-          "direct",
-          "facility"
+          "lab_results",
+          "radiology_reports",
+          "medications",
+          "visit_summaries"
         ],
-        "type": "string",
-        "description": "* `direct` - Direct\n* `facility` - Facility"
+        "type": "string"
       },
       "KindsEnum": {
         "enum": [
@@ -31028,6 +31238,10 @@
             "type": "string",
             "readOnly": true
           },
+          "parameter_sqid": {
+            "type": "string",
+            "readOnly": true
+          },
           "name": {
             "type": "string"
           },
@@ -31063,6 +31277,7 @@
           "loinc_code",
           "name",
           "order",
+          "parameter_sqid",
           "ref_high",
           "ref_low",
           "sqid",
@@ -31511,8 +31726,8 @@
           },
           "care_instructions": {},
           "investigation_docs": {
-            "readOnly": true,
-            "nullable": true
+            "nullable": true,
+            "readOnly": true
           },
           "hospital_info": {
             "allOf": [
@@ -35333,12 +35548,16 @@
             "maxLength": 100
           },
           "frequency": {
+            "nullable": true,
             "oneOf": [
               {
                 "$ref": "#/components/schemas/FrequencyEnum"
               },
               {
                 "$ref": "#/components/schemas/BlankEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
               }
             ]
           },
@@ -35554,12 +35773,16 @@
             "maxLength": 200
           },
           "severity": {
+            "nullable": true,
             "oneOf": [
               {
                 "$ref": "#/components/schemas/SeverityEnum"
               },
               {
                 "$ref": "#/components/schemas/BlankEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
               }
             ]
           },
@@ -35595,12 +35818,16 @@
             "maxLength": 100
           },
           "severity": {
+            "nullable": true,
             "oneOf": [
               {
                 "$ref": "#/components/schemas/SeverityEnum"
               },
               {
                 "$ref": "#/components/schemas/BlankEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
               }
             ]
           },
@@ -35720,12 +35947,16 @@
             "maxLength": 200
           },
           "severity": {
+            "nullable": true,
             "oneOf": [
               {
                 "$ref": "#/components/schemas/SeverityEnum"
               },
               {
                 "$ref": "#/components/schemas/BlankEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
               }
             ]
           },
@@ -35788,12 +36019,16 @@
             "maxLength": 100
           },
           "severity": {
+            "nullable": true,
             "oneOf": [
               {
                 "$ref": "#/components/schemas/SeverityEnum"
               },
               {
                 "$ref": "#/components/schemas/BlankEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
               }
             ]
           },
@@ -35901,7 +36136,7 @@
             "type": "string"
           },
           "interval": {
-            "$ref": "#/components/schemas/SubscriptionPlanIntervalEnum"
+            "$ref": "#/components/schemas/Interval58dEnum"
           },
           "paystack_plan_code": {
             "type": "string",
@@ -36230,12 +36465,16 @@
             "maxLength": 200
           },
           "severity": {
+            "nullable": true,
             "oneOf": [
               {
                 "$ref": "#/components/schemas/SeverityEnum"
               },
               {
                 "$ref": "#/components/schemas/BlankEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
               }
             ]
           },
@@ -36522,12 +36761,16 @@
             "readOnly": true
           },
           "frequency": {
-            "allOf": [
+            "readOnly": true,
+            "nullable": true,
+            "oneOf": [
               {
                 "$ref": "#/components/schemas/FrequencyEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
               }
-            ],
-            "readOnly": true
+            ]
           },
           "status": {
             "allOf": [
@@ -36689,12 +36932,16 @@
             "maxLength": 100
           },
           "severity": {
+            "nullable": true,
             "oneOf": [
               {
                 "$ref": "#/components/schemas/SeverityEnum"
               },
               {
                 "$ref": "#/components/schemas/BlankEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
               }
             ]
           },
@@ -36881,7 +37128,7 @@
       },
       "PatientDocument": {
         "type": "object",
-        "description": "A document as the patient reads it. `url` is a public link for now (future-works,\nprivate file storage); it is built here so the swap to a signed link is one change.",
+        "description": "A document as the patient reads it. `url` is signed and short-lived.",
         "properties": {
           "sqid": {
             "type": "string",
@@ -36893,6 +37140,7 @@
           },
           "url": {
             "type": "string",
+            "nullable": true,
             "readOnly": true
           },
           "content_type": {
@@ -37952,8 +38200,8 @@
             "readOnly": true
           },
           "attachments": {
-            "readOnly": true,
-            "nullable": true
+            "nullable": true,
+            "readOnly": true
           }
         },
         "required": [
@@ -38072,8 +38320,8 @@
             "nullable": true
           },
           "investigation_docs": {
-            "readOnly": true,
-            "nullable": true
+            "nullable": true,
+            "readOnly": true
           },
           "primary_diagnosis": {
             "type": "string",
@@ -40437,8 +40685,8 @@
             "readOnly": true
           },
           "attachments": {
-            "readOnly": true,
-            "nullable": true
+            "nullable": true,
+            "readOnly": true
           },
           "extra_comment": {
             "type": "string",
@@ -41441,8 +41689,8 @@
             "nullable": true
           },
           "investigation_docs": {
-            "readOnly": true,
-            "nullable": true
+            "nullable": true,
+            "readOnly": true
           },
           "primary_diagnosis": {
             "type": "string",
@@ -41615,25 +41863,21 @@
             ],
             "readOnly": true
           },
-          "code": {
-            "type": "string",
-            "readOnly": true
-          },
-          "code_system": {
-            "type": "string",
-            "readOnly": true
-          },
           "reaction": {
             "type": "string",
             "readOnly": true
           },
           "severity": {
-            "allOf": [
+            "readOnly": true,
+            "nullable": true,
+            "oneOf": [
               {
                 "$ref": "#/components/schemas/SeverityEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
               }
-            ],
-            "readOnly": true
+            ]
           },
           "clinical_status": {
             "allOf": [
@@ -41675,7 +41919,8 @@
                 "$ref": "#/components/schemas/FacilityBasicInfo"
               }
             ],
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "verified_at": {
             "type": "string",
@@ -41690,6 +41935,14 @@
           },
           "can_edit": {
             "type": "boolean",
+            "readOnly": true
+          },
+          "code": {
+            "type": "string",
+            "readOnly": true
+          },
+          "code_system": {
+            "type": "string",
             "readOnly": true
           },
           "recorded_by_info": {
@@ -41762,12 +42015,16 @@
             "maxLength": 200
           },
           "severity": {
+            "nullable": true,
             "oneOf": [
               {
                 "$ref": "#/components/schemas/SeverityEnum"
               },
               {
                 "$ref": "#/components/schemas/BlankEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
               }
             ]
           },
@@ -41856,7 +42113,8 @@
                 "$ref": "#/components/schemas/FacilityBasicInfo"
               }
             ],
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "verified_at": {
             "type": "string",
@@ -41954,12 +42212,16 @@
             "readOnly": true
           },
           "severity": {
-            "allOf": [
+            "readOnly": true,
+            "nullable": true,
+            "oneOf": [
               {
                 "$ref": "#/components/schemas/SeverityEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
               }
-            ],
-            "readOnly": true
+            ]
           },
           "body_site": {
             "type": "string",
@@ -42015,7 +42277,8 @@
                 "$ref": "#/components/schemas/FacilityBasicInfo"
               }
             ],
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "verified_at": {
             "type": "string",
@@ -42103,12 +42366,16 @@
             "maxLength": 100
           },
           "severity": {
+            "nullable": true,
             "oneOf": [
               {
                 "$ref": "#/components/schemas/SeverityEnum"
               },
               {
                 "$ref": "#/components/schemas/BlankEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
               }
             ]
           },
@@ -42264,7 +42531,8 @@
                 "$ref": "#/components/schemas/FacilityBasicInfo"
               }
             ],
-            "readOnly": true
+            "readOnly": true,
+            "nullable": true
           },
           "verified_at": {
             "type": "string",
@@ -43074,7 +43342,7 @@
             "type": "string"
           },
           "interval": {
-            "$ref": "#/components/schemas/SubscriptionPlanIntervalEnum"
+            "$ref": "#/components/schemas/Interval58dEnum"
           },
           "paystack_plan_code": {
             "type": "string",
@@ -43106,18 +43374,6 @@
           "sqid",
           "updated_at"
         ]
-      },
-      "SubscriptionPlanIntervalEnum": {
-        "enum": [
-          "daily",
-          "weekly",
-          "monthly",
-          "annually",
-          "quarterly",
-          "biannually"
-        ],
-        "type": "string",
-        "description": "* `daily` - Daily\n* `weekly` - Weekly\n* `monthly` - Monthly\n* `annually` - Annually\n* `quarterly` - Quarterly\n* `biannually` - Biannually"
       },
       "SubscriptionPlanRoleEnum": {
         "enum": [

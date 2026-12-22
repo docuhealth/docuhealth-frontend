@@ -859,7 +859,7 @@ export const patientHandlers = [
       return HttpResponse.json({ metric, unit: vitalTrendUnits[metric], range, points });
     }
     const trend = labTrends[parameter!];
-    if (!trend) return HttpResponse.json({ parameter: ["Unknown parameter."] }, { status: 400 });
+    if (!trend) return HttpResponse.json({ detail: "Not found." }, { status: 404 });
     return HttpResponse.json({
       parameter,
       unit: trend.unit,

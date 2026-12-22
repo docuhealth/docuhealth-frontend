@@ -5,8 +5,9 @@ import { paginated, request } from "@/lib/api";
 import { optionalText, text } from "@/lib/staff-profile";
 
 // Trends (19 Dec handoff): one vital sign or one lab parameter over 1, 3 or 5 years, oldest
-// first (`GET /api/records/trends/mine`). A lab parameter goes by its id in the test catalogue,
-// found by name (`GET /api/lab/lab-tests?search=`). TODO(api): a list of the parameters the
+// first (`GET /api/records/trends/mine`). A lab parameter goes by its `parameter_sqid` in the test
+// catalogue, found by name (`GET /api/lab/lab-tests?search=`); its plain `sqid` is only that
+// test's own line for the parameter, and the trend answers 404 for it (PR 290). TODO(api): a list of the parameters the
 // patient has results for, so the chips needn't be fixed names.
 
 export type TrendRange = "1Y" | "3Y" | "5Y";
@@ -83,7 +84,7 @@ const labTestSchema = z.object({
   parameters: z
     .array(
       z.object({
-        sqid: z.string(),
+        parameter_sqid: z.string(),
         name: text,
         unit: optionalText,
         ref_low: z.number().nullish(),
@@ -111,7 +112,7 @@ export const labParameterQuery = (search: string, names: string[]) =>
         .find((entry) => names.includes(entry.name.trim().toLowerCase()));
       if (!parameter) return null;
       return {
-        id: parameter.sqid,
+        id: parameter.parameter_sqid,
         unit: parameter.unit,
         band:
           parameter.ref_low != null && parameter.ref_high != null
