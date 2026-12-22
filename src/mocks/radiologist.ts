@@ -94,7 +94,7 @@ type ScanResult = {
   reporter_specialty: string;
   reported_at: string;
   status: "pending" | "approved" | "rejected";
-  rejection_reason: null;
+  rejection_reason: string | null;
   created_at: string;
 };
 
@@ -405,7 +405,8 @@ export const radiologistHandlers = [
       created_at: now,
     };
     found.item.results.push(result);
-    found.item.status = "completed";
+    // As staging: a scan a doctor ordered is completed only once they approve the report.
+    found.item.status = "image_collected";
     return HttpResponse.json(result, { status: 201 });
   }),
   http.get(api("/api/radiology/patients"), ({ request }) => {

@@ -41,7 +41,7 @@ import { getErrorMessage } from "@/lib/api";
 
 /**
  * "Upload test result": the report in three steps (who's reporting, the report, files and a
- * comment), then "Confirm Upload", since the result goes straight to the doctor and patient,
+ * comment), then "Confirm Upload", since the report goes to the doctor to approve,
  * then "Result uploaded!". Cancelling the confirmation goes back to the form as it was left.
  */
 export function UploadResultFlow({
@@ -105,8 +105,8 @@ export function UploadResultFlow({
         >
           <DialogDescription className="type-body-regular text-fg-body">
             By proceeding you confirm that you have carried out the requested scan and you are
-            certain of the reports. Once uploaded, the result will be shared with both the doctor
-            and the patient.
+            certain of the reports. The doctor who ordered the scan approves the report before the
+            patient sees it.
           </DialogDescription>
         </ConfirmDialog>
       )}
@@ -115,7 +115,7 @@ export function UploadResultFlow({
         open={uploaded}
         onOpenChange={setUploaded}
         title="Result uploaded!"
-        description="You have successfully uploaded a completed scan result. The requesting doctor can now review it."
+        description="You have successfully uploaded a completed scan result. The scan is completed once the requesting doctor approves it."
         primaryAction={{ label: "Done", onClick: () => setUploaded(false) }}
       />
     </>

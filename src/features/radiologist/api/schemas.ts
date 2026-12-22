@@ -176,6 +176,8 @@ const scanRecordListSchema = z.object({
       stage: enumOf(scanStageLabels),
       /** The radiologist has opened it; unopened pending orders show as "New". */
       seen: z.boolean(),
+      /** The doctor's review of the report, on a scan still in progress. */
+      review: z.enum(["waiting", "sent_back"]).nullable(),
       /** Set on in-progress orders only. */
       progress: enumOf(scanProgressLabels).nullable(),
     }),
@@ -227,7 +229,14 @@ const scanOrderSchema = z.object({
   rejection: z
     .object({ at: z.iso.datetime({ offset: true }).nullable(), reason: z.string() })
     .nullable(),
-  /** The radiologist's report; set once the order is completed. */
+  /**
+   * The doctor's review of the report. A scan a doctor ordered stays in progress until they
+   * approve it: `waiting` for them, or `sent_back` to be reported again. `null` otherwise.
+   */
+  review: z.enum(["waiting", "sent_back"]).nullable(),
+  /** Why the doctor sent the report back. */
+  sentBackReason: z.string().nullable(),
+  /** The radiologist's report, once it's in; not one that was sent back. */
   result: z
     .object({
       /** The report's sqid, e.g. to log a download of it. */
@@ -327,6 +336,7 @@ const resultRead = z.object({
   reporter_name: text,
   reporter_specialty: text,
   reported_at: dateTime.nullish(),
+  rejection_reason: optionalText,
   status: z.string(),
   created_at: dateTime,
 });
@@ -364,6 +374,14 @@ export const scanOrderItemSchema = z
     const timing = new Set(ofType("Rad.Timing"));
     const stage = stageOfStatus[item.status] ?? "pending";
     const latest = [...item.results].sort((a, b) => compareTimes(b.created_at, a.created_at))[0];
+    const review =
+      stage !== "in_progress"
+        ? null
+        : latest?.status === "pending"
+          ? "waiting"
+          : latest?.status === "rejected"
+            ? "sent_back"
+            : null;
     const order: ScanOrder = {
       id: item.sqid,
       stage,
@@ -388,8 +406,10 @@ export const scanOrderItemSchema = z
       acceptedAt: null, // TODO(api): `accepted_at`
       scheduledAt: item.image_collected_at ?? null,
       rejection: item.rejection_reason ? { at: null, reason: item.rejection_reason } : null,
+      review,
+      sentBackReason: review === "sent_back" ? (latest?.rejection_reason ?? null) : null,
       result:
-        stage === "completed" && latest
+        latest && (stage === "completed" || review === "waiting")
           ? {
               id: latest.sqid,
               status: latest.status,
@@ -416,6 +436,8 @@ export const scanOrderItemSchema = z
       scanType: item.scan_info.name,
       /** The latest report's review status (`pending`, `approved`, `rejected`), if any. */
       resultStatus: latest?.status ?? null,
+      /** When the latest report went up, whatever became of it. */
+      reportedUploadAt: latest?.created_at ?? null,
     };
   });
 type ScanOrderItem = z.infer<typeof scanOrderItemSchema>;
@@ -464,6 +486,7 @@ export function toScanRecord(item: ScanOrderItem): ScanRecord {
     requestedBy: item.requestedBy,
     requestedAt: item.requestedAt,
     stage: item.stage,
+    review: item.review,
     seen: true, // TODO(api): no "seen" flag, so nothing shows as "New"
     progress: null, // TODO(api): no source (appointment or doctor request)
   };

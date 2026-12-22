@@ -216,7 +216,7 @@ export function useReviewResult() {
   });
 }
 
-/** A scan report on one of the patient's completed scans. */
+/** A scan report on one of the patient's scans. */
 export type PatientScan = {
   /** The report's sqid, which accept and reject take while it waits for the doctor. */
   id: string;
@@ -246,7 +246,7 @@ const scanReport = z.object({
   attachments: z.unknown(),
 });
 
-/** `ScanOrderItemRead`, completed: its latest report. */
+/** `ScanOrderItemRead`: its latest report, if there is one. */
 const patientScanPageSchema = z.object({
   results: z.array(
     z
@@ -288,7 +288,11 @@ const patientScanPageSchema = z.object({
   ),
 });
 
-/** The patient's scan reports at this hospital (the latest 100 scans), newest first. */
+/**
+ * The patient's scan reports at this hospital (from the latest 100 scans), newest first. A scan
+ * is only `completed` once the doctor approves its report, so those in progress are read too:
+ * their reports are the ones waiting for the doctor.
+ */
 export const patientScansQuery = (hin: string) =>
   queryOptions({
     queryKey: [...doctorKeys.all, "patient-scans", hin] as const,
@@ -296,7 +300,12 @@ export const patientScansQuery = (hin: string) =>
     queryFn: async (): Promise<PatientScan[]> => {
       const { results } = await request(patientScanPageSchema, {
         url: "/api/radiology/orders/items",
-        params: { status: "completed", patient: hin, ordering: "-created_at", size: 100 },
+        params: {
+          status: "completed,in_progress",
+          patient: hin,
+          ordering: "-created_at",
+          size: 100,
+        },
       });
       return results
         .filter((scan): scan is PatientScan => scan !== null)

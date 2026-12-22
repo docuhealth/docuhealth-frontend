@@ -131,13 +131,18 @@ function startOfToday() {
 /** How far back each period reaches, for the uploads card. */
 const periodBack = { today: 1, week: 7, month: 31 } as const satisfies Record<Period, number>;
 
-/** The latest completed scans, for their scan type and report status. */
-async function latestCompleted() {
+/**
+ * The latest scans with a report, for their scan type and its review. One a doctor ordered is
+ * still in progress until they approve its report.
+ */
+async function latestReported() {
   const { results } = await request(scanOrderItemPageSchema, {
     url: ITEMS_URL,
-    params: { status: "completed", page: 1, size: 50 },
+    params: { status: "completed,in_progress", page: 1, size: 100 },
   });
-  return results.flatMap((item) => (item.result ? [{ ...item, result: item.result }] : []));
+  return results.flatMap(({ reportedUploadAt: uploadedAt, ...item }) =>
+    uploadedAt ? [{ ...item, uploadedAt }] : [],
+  );
 }
 
 const uploadStatusOf = (item: { resultStatus: string | null }) =>
@@ -146,8 +151,8 @@ const uploadStatusOf = (item: { resultStatus: string | null }) =>
 /**
  * Reports uploaded in `period`, newest first, with their review status. "Today" is the patients
  * whose result went up in the last 24 hours, each with their latest report's scan and status
- * (found among the latest completed scans). TODO(api): the items filter and sort by when the scan
- * was ordered, not when its report went up, so for a week or month it reads the latest completed
+ * (found among the latest reported scans). TODO(api): the items filter and sort by when the scan
+ * was ordered, not when its report went up, so for a week or month it reads the latest reported
  * scans and keeps those uploaded in the period.
  */
 export const recentUploadsQuery = (period: Period) =>
@@ -155,18 +160,18 @@ export const recentUploadsQuery = (period: Period) =>
     queryKey: radiologistKeys.uploads(period),
     queryFn: async (): Promise<RecentUploads> => {
       if (period === "today") {
-        const [patients, completed] = await Promise.all([
+        const [patients, reported] = await Promise.all([
           request(recentRadiologyPatientPageSchema, {
             url: "/api/radiology/patients/recents",
             params: { page: 1, size: 50 },
           }),
-          latestCompleted(),
+          latestReported(),
         ]);
         return {
           items: patients.map((patient) => {
-            const latest = completed
+            const latest = reported
               .filter((item) => item.patient.hin === patient.hin)
-              .sort((a, b) => compareTimes(b.result.uploadedAt, a.result.uploadedAt))[0];
+              .sort((a, b) => compareTimes(b.uploadedAt, a.uploadedAt))[0];
             return {
               id: latest?.id ?? `patient-${patient.hin}`,
               uploadedAt: patient.scannedAt,
@@ -178,12 +183,12 @@ export const recentUploadsQuery = (period: Period) =>
         };
       }
       const since = Date.now() - periodBack[period] * 24 * 60 * 60_000;
-      const items = (await latestCompleted()).flatMap((item) =>
-        new Date(item.result.uploadedAt).getTime() >= since
+      const items = (await latestReported()).flatMap((item) =>
+        new Date(item.uploadedAt).getTime() >= since
           ? [
               {
                 id: item.id,
-                uploadedAt: item.result.uploadedAt,
+                uploadedAt: item.uploadedAt,
                 patient: { id: item.patient.id, name: item.patient.name },
                 scanType: item.scanType,
                 status: uploadStatusOf(item),

@@ -62,7 +62,8 @@ describe("the doctor's patient history tabs", () => {
 
     const cards = await screen.findAllByRole("article");
     expect(params!.get("patient")).toBe(YEMI);
-    expect(params!.get("status")).toBe("completed");
+    // A report waiting for the doctor is on a scan still in progress.
+    expect(params!.get("status")).toBe("completed,in_progress");
     expect(cards).toHaveLength(2);
     expect(cards[0]).toHaveTextContent("Abdominal ultrasound");
     expect(cards[0]).toHaveTextContent("Ready for your review");

@@ -61,8 +61,8 @@ function stepsFor(order: ScanOrder): Step[] {
         },
         {
           title: "Imaging in progress",
-          detail: "Upload the report when it is ready",
-          state: order.stage === "completed" ? "done" : "current",
+          detail: order.result ? "" : "Upload the report when it is ready",
+          state: order.result ? "done" : "current",
         },
         {
           title: "Result uploaded",
@@ -71,6 +71,15 @@ function stepsFor(order: ScanOrder): Step[] {
             : notUploaded,
           state: order.result ? "done" : "upcoming",
         },
+        ...(order.review === "waiting"
+          ? [
+              {
+                title: "Waiting for the doctor’s approval",
+                detail: "The scan is completed once they approve the report",
+                state: "current" as const,
+              },
+            ]
+          : []),
       ];
   }
 }
@@ -93,7 +102,7 @@ export function ScanOrderProgress({ order, className }: { order: ScanOrder; clas
           </h2>
           <p className="type-body-sm-regular text-fg-caption">Where this test is now.</p>
         </div>
-        <ScanStageTag stage={order.stage} />
+        <ScanStageTag order={order} />
       </header>
 
       <ol className="flex flex-col">
@@ -181,8 +190,14 @@ function StepMarker({ state, tone }: { state: StepState; tone: "warning" | "info
   );
 }
 
-/** Why the order was turned down, in red under its progress. */
-export function RejectionReason({ reason }: { reason: string }) {
+/** Why the order was turned down, or its report sent back, in red under its progress. */
+export function RejectionReason({
+  title = "Reason for rejection",
+  reason,
+}: {
+  title?: string;
+  reason: string;
+}) {
   return (
     <section
       aria-labelledby="rejection-reason"
@@ -195,7 +210,7 @@ export function RejectionReason({ reason }: { reason: string }) {
         >
           <AlertMarkIcon className="size-3.5" />
         </span>
-        Reason for rejection
+        {title}
       </h2>
       <p className="type-body-sm-regular text-error-700">{reason}</p>
     </section>

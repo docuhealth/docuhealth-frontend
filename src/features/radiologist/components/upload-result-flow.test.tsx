@@ -9,7 +9,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const yesterdayText = `${pad(yesterday.getDate())}/${pad(yesterday.getMonth() + 1)}/${yesterday.getFullYear()}`;
 
 describe("UploadResultFlow", () => {
-  it("takes the report in three steps, confirms, then shows the completed order", async () => {
+  it("takes the report in three steps, confirms, then waits for the doctor", async () => {
     // An in-progress order (21–24 in the mock) no other test uses.
     const { user } = renderWithRouter(<ScanOrderDetails orderId="scan-order-23" />);
     await user.click(await screen.findByRole("button", { name: "Upload test result" }));
@@ -63,7 +63,10 @@ describe("UploadResultFlow", () => {
     const done = await screen.findByRole("dialog", { name: "Result uploaded!" });
     await user.click(within(done).getByRole("button", { name: "Done" }));
 
-    // The page now shows the order as completed, with what was written.
+    // The page shows what was written, waiting for the doctor: it can't be uploaded again.
+    expect(await screen.findByText(/Waiting for the doctor’s approval/)).toBeInTheDocument();
+    expect(screen.getAllByText("Awaiting doctor")).not.toHaveLength(0);
+    expect(screen.queryByRole("button", { name: "Upload test result" })).not.toBeInTheDocument();
     const impression = await screen.findByRole("region", { name: "Impression" });
     expect(impression).toHaveTextContent("A normal pelvic scan.");
     expect(screen.getByText("No free fluid.")).toBeInTheDocument();

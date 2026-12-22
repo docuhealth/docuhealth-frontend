@@ -35,13 +35,13 @@ import { RejectOrderFlow } from "@/features/radiologist/components/reject-order-
 import { ReportExportButtons } from "@/features/radiologist/components/report-export-buttons";
 import { UploadResultFlow } from "@/features/radiologist/components/upload-result-flow";
 import { maskedHin } from "@/features/radiologist/lib/names";
-import { stageStatusLabels, stageTones } from "@/features/radiologist/lib/stage";
+import { orderStatus } from "@/features/radiologist/lib/stage";
 import { ageOn, formatDateCommaTime, formatDay, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /**
- * One scan order: who it's for, what was asked, and where it stands. A pending or in-progress
- * order shows its details and progress; a completed one, its report.
+ * One scan order: who it's for, what was asked, and where it stands. It shows its details and
+ * progress until it's completed, and its report once that's in.
  */
 export function ScanOrderDetails({ orderId }: { orderId: string }) {
   const { data: order, refetch } = useSuspenseQuery(scanOrderQuery(orderId));
@@ -62,14 +62,19 @@ export function ScanOrderDetails({ orderId }: { orderId: string }) {
 
       <SummaryCards order={order} />
 
-      {order.stage === "completed" && order.result ? (
-        <ScanOrderResult result={order.result} onRetry={() => void refetch()} />
-      ) : (
+      {order.result && <ScanOrderResult result={order.result} onRetry={() => void refetch()} />}
+      {!(order.stage === "completed" && order.result) && (
         <div className="grid gap-6 xl:grid-cols-2">
           <ScanInformation order={order} onEditImaging={() => setDialog("imaging")} />
           <div className="flex min-w-0 flex-col gap-6">
             <ScanOrderProgress order={order} className="flex-1" />
             {order.rejection && <RejectionReason reason={order.rejection.reason} />}
+            {order.review === "sent_back" && (
+              <RejectionReason
+                title="The doctor sent the report back"
+                reason={`${order.sentBackReason ?? "No reason was given."} Upload a corrected report.`}
+              />
+            )}
           </div>
         </div>
       )}
@@ -166,6 +171,8 @@ function StageButtons({ order, onOpen }: { order: ScanOrder; onOpen: (dialog: Di
         </>
       );
     case "in_progress":
+      // The report is with the doctor: there's nothing to do until they answer.
+      if (order.review === "waiting") return null;
       return (
         <>
           <Button variant="outline" className={outlineButton} onClick={() => onOpen("imaging")}>
@@ -230,11 +237,16 @@ const statusText = {
 /** The four headline facts: status, what was ordered, and two dates or people by stage. */
 function SummaryCards({ order }: { order: ScanOrder }) {
   const requested = new Date(order.requestedAt);
-  const tone = stageTones[order.stage];
+  const { label, tone } = orderStatus(order);
 
   const statusNote = {
     pending: "Waiting for you to accept",
-    in_progress: "Sample collected, awaiting result",
+    in_progress:
+      order.review === "waiting" && order.result
+        ? `Report uploaded ${formatDateCommaTime(new Date(order.result.uploadedAt))}`
+        : order.review === "sent_back"
+          ? "Upload a corrected report"
+          : "Upload the report when it’s ready",
     completed: order.result
       ? `Result uploaded ${formatDateCommaTime(new Date(order.result.uploadedAt))}`
       : "Result uploaded",
@@ -253,7 +265,7 @@ function SummaryCards({ order }: { order: ScanOrder }) {
         value={
           <span className={cn("flex items-center gap-2", statusText[tone])}>
             <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-current" />
-            {stageStatusLabels[order.stage]}
+            {label}
           </span>
         }
         note={statusNote}

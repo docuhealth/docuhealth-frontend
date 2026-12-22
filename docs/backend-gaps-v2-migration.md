@@ -821,18 +821,16 @@ All four are wired in the app. Open questions:
    asks the list itself for each tab's count, five small requests. Counts of orders per status
    filter would replace them.
 
-5. **Uploading a scan report crashes (urgent, 22 Dec).** `POST /api/radiology/results` on staging
-   answers `500 {"detail": "A server error occurred."}`, so no radiologist can finish a scan and
-   the doctor's Radiology results stay empty. The list error in item 2 is gone, so the crash is
-   after those fields are read. The web sends a multipart form: `order_item`, `reporter_name`,
-   `reporter_specialty`, `reported_at` (ISO, UTC), `clinical_indication`, `findings`, `impression`,
-   `recommendation` (each a JSON list), `extra_comment` when there is one, and one `attachments`
-   part per file.
-   - Please find the traceback in the server log. We can't see the cause from the web; saving the
-     attachments or sending the notice are the places to look first.
+5. **Uploading a scan report with a file crashes (urgent, 22 Dec).** `POST /api/radiology/results` on
+   staging answers `500 {"detail": "A server error occurred."}` when the form has a file. The same
+   upload **without** attachments answers 201 (result `yHcjDbn`), so the crash is in handling
+   `attachments`. The web sends one `attachments` part per file, beside `order_item`,
+   `reporter_name`, `reporter_specialty`, `reported_at`, `clinical_indication`, `findings`,
+   `impression`, `recommendation` (each a JSON list) and `extra_comment`.
+   - Please find the traceback in the server log; saving to the private file storage is the first
+     place to look.
    - Please also check that a failed upload doesn't leave a half-saved report on the scan.
-   - To check: upload a report with one image. It should answer 201, and the scan should show under
-     `GET /api/radiology/orders/items?status=completed&patient=<hin>`.
+   - To check: upload a report with one image. It should answer 201 with the file in `attachments`.
 
 6. **Subscribing crashes for a patient (urgent, 22 Dec).** `POST /api/payments/subscribe` from the
    patient site on staging answers `500 Internal Server Error`, so nobody can start a plan there.
@@ -842,3 +840,11 @@ All four are wired in the app. Open questions:
    - A refusal by Paystack should come back as a 4xx or 502 with a message we can show, not a 500.
    - To check: subscribe as a patient with a verified email. It should answer 201 with an
      `authorization_url`.
+
+7. **A scan's status after its report is uploaded (please confirm and document).** After a 201 with
+   `status: "pending"`, the scan itself stays `image_collected` until the doctor approves the
+   report, then becomes `completed`. We read that as intended (the docs say a doctor's order waits
+   for approval), and the web now shows "Awaiting doctor". The upload endpoint doesn't say so.
+   - Please say in the docs that the scan's status doesn't change on upload.
+   - Useful to have: a count of scans whose report is waiting for a doctor. The counts put them
+     with scans still to be reported.
