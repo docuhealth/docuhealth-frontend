@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import {
   FormDialog,
@@ -8,6 +8,7 @@ import {
   FormDialogHeader,
 } from "@/components/dashboard/form-dialog";
 import { RequiredMark } from "@/components/required-mark";
+import { StateField } from "@/components/state-field";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -53,6 +54,7 @@ export function LabDetailsDialog({
     },
   });
   const { errors } = form.formState;
+  const country = useWatch({ control: form.control, name: "country" });
 
   function onSubmit(values: LabDetailsValues) {
     update.mutate(values, {
@@ -83,26 +85,36 @@ export function LabDetailsDialog({
         />
         <FormDialogBody>
           <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
-            {fields.map(([name, label, placeholder, required]) => (
-              <Field
-                key={name}
-                data-invalid={!!errors[name]}
-                className={name === "name" || name === "street" ? "sm:col-span-2" : undefined}
-              >
-                <FieldLabel htmlFor={`lab-${name}`} className="gap-1">
-                  {label} {required && <RequiredMark />}
-                </FieldLabel>
-                <Input
-                  id={`lab-${name}`}
-                  type={name === "phone" ? "tel" : name === "email" ? "email" : "text"}
-                  placeholder={placeholder}
-                  aria-invalid={!!errors[name]}
-                  className="bg-card"
-                  {...form.register(name)}
+            {fields.map(([name, label, placeholder, required]) =>
+              name === "state" ? (
+                <StateField
+                  key={name}
+                  control={form.control}
+                  name={name}
+                  country={country}
+                  id="lab-state"
                 />
-                <FieldError errors={[errors[name]]} />
-              </Field>
-            ))}
+              ) : (
+                <Field
+                  key={name}
+                  data-invalid={!!errors[name]}
+                  className={name === "name" || name === "street" ? "sm:col-span-2" : undefined}
+                >
+                  <FieldLabel htmlFor={`lab-${name}`} className="gap-1">
+                    {label} {required && <RequiredMark />}
+                  </FieldLabel>
+                  <Input
+                    id={`lab-${name}`}
+                    type={name === "phone" ? "tel" : name === "email" ? "email" : "text"}
+                    placeholder={placeholder}
+                    aria-invalid={!!errors[name]}
+                    className="bg-card"
+                    {...form.register(name)}
+                  />
+                  <FieldError errors={[errors[name]]} />
+                </Field>
+              ),
+            )}
           </div>
         </FormDialogBody>
         <FormDialogFooter>

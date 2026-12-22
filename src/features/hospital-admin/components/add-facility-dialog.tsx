@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { RequiredMark } from "@/components/required-mark";
+import { StateField } from "@/components/state-field";
 import { SuccessDialog } from "@/components/success-dialog";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -31,13 +32,11 @@ import {
   addFacilitySchema,
 } from "@/features/hospital-admin/lib/schemas";
 import { getErrorMessage } from "@/lib/api";
-import { getLgasForState, NIGERIA_STATES } from "@/lib/locations";
+import { getLgasForState } from "@/lib/locations";
 import { DraftNotice } from "@/components/draft-notice";
 import { useFormDraft } from "@/hooks/use-form-draft";
 
 type AddedFacility = { facility: string; admin: string };
-
-const stateItems = Object.fromEntries(NIGERIA_STATES.map((state) => [state, state]));
 
 /**
  * "Add Facilities" modal: pick a facility, give its name and address, and the admin who will
@@ -183,43 +182,11 @@ function AddFacilityForm({ onAdded }: { onAdded: (facility: AddedFacility) => vo
         </Field>
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <Controller
-            name="state"
+          <StateField
             control={form.control}
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="facilityState" className="gap-1">
-                  State <RequiredMark />
-                </FieldLabel>
-                <Select
-                  name={field.name}
-                  items={stateItems}
-                  value={field.value || null}
-                  onValueChange={(value) => {
-                    field.onChange(value ?? "");
-                    form.setValue("city", "");
-                  }}
-                >
-                  <SelectTrigger
-                    id="facilityState"
-                    aria-required
-                    aria-invalid={fieldState.invalid}
-                    onBlur={field.onBlur}
-                    className="w-full bg-card"
-                  >
-                    <SelectValue placeholder="Select state" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {NIGERIA_STATES.map((name) => (
-                      <SelectItem key={name} value={name}>
-                        {name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError errors={[fieldState.error]} />
-              </Field>
-            )}
+            name="state"
+            id="facilityState"
+            onPick={() => form.setValue("city", "")}
           />
 
           <Controller

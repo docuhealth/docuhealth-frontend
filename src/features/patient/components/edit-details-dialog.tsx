@@ -4,6 +4,7 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { FormDialog, FormDialogBody, FormDialogHeader } from "@/components/dashboard/form-dialog";
 import { RequiredMark } from "@/components/required-mark";
+import { StateField } from "@/components/state-field";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -27,9 +28,6 @@ import {
   maskedNin,
 } from "@/features/patient/lib/settings";
 import { fieldErrorMessage, getErrorMessage } from "@/lib/api";
-import { NIGERIA_STATES } from "@/lib/locations";
-
-const stateItems = Object.fromEntries(NIGERIA_STATES.map((state) => [state, state]));
 
 /** The form's fields, by the API field a 400 names. */
 const apiFields = {
@@ -87,7 +85,7 @@ export function EditDetailsDialog({
   );
 
   const select = (
-    field: "gender" | "state",
+    field: "gender",
     label: string,
     items: Record<string, string>,
     placeholder: string,
@@ -199,7 +197,7 @@ export function EditDetailsDialog({
           {text("street", "Street address", "street-address")}
           <div className="grid gap-5 sm:grid-cols-2">
             {text("city", "City / town", "address-level2")}
-            {select("state", "State", stateItems, "Select state")}
+            <StateField control={form.control} name="state" id="details-state" />
           </div>
           <h3 className="type-heading-sm text-fg-heading">In an emergency</h3>
           <div className="grid gap-5 sm:grid-cols-2">

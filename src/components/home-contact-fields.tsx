@@ -1,13 +1,16 @@
+import type { ReactNode } from "react";
 import type { FieldError as FormFieldError, UseFormRegisterReturn } from "react-hook-form";
 import { RequiredMark } from "@/components/required-mark";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { HomeContactField } from "@/lib/home-contact";
 
-const labels: Record<HomeContactField, { label: string; placeholder: string; type?: string }> = {
+/** The state is a `StateField`, which needs the form's control. */
+type TextField = Exclude<HomeContactField, "state">;
+
+const labels: Record<TextField, { label: string; placeholder: string; type?: string }> = {
   street: { label: "Street address", placeholder: "12 Allen Avenue" },
   city: { label: "City or town", placeholder: "Ikeja" },
-  state: { label: "State", placeholder: "Lagos" },
   country: { label: "Country", placeholder: "Nigeria" },
   emergencyName: { label: "Emergency contact’s name", placeholder: "Full name" },
   emergencyPhone: { label: "Emergency contact’s phone", placeholder: "0803 123 4567", type: "tel" },
@@ -20,12 +23,15 @@ const labels: Record<HomeContactField, { label: string; placeholder: string; typ
  */
 export function HomeContactFields({
   fields,
+  state,
   idPrefix = "",
 }: {
-  fields: Record<HomeContactField, { input: UseFormRegisterReturn; error?: FormFieldError }>;
+  fields: Record<TextField, { input: UseFormRegisterReturn; error?: FormFieldError }>;
+  /** The form's `StateField`: a list in Nigeria, typed elsewhere. */
+  state: ReactNode;
   idPrefix?: string;
 }) {
-  const field = (name: HomeContactField) => {
+  const field = (name: TextField) => {
     const { input, error } = fields[name];
     const id = `${idPrefix}${name}`;
     return (
@@ -52,7 +58,7 @@ export function HomeContactFields({
       {field("street")}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         {field("city")}
-        {field("state")}
+        {state}
       </div>
       {field("country")}
       <p className="type-body-sm-medium text-fg-heading">In an emergency</p>

@@ -146,7 +146,8 @@ describe("Patient sign-up", () => {
   async function fillHome(user: User) {
     await fill(user, await screen.findByLabelText(/Street address/), "12 Allen Avenue");
     await fill(user, screen.getByLabelText(/City or town/), "Ikeja");
-    await fill(user, screen.getByLabelText(/^State/), "Lagos");
+    await user.click(screen.getByRole("combobox", { name: /^State/ }));
+    await pickOption("Lagos");
     await fill(user, screen.getByLabelText(/Emergency contact’s name/), "Chidi Okonkwo");
     await fill(user, screen.getByLabelText(/Emergency contact’s phone/), "+44 20 7946 0958");
     await user.click(screen.getByRole("button", { name: "Continue" }));

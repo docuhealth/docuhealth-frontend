@@ -1,7 +1,8 @@
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { HomeContactFields } from "@/components/home-contact-fields";
+import { StateField } from "@/components/state-field";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { AuthHeader, LoginPrompt } from "@/features/auth/components/auth-header";
@@ -27,6 +28,7 @@ export function HomeContactForm({
     defaultValues: defaultValues ?? devPrefill?.homeContact ?? emptyHomeContact,
   });
   const { errors } = form.formState;
+  const country = useWatch({ control: form.control, name: "country" });
   const field = (name: keyof HomeContactValues) => ({
     input: form.register(name),
     error: errors[name],
@@ -45,11 +47,11 @@ export function HomeContactForm({
             fields={{
               street: field("street"),
               city: field("city"),
-              state: field("state"),
               country: field("country"),
               emergencyName: field("emergencyName"),
               emergencyPhone: field("emergencyPhone"),
             }}
+            state={<StateField control={form.control} name="state" country={country} id="state" />}
           />
           <Button type="submit" className="mt-3 h-12 w-full">
             Continue

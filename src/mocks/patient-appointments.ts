@@ -206,9 +206,10 @@ export const patientAppointmentHandlers = [
       },
     });
     details.push(detail(sqid, hospital.sqid, { reason: body.type ?? null }));
-    // As the API does: no sqid or status.
     return HttpResponse.json(
       {
+        sqid,
+        status: "pending",
         staff_info: {
           sqid: staff.sqid,
           firstname: staff.firstname,

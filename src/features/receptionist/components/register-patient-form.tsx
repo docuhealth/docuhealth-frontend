@@ -56,6 +56,7 @@ import { NIGERIAN_MOBILE_PLACEHOLDER } from "@/lib/phone";
 import { DraftNotice } from "@/components/draft-notice";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import { HomeContactFields } from "@/components/home-contact-fields";
+import { StateField } from "@/components/state-field";
 import {
   emptyHomeContact,
   type HomeContactField,
@@ -178,6 +179,7 @@ export function RegisterPatientForm({
   });
   const email = useWatch({ control: form.control, name: "email" });
   const phone = useWatch({ control: form.control, name: "phone" });
+  const country = useWatch({ control: form.control, name: "country" });
   const verifyBy = useWatch({ control: form.control, name: "verifyBy" });
   const channel = channels[verifyBy];
   // Where the code goes until the API says (masked).
@@ -598,7 +600,6 @@ export function RegisterPatientForm({
             fields={{
               street: { input: form.register("street"), error: errors.street },
               city: { input: form.register("city"), error: errors.city },
-              state: { input: form.register("state"), error: errors.state },
               country: { input: form.register("country"), error: errors.country },
               emergencyName: { input: form.register("emergencyName"), error: errors.emergencyName },
               emergencyPhone: {
@@ -606,6 +607,14 @@ export function RegisterPatientForm({
                 error: errors.emergencyPhone,
               },
             }}
+            state={
+              <StateField
+                control={form.control}
+                name="state"
+                country={country}
+                id="patient-state"
+              />
+            }
           />
           <Field data-invalid={!!errors.nin}>
             <div className="flex items-center justify-between">

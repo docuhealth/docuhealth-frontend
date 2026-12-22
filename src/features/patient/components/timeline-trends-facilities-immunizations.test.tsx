@@ -111,7 +111,7 @@ describe("Timeline", () => {
       expect.stringContaining("/patient/notifications/open?type=soap_note&id=soap-note-7"),
     );
     expect(note).toHaveTextContent("High blood pressure");
-    const results = screen.getAllByRole("link", { name: /Lab result/ });
+    const results = screen.getAllByRole("link", { name: /Full Blood Count|Lipid Profile/ });
     expect(results[0]).toHaveAttribute(
       "href",
       expect.stringContaining("type=lab_result&id=lab-item-7-"),
@@ -138,12 +138,16 @@ describe("Timeline", () => {
     // The filters go to the API.
     await user.click(screen.getByRole("button", { name: "Imaging" }));
     expect(
-      await screen.findAllByRole("link", { name: /Scan report.*no acute findings/ }),
+      await screen.findAllByRole("link", {
+        name: /(X-ray|ultrasound|Echocardiogram).*no acute findings/,
+      }),
     ).toHaveLength(3);
-    expect(screen.queryByRole("link", { name: /Lab result/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Full Blood Count/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Filter by facility" }));
     await user.click(screen.getByRole("button", { name: "LUTH" }));
-    expect(await screen.findAllByRole("link", { name: /Scan report.*LUTH/ })).toHaveLength(1);
+    expect(await screen.findAllByRole("link", { name: /Abdominal ultrasound.*LUTH/ })).toHaveLength(
+      1,
+    );
   });
 
   it("says when there's nothing to show", async () => {

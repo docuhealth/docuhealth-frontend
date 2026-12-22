@@ -42,8 +42,7 @@ const person = z
 /**
  * The record itself, in the patient read of its type (`VitalSignsRead`, `SOAPNoteRead`,
  * `DrugRecordRead`, `LabTestResultRead`, `ScanResultRead`, `DoctorDischargeFormRead`). Only what
- * a row's lines need is read. TODO(api): a lab result and a scan result don't name the test or
- * scan; the read `open_as` names does.
+ * a row's lines need is read.
  */
 const recordData = z
   .looseObject({
@@ -58,7 +57,8 @@ const recordData = z
     // A SOAP note or discharge form.
     chief_complaint: optionalText.catch(null),
     primary_diagnosis: optionalText.catch(null),
-    // A lab result.
+    // A lab result. The test is null when the result has no order.
+    test_info: z.object({ name: text }).nullish().catch(null),
     interpretation: optionalText.catch(null),
     parameters_info: z
       .array(
@@ -68,7 +68,8 @@ const recordData = z
         }),
       )
       .catch([]),
-    // A scan result.
+    // A scan result. The scan is null when it has no order.
+    scan_info: z.object({ name: text }).nullish().catch(null),
     impression: optionalText.catch(null),
     // Who made it.
     staff_info: person,
@@ -115,6 +116,8 @@ const recordRowSchema = z
       drug: [record?.name, record?.strength].filter(Boolean).join(" ") || null,
       complaint: record?.chief_complaint ?? null,
       diagnosis: record?.primary_diagnosis ?? null,
+      /** What was tested or scanned: "Full blood count". */
+      ordered: record?.test_info?.name || record?.scan_info?.name || null,
       /** A lab result's first value: "Haemoglobin 11.2 g/dL". */
       value: value
         ? [value.parameter_info!.name, value.value, value.parameter_info!.unit]

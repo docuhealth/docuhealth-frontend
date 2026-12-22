@@ -203,7 +203,8 @@ describe("RegisterPatientDialog", () => {
     await screen.findByRole("dialog", { name: "Address & account details" });
     await fill(user, /Street address/, "12 Allen Avenue");
     await fill(user, /City or town/, "Ikeja");
-    await fill(user, /^State/, "Lagos");
+    await user.click(screen.getByRole("combobox", { name: /^State/ }));
+    await pickOption("Lagos");
     await fill(user, /Emergency contact’s name/, "Tunde Obi");
     await fill(user, /Emergency contact’s phone/, "0802 345 6789");
     await fill(user, /^NIN/, "11111111111");

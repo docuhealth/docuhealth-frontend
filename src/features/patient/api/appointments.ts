@@ -131,8 +131,9 @@ export const bookableStaffQuery = (facilityId: string) =>
     staleTime: 5 * 60_000,
   });
 
-/** `BookAppointmentRead`: what was booked. It has no sqid or status (a new one is `pending`). */
+/** `BookAppointmentRead`: what was booked; a new one is `pending`. */
 const bookingSchema = z.object({
+  sqid: z.string(),
   scheduled_time: z.string(),
   type: optionalText,
   note: optionalText,
@@ -151,8 +152,8 @@ export type BookingRequest = {
   at: string;
 };
 
-/** The booking, and its id once the patient's appointments have been read again. */
-export type Booked = { at: string; facilityId: string; id: string | null };
+/** The booking and its id. */
+export type Booked = { at: string; facilityId: string; id: string };
 
 /** After any change: the patient's appointments and their extras both move. */
 function useRefresh() {
@@ -164,15 +165,11 @@ function useRefresh() {
     ]);
 }
 
-const sameTime = (a: string, b: string) => new Date(a).getTime() === new Date(b).getTime();
-
 /**
  * Book an appointment (`POST /request`) with someone from the facility's staff list; it starts
- * `pending` until the facility confirms it. The reply has no sqid, so the appointments are read
- * again to find it.
+ * `pending` until the facility confirms it.
  */
 export function useBookAppointment() {
-  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (booking: BookingRequest): Promise<Booked> => {
       if (!booking.staffId) throw new Error("Choose who you’d like to see.");
@@ -188,12 +185,7 @@ export function useBookAppointment() {
           note: booking.note || undefined,
         },
       });
-      const { items } = await queryClient.fetchQuery({ ...appointmentsQuery(), staleTime: 0 });
-      const found = items.find(
-        (each) =>
-          sameTime(each.at, booked.scheduled_time) && each.facilityId === booking.facilityId,
-      );
-      return { at: booked.scheduled_time, facilityId: booking.facilityId, id: found?.id ?? null };
+      return { at: booked.scheduled_time, facilityId: booking.facilityId, id: booked.sqid };
     },
     onSuccess: useRefresh(),
   });

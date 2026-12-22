@@ -18,7 +18,7 @@
     "Umuahia North",
     "Umuahia South"
   ],
-  "Federal Capital Territory": ["Abaji", "Bwari", "Gwagwalada", "Kuje", "Kwali", "Municipal"],
+  "FCT": ["Abaji", "Bwari", "Gwagwalada", "Kuje", "Kwali", "Municipal"],
   "Adamawa": [
     "Demsa",
     "Fufore",
@@ -567,7 +567,7 @@
     "Shomolu",
     "Surulere"
   ],
-  "Nassarawa": [
+  "Nasarawa": [
     "Akwanga",
     "Awe",
     "Doma",

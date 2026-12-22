@@ -3,6 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { FileDropzone } from "@/components/file-dropzone";
 import { RequiredMark } from "@/components/required-mark";
+import { StateField } from "@/components/state-field";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -21,7 +22,7 @@ import {
   type FacilityDocumentsValues,
   MAX_DOCUMENTS,
 } from "@/features/auth/lib/schemas";
-import { DEFAULT_COUNTRY, getLgasForState, NIGERIA_STATES } from "@/lib/locations";
+import { DEFAULT_COUNTRY, getLgasForState } from "@/lib/locations";
 
 const documentKinds = [
   { title: "CAC certificate", description: "Certificate of incorporation" },
@@ -38,8 +39,6 @@ const checks = [
 ];
 
 const countryItems = { [DEFAULT_COUNTRY]: DEFAULT_COUNTRY };
-const stateItems = Object.fromEntries(NIGERIA_STATES.map((s) => [s, s]));
-
 /** Final step of facility verification: the facility provides its address and uploads its licensing documents. */
 export function FacilityDocumentsForm({
   step,
@@ -117,43 +116,11 @@ export function FacilityDocumentsForm({
               )}
             />
 
-            <Controller
-              name="state"
+            <StateField
               control={form.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="state" className="gap-1">
-                    State <RequiredMark />
-                  </FieldLabel>
-                  <Select
-                    name={field.name}
-                    items={stateItems}
-                    value={field.value || null}
-                    onValueChange={(value) => {
-                      field.onChange(value);
-                      form.setValue("city", "");
-                    }}
-                    required
-                  >
-                    <SelectTrigger
-                      id="state"
-                      aria-invalid={fieldState.invalid}
-                      onBlur={field.onBlur}
-                      className="w-full bg-card"
-                    >
-                      <SelectValue placeholder="Select state" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {NIGERIA_STATES.map((stateName) => (
-                        <SelectItem key={stateName} value={stateName}>
-                          {stateName}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FieldError errors={[fieldState.error]} />
-                </Field>
-              )}
+              name="state"
+              id="state"
+              onPick={() => form.setValue("city", "")}
             />
           </div>
 

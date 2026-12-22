@@ -125,8 +125,7 @@ export function recordEntry(row: RecordRow, now = new Date()): TimelineEntry | n
       return {
         ...base,
         kind: "result",
-        // TODO(api): the record doesn't name the test; its read does.
-        title: "Lab result",
+        title: row.ordered ?? "Lab result",
         detail: row.value ?? row.interpretation ?? "Result ready · tap to view",
         isNew: isRecent(row.at, now),
         to: base.to ?? "/patient/health/results",
@@ -135,8 +134,7 @@ export function recordEntry(row: RecordRow, now = new Date()): TimelineEntry | n
       return {
         ...base,
         kind: "imaging",
-        // TODO(api): the record doesn't name the scan; its read does.
-        title: "Scan report",
+        title: row.ordered ?? "Scan report",
         detail: row.impression
           ? `Impression: ${sentence(row.impression)}`
           : "Report ready · tap to view",

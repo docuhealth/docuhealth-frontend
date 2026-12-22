@@ -538,6 +538,7 @@ const recordsOf = (visit: (typeof summaries)[number]) => {
             hospital,
             {
               item: item.sqid,
+              test_info: { ...item.test_info, category: null },
               interpretation: null,
               comments: null,
               parameters_info: [],
@@ -556,7 +557,11 @@ const recordsOf = (visit: (typeof summaries)[number]) => {
             "scan_result",
             at,
             hospital,
-            { impression: "No acute findings.", status: "approved" },
+            {
+              scan_info: { sqid: item.scan_info.sqid, name: item.scan_info.name },
+              impression: "No acute findings.",
+              status: "approved",
+            },
             { type: "scan_result", id: item.sqid },
           ),
         ),

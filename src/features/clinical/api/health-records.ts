@@ -56,7 +56,7 @@ export const healthRecordsQuery = <K extends HealthRecordKind>(
     queryFn: () =>
       request(paginated(schemas[kind] as unknown as z.ZodType<RecordOf[K]>), {
         url: path(hin, kind),
-        params: { ...visitParams(visit), page: 1, size: 50 },
+        params: { ...visitParams(visit), page: 1, size: 100 },
       }),
     select: (page) => page.items,
   });
