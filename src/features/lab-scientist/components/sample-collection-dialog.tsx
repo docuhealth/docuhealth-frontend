@@ -18,17 +18,15 @@ import { useLogSampleCollection } from "@/features/lab-scientist/api/mutations";
 import type { TestOrder } from "@/features/lab-scientist/api/schemas";
 import { devPrefill } from "@/features/lab-scientist/lib/dev-prefill";
 import {
-  clockOf,
   type SampleCollectionValues,
   sampleCollectionSchema,
 } from "@/features/lab-scientist/lib/schemas";
 import { testNames } from "@/features/lab-scientist/lib/stage";
 import { getErrorMessage } from "@/lib/api";
-import { toIsoDate } from "@/lib/date-input";
 
 /**
- * "Sample Collection Info": when an accepted order's sample was taken. If one is already logged
- * it opens as "Edit Sample Collection Info", on that time.
+ * "Sample Collection Info": when an accepted order's sample was taken. Once it's logged the API
+ * won't change it, so this only ever logs a new one.
  */
 export function SampleCollectionDialog({
   order,
@@ -51,23 +49,17 @@ function SampleCollectionForm({ order, onSaved }: { order: TestOrder; onSaved: (
   const logSample = useLogSampleCollection(order);
   const [requestedAt] = useState(() => new Date(order.requestedAt));
   const [schema] = useState(() => sampleCollectionSchema(requestedAt));
-  // Read once on mount: saving updates the order, which mustn't flip this mid-save.
-  const [logged] = useState(() =>
-    order.sampleCollectedAt ? new Date(order.sampleCollectedAt) : null,
-  );
 
   const form = useForm<SampleCollectionValues>({
     resolver: zodResolver(schema),
-    defaultValues: logged
-      ? { date: toIsoDate(logged), time: clockOf(logged) }
-      : (devPrefill?.sampleCollection ?? { date: "", time: "" }),
+    defaultValues: devPrefill?.sampleCollection ?? { date: "", time: "" },
   });
 
   function onSubmit(values: SampleCollectionValues) {
     logSample.mutate(values, {
       onSuccess: () => {
         onSaved();
-        toast.success(logged ? "Sample collection updated." : "Sample collection logged.");
+        toast.success("Sample collection logged.");
       },
       onError: (error) => toast.error(getErrorMessage(error)),
     });
@@ -79,10 +71,7 @@ function SampleCollectionForm({ order, onSaved }: { order: TestOrder; onSaved: (
       noValidate
       className="flex min-h-0 flex-1 flex-col"
     >
-      <FormDialogHeader
-        title={logged ? "Edit Sample Collection Info" : "Sample Collection Info"}
-        description="Kindly fill up to proceed!"
-      />
+      <FormDialogHeader title="Sample Collection Info" description="Kindly fill up to proceed!" />
 
       <FormDialogBody>
         <section
@@ -103,7 +92,7 @@ function SampleCollectionForm({ order, onSaved }: { order: TestOrder; onSaved: (
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor="sampleDate" className="gap-1">
-                  {logged ? "New sample collection date" : "Sample collection date"}{" "}
+                  Sample collection date
                   <RequiredMark />
                 </FieldLabel>
                 <DateInput
@@ -126,7 +115,7 @@ function SampleCollectionForm({ order, onSaved }: { order: TestOrder; onSaved: (
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor="sampleTime" className="gap-1">
-                  {logged ? "New sample collection time" : "Sample collection time"}{" "}
+                  Sample collection time
                   <RequiredMark />
                 </FieldLabel>
                 <TimeInput
@@ -147,7 +136,7 @@ function SampleCollectionForm({ order, onSaved }: { order: TestOrder; onSaved: (
 
       <FormDialogFooter>
         <Button type="submit" loading={logSample.isPending} className="h-11 px-5 type-heading-sm">
-          {logged ? "Update entry" : "Submit entry"}
+          Submit entry
           <CaretRightIcon data-icon="inline-end" />
         </Button>
       </FormDialogFooter>

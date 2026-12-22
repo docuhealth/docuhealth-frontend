@@ -48,8 +48,8 @@ export function ApproveResultsDialog({
       }
     >
       <DialogDescription className="type-body-regular text-fg-body">
-        Approve {order.patient.name}’s {testList(order)} results? {order.requestedBy} will be able
-        to see them.
+        Approve {order.patient.name}’s {testList(order)} results? They go to {order.requestedBy} to
+        approve before the patient sees them.
       </DialogDescription>
     </ConfirmDialog>
   );

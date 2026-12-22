@@ -100,7 +100,7 @@ type Result = {
   values: Record<string, string>;
   interpretation: string;
   clinical_correlation: string;
-  status: "pending" | "accepted" | "rejected";
+  status: "pending" | "lab_admin_approved" | "lab_admin_rejected" | "accepted" | "rejected";
 };
 
 type Item = {
@@ -627,7 +627,7 @@ export const labScientistHandlers = [
     const item = reviewable(params.item);
     if (!item) return reviewRefused();
     item.status = "result_accepted_by_lab_admin";
-    if (item.result) item.result.status = "accepted";
+    if (item.result) item.result.status = "lab_admin_approved";
     return new HttpResponse(null, { status: 200 });
   }),
   http.patch(
@@ -642,8 +642,10 @@ export const labScientistHandlers = [
           { status: 400 },
         );
       }
-      // As the API does: the test goes back to in progress, for a new sample and result.
-      Object.assign(item, { status: "in_progress", specimen_collected_at: null, result: null });
+      // As the API does: the test goes back to in progress, for a new sample and result, keeping
+      // the old sample time, the refused result and the reason.
+      Object.assign(item, { status: "in_progress", rejection_reason });
+      if (item.result) item.result.status = "lab_admin_rejected";
       return HttpResponse.json({ rejection_reason });
     },
   ),

@@ -1,6 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { labKeys, labProfileQuery } from "@/features/lab-scientist/api/queries";
-import { anyResponseSchema, type TestOrder } from "@/features/lab-scientist/api/schemas";
+import {
+  anyResponseSchema,
+  type LabTest,
+  type TestOrder,
+} from "@/features/lab-scientist/api/schemas";
 import {
   type BookTestValues,
   type LabDetailsValues,
@@ -10,6 +14,7 @@ import {
   turnaroundText,
   type UploadResultValues,
 } from "@/features/lab-scientist/lib/schemas";
+import { testsToUpload, valueKey } from "@/features/lab-scientist/lib/stage";
 import { request } from "@/lib/api";
 
 // The API acts on each test of an order (its items), so every order-level action here sends one
@@ -22,7 +27,10 @@ const itemUrl = (order: TestOrder, itemId: string) =>
 const itemsAt = (order: TestOrder, status?: string) =>
   order.items.filter((item) => (status ? item.status === status : item.status !== "rejected"));
 
-/** Refetch the order and the lists and counts it may have moved between. */
+/**
+ * Refetch the order and the lists and counts it may have moved between. Run after a failure too:
+ * with a request per test, some may have gone through, and those can't be sent again.
+ */
 function useOrderChanged(orderId: string) {
   const queryClient = useQueryClient();
   return async () => {
@@ -40,7 +48,7 @@ export function useAcceptTestOrder(order: TestOrder) {
           request(anyResponseSchema, { method: "PATCH", url: `${itemUrl(order, item.id)}/accept` }),
         ),
       ),
-    onSuccess: useOrderChanged(order.id),
+    onSettled: useOrderChanged(order.id),
   });
 }
 
@@ -57,7 +65,7 @@ export function useRejectTestOrder(order: TestOrder) {
           }),
         ),
       ),
-    onSuccess: useOrderChanged(order.id),
+    onSettled: useOrderChanged(order.id),
   });
 }
 
@@ -83,28 +91,30 @@ export function useLogSampleCollection(order: TestOrder) {
   return useMutation({
     mutationFn: ({ date, time }: SampleCollectionValues) =>
       logCollection(order, new Date(`${date}T${time}`).toISOString()),
-    onSuccess: useOrderChanged(order.id),
+    onSettled: useOrderChanged(order.id),
   });
 }
 
 /**
- * Upload the order's results: the collection time (for tests that don't have it yet), then each
- * test's values (sent against its
- * parameters, as text) with the interpretation and clinical correlation. Each result then waits
- * for the lab admin's approval before the doctor sees it.
+ * Upload results for the order's tests that need one: the collection time (for tests that don't
+ * have it yet), then each test's values (sent against its parameters, as text) with the interpretation and clinical correlation. Each result then waits
+ * for the lab admin's approval before the doctor sees it. `tests` are the values' tests, in the
+ * same order; any that got its result since (in an attempt that half failed) is left out.
  */
 export function useUploadTestResult(order: TestOrder) {
   return useMutation({
     mutationFn: async ({
-      values,
-      interpretation,
-      clinicalCorrelation,
-      date,
-      time,
-    }: UploadResultValues) => {
+      tests,
+      values: { values, interpretation, clinicalCorrelation, date, time },
+    }: {
+      tests: LabTest[];
+      values: UploadResultValues;
+    }) => {
+      const open = new Set(testsToUpload(order).map(valueKey));
       await logCollection(order, new Date(`${date}T${time}`).toISOString());
       const byItem = new Map<string, { parameter: string; value: string }[]>();
-      order.tests.forEach((test, index) => {
+      tests.forEach((test, index) => {
+        if (!open.has(valueKey(test))) return;
         const entries = byItem.get(test.itemId) ?? [];
         entries.push({ parameter: test.id, value: String(values[index] ?? "").trim() });
         byItem.set(test.itemId, entries);
@@ -124,7 +134,7 @@ export function useUploadTestResult(order: TestOrder) {
         ),
       );
     },
-    onSuccess: useOrderChanged(order.id),
+    onSettled: useOrderChanged(order.id),
   });
 }
 
@@ -175,7 +185,7 @@ export function useApproveResults(order: TestOrder) {
           request(anyResponseSchema, { method: "PATCH", url: reviewUrl(item.id, "approve") }),
         ),
       ),
-    onSuccess: useOrderChanged(order.id),
+    onSettled: useOrderChanged(order.id),
   });
 }
 
@@ -195,7 +205,7 @@ export function useReturnResults(order: TestOrder) {
           }),
         ),
       ),
-    onSuccess: useOrderChanged(order.id),
+    onSettled: useOrderChanged(order.id),
   });
 }
 

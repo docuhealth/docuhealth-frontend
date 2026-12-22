@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { LAB_ORDERS_PAGE_SIZE, labOrdersQuery } from "@/features/doctor/api/queries";
 import type { LabOrder } from "@/features/doctor/api/schemas";
 import { ReviewButtons } from "@/features/doctor/components/review-buttons";
-import { testStatusLabel } from "@/features/doctor/lib/lab-status";
+import { labTestLabel, labTestReason } from "@/features/doctor/lib/lab-status";
 import { formatDayAndTime } from "@/lib/format";
 import { EmptyState } from "@/components/empty-state";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
@@ -64,13 +64,15 @@ function OrderCard({ order, now }: { order: LabOrder; now: Date }) {
       </header>
       <ul className="flex flex-col divide-y rounded-lg border">
         {order.tests.map((test) => {
-          const status = testStatusLabel(test.status);
+          const status = labTestLabel(test);
+          const reason = labTestReason(test);
           return (
             <li key={test.id} className="flex flex-col gap-2 px-4 py-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="type-body-sm-medium text-fg-heading">{test.name}</span>
                 <StatusPill tone={status.tone}>{status.label}</StatusPill>
               </div>
+              {reason && <p className="type-body-sm-regular text-error-700">Reason: {reason}</p>}
               {test.values.length > 0 && (
                 <dl className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-2">
                   {test.values.map(({ name, value }) => (

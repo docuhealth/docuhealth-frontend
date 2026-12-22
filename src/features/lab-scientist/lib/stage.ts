@@ -51,6 +51,48 @@ export function testNames(tests: LabTest[]) {
   return tests.map((test) => test.name).join(", ");
 }
 
+/** The tests the lab hasn't accepted or turned down yet. */
+export const testsToAccept = (order: TestOrder) =>
+  order.items.filter((item) => item.status === "pending");
+
+/** Whether a test of the order still needs its sample logged. */
+export const needsSample = (order: TestOrder) =>
+  order.items.some((item) => item.status === "in_progress");
+
+/** The values still to upload: only accepted tests without a result (the API refuses others). */
+export function testsToUpload(order: TestOrder) {
+  const open = new Set(
+    order.items
+      .filter(({ status }) => status === "in_progress" || status === "sample_collected")
+      .map(({ id }) => id),
+  );
+  return order.tests.filter((test) => open.has(test.itemId));
+}
+
+/** What tells one value from another on an order: two tests can measure the same thing. */
+export const valueKey = (test: LabTest) => `${test.itemId}/${test.id}`;
+
+/** What was measured for `test`, once its result is in. */
+export const valueFor = (result: NonNullable<TestOrder["result"]>, test: LabTest) =>
+  result.values.find(({ itemId, parameterId }) => itemId === test.itemId && parameterId === test.id)
+    ?.value;
+
+type Standing = { label: string; tone: "warning" | "info" | "success" | "error" };
+
+const standings: Record<string, Standing> = {
+  pending: { label: "Waiting to be accepted", tone: "warning" },
+  in_progress: { label: "Waiting for the sample", tone: "info" },
+  sample_collected: { label: "Sample collected", tone: "info" },
+  result_ready: { label: "Waiting for the lab admin", tone: "warning" },
+  result_accepted_by_lab_admin: { label: "Waiting for the doctor", tone: "info" },
+  result_accepted_by_doctor: { label: "Approved by the doctor", tone: "success" },
+  rejected: { label: "Rejected by the lab", tone: "error" },
+};
+
+/** Where one test of an order is, from the request to the doctor's approval. */
+export const testStanding = (status: string): Standing =>
+  standings[status] ?? { label: status, tone: "info" };
+
 /** The order's tests whose result waits for the lab admin. */
 export const resultsAwaitingReview = (order: TestOrder) =>
   order.items.filter((item) => item.status === "result_ready");

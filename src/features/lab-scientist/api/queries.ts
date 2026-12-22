@@ -9,7 +9,6 @@ import {
   type FoundPatient,
   labFacilityProfileSchema,
   labDashboardSchema,
-  labItemCountsSchema,
   type LabItemStatus,
   labItemStatuses,
   labOrderPageSchema,
@@ -170,15 +169,17 @@ export const testRecordListQuery = (params: TestRecordParams) =>
           page: params.page,
           size: params.pageSize,
         }),
-        request(labItemCountsSchema, { url: "/api/lab/test-orders/counts" }),
+        // How many orders each tab lists. Not `/test-orders/counts`: that counts tests, and an
+        // order can hold several, so the tabs would say more than they list.
+        Promise.all(
+          tabs.map(async (tab) => {
+            const { count } = await ordersPage(tabStatuses[tab], { page: 1, size: 1 });
+            return [tab, count] as const;
+          }),
+        ),
       ]);
       return {
-        counts: Object.fromEntries(
-          tabs.map((tab) => [
-            tab,
-            tabStatuses[tab].reduce((sum, status) => sum + counts[status], 0),
-          ]),
-        ) as Record<TestTab, number>,
+        counts: Object.fromEntries(counts) as Record<TestTab, number>,
         total: page.count,
         items: page.results.map(({ order }) => toTestRecord(order)),
       };

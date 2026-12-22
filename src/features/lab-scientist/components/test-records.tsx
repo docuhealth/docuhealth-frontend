@@ -1,3 +1,4 @@
+import { useListState, usePageInRange } from "@/lib/list-memory";
 import { CaretLeftIcon, CaretRightIcon, TestTubeIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -70,19 +71,20 @@ export function TestRecords({
   period: Period;
   onPeriodChange: (period: Period) => void;
 }) {
-  const [stage, setStage] = useState<TestTab>("pending");
+  const [stage, setStage] = useListState<TestTab>("lab-scientist.test-records.stage", "pending");
   // The lab's admin also gets a Result Approval tab (as in v1).
   const admin = useIsFacilityAdmin();
   const tabs = admin ? [...stages, "result_approval" as const] : stages;
-  const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<TestSort>("latest");
-  const [page, setPage] = useState(1);
-  const [view, setView] = useState<View>("list");
+  const [search, setSearch] = useListState("lab-scientist.test-records.search", "");
+  const [sort, setSort] = useListState<TestSort>("lab-scientist.test-records.sort", "latest");
+  const [page, setPage] = useListState("lab-scientist.test-records.page", 1);
+  const [view, setView] = useListState<View>("lab-scientist.test-records.view", "list");
   const pageSize = TEST_RECORDS_PAGE_SIZES[view];
   const term = useDebouncedValue(search.trim());
-  const { data, isError } = useQuery(
+  const { data, isError, error } = useQuery(
     testRecordListQuery({ stage, search: term, sort, page, pageSize, period }),
   );
+  usePageInRange(error, page, setPage);
   // When the page opened, for "Today", ages and how long orders have waited.
   const [now] = useState(() => new Date());
   const items = data?.items ?? [];

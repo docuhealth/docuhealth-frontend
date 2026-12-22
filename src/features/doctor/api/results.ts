@@ -24,6 +24,8 @@ export type LabReview = {
   /** The result's own status, once there is one: `pending` (not yet checked by the lab admin),
    * `lab_admin_approved`, `lab_admin_rejected` (sent back), `accepted` or `rejected`. */
   resultStatus: string | null;
+  /** Why the lab turned it down, or its result was sent back. */
+  rejectionReason: string | null;
   values: { name: string; value: string }[];
   interpretation: string | null;
 };
@@ -53,9 +55,6 @@ const lines = z
       : (value ?? "").trim(),
   );
 
-/** The result's status, which `labResultSchema` leaves out. */
-const resultStatusSchema = z.object({ status: text }).nullish().catch(null);
-
 /** `LabTestOrderItemWithPatient`: one of the doctor's tests, with its result in any state. */
 const labReviewPageSchema = z.object({
   count,
@@ -68,6 +67,7 @@ const labReviewPageSchema = z.object({
         test_info: z.object({ name: text }),
         patient_info: z.object({ hin: z.string(), firstname: text, lastname: text }),
         specimen_collected_at: dateTime.nullish().catch(null),
+        rejection_reason: optionalText,
         result_info: z.unknown(),
       })
       .transform((item): LabReview => ({
@@ -82,7 +82,7 @@ const labReviewPageSchema = z.object({
         },
         status: item.status,
         collectedAt: item.specimen_collected_at ?? null,
-        resultStatus: resultStatusSchema.parse(item.result_info)?.status ?? null,
+        rejectionReason: item.rejection_reason,
         ...labResultSchema.parse(item.result_info),
       })),
   ),

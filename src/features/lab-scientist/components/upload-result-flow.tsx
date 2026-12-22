@@ -21,7 +21,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useUploadTestResult } from "@/features/lab-scientist/api/mutations";
-import type { TestOrder } from "@/features/lab-scientist/api/schemas";
+import type { LabTest, TestOrder } from "@/features/lab-scientist/api/schemas";
 import { FlagTag } from "@/features/lab-scientist/components/status-tag";
 import { TestName } from "@/features/lab-scientist/components/test-name";
 import { devPrefill } from "@/features/lab-scientist/lib/dev-prefill";
@@ -30,12 +30,20 @@ import {
   type UploadResultValues,
   uploadResultSchema,
 } from "@/features/lab-scientist/lib/schemas";
-import { flagFor, referenceRange } from "@/features/lab-scientist/lib/stage";
+import {
+  flagFor,
+  referenceRange,
+  testsToUpload,
+  valueKey,
+} from "@/features/lab-scientist/lib/stage";
 import { getErrorMessage } from "@/lib/api";
 import { toIsoDate } from "@/lib/date-input";
 
+/** A finished form, with the tests its values are for (in the same order). */
+type Draft = { tests: LabTest[]; values: UploadResultValues };
+
 /**
- * "Upload test result": a value for each test (flagged against its range as it's typed), the
+ * "Upload test result": a value for each test that needs one (flagged against its range as it's typed), the
  * interpretation and clinical correlation, and when the sample was collected; then "Confirm
  * Upload", then "Result uploaded!". Cancel on the confirmation goes back to the form as it was.
  */
@@ -50,7 +58,7 @@ export function UploadResultFlow({
 }) {
   const upload = useUploadTestResult(order);
   // The finished form, kept while it's being confirmed so Cancel can return to it.
-  const [draft, setDraft] = useState<UploadResultValues | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [uploaded, setUploaded] = useState(false);
 
@@ -72,8 +80,8 @@ export function UploadResultFlow({
               setDraft(null);
               onOpenChange(false);
             }}
-            onDone={(values) => {
-              setDraft(values);
+            onDone={(done) => {
+              setDraft(done);
               onOpenChange(false);
               setConfirming(true);
             }}
@@ -106,8 +114,8 @@ export function UploadResultFlow({
         >
           <DialogDescription className="type-body-regular text-fg-body">
             By proceeding you confirm that you have carried out the requested test and you are
-            certain of the results/findings. Once uploaded, the result will be shared with both the
-            doctor and the patient!
+            certain of the results/findings. The lab admin checks the result first, then the doctor.
+            The patient sees it once the doctor approves it.
           </DialogDescription>
         </ConfirmDialog>
       )}
@@ -116,7 +124,7 @@ export function UploadResultFlow({
         open={uploaded}
         onOpenChange={setUploaded}
         title="Result uploaded!"
-        description="You have successfully uploaded a completed test result! The requesting doctor can now review it."
+        description="You have successfully uploaded a completed test result! It’s now waiting for the lab admin’s approval."
         primaryAction={{ label: "Done", onClick: () => setUploaded(false) }}
       />
     </>
@@ -130,25 +138,31 @@ function UploadResultForm({
   onDone,
 }: {
   order: TestOrder;
-  draft: UploadResultValues | null;
+  draft: Draft | null;
   onCancel: () => void;
-  onDone: (values: UploadResultValues) => void;
+  onDone: (draft: Draft) => void;
 }) {
   const [requestedAt] = useState(() => new Date(order.requestedAt));
   const [schema] = useState(() => uploadResultSchema(requestedAt));
+  const [tests] = useState(() => testsToUpload(order));
   // The collection time logged already, if there is one.
   const collected = order.sampleCollectedAt ? new Date(order.sampleCollectedAt) : null;
   const form = useForm<UploadResultValues>({
     resolver: zodResolver(schema),
-    defaultValues: draft ?? {
-      values: order.tests.map(() => ""),
-      interpretation: devPrefill?.uploadResult.interpretation ?? "",
-      clinicalCorrelation: devPrefill?.uploadResult.clinicalCorrelation ?? "",
+    defaultValues: {
+      // By test, not position: some may have been uploaded since the draft was made.
+      values: tests.map((test) => {
+        const at = draft?.tests.findIndex((other) => valueKey(other) === valueKey(test)) ?? -1;
+        return draft?.values.values[at] ?? "";
+      }),
+      interpretation: draft?.values.interpretation ?? devPrefill?.uploadResult.interpretation ?? "",
+      clinicalCorrelation:
+        draft?.values.clinicalCorrelation ?? devPrefill?.uploadResult.clinicalCorrelation ?? "",
       ...(collected
         ? { date: toIsoDate(collected), time: clockOf(collected) }
         : {
-            date: devPrefill?.uploadResult.date ?? "",
-            time: devPrefill?.uploadResult.time ?? "",
+            date: draft?.values.date ?? devPrefill?.uploadResult.date ?? "",
+            time: draft?.values.time ?? devPrefill?.uploadResult.time ?? "",
           }),
     },
   });
@@ -156,7 +170,11 @@ function UploadResultForm({
   const values = useWatch({ control: form.control, name: "values" });
 
   return (
-    <form onSubmit={form.handleSubmit(onDone)} noValidate className="flex min-h-0 flex-1 flex-col">
+    <form
+      onSubmit={form.handleSubmit((values) => onDone({ tests, values }))}
+      noValidate
+      className="flex min-h-0 flex-1 flex-col"
+    >
       <FormDialogHeader
         title="Upload test result"
         description="Attach the test report file to share it with the requesting doctor."
@@ -174,12 +192,12 @@ function UploadResultForm({
               </tr>
             </thead>
             <tbody>
-              {order.tests.map((test, index) => {
+              {tests.map((test, index) => {
                 const typed = values?.[index]?.trim() ?? "";
                 const number = Number(typed);
                 const error = errors.values?.[index];
                 return (
-                  <tr key={test.loinc} className="border-b align-top last:border-0">
+                  <tr key={valueKey(test)} className="border-b align-top last:border-0">
                     <td className="py-3 pl-3">
                       <TestName test={test} />
                     </td>
@@ -246,49 +264,54 @@ function UploadResultForm({
             <FieldError errors={[errors.clinicalCorrelation]} />
           </Field>
 
-          <Controller
-            name="date"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="collectionDate" className="gap-1">
-                  Collection date <RequiredMark />
-                </FieldLabel>
-                <DateInput
-                  ref={field.ref}
-                  id="collectionDate"
-                  name={field.name}
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  min={requestedAt}
-                  invalid={fieldState.invalid}
-                />
-                <FieldError errors={[fieldState.error]} />
-              </Field>
-            )}
-          />
-          <Controller
-            name="time"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="collectionTime" className="gap-1">
-                  Collection time <RequiredMark />
-                </FieldLabel>
-                <TimeInput
-                  ref={field.ref}
-                  id="collectionTime"
-                  name={field.name}
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  invalid={fieldState.invalid}
-                />
-                <FieldError errors={[fieldState.error]} />
-              </Field>
-            )}
-          />
+          {/* Once it's logged the API won't change it, so it isn't asked for again. */}
+          {!collected && (
+            <>
+              <Controller
+                name="date"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="collectionDate" className="gap-1">
+                      Collection date <RequiredMark />
+                    </FieldLabel>
+                    <DateInput
+                      ref={field.ref}
+                      id="collectionDate"
+                      name={field.name}
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      min={requestedAt}
+                      invalid={fieldState.invalid}
+                    />
+                    <FieldError errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
+              <Controller
+                name="time"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="collectionTime" className="gap-1">
+                      Collection time <RequiredMark />
+                    </FieldLabel>
+                    <TimeInput
+                      ref={field.ref}
+                      id="collectionTime"
+                      name={field.name}
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      invalid={fieldState.invalid}
+                    />
+                    <FieldError errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
+            </>
+          )}
         </div>
       </FormDialogBody>
 

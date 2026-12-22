@@ -1,3 +1,4 @@
+import { useListState } from "@/lib/list-memory";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { CountTab, CountTabsList } from "@/components/dashboard/count-tabs";
@@ -15,7 +16,7 @@ import {
   scanReviewQuery,
 } from "@/features/doctor/api/results";
 import { ReviewButtons } from "@/features/doctor/components/review-buttons";
-import { resultStatusLabel, testStatusLabel } from "@/features/doctor/lib/lab-status";
+import { labTestLabel, labTestReason } from "@/features/doctor/lib/lab-status";
 import { formatDayAndTime } from "@/lib/format";
 import { EmptyState } from "@/components/empty-state";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
@@ -29,9 +30,9 @@ type Tab = keyof typeof tabLabels;
  * or rejected with a reason.
  */
 export function ResultReview() {
-  const [tab, setTab] = useState<Tab>("lab");
-  const [show, setShow] = useState<LabShow>("waiting");
-  const [page, setPage] = useState(1);
+  const [tab, setTab] = useListState<Tab>("doctor.result-review.tab", "lab");
+  const [show, setShow] = useListState<LabShow>("doctor.result-review.show", "waiting");
+  const [page, setPage] = useListState("doctor.result-review.page", 1);
   const waiting = useQuery(labReviewQuery("waiting", 1));
   const lab = useQuery(labReviewQuery(show, tab === "lab" ? page : 1));
   const scans = useQuery(scanReviewQuery(tab === "scans" ? page : 1));
@@ -114,10 +115,8 @@ const when = (at: string | null, now: Date) => {
 
 function LabItem({ item, now }: { item: LabReview; now: Date }) {
   const collected = when(item.collectedAt, now);
-  // Where the result stands (the lab admin's check, then the doctor's), else the test's progress.
-  const status = item.resultStatus
-    ? resultStatusLabel(item.resultStatus)
-    : testStatusLabel(item.status);
+  const status = labTestLabel(item);
+  const reason = labTestReason(item);
   return (
     <li className="flex flex-col gap-3 py-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -140,6 +139,7 @@ function LabItem({ item, now }: { item: LabReview; now: Date }) {
           <ReviewButtons kind="lab" id={item.id} name={`the ${item.test} result`} />
         )}
       </div>
+      {reason && <p className="type-body-sm-regular text-error-700">Reason: {reason}</p>}
       {!item.resultStatus ? null : item.values.length > 0 ? (
         <dl className="grid grid-cols-1 gap-x-4 gap-y-1 rounded-lg border px-4 py-3 sm:grid-cols-2">
           {item.values.map(({ name, value }) => (

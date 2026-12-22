@@ -1,6 +1,9 @@
 import { screen, within } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it } from "vitest";
 import { TestOrders } from "@/features/lab-scientist/components/test-orders";
+import { env } from "@/env";
+import { server } from "@/mocks/node";
 import { useAuthStore } from "@/stores/auth-store";
 import { renderWithRouter } from "@/test/render";
 
@@ -35,6 +38,22 @@ describe("TestOrders", () => {
     expect(screen.getByRole("row", { name: /Chidi Okafor/ })).toBeInTheDocument();
     // The counts stay the tabs' own, whatever the search.
     expect(screen.getByRole("tab", { name: /Pending Test\s*20/ })).toBeInTheDocument();
+  });
+
+  it("counts the orders each tab lists, not their tests", async () => {
+    server.use(
+      // Many more tests than orders: an order can hold several.
+      http.get(`${env.VITE_API_URL}/api/lab/test-orders/counts`, () =>
+        HttpResponse.json({ pending: 90, in_progress: 90, sample_collected: 90, result_ready: 90 }),
+      ),
+    );
+    const { user } = renderWithRouter(<TestOrders period="week" onPeriodChange={() => {}} />);
+    for (const name of [/Pending Test/, /In-Progress Test/, /Completed Test/, /Rejected/]) {
+      const tab = await screen.findByRole("tab", { name });
+      await user.click(tab);
+      const count = /\d+$/.exec(tab.textContent)?.[0];
+      expect(await screen.findByText(new RegExp(`of ${count} entries`))).toBeInTheDocument();
+    }
   });
 
   it("has no Result Approval tab for a lab scientist", async () => {

@@ -11,7 +11,7 @@ import { formatDayAndTime } from "@/lib/format";
 /** The doctor's review of a report, in words, and how it's colored. */
 const reviewStatus: Record<string, { label: string; tone: "warning" | "success" | "error" }> = {
   pending: { label: "Ready for your review", tone: "warning" },
-  approved: { label: "Reviewed", tone: "success" },
+  approved: { label: "Approved", tone: "success" },
   rejected: { label: "Sent back", tone: "error" },
 };
 

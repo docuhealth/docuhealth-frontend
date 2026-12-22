@@ -1,6 +1,9 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it } from "vitest";
 import { TestOrderDetails } from "@/features/lab-scientist/components/test-order-details";
+import { env } from "@/env";
+import { server } from "@/mocks/node";
 import { renderWithRouter } from "@/test/render";
 import { useAuthStore } from "@/stores/auth-store";
 
@@ -89,6 +92,93 @@ describe("TestOrderDetails", () => {
     expect(screen.getByRole("region", { name: "Interpretation" })).toHaveTextContent("Very high.");
   });
 
+  it("handles an order whose tests are at different steps", async () => {
+    // One test in with the lab admin, one sent back by the doctor and sampled again, one new.
+    const parameter = (sqid: string) => ({
+      sqid,
+      name: `Haemoglobin ${sqid}`,
+      loinc_code: "718-7", // the same measurement in every test
+      unit: "g/dL",
+      ref_low: 13,
+      ref_high: 17,
+      ref_text: "",
+    });
+    const result = (sqid: string, value: string, status: string) => ({
+      sqid,
+      created_at: "2026-12-21T10:00:00Z",
+      parameters_info: [{ parameter_info: parameter(sqid), value }],
+      interpretation: "Fine.",
+      clinical_correlation: "",
+      status,
+    });
+    const test = (sqid: string, status: string, extra: object = {}) => ({
+      sqid,
+      test_info: { name: `Test ${sqid}`, parameters: [parameter(sqid)] },
+      status,
+      specimen_collected_at: "2026-12-21T09:00:00Z",
+      rejection_reason: null,
+      result_info: null,
+      ...extra,
+    });
+    const order = {
+      sqid: "mixed",
+      ordered_by_info: { firstname: "Tola", lastname: "Bello" },
+      hospital_info: { name: "LUTH", email: null },
+      patient_info: {
+        hin: "1",
+        firstname: "Ada",
+        lastname: "Obi",
+        gender: "female",
+        dob: "1990-01-01",
+      },
+      created_at: "2026-12-21T08:00:00Z",
+      note: null,
+      items_info: [
+        test("a", "result_ready", { result_info: result("a", "14.5", "pending") }),
+        test("b", "sample_collected", {
+          rejection_reason: "Doesn’t fit the picture.",
+          result_info: result("b", "3.3", "rejected"),
+        }),
+        test("c", "pending", { specimen_collected_at: null }),
+      ],
+    };
+    const submitted: unknown[] = [];
+    server.use(
+      http.get(`${env.VITE_API_URL}/api/lab/test-orders/mixed`, () => HttpResponse.json(order)),
+      http.post(
+        `${env.VITE_API_URL}/api/lab/test-orders/mixed/items/:item/result/submit`,
+        async ({ params, request }) => {
+          const { parameters } = (await request.json()) as { parameters: unknown };
+          submitted.push([params.item, parameters]);
+          return HttpResponse.json({}, { status: 201 });
+        },
+      ),
+    );
+    const { user } = renderWithRouter(<TestOrderDetails orderId="mixed" />);
+
+    // The new test can still be answered, and each test says where it is.
+    expect(await screen.findByRole("button", { name: "Accept request" })).toBeInTheDocument();
+    const tests = screen.getByRole("region", { name: "Tests in this order" });
+    expect(tests).toHaveTextContent("Waiting for the lab admin");
+    expect(tests).toHaveTextContent("Result sent back by the doctor: Doesn’t fit the picture.");
+    // The result that's in shows; the one sent back doesn't.
+    const results = screen.getByRole("region", { name: "Results" });
+    expect(results).toHaveTextContent("14.5");
+    expect(results).not.toHaveTextContent("3.3");
+
+    // Only the test that needs a result is asked for and sent.
+    await user.click(screen.getByRole("button", { name: "Upload test result" }));
+    const dialog = await screen.findByRole("dialog", { name: "Upload test result" });
+    await user.type(within(dialog).getByRole("textbox", { name: / result/ }), "15");
+    await user.type(within(dialog).getByLabelText(/Approved interpretation/), "Fine.");
+    await user.type(within(dialog).getByLabelText(/Clinical correlation/), "None.");
+    await user.click(within(dialog).getByRole("button", { name: /Upload result/ }));
+    const confirm = await screen.findByRole("dialog", { name: "Confirm Upload" });
+    await user.click(within(confirm).getByRole("button", { name: "Confirm Upload" }));
+    await screen.findByRole("dialog", { name: "Result uploaded!" });
+    expect(submitted).toEqual([["b", [{ parameter: "b", value: "15" }]]]);
+  });
+
   describe("as the lab's admin", () => {
     function signInAsLabAdmin() {
       useAuthStore.getState().setSession({
@@ -134,6 +224,11 @@ describe("TestOrderDetails", () => {
       expect(
         await screen.findByRole("button", { name: "Log sample collection" }),
       ).toBeInTheDocument();
+      // The lab scientist sees why, and that it needs a new sample, not the old one's time.
+      expect(
+        screen.getByText("Result sent back by the lab admin: The sample was haemolysed."),
+      ).toBeInTheDocument();
+      expect(screen.getAllByText("Not collected yet")).not.toHaveLength(0);
     });
 
     it("isn't offered to a lab scientist who isn't the admin", async () => {

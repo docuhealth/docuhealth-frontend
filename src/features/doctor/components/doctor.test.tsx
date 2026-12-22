@@ -130,6 +130,6 @@ describe("EncounterNotes and LabResults", () => {
 
     const lab = screen.getByRole("region", { name: "Lab results" });
     expect(await within(lab).findByText("13.2 g/dL")).toBeInTheDocument();
-    expect(within(lab).getByText("Reviewed")).toBeInTheDocument();
+    expect(within(lab).getByText("Approved")).toBeInTheDocument();
   });
 });

@@ -25,6 +25,8 @@ function stepsFor(order: TestOrder): Step[] {
     state: "done",
   };
   const collected = order.sampleCollectedAt ? new Date(order.sampleCollectedAt) : null;
+  // Some of an order's tests can have results before the rest: it's done when they all do.
+  const result = order.stage === "completed" ? order.result : null;
   const notUploaded = "Not uploaded yet";
   const testing = "The lab is working on this sample";
 
@@ -67,14 +69,12 @@ function stepsFor(order: TestOrder): Step[] {
         {
           title: "Testing in progress",
           detail: testing,
-          state: order.result ? "done" : collected ? "current" : "upcoming",
+          state: result ? "done" : collected ? "current" : "upcoming",
         },
         {
           title: "Result uploaded",
-          detail: order.result
-            ? formatDateCommaTime(new Date(order.result.uploadedAt))
-            : notUploaded,
-          state: order.result ? "done" : "upcoming",
+          detail: result ? formatDateCommaTime(new Date(result.uploadedAt)) : notUploaded,
+          state: result ? "done" : "upcoming",
         },
       ];
   }

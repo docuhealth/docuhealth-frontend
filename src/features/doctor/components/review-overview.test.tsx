@@ -45,7 +45,7 @@ describe("Result review", () => {
     expect(
       await screen.findByText("The Fasting Blood Glucose result is approved."),
     ).toBeInTheDocument();
-    expect(await screen.findAllByText("Reviewed")).toHaveLength(2);
+    expect(await screen.findAllByText("Approved")).toHaveLength(2);
   });
 
   it("lists what's waiting, and rejects a scan report with a reason", async () => {
@@ -89,10 +89,12 @@ describe("Result review", () => {
     const item = async (test: string) =>
       (await screen.findByRole("heading", { name: test }, { timeout: 10_000 })).closest("li")!;
     expect(
-      within(await item("Malaria Parasite")).getByText("Not yet checked by the lab"),
+      within(await item("Malaria Parasite")).getByText("Awaiting lab approval"),
     ).toBeInTheDocument();
-    expect(within(await item("Urinalysis")).getByText("Sent back by the lab")).toBeInTheDocument();
-    expect(within(await item("Fasting Blood Glucose")).getByText("Reviewed")).toBeInTheDocument();
+    const repeated = await item("Urinalysis");
+    expect(within(repeated).getByText("Being repeated by the lab")).toBeInTheDocument();
+    expect(within(repeated).getByText("Reason: The sample was too small.")).toBeInTheDocument();
+    expect(within(await item("Fasting Blood Glucose")).getByText("Approved")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Approve/ })).not.toBeInTheDocument();
   });
 });

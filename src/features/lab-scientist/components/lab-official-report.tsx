@@ -3,7 +3,12 @@ import logoUrl from "@/assets/logos/logo.svg";
 import { sexLabel, type TestOrder } from "@/features/lab-scientist/api/schemas";
 import { FlagTag } from "@/features/lab-scientist/components/status-tag";
 import { maskedHin } from "@/features/lab-scientist/lib/names";
-import { flagFor, referenceRange, resultReviewLabels } from "@/features/lab-scientist/lib/stage";
+import {
+  flagFor,
+  referenceRange,
+  resultReviewLabels,
+  valueFor,
+} from "@/features/lab-scientist/lib/stage";
 import { ageOn, formatDateCommaTime, formatDay, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -93,7 +98,7 @@ export function LabOfficialReport({
               </div>
             </div>
             {test.parameters.map((parameter) => {
-              const value = result.values.find(({ loinc }) => loinc === parameter.loinc)?.value;
+              const value = valueFor(result, parameter);
               const flag = typeof value === "number" ? flagFor(parameter, value) : null;
               return (
                 <div

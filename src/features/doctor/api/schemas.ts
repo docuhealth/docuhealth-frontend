@@ -81,6 +81,10 @@ export type LabOrder = {
     id: string;
     name: string;
     status: string;
+    /** The result's own status (`LabTestResultRead.status`), once there is one. */
+    resultStatus: string | null;
+    /** Why the lab turned it down, or its result was sent back. */
+    rejectionReason: string | null;
     /** The result's values, once it's in. */
     values: { name: string; value: string }[];
     interpretation: string | null;
@@ -197,6 +201,7 @@ export const encounterNotePageSchema = z.object({
  * Nothing until it's in. */
 export const labResultSchema = z
   .object({
+    status: optionalText,
     interpretation: optionalText,
     parameters_info: z
       .array(
@@ -210,6 +215,7 @@ export const labResultSchema = z
   .nullish()
   .catch(null)
   .transform((result) => ({
+    resultStatus: result?.status ?? null,
     values: (result?.parameters_info ?? []).flatMap(({ value, parameter_info }) =>
       parameter_info?.name && value != null && value !== ""
         ? [
@@ -238,6 +244,7 @@ export const labOrderPageSchema = z.object({
             sqid: z.string(),
             status: text,
             test_info: z.object({ name: text }),
+            rejection_reason: optionalText,
             result_info: labResultSchema,
           }),
         ),
@@ -251,6 +258,7 @@ export const labOrderPageSchema = z.object({
           id: item.sqid,
           name: item.test_info.name,
           status: item.status,
+          rejectionReason: item.rejection_reason,
           ...item.result_info,
         })),
       })),

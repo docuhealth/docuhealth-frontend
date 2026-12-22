@@ -1,4 +1,4 @@
-// A lab test's progress, in words and colour, as the doctor's lab lists show it.
+// A lab test's progress, in words and colour, as every one of the doctor's lab lists shows it.
 
 type Tone = "warning" | "info" | "success" | "error";
 type Label = { label: string; tone: Tone };
@@ -10,21 +10,27 @@ const testStatus: Record<string, Label> = {
   sample_collected: { label: "Sample taken", tone: "info" },
   result_ready: { label: "Awaiting lab approval", tone: "info" },
   result_accepted_by_lab_admin: { label: "Ready for your review", tone: "warning" },
-  result_accepted_by_doctor: { label: "Reviewed", tone: "success" },
-  rejected: { label: "Rejected", tone: "error" },
+  result_accepted_by_doctor: { label: "Approved", tone: "success" },
+  rejected: { label: "Rejected by the lab", tone: "error" },
 };
 
-/** The result's own status (`LabTestResultRead.status`): the lab admin's check, then the doctor's. */
-const resultStatus: Record<string, Label> = {
-  pending: { label: "Not yet checked by the lab", tone: "info" },
-  lab_admin_approved: { label: "Ready for your review", tone: "warning" },
-  lab_admin_rejected: { label: "Sent back by the lab", tone: "error" },
-  accepted: { label: "Reviewed", tone: "success" },
-  rejected: { label: "Rejected", tone: "error" },
+/** A result that was refused stays on its test, in this status, while the lab redoes it. */
+const sentBack: Record<string, Label> = {
+  lab_admin_rejected: { label: "Being repeated by the lab", tone: "info" },
+  rejected: { label: "Sent back to the lab", tone: "info" },
 };
 
-export const testStatusLabel = (status: string): Label =>
-  testStatus[status] ?? { label: status, tone: "info" };
+type LabTestStanding = { status: string; resultStatus: string | null };
 
-export const resultStatusLabel = (status: string): Label =>
-  resultStatus[status] ?? { label: status, tone: "info" };
+const redoing = ({ status, resultStatus }: LabTestStanding) =>
+  status === "in_progress" || status === "sample_collected"
+    ? sentBack[resultStatus ?? ""]
+    : undefined;
+
+/** Where the test is: with the lab, waiting for the doctor, done, or being done again. */
+export const labTestLabel = (test: LabTestStanding): Label =>
+  redoing(test) ?? testStatus[test.status] ?? { label: test.status, tone: "info" };
+
+/** Why the lab turned the test down, or its result was sent back; `null` for any other test. */
+export const labTestReason = (test: LabTestStanding & { rejectionReason: string | null }) =>
+  test.status === "rejected" || redoing(test) ? test.rejectionReason : null;

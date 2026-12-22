@@ -68,7 +68,7 @@ describe("the doctor's patient history tabs", () => {
     expect(cards[0]).toHaveTextContent("Ready for your review");
     expect(within(cards[0]!).getByRole("button", { name: /Approve/ })).toBeInTheDocument();
     expect(cards[1]).toHaveTextContent("Chest X-ray");
-    expect(cards[1]).toHaveTextContent("Reviewed");
+    expect(cards[1]).toHaveTextContent("Approved");
     expect(cards[1]).toHaveTextContent("Reported by Dr. Emeka Obi, Radiologist");
     expect(within(cards[1]!).getByRole("link", { name: "report.pdf" })).toHaveAttribute(
       "href",

@@ -149,6 +149,7 @@ type LabItem = {
   sqid: string;
   status: string;
   test_info: { sqid: string; name: string };
+  rejection_reason?: string;
   result_info: {
     status: string;
     interpretation: string | null;
@@ -237,6 +238,7 @@ const labOrders = new Map<
             sqid: "lab-item-4",
             status: "in_progress",
             test_info: { sqid: "t-4", name: "Urinalysis" },
+            rejection_reason: "The sample was too small.",
             result_info: {
               status: "lab_admin_rejected",
               interpretation: null,
@@ -301,14 +303,14 @@ const doctorLabItems = () =>
     )
     .sort((a, b) => b.order.created_at.localeCompare(a.order.created_at))
     .flatMap(({ order, patient }) =>
-      order.items_info.map(({ sqid, status, test_info, result_info }) => ({
+      order.items_info.map(({ sqid, status, test_info, rejection_reason, result_info }) => ({
         sqid,
         order_sqid: order.sqid,
         test: 2,
         test_info,
         status,
         specimen_collected_at: minutesAgo(60 * 4),
-        rejection_reason: null,
+        rejection_reason: rejection_reason ?? null,
         result_info,
         patient_info: patient,
       })),
@@ -487,7 +489,9 @@ export const doctorHandlers = [
             { status: 400 },
           );
         }
-        item.status = "rejected";
+        // As the API does: the test goes back to the lab, keeping the refused result and reason.
+        item.status = "in_progress";
+        item.rejection_reason = rejection_reason;
         item.result_info.status = "rejected";
         return HttpResponse.json({ rejection_reason });
       }

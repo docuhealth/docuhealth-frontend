@@ -162,7 +162,15 @@ export type TestOrder = {
   /** Every value the order asks for, across its tests. */
   tests: LabTest[];
   /** The order's tests (API items), which each action is sent for. */
-  items: { id: string; status: string; name: string }[];
+  items: {
+    id: string;
+    status: string;
+    name: string;
+    /** Its result was sent back to be done again, by whom and why; `null` once it's redone. */
+    sentBack: { by: "lab_admin" | "doctor"; reason: string | null } | null;
+    /** Why the lab turned the test down. */
+    rejectionReason: string | null;
+  }[];
   /** TODO(api): not on the order. */
   pregnancyStatus: string | null;
   requestedBy: string;
@@ -171,17 +179,17 @@ export type TestOrder = {
   note: string | null;
   /** TODO(api): `accepted_at`. */
   acceptedAt: string | null;
-  /** When the sample was taken; `null` until it's logged. */
+  /** When the sample was taken; `null` while a test still needs one (or a new one). */
   sampleCollectedAt: string | null;
   /** `at` is null while the API doesn't say when (TODO(api): `rejected_at`). */
   rejection: { at: string | null; reason: string } | null;
-  /** Set once every test has a result. */
+  /** The results that are in; `null` until a test has one. */
   result: {
     /** The results' sqids (one per test), e.g. to log a download of them. */
     ids: string[];
     uploadedAt: string;
     /** Numbers where the value is one, else the text (e.g. "Positive"). */
-    values: { loinc: string; value: number | string }[];
+    values: { itemId: string; parameterId: string; value: number | string }[];
     interpretation: string;
     clinicalCorrelation: string;
   } | null;
@@ -240,13 +248,6 @@ export const labItemStatuses = [
 ] as const;
 export type LabItemStatus = (typeof labItemStatuses)[number];
 
-/** `GET /api/lab/test-orders/counts`: how many tests (not orders) are at each status. */
-export const labItemCountsSchema = z.object(
-  Object.fromEntries(labItemStatuses.map((status) => [status, z.number().int().nonnegative()])) as {
-    [Status in LabItemStatus]: z.ZodNumber;
-  },
-);
-
 const item = z.object({
   sqid: z.string(),
   test_info: z.object({
@@ -293,6 +294,16 @@ function stageOf(items: Item[]): TestStage {
   return "in_progress";
 }
 
+/**
+ * Who sent a test's result back. The API returns the test to `in_progress`, keeping the refused
+ * result (with its status) and the old sample time until a new one is logged.
+ */
+function sentBackBy(entry: Item) {
+  if (entry.status !== "in_progress" && entry.status !== "sample_collected") return null;
+  if (entry.result_info?.status === "lab_admin_rejected") return "lab_admin";
+  return entry.result_info?.status === "rejected" ? "doctor" : null;
+}
+
 /** A result value as a number when it is one, else its text. */
 function valueOf(value: unknown): number | string {
   const textValue =
@@ -315,11 +326,21 @@ export const labOrderSchema = z
   .transform((order): TestOrder => {
     const stage = stageOf(order.items_info);
     const live = order.items_info.filter((entry) => entry.status !== "rejected");
-    const results = live.flatMap((entry) => (entry.result_info ? [entry.result_info] : []));
-    const collected = live
-      .map((entry) => entry.specimen_collected_at)
-      .filter((at): at is string => !!at)
-      .sort()[0];
+    // Only results that stand: one that was sent back stays on its test until it's redone.
+    const results = live.flatMap((entry) =>
+      entry.result_info && resultedStatuses.has(entry.status)
+        ? [{ ...entry.result_info, itemId: entry.sqid }]
+        : [],
+    );
+    // A test in progress needs a sample, whatever time is left over from a result sent back.
+    const collected = live.some((entry) => entry.status === "in_progress")
+      ? null
+      : live
+          .map((entry) => entry.specimen_collected_at)
+          .filter((at): at is string => !!at)
+          .sort()[0];
+    // One upload gives all its tests the same text, so it's said once.
+    const said = (texts: (string | null)[]) => [...new Set(texts.filter(Boolean))].join("\n");
     const rejected = order.items_info.find((entry) => entry.rejection_reason);
     return {
       id: order.sqid,
@@ -337,11 +358,16 @@ export const labOrderSchema = z
           referenceText: parameter.ref_text,
         })),
       ),
-      items: order.items_info.map((entry) => ({
-        id: entry.sqid,
-        status: entry.status,
-        name: entry.test_info.name,
-      })),
+      items: order.items_info.map((entry) => {
+        const by = sentBackBy(entry);
+        return {
+          id: entry.sqid,
+          status: entry.status,
+          name: entry.test_info.name,
+          sentBack: by && { by, reason: entry.rejection_reason },
+          rejectionReason: entry.status === "rejected" ? entry.rejection_reason : null,
+        };
+      }),
       pregnancyStatus: null,
       requestedBy: order.ordered_by_info
         ? fullName(order.ordered_by_info.firstname, order.ordered_by_info.lastname)
@@ -359,7 +385,7 @@ export const labOrderSchema = z
           ? { at: null, reason: rejected.rejection_reason }
           : null,
       result:
-        stage === "completed" && results.length > 0
+        results.length > 0
           ? {
               ids: results.map((result) => result.sqid),
               uploadedAt: results
@@ -368,18 +394,13 @@ export const labOrderSchema = z
                 .at(-1)!,
               values: results.flatMap((result) =>
                 (result.parameters_info ?? []).map((entry) => ({
-                  loinc: entry.parameter_info.loinc_code ?? "",
+                  itemId: result.itemId,
+                  parameterId: entry.parameter_info.sqid ?? "",
                   value: valueOf(entry.value),
                 })),
               ),
-              interpretation: results
-                .map((result) => result.interpretation)
-                .filter(Boolean)
-                .join("\n"),
-              clinicalCorrelation: results
-                .map((result) => result.clinical_correlation)
-                .filter(Boolean)
-                .join("\n"),
+              interpretation: said(results.map((result) => result.interpretation)),
+              clinicalCorrelation: said(results.map((result) => result.clinical_correlation)),
             }
           : null,
     };

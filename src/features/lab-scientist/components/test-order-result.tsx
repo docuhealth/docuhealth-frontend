@@ -4,7 +4,7 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import type { LabTest, TestOrder } from "@/features/lab-scientist/api/schemas";
 import { FlagTag } from "@/features/lab-scientist/components/status-tag";
 import { TestName } from "@/features/lab-scientist/components/test-name";
-import { flagFor, referenceRange } from "@/features/lab-scientist/lib/stage";
+import { flagFor, referenceRange, valueFor, valueKey } from "@/features/lab-scientist/lib/stage";
 import { formatDateCommaTime } from "@/lib/format";
 
 type Result = NonNullable<TestOrder["result"]>;
@@ -17,8 +17,11 @@ const columns = {
   flag: "w-32",
 };
 
-/** A completed order's results, then the interpretation and clinical correlation beside it. */
+/** The order's results that are in, then the interpretation and clinical correlation beside it. */
 export function TestOrderResult({ order, result }: { order: TestOrder; result: Result }) {
+  const resulted = new Set(result.values.map(({ itemId }) => itemId));
+  const tests = order.tests.filter((test) => resulted.has(test.itemId));
+
   return (
     <div className="flex flex-col gap-6">
       <section
@@ -40,10 +43,10 @@ export function TestOrderResult({ order, result }: { order: TestOrder; result: R
             { label: "Flag", className: `${columns.flag} type-body-sm-regular` },
           ]}
         >
-          {order.tests.map((test) => {
-            const value = result.values.find(({ loinc }) => loinc === test.loinc)?.value;
+          {tests.map((test) => {
+            const value = valueFor(result, test);
             return (
-              <TableRow key={test.loinc}>
+              <TableRow key={valueKey(test)}>
                 <TableCell className={columns.test}>
                   <TestName test={test} />
                 </TableCell>
@@ -56,7 +59,9 @@ export function TestOrderResult({ order, result }: { order: TestOrder; result: R
                         <span className="type-body-sm-tight-semibold text-fg-heading">{value}</span>{" "}
                         <span className="text-fg-caption">{test.unit}</span>
                       </span>
-                      <span className="text-fg-caption @md:hidden">{referenceRange(test)}</span>
+                      <span className="text-fg-caption max-sm:hidden @md:hidden">
+                        {referenceRange(test)}
+                      </span>
                     </div>
                   )}
                 </TableCell>
