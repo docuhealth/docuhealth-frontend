@@ -60,8 +60,8 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
           <SettingRow
             wrap
             icon={<CalendarXIcon />}
-            title="Upcoming appointments are cancelled"
-            detail="The facilities will see that you closed your account."
+            title="Appointments are cancelled"
+            detail="Upcoming ones are cancelled, and the facilities see that you closed your account."
           />
           <SettingRow
             wrap
