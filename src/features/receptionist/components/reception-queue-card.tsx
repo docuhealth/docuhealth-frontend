@@ -1,3 +1,4 @@
+import { useListState } from "@/lib/list-memory";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -37,7 +38,7 @@ const columns = {
 
 /** The patients waiting now, longest first, each with a button to check them out. */
 export function ReceptionQueueCard() {
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useListState("receptionist.reception-queue-card.search", "");
   const term = useDebouncedValue(search.trim());
   const { data, isError } = useQuery(receptionQueueQuery(term));
   const [checkingOut, setCheckingOut] = useState<QueueEntry | null>(null);

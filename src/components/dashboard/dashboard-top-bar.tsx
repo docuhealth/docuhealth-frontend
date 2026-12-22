@@ -14,6 +14,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { useSidebar } from "@/components/ui/sidebar";
 import { PersonAvatar } from "@/components/dashboard/person-avatar";
+import { useRememberSearch } from "@/lib/list-memory";
 import { useLogOut } from "@/hooks/use-log-out";
 
 /**
@@ -38,6 +39,7 @@ export function DashboardTopBar({
   settings: LinkProps["to"];
 }) {
   const logOut = useLogOut();
+  const searchOf = useRememberSearch();
   const { toggleSidebar } = useSidebar();
 
   return (
@@ -55,6 +57,8 @@ export function DashboardTopBar({
       {back ? (
         <Link
           to={back.to}
+          // The list as it was left, e.g. its period.
+          search={searchOf(back.to)}
           className="flex min-w-0 items-center gap-2 rounded-md type-body-sm-medium text-fg-caption hover:text-fg-heading"
         >
           <ArrowLeftIcon className="size-5 shrink-0" />

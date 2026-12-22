@@ -1,3 +1,4 @@
+import { useListState, usePageInRange } from "@/lib/list-memory";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
@@ -56,10 +57,11 @@ const isMine = (entry: QueueEntry, me: Me) => entry.reservedBy?.id === me.id;
  * assess them), those sent on to a doctor, and visits closed. It refreshes every 30 seconds.
  */
 export function NursingEncounters({ me }: { me: Me }) {
-  const [tab, setTab] = useState<QueueTab>("pending");
-  const [page, setPage] = useState(1);
+  const [tab, setTab] = useListState<QueueTab>("nurse.nursing-encounters.tab", "pending");
+  const [page, setPage] = useListState("nurse.nursing-encounters.page", 1);
   const [assessing, setAssessing] = useState<QueueEntry | null>(null);
-  const { data, isError } = useQuery(nurseQueueQuery(tab, page));
+  const { data, isError, error } = useQuery(nurseQueueQuery(tab, page));
+  usePageInRange(error, page, setPage);
   const reserve = useReserveCheckIn();
   // When the page opened, for "Today" and ages; waits use the time each render.
   const [now] = useState(() => new Date());

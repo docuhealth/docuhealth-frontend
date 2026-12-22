@@ -1,6 +1,6 @@
+import { useListState } from "@/lib/list-memory";
 import { BookOpenIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import conditionIconUrl from "@/assets/svgs/condition-detail-icon.svg";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
 import { conditionsQuery } from "@/features/patient/api/health-records";
@@ -23,7 +23,7 @@ import { conditionLine, conditionSource } from "@/features/patient/lib/condition
 export function ConditionsPage() {
   const active = useQuery(conditionsQuery("active"));
   const past = useQuery(conditionsQuery("past"));
-  const [tab, setTab] = useState<"active" | "past">("active");
+  const [tab, setTab] = useListState<"active" | "past">("patient.conditions-page.tab", "active");
   const shownQuery = tab === "active" ? active : past;
   const shown = shownQuery.data ?? [];
   const counted = active.data && past.data;

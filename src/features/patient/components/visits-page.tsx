@@ -1,3 +1,4 @@
+import { useListState } from "@/lib/list-memory";
 import { CalendarBlankIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -43,11 +44,11 @@ export function VisitsPage() {
   const details = useQuery(visitDetailsQuery());
   const checkIns = useQuery(checkInsQuery());
   const admissions = useQuery(admissionsQuery());
-  const [filter, setFilter] = useState<VisitFilter>("all");
+  const [filter, setFilter] = useListState<VisitFilter>("patient.visits-page.filter", "all");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [facility, setFacility] = useState<string | null>(null);
+  const [facility, setFacility] = useListState<string | null>("patient.visits-page.facility", null);
   const [view, setView] = useState<VisitView>(savedView);
-  const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
+  const [tab, setTab] = useListState<"upcoming" | "past">("patient.visits-page.tab", "upcoming");
   const changeView = (next: VisitView) => {
     setView(next);
     try {

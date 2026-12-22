@@ -1,3 +1,4 @@
+import { useListState } from "@/lib/list-memory";
 import { PillIcon } from "@phosphor-icons/react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -20,8 +21,8 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 /** The patient's medicines: current (ongoing) and past, each with dispensing and prescription. */
 export function MedicationsPage() {
-  const [search, setSearch] = useState("");
-  const [hospital, setHospital] = useState(ANY_HOSPITAL);
+  const [search, setSearch] = useListState("patient.medications-page.search", "");
+  const [hospital, setHospital] = useListState("patient.medications-page.hospital", ANY_HOSPITAL);
   const term = useDebouncedValue(search.trim());
   const filtered = !!term || hospital !== ANY_HOSPITAL;
   // Every medicine, for the counts and the hospitals to filter by; then the filtered list.
@@ -41,7 +42,7 @@ export function MedicationsPage() {
   // TODO(api): who dispensed it, refills, payment and instructions (pending).
   // Pending details: the signed-in patient's own, none for anyone else.
   const { data: details = [] } = useOwnQuery(medicationDetailsQuery(), []);
-  const [tab, setTab] = useState<"current" | "past">("current");
+  const [tab, setTab] = useListState<"current" | "past">("patient.medications-page.tab", "current");
   const [open, setOpen] = useState<{ drug: DrugRecord; view: MedicationView } | null>(null);
   const { current, past } = splitMedications(data ?? []);
   const shown = tab === "current" ? current : past;

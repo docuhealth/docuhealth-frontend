@@ -1,9 +1,21 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CaretDownIcon } from "@phosphor-icons/react";
+import {
+  CaretDownIcon,
+  FlaskIcon,
+  ScanIcon,
+  PillIcon,
+  HeartbeatIcon,
+  BedIcon,
+  ArrowsLeftRightIcon,
+  ArrowSquareOutIcon,
+  HouseLineIcon,
+  SignOutIcon,
+} from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { ActionMenuContent, ActionMenuItem } from "@/components/dashboard/action-menu";
 import {
   FormDialog,
   FormDialogBody,
@@ -13,8 +25,7 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -68,7 +79,9 @@ type Dialog =
   | "task"
   | "discharge";
 
-const outline = "h-12 gap-2 bg-card px-5 type-body-sm-medium";
+/** A button that opens a menu; its caret turns while the menu is open. */
+const outline =
+  "h-12 gap-2 bg-card px-5 type-body-sm-medium [&_svg]:transition-transform data-[state=open]:[&_svg]:rotate-180";
 
 /**
  * What a doctor can do from a patient's page.
@@ -149,11 +162,20 @@ export function DoctorPatientActions({
             <CaretDownIcon data-icon="inline-end" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => setDialog("lab")}>Lab tests</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setDialog("scan")}>Scans</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setDialog("drugs")}>Prescribe drugs</DropdownMenuItem>
-        </DropdownMenuContent>
+        <ActionMenuContent align="start">
+          <ActionMenuItem size="lg" onSelect={() => setDialog("lab")}>
+            <FlaskIcon />
+            Lab tests
+          </ActionMenuItem>
+          <ActionMenuItem size="lg" onSelect={() => setDialog("scan")}>
+            <ScanIcon />
+            Scans
+          </ActionMenuItem>
+          <ActionMenuItem size="lg" onSelect={() => setDialog("drugs")}>
+            <PillIcon />
+            Prescribe drugs
+          </ActionMenuItem>
+        </ActionMenuContent>
       </DropdownMenu>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -162,29 +184,39 @@ export function DoctorPatientActions({
             <CaretDownIcon data-icon="inline-end" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <ActionMenuContent align="start">
           {isCheckIn ? (
             <>
-              <DropdownMenuItem onSelect={() => setDialog("vitals")}>
+              <ActionMenuItem size="lg" onSelect={() => setDialog("vitals")}>
+                <HeartbeatIcon />
                 Request vitals
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setDialog("admit")}>
+              </ActionMenuItem>
+              <ActionMenuItem size="lg" onSelect={() => setDialog("admit")}>
+                <BedIcon />
                 Request admission
-              </DropdownMenuItem>
+              </ActionMenuItem>
             </>
           ) : (
-            <DropdownMenuItem onSelect={() => setDialog("transfer")}>
+            <ActionMenuItem size="lg" onSelect={() => setDialog("transfer")}>
+              <ArrowsLeftRightIcon />
               Transfer to another bed
-            </DropdownMenuItem>
+            </ActionMenuItem>
           )}
-          <DropdownMenuItem onSelect={() => setDialog("refer")}>Refer out</DropdownMenuItem>
+          <ActionMenuItem size="lg" onSelect={() => setDialog("refer")}>
+            <ArrowSquareOutIcon />
+            Refer out
+          </ActionMenuItem>
           {!isCheckIn && (
-            <DropdownMenuItem onSelect={() => setDialog("discharge")}>
+            <ActionMenuItem size="lg" onSelect={() => setDialog("discharge")}>
+              <HouseLineIcon />
               Discharge patient
-            </DropdownMenuItem>
+            </ActionMenuItem>
           )}
+          {isCheckIn && <DropdownMenuSeparator className="mx-0" />}
           {isCheckIn && (
-            <DropdownMenuItem
+            <ActionMenuItem
+              size="lg"
+              variant="destructive"
               disabled={end.isPending}
               onSelect={() =>
                 end.mutate(id, {
@@ -193,10 +225,11 @@ export function DoctorPatientActions({
                 })
               }
             >
+              <SignOutIcon />
               End consultation
-            </DropdownMenuItem>
+            </ActionMenuItem>
           )}
-        </DropdownMenuContent>
+        </ActionMenuContent>
       </DropdownMenu>
       {isCheckIn ? (
         <Button className="h-12 px-5 type-heading-sm" onClick={() => setDialog("note")}>

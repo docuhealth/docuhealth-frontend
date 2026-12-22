@@ -1,5 +1,5 @@
+import { useListState } from "@/lib/list-memory";
 import { FunnelSimpleIcon, ScanIcon } from "@phosphor-icons/react";
-import { useState } from "react";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
 import { DateDivider } from "@/features/patient/components/date-divider";
 import { FacilityFilter } from "@/features/patient/components/facility-filter";
@@ -14,7 +14,10 @@ import { plural } from "@/lib/format";
 /** The patient's scans by day, filtered by facility, each with where its report is. */
 export function ScanResultsPage() {
   const { scans, isError } = useScans();
-  const [facility, setFacility] = useState<string | null>(null);
+  const [facility, setFacility] = useListState<string | null>(
+    "patient.scan-results-page.facility",
+    null,
+  );
   const facilities = [
     ...new Set((scans ?? []).map((scan) => scan.facility).filter((name) => name != null)),
   ];

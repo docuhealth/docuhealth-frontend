@@ -1,5 +1,5 @@
+import { useListState } from "@/lib/list-memory";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { patientQueueQuery } from "@/features/hospital-admin/api/queries";
 import { type PatientQueue, queueStatusLabels } from "@/features/hospital-admin/api/schemas";
@@ -26,7 +26,7 @@ const columns = {
 
 /** Today's patient queue, searchable by name or HIN. */
 export function QueueCard() {
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useListState("hospital-admin.queue-card.search", "");
   const term = useDebouncedValue(search.trim());
   const { data, isError } = useQuery(patientQueueQuery(term));
 

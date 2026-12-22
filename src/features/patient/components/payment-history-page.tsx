@@ -1,6 +1,6 @@
+import { useListState } from "@/lib/list-memory";
 import { ReceiptIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
 import { billingQuery } from "@/features/patient/api/pending-bills";
 import { FacilityFilter } from "@/features/patient/components/facility-filter";
@@ -18,7 +18,10 @@ import {
 /** Every payment, by month, newest first, filtered by facility. TODO(api): see pending-bills.ts. */
 export function PaymentHistoryPage() {
   const { data, isError } = useQuery(billingQuery());
-  const [facility, setFacility] = useState<string | null>(null);
+  const [facility, setFacility] = useListState<string | null>(
+    "patient.payment-history-page.facility",
+    null,
+  );
   const payments = data?.payments ?? [];
   const facilities = paymentFacilities(payments);
   const months = paymentsByMonth(

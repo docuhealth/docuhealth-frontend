@@ -1,3 +1,4 @@
+import { useListState, usePageInRange } from "@/lib/list-memory";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { DashboardCard } from "@/components/dashboard/dashboard-card";
@@ -19,9 +20,10 @@ type Span = keyof typeof spans;
 
 /** Patients the pharmacy gave drugs to lately, most recent first. */
 export function RecentPatientsCard() {
-  const [span, setSpan] = useState<Span>("7");
-  const [page, setPage] = useState(1);
-  const { data, isError } = useQuery(recentPatientsQuery(Number(span), page));
+  const [span, setSpan] = useListState<Span>("pharmacy.recent-patients-card.span", "7");
+  const [page, setPage] = useListState("pharmacy.recent-patients-card.page", 1);
+  const { data, isError, error } = useQuery(recentPatientsQuery(Number(span), page));
+  usePageInRange(error, page, setPage);
   // When the page opened, for "Today" and ages.
   const [now] = useState(() => new Date());
 

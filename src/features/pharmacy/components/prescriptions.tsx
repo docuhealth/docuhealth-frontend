@@ -1,3 +1,4 @@
+import { useListState, usePageInRange } from "@/lib/list-memory";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -48,10 +49,11 @@ function drugSummary(prescription: Prescription) {
  * drug dispensed or marked unavailable). Each opens its page, where drugs are dispensed.
  */
 export function Prescriptions() {
-  const [tab, setTab] = useState<PrescriptionTab>("pending");
-  const [sort, setSort] = useState<PrescriptionSort>("latest");
-  const [page, setPage] = useState(1);
-  const { data, isError } = useQuery(prescriptionListQuery(tab, sort, page));
+  const [tab, setTab] = useListState<PrescriptionTab>("pharmacy.prescriptions.tab", "pending");
+  const [sort, setSort] = useListState<PrescriptionSort>("pharmacy.prescriptions.sort", "latest");
+  const [page, setPage] = useListState("pharmacy.prescriptions.page", 1);
+  const { data, isError, error } = useQuery(prescriptionListQuery(tab, sort, page));
+  usePageInRange(error, page, setPage);
   // When the page opened, for "Today" and ages.
   const [now] = useState(() => new Date());
   const items = data?.items ?? [];

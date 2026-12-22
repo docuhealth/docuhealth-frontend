@@ -1,3 +1,4 @@
+import { useListState } from "@/lib/list-memory";
 import { ArrowClockwiseIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -33,9 +34,12 @@ const plural = (count: number, one: string, many = `${one}s`) =>
  */
 export function StaffManagement() {
   const queryClient = useQueryClient();
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<StaffFilter>("all");
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useListState("hospital-admin.staff-management.search", "");
+  const [filter, setFilter] = useListState<StaffFilter>(
+    "hospital-admin.staff-management.filter",
+    "all",
+  );
+  const [page, setPage] = useListState("hospital-admin.staff-management.page", 1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [adding, setAdding] = useState(false);
   const term = useDebouncedValue(search.trim());

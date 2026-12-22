@@ -1,6 +1,6 @@
+import { useListState } from "@/lib/list-memory";
 import { FunnelSimpleIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
 import { Button } from "@/components/ui/button";
 import { carePlansQuery } from "@/features/patient/api/health-records";
@@ -16,7 +16,7 @@ const back = { to: "/patient/health", label: "Back to Health" } as const;
 /** The patient's care plans: running (active or on hold) and ended (completed or stopped). */
 export function CarePlansPage() {
   const { data, isError } = useQuery(carePlansQuery());
-  const [tab, setTab] = useState<"active" | "ended">("active");
+  const [tab, setTab] = useListState<"active" | "ended">("patient.care-plans-page.tab", "active");
   const { active, ended } = splitPlans(data ?? []);
   const shown = tab === "active" ? active : ended;
   const loading = !data && !isError;

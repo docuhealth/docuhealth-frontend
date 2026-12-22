@@ -1,3 +1,4 @@
+import { useListState, usePageInRange } from "@/lib/list-memory";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -78,16 +79,17 @@ export function ScanRecords({
   period?: Period;
   onPeriodChange?: (period: Period) => void;
 }) {
-  const [stage, setStage] = useState<ScanStage>("pending");
-  const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<ScanSort>("latest");
-  const [page, setPage] = useState(1);
-  const [view, setView] = useState<View>("list");
+  const [stage, setStage] = useListState<ScanStage>("radiologist.scan-records.stage", "pending");
+  const [search, setSearch] = useListState("radiologist.scan-records.search", "");
+  const [sort, setSort] = useListState<ScanSort>("radiologist.scan-records.sort", "latest");
+  const [page, setPage] = useListState("radiologist.scan-records.page", 1);
+  const [view, setView] = useListState<View>("radiologist.scan-records.view", "list");
   const pageSize = pageSizes[view];
   const term = useDebouncedValue(search.trim());
-  const { data, isError } = useQuery(
+  const { data, isError, error } = useQuery(
     scanRecordListQuery({ stage, search: term, sort, page, pageSize, period }),
   );
+  usePageInRange(error, page, setPage);
   // When the page opened, for "Today", ages and how long orders have waited.
   const [now] = useState(() => new Date());
   const items = data?.items ?? [];

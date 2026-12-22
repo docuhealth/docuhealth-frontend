@@ -15,10 +15,7 @@ import {
   MAX_BANNER_BYTES,
   useUpdateBranding,
 } from "@/features/hospital-admin/api/mutations";
-import {
-  ActionMenuContent,
-  ActionMenuItem,
-} from "@/features/hospital-admin/components/action-menu";
+import { ActionMenuContent, ActionMenuItem } from "@/components/dashboard/action-menu";
 import { BannerPhotoEditor } from "@/features/hospital-admin/components/banner-photo-editor";
 import { getErrorMessage } from "@/lib/api";
 

@@ -1,3 +1,4 @@
+import { useListState } from "@/lib/list-memory";
 import { ClockCounterClockwiseIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -21,8 +22,11 @@ import {
  * and admissions at every hospital (`GET /api/records/timeline/mine`), by kind and facility.
  */
 export function TimelinePage() {
-  const [filter, setFilter] = useState<TimelineFilter>("all");
-  const [facility, setFacility] = useState<string | null>(null);
+  const [filter, setFilter] = useListState<TimelineFilter>("patient.timeline-page.filter", "all");
+  const [facility, setFacility] = useListState<string | null>(
+    "patient.timeline-page.facility",
+    null,
+  );
   const [filtering, setFiltering] = useState(false);
   const facilities = useQuery(myFacilitiesQuery()).data ?? [];
   const facilityId = facilities.find((entry) => entry.name === facility)?.id ?? null;

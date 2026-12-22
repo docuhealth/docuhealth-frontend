@@ -11,10 +11,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { StaffMember } from "@/features/hospital-admin/api/schemas";
-import {
-  ActionMenuContent,
-  ActionMenuItem,
-} from "@/features/hospital-admin/components/action-menu";
+import { ActionMenuContent, ActionMenuItem } from "@/components/dashboard/action-menu";
 import {
   StaffChangeDialogs,
   type StaffChangeStep,

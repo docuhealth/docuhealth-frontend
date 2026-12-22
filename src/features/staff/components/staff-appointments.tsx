@@ -1,3 +1,4 @@
+import { useListState, usePageInRange } from "@/lib/list-memory";
 import { CheckCircleIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
@@ -74,17 +75,21 @@ export function StaffAppointments({
   unit?: AppointmentUnit;
   canAssign?: boolean;
 }) {
-  const [timeframe, setTimeframe] = useState<AppointmentTimeframe>("today");
-  const [search, setSearch] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [page, setPage] = useState(1);
+  const [timeframe, setTimeframe] = useListState<AppointmentTimeframe>(
+    "staff.staff-appointments.timeframe",
+    "today",
+  );
+  const [search, setSearch] = useListState("staff.staff-appointments.search", "");
+  const [from, setFrom] = useListState("staff.staff-appointments.from", "");
+  const [to, setTo] = useListState("staff.staff-appointments.to", "");
+  const [page, setPage] = useListState("staff.staff-appointments.page", 1);
   const [closing, setClosing] = useState<Appointment | null>(null);
   const [assigning, setAssigning] = useState<Appointment | null>(null);
   const term = useDebouncedValue(search.trim());
-  const { data, isError } = useQuery(
+  const { data, isError, error } = useQuery(
     appointmentListQuery({ unit, scope, timeframe, page, search: term, from, to }),
   );
+  usePageInRange(error, page, setPage);
   // When the page opened, for "Today" and "Yesterday".
   const [now] = useState(() => new Date());
   const items = data?.items ?? [];

@@ -1,3 +1,4 @@
+import { useListState, usePageInRange } from "@/lib/list-memory";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -45,9 +46,10 @@ const triageTones = { routine: "neutral", urgent: "warning", emergency: "error" 
  * refreshes every minute.
  */
 export function DoctorQueue({ myId }: { myId: string }) {
-  const [tab, setTab] = useState<DoctorQueueTab>("doctor_idle");
-  const [page, setPage] = useState(1);
-  const { data, isError } = useQuery(doctorQueueQuery(tab, page));
+  const [tab, setTab] = useListState<DoctorQueueTab>("doctor.doctor-queue.tab", "doctor_idle");
+  const [page, setPage] = useListState("doctor.doctor-queue.page", 1);
+  const { data, isError, error } = useQuery(doctorQueueQuery(tab, page));
+  usePageInRange(error, page, setPage);
   const claim = useClaimCheckIn();
   const end = useEndEncounter();
   const navigate = useNavigate();

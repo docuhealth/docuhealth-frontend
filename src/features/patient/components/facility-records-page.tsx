@@ -1,5 +1,5 @@
+import { useListState } from "@/lib/list-memory";
 import { HospitalIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
-import { useState } from "react";
 import { CardSkeleton, ListSkeleton } from "@/components/dashboard/skeletons";
 import { SearchField } from "@/components/dashboard/search-field";
 import { FacilityHeaderCard } from "@/features/patient/components/facility-header-card";
@@ -32,7 +32,7 @@ export function FacilityRecordsPage({
   kind: FacilityRecordKind;
 }) {
   const { loading, facility, records } = useFacility(facilityId);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useListState("patient.facility-records-page.query", "");
   const names = facilityRecordKinds[kind];
   const all = records?.[kind] ?? [];
   const { count, latest } = recordSummary(all);

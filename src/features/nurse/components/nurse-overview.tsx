@@ -1,3 +1,4 @@
+import { useListState, usePageInRange } from "@/lib/list-memory";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -56,9 +57,10 @@ export function NurseOverview({ firstName }: { firstName: string }) {
 }
 
 function VitalsRequestsCard({ now }: { now: Date }) {
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useListState("nurse.nurse-overview.page", 1);
   const [taking, setTaking] = useState<VitalsRequest | null>(null);
-  const { data, isError } = useQuery(vitalsRequestsQuery("", page));
+  const { data, isError, error } = useQuery(vitalsRequestsQuery("", page));
+  usePageInRange(error, page, setPage);
 
   const empty = isError
     ? "We couldn’t load the vitals requests. Try again in a moment."
@@ -181,8 +183,9 @@ function TakeVitalsForm({ request, onDone }: { request: VitalsRequest; onDone: (
 }
 
 function AdmittedCard({ now }: { now: Date }) {
-  const [page, setPage] = useState(1);
-  const { data, isError } = useQuery(admissionsQuery(page));
+  const [page, setPage] = useListState("nurse.nurse-overview.page-2", 1);
+  const { data, isError, error } = useQuery(admissionsQuery(page));
+  usePageInRange(error, page, setPage);
 
   const empty = isError
     ? "We couldn’t load the admitted patients. Try again in a moment."

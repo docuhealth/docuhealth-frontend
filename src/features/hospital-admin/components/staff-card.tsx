@@ -1,5 +1,5 @@
+import { useListState } from "@/lib/list-memory";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { staffListQuery } from "@/features/hospital-admin/api/queries";
 import { DashboardCard } from "@/components/dashboard/dashboard-card";
 import { SearchField } from "@/components/dashboard/search-field";
@@ -8,8 +8,8 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 /** The dashboard's staff section: the hospital's staff, searchable by name or email. */
 export function StaffCard() {
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useListState("hospital-admin.staff-card.search", "");
+  const [page, setPage] = useListState("hospital-admin.staff-card.page", 1);
   const term = useDebouncedValue(search.trim());
   // Shares StaffDirectory's query, for the count in the title.
   const { data } = useQuery(staffListQuery(term, page));

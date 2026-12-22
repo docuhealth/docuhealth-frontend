@@ -1,13 +1,15 @@
-import { CaretDownIcon } from "@phosphor-icons/react";
+import {
+  ArrowsClockwiseIcon,
+  CaretDownIcon,
+  ClipboardTextIcon,
+  type Icon,
+  NotePencilIcon,
+} from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { ActionMenuContent, ActionMenuItem } from "@/components/dashboard/action-menu";
+import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { hasAdmissionNoteQuery } from "@/features/clinical/api/notes";
 import type { Visit } from "@/features/clinical/api/schemas";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
@@ -24,6 +26,8 @@ import {
 type Dialog = "admission" | "case" | "care-plan" | "progress" | "vitals" | "handover";
 
 const outline = "h-12 gap-2 bg-card px-5 type-body-sm-medium";
+/** Its caret turns while its menu is open. */
+const menuButton = `${outline} [&_svg]:transition-transform data-[state=open]:[&_svg]:rotate-180`;
 const primary = "h-12 px-5 type-heading-sm";
 
 /**
@@ -85,21 +89,22 @@ export function NoteActions({
 
   const target = { hin: visit.patient.hin, admissionId: visit.id, patientName: visit.patient.name };
   const toggle = (which: Dialog) => (open: boolean) => setDialog(open ? which : null);
-  const menu = (items: [Dialog, string][]): ReactNode => (
+  const menu = (items: [Dialog, string, Icon][]): ReactNode => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" className={outline}>
+        <Button variant="outline" className={menuButton}>
           Notes
           <CaretDownIcon data-icon="inline-end" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {items.map(([which, label]) => (
-          <DropdownMenuItem key={which} onSelect={() => setDialog(which)}>
+      <ActionMenuContent align="start">
+        {items.map(([which, label, ItemIcon]) => (
+          <ActionMenuItem key={which} size="lg" onSelect={() => setDialog(which)}>
+            <ItemIcon />
             {label}
-          </DropdownMenuItem>
+          </ActionMenuItem>
         ))}
-      </DropdownMenuContent>
+      </ActionMenuContent>
     </DropdownMenu>
   );
 
@@ -107,8 +112,8 @@ export function NoteActions({
     <>
       {role === "doctor" ? (
         menu([
-          ["progress", "Progress note"],
-          ["handover", "Hand over"],
+          ["progress", "Progress note", NotePencilIcon],
+          ["handover", "Hand over", ArrowsClockwiseIcon],
         ])
       ) : hasAdmissionNote === false ? (
         <Button className={primary} onClick={() => setDialog("admission")}>
@@ -117,8 +122,8 @@ export function NoteActions({
       ) : hasAdmissionNote ? (
         <>
           {menu([
-            ["case", "Case note"],
-            ["care-plan", "Care plan"],
+            ["case", "Case note", NotePencilIcon],
+            ["care-plan", "Care plan", ClipboardTextIcon],
           ])}
           <Button variant="outline" className={outline} onClick={() => setDialog("handover")}>
             Hand over

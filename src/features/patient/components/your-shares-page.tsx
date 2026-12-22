@@ -1,3 +1,4 @@
+import { useListState } from "@/lib/list-memory";
 import { ShareNetworkIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -24,7 +25,7 @@ import {
  */
 export function YourSharesPage() {
   const { data: shares, isError } = useQuery(sharesQuery());
-  const [filter, setFilter] = useState<ShareFilter>("all");
+  const [filter, setFilter] = useListState<ShareFilter>("patient.your-shares-page.filter", "all");
   // Statuses as of when the page opened.
   const [now] = useState(() => new Date());
   const list = shares ?? (isError ? [] : null);

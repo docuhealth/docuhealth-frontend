@@ -15,6 +15,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { forgetLists } from "@/lib/list-memory";
 import { useLogOut } from "@/hooks/use-log-out";
 
 export type NavItem = {
@@ -73,7 +74,14 @@ export function DashboardSidebar({
     return (
       <SidebarMenuItem key={label}>
         <SidebarMenuButton asChild isActive={active} className={itemClass}>
-          <Link to={to} onClick={() => setOpenMobile(false)}>
+          <Link
+            to={to}
+            onClick={() => {
+              setOpenMobile(false);
+              // A page opened from the menu starts fresh; the page already open stays as it is.
+              if (!matchRoute({ to })) forgetLists();
+            }}
+          >
             <NavIcon src={icon} />
             <span className="flex-1">{label}</span>
             {!!badge && (

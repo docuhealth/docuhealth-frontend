@@ -1,3 +1,4 @@
+import { useListState } from "@/lib/list-memory";
 import {
   ArrowCircleDownIcon,
   ArrowCircleUpIcon,
@@ -69,9 +70,12 @@ export function PatientManagement({
   const { data: stats } = useSuspenseQuery(patientStatsQuery(period));
   const { data: options } = useQuery(patientFilterOptionsQuery());
 
-  const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState<PatientFilters>(defaultPatientFilters);
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useListState("hospital-admin.patient-management.search", "");
+  const [filters, setFilters] = useListState<PatientFilters>(
+    "hospital-admin.patient-management.filters",
+    defaultPatientFilters,
+  );
+  const [page, setPage] = useListState("hospital-admin.patient-management.page", 1);
   const term = useDebouncedValue(search.trim());
   const params = patientListParams(tab, { search: term, page, filters });
   const filtered =
@@ -85,7 +89,7 @@ export function PatientManagement({
   const shown = tabFilters[tab];
 
   function filter<K extends keyof PatientFilters>(key: K, value: PatientFilters[K]) {
-    setFilters((current) => ({ ...current, [key]: value }));
+    setFilters({ ...filters, [key]: value });
     setPage(1);
   }
 

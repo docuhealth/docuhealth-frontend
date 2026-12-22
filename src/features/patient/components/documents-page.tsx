@@ -1,3 +1,4 @@
+import { useListState } from "@/lib/list-memory";
 import { FileTextIcon, MagnifyingGlassIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { SearchField } from "@/components/dashboard/search-field";
@@ -27,8 +28,8 @@ export function DocumentsPage({ upload = false }: { upload?: boolean }) {
   const { documents, isError } = useDocuments();
   // Uploading needs the "manage" power when acting for someone.
   const manage = canManage(useViewedPerson());
-  const [filter, setFilter] = useState<DocumentFilter>("all");
-  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useListState<DocumentFilter>("patient.documents-page.filter", "all");
+  const [search, setSearch] = useListState("patient.documents-page.search", "");
   const [uploading, setUploading] = useState(upload && manage);
   const shown = shownDocuments(documents ?? [], filter, search);
 

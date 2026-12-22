@@ -1,10 +1,7 @@
 import { DotsThreeVerticalIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import {
-  ActionMenuContent,
-  ActionMenuItem,
-} from "@/features/hospital-admin/components/action-menu";
+import { ActionMenuContent, ActionMenuItem } from "@/components/dashboard/action-menu";
 
 export type RowMenuItem = { label: string; onSelect: () => void };
 

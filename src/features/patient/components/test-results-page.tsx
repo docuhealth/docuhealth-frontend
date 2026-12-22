@@ -1,5 +1,5 @@
+import { useListState } from "@/lib/list-memory";
 import { FlaskIcon, FunnelSimpleIcon } from "@phosphor-icons/react";
-import { useState } from "react";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
 import { DateDivider } from "@/features/patient/components/date-divider";
 import { FacilityFilter } from "@/features/patient/components/facility-filter";
@@ -18,7 +18,10 @@ import { plural } from "@/lib/format";
  */
 export function TestResultsPage() {
   const { tests, isError } = useTestResults();
-  const [facility, setFacility] = useState<string | null>(null);
+  const [facility, setFacility] = useListState<string | null>(
+    "patient.test-results-page.facility",
+    null,
+  );
   const facilities = [
     ...new Set((tests ?? []).map((test) => test.laboratory).filter((name) => name != null)),
   ];

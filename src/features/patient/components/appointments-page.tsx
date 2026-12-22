@@ -1,3 +1,4 @@
+import { useListState } from "@/lib/list-memory";
 import { CalendarBlankIcon, PlusIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -22,8 +23,8 @@ type Tab = "upcoming" | "past";
 /** The patient's appointments, upcoming and past, and booking a new one. */
 export function AppointmentsPage() {
   const { data, isError } = useAppointments();
-  const [tab, setTab] = useState<Tab>("upcoming");
-  const [search, setSearch] = useState("");
+  const [tab, setTab] = useListState<Tab>("patient.appointments-page.tab", "upcoming");
+  const [search, setSearch] = useListState("patient.appointments-page.search", "");
   const [booking, setBooking] = useState<{ reschedule?: RescheduleTarget } | null>(null);
   const confirm = useConfirmAttendance();
   // A proxy without the "book" power sees the appointments but can't book or change them.

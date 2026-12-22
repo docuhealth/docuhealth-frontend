@@ -1,4 +1,5 @@
-import { DotsThreeIcon, WarningIcon } from "@phosphor-icons/react";
+import { useListState, usePageInRange } from "@/lib/list-memory";
+import { DotsThreeIcon, ArrowUUpLeftIcon, WarningIcon, XCircleIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
@@ -11,12 +12,8 @@ import { TablePagination } from "@/components/dashboard/table-pagination";
 import { RequiredMark } from "@/components/required-mark";
 import { Button } from "@/components/ui/button";
 import { DialogDescription } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { ActionMenuContent, ActionMenuItem } from "@/components/dashboard/action-menu";
+import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
@@ -81,12 +78,16 @@ export function TaskQueue({
   myId: string;
   onAdmissionNoteNeeded?: (patient: AdmittedPatient) => void;
 }) {
-  const [tab, setTab] = useState<TaskTab>("pending");
-  const [page, setPage] = useState(1);
+  const [tab, setTab] = useListState<TaskTab>(
+    `nurse.task-queue.${admissionId ?? "all"}.tab`,
+    "pending",
+  );
+  const [page, setPage] = useListState(`nurse.task-queue.${admissionId ?? "all"}.page`, 1);
   const [recording, setRecording] = useState<TaskOccurrence | null>(null);
   const [escalating, setEscalating] = useState<TaskOccurrence | null>(null);
   const [missing, setMissing] = useState<TaskOccurrence | null>(null);
-  const { data, isError } = useQuery(taskListQuery(admissionId, tab, page));
+  const { data, isError, error } = useQuery(taskListQuery(admissionId, tab, page));
+  usePageInRange(error, page, setPage);
   const act = useTaskAction();
   // When the page opened, for "Today" and "Yesterday".
   const [now] = useState(() => new Date());
@@ -134,19 +135,27 @@ export function TaskQueue({
             <DotsThreeIcon className="size-5" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <ActionMenuContent>
           {tab === "in_progress" && (
             <>
-              <DropdownMenuItem onSelect={() => run(task, "release", "The task is back in To do.")}>
+              <ActionMenuItem
+                size="lg"
+                onSelect={() => run(task, "release", "The task is back in To do.")}
+              >
+                <ArrowUUpLeftIcon />
                 Release
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setEscalating(task)}>Escalate</DropdownMenuItem>
+              </ActionMenuItem>
+              <ActionMenuItem size="lg" onSelect={() => setEscalating(task)}>
+                <WarningIcon />
+                Escalate
+              </ActionMenuItem>
             </>
           )}
-          <DropdownMenuItem variant="destructive" onSelect={() => setMissing(task)}>
+          <ActionMenuItem size="lg" variant="destructive" onSelect={() => setMissing(task)}>
+            <XCircleIcon />
             Mark missed
-          </DropdownMenuItem>
-        </DropdownMenuContent>
+          </ActionMenuItem>
+        </ActionMenuContent>
       </DropdownMenu>
     );
     if (tab === "pending") {

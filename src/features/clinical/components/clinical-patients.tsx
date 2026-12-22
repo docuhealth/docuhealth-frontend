@@ -1,3 +1,4 @@
+import { useListState, usePageInRange } from "@/lib/list-memory";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -53,10 +54,11 @@ export function ClinicalPatients({
   list: VisitList;
   onListChange: (list: VisitList) => void;
 }) {
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useListState("clinical.clinical-patients.search", "");
+  const [page, setPage] = useListState("clinical.clinical-patients.page", 1);
   const term = useDebouncedValue(search.trim());
-  const { data, isError } = useQuery(visitListQuery(list, term, page));
+  const { data, isError, error } = useQuery(visitListQuery(list, term, page));
+  usePageInRange(error, page, setPage);
   // When the page opened, for "Today" and ages.
   const [now] = useState(() => new Date());
   const items = data?.items ?? [];

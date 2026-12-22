@@ -1,3 +1,4 @@
+import { useListState, usePageInRange } from "@/lib/list-memory";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { BedIcon, XCircleIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -56,13 +57,17 @@ const columns = { bed: "w-[18%]", by: "w-[18%]", when: "w-32", outcome: "w-[20%]
  * other tabs show what was decided, by whom and when.
  */
 export function AdmissionRequests() {
-  const [status, setStatus] = useState<AdmissionStatus>("pending");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const [status, setStatus] = useListState<AdmissionStatus>(
+    "admissions.admission-requests.status",
+    "pending",
+  );
+  const [search, setSearch] = useListState("admissions.admission-requests.search", "");
+  const [page, setPage] = useListState("admissions.admission-requests.page", 1);
   const [admitting, setAdmitting] = useState<AdmissionRequest | null>(null);
   const [rejecting, setRejecting] = useState<AdmissionRequest | null>(null);
   const term = useDebouncedValue(search.trim());
-  const { data, isError } = useQuery(admissionRequestsQuery(status, term, page));
+  const { data, isError, error } = useQuery(admissionRequestsQuery(status, term, page));
+  usePageInRange(error, page, setPage);
   // When the page opened, for "Today" and ages.
   const [now] = useState(() => new Date());
   const items = data?.items ?? [];

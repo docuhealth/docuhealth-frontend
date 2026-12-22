@@ -1,3 +1,4 @@
+import { useListState } from "@/lib/list-memory";
 import { ArrowRightIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -36,8 +37,8 @@ const noneOn = {
 
 /** Today’s, tomorrow’s and later appointments, searchable by the patient’s name, email, HIN or phone. */
 export function AppointmentsCard() {
-  const [day, setDay] = useState<AppointmentDay>("today");
-  const [search, setSearch] = useState("");
+  const [day, setDay] = useListState<AppointmentDay>("receptionist.appointments-card.day", "today");
+  const [search, setSearch] = useListState("receptionist.appointments-card.search", "");
   const term = useDebouncedValue(search.trim());
   const { data, isError } = useQuery(appointmentListQuery(day, term));
   const [openId, setOpenId] = useState<string | null>(null);
