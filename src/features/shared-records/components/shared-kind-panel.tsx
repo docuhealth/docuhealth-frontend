@@ -14,7 +14,7 @@ import { SharedEntryView } from "@/features/shared-records/components/shared-ent
  * written to the patient's access history.
  */
 export function SharedKindPanel({ shareId, kind }: { shareId: string; kind: ShareKind }) {
-  const { data, error } = useQuery(sharedRecordsQuery(shareId, kind));
+  const { data, error, refetch } = useQuery(sharedRecordsQuery(shareId, kind));
   const label = shareKindLabels[kind].toLowerCase();
 
   if (error) {
@@ -36,7 +36,7 @@ export function SharedKindPanel({ shareId, kind }: { shareId: string; kind: Shar
   return (
     <ul aria-label={shareKindLabels[kind]} className="flex flex-col gap-3">
       {data.map((entry) => (
-        <SharedEntryView key={entry.id} entry={entry} />
+        <SharedEntryView key={entry.id} entry={entry} onRetry={() => void refetch()} />
       ))}
     </ul>
   );

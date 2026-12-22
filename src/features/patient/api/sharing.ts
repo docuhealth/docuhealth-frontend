@@ -1,4 +1,10 @@
-import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { z } from "zod";
 import { actingHeaders } from "@/features/patient/lib/acting-for";
@@ -285,6 +291,7 @@ export const sharingPeopleQuery = (facility: string, search: string) =>
 
 const actionSchema = z.enum([
   "record_viewed",
+  "conversation_viewed",
   "record_dispensed",
   "share_created",
   "share_accepted",
@@ -293,7 +300,15 @@ const actionSchema = z.enum([
 ]);
 export type AccessAction = z.output<typeof actionSchema>;
 
-/** `AccessHistoryEntry`: someone read the record, dispensed from it, or a share changed. */
+const kindSchema = z
+  .enum(["lab_results", "radiology_reports", "medications", "visit_summaries"])
+  .nullish()
+  .catch(null);
+
+/**
+ * `AccessHistoryEntry`: someone opened the record or a chat, dispensed from the record, or a share
+ * changed. Opening it again the same day adds no entry, so `created_at` is that day's first time.
+ */
 const accessEventSchema = z
   .object({
     sqid: z.string(),
@@ -303,6 +318,7 @@ const accessEventSchema = z
     actor_info: personSchema.nullable(),
     facility_info: facilitySchema.nullable(),
     share_sqid: z.string().nullish(),
+    kind: kindSchema,
     share_reason: z.string().nullish(),
     created_at: z.string(),
   })
@@ -321,23 +337,59 @@ const accessEventSchema = z
     facility: entry.facility_info?.name ?? null,
     facilityId: entry.facility_info?.id ?? null,
     shareId: entry.share_sqid ?? null,
+    /** Read through a share, not opened by the staff of a facility that holds the record. */
+    viaShare: entry.via_share,
+    /** What was read through a share. */
+    kind: entry.kind ?? null,
     /** The share's reason; "" when it has none, `null` when no share was involved. */
     shareReason: entry.share_reason ?? null,
     at: entry.created_at,
   }));
 export type AccessEvent = z.output<typeof accessEventSchema>;
 
-/** Who read the record, what was dispensed, and what happened to the shares, newest first. */
+/** A page of entries; one of a kind the app doesn't know yet is left out, not an error. */
+const accessPageSchema = paginated(accessEventSchema.nullable().catch(null)).transform((page) => ({
+  total: page.total,
+  read: page.items.length,
+  items: page.items.filter((entry) => entry !== null),
+}));
+
+const readAccessHistory = (params: { action?: AccessAction; facility?: string; page: number }) =>
+  request(accessPageSchema, {
+    url: "/api/audits/access-history/mine",
+    params: { ...params, size: PAGE.size },
+    headers: actingHeaders(),
+  });
+
+/** The latest 100 entries of who opened the record and what happened to the shares. */
 export const accessHistoryQuery = () =>
   queryOptions({
     queryKey: sharingKeys.of("history"),
-    queryFn: () =>
-      request(paginated(accessEventSchema), {
-        url: "/api/audits/access-history/mine",
-        params: PAGE,
-        headers: actingHeaders(),
-      }),
+    queryFn: () => readAccessHistory({ page: 1 }),
     select: (page) => page.items,
+  });
+
+/** The whole history, newest first, a page at a time: all of it, one facility's or one action's. */
+export const accessHistoryPagesQuery = (action: AccessAction | null, facility: string | null) =>
+  infiniteQueryOptions({
+    queryKey: [...sharingKeys.of("history-pages"), action, facility] as const,
+    queryFn: ({ pageParam }) =>
+      readAccessHistory({
+        action: action ?? undefined,
+        facility: facility ?? undefined,
+        page: pageParam,
+      }),
+    initialPageParam: 1,
+    getNextPageParam: (last, pages) =>
+      last.read > 0 && pages.reduce((sum, page) => sum + page.read, 0) < last.total
+        ? pages.length + 1
+        : undefined,
+    select: ({ pages }) => {
+      // An entry added since the first page was read pushes one onto the next page: show it once.
+      const entries = new Map(pages.flatMap((page) => page.items.map((item) => [item.id, item])));
+      return [...entries.values()];
+    },
+    placeholderData: keepPreviousData,
   });
 
 export type ShareRequest = {

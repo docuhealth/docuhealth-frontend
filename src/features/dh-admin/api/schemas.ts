@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { paginated } from "@/lib/api";
+import { type PrivateFile, privateFiles } from "@/lib/private-files";
 import { optionalText, text } from "@/lib/staff-profile";
 
 // DocuHealth's own admin (`dhadmin`), on the real API (docs/api/openapi.json) and staging where
@@ -161,7 +162,7 @@ export type FacilityApplication = {
   phone: string | null;
   message: string | null;
   address: string | null;
-  documents: { url: string; name: string }[];
+  documents: PrivateFile[];
   status: ApplicationStatus;
   reviewedBy: string | null;
   reviewedAt: string | null;
@@ -169,7 +170,7 @@ export type FacilityApplication = {
   submittedAt: string;
 };
 
-/** `FacilityApplication` (TODO(api): `documents` is untyped; staging sends `{url, filename}`). */
+/** `FacilityApplication` (`documents` is untyped; staging sends `{url, filename}`). */
 export const applicationPageSchema = paginated(
   z
     .object({
@@ -183,7 +184,7 @@ export const applicationPageSchema = paginated(
       city: optionalText,
       state: optionalText,
       country: optionalText,
-      documents: z.array(z.object({ url: z.string(), filename: optionalText }).loose()).catch([]),
+      documents: z.unknown(),
       status: z
         .enum(Object.keys(applicationStatusLabels) as [ApplicationStatus, ...ApplicationStatus[]])
         .catch("submitted"),
@@ -203,10 +204,7 @@ export const applicationPageSchema = paginated(
         [application.street, application.city, application.state, application.country]
           .filter(Boolean)
           .join(", ") || null,
-      documents: application.documents.map((document, index) => ({
-        url: document.url,
-        name: document.filename ?? `Document ${index + 1}`,
-      })),
+      documents: privateFiles(application.documents, application.sqid),
       status: application.status,
       reviewedBy: application.reviewed_by,
       reviewedAt: application.reviewed_at,

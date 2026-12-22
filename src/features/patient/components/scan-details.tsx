@@ -11,7 +11,7 @@ import { formatDay } from "@/lib/format";
 
 /** One scan: its report and images once it's ready, or how far along it is. */
 export function ScanDetails({ scanId }: { scanId: string }) {
-  const { scans, isError } = useScans();
+  const { scans, isError, refetch } = useScans();
   const scan = scans?.find((candidate) => candidate.id === scanId);
 
   return (
@@ -47,7 +47,11 @@ export function ScanDetails({ scanId }: { scanId: string }) {
                 .join(" · ")}
             </p>
           </div>
-          {scan.state === "ready" ? <ScanReportReady scan={scan} /> : <ScanProgress scan={scan} />}
+          {scan.state === "ready" ? (
+            <ScanReportReady scan={scan} onRetry={refetch} />
+          ) : (
+            <ScanProgress scan={scan} />
+          )}
         </>
       )}
     </div>

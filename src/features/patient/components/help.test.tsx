@@ -122,6 +122,8 @@ const doeAccess: AccessEvent = {
   facility: "LUTH",
   facilityId: "hosp-luth",
   shareId: "share-1",
+  viaShare: true,
+  kind: null,
   shareReason: null,
   at: "2026-09-28T14:17:00",
 };

@@ -1,5 +1,6 @@
 import { FilePdfIcon, ImageIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
+import { FileUnavailable } from "@/components/file-unavailable";
 import { Button } from "@/components/ui/button";
 import type { ScanResult } from "@/features/radiologist/api/schemas";
 import { CalendarIcon, ScanIcon, UploadIcon, UserIcon, ViewIcon } from "@/components/hugeicons";
@@ -7,7 +8,14 @@ import { DetailRow, OrderCard } from "@/components/dashboard/order-card";
 import { formatDateCommaTime, formatDay, formatFileSize } from "@/lib/format";
 
 /** A completed order's report, its files, and the radiologist's conclusions. */
-export function ScanOrderResult({ result }: { result: ScanResult }) {
+export function ScanOrderResult({
+  result,
+  onRetry,
+}: {
+  result: ScanResult;
+  /** Read the order again, for new file links. */
+  onRetry: () => void;
+}) {
   return (
     <div className="grid items-start gap-6 xl:grid-cols-2">
       <div className="flex min-w-0 flex-col gap-6">
@@ -52,33 +60,37 @@ export function ScanOrderResult({ result }: { result: ScanResult }) {
                       </p>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-3 @md:flex">
-                    <Button
-                      asChild
-                      variant="outline"
-                      className="h-10 gap-2 border-primary bg-card px-4 type-body-sm-medium text-primary hover:bg-primary/5 hover:text-primary"
-                    >
-                      <a
-                        href={file.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`View ${file.name}`}
+                  {file.url ? (
+                    <div className="grid grid-cols-2 gap-3 @md:flex">
+                      <Button
+                        asChild
+                        variant="outline"
+                        className="h-10 gap-2 border-primary bg-card px-4 type-body-sm-medium text-primary hover:bg-primary/5 hover:text-primary"
                       >
-                        <ViewIcon className="size-4" />
-                        View
-                      </a>
-                    </Button>
-                    <Button
-                      asChild
-                      variant="outline"
-                      className="h-10 gap-2 bg-card px-4 type-body-sm-medium text-fg-heading"
-                    >
-                      <a href={file.url} download aria-label={`Download ${file.name}`}>
-                        <UploadIcon className="size-4" />
-                        Download
-                      </a>
-                    </Button>
-                  </div>
+                        <a
+                          href={file.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`View ${file.name}`}
+                        >
+                          <ViewIcon className="size-4" />
+                          View
+                        </a>
+                      </Button>
+                      <Button
+                        asChild
+                        variant="outline"
+                        className="h-10 gap-2 bg-card px-4 type-body-sm-medium text-fg-heading"
+                      >
+                        <a href={file.url} download aria-label={`Download ${file.name}`}>
+                          <UploadIcon className="size-4" />
+                          Download
+                        </a>
+                      </Button>
+                    </div>
+                  ) : (
+                    <FileUnavailable onRetry={onRetry} />
+                  )}
                 </li>
               ))}
             </ul>

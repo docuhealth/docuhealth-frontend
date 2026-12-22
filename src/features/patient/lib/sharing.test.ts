@@ -4,15 +4,15 @@ import type { AccessEvent, Share } from "@/features/patient/api/sharing";
 import {
   acceptLine,
   accessEventName,
-  accessEventPlace,
+  accessEventLine,
   accessEventTag,
+  accessEventWhen,
   accessFacilities,
   actingProxies,
   activeSharesBanner,
   closestEditDuration,
   editEndHint,
   editEnds,
-  eventsAt,
   facilityAccessLine,
   facilityLabel,
   filterShares,
@@ -103,6 +103,8 @@ const event = (id: string, fields: Partial<AccessEvent>): AccessEvent => ({
   facility: "Garki Hospital",
   facilityId: "hosp-garki",
   shareId: "share-1",
+  viaShare: true,
+  kind: null,
   shareReason: null,
   at: "2026-09-29T08:40:00",
   ...fields,
@@ -278,7 +280,7 @@ describe("Privacy & consent", () => {
 
 describe("Access history", () => {
   const events = [
-    event("old", { facility: "LUTH", at: "2026-09-01T10:00:00" }),
+    event("old", { facility: "LUTH", facilityId: "hosp-luth", at: "2026-09-01T10:00:00" }),
     event("new", {}),
     event("you", {
       byPatient: true,
@@ -290,19 +292,32 @@ describe("Access history", () => {
     }),
   ];
 
-  it("filters by facility and action, newest first, with the facilities it holds", () => {
-    expect(eventsAt(events, "LUTH").map((each) => each.id)).toEqual(["old"]);
-    expect(eventsAt(events, null).map((each) => each.id)).toEqual(["you", "new", "old"]);
-    expect(eventsAt(events, null, "share_created").map((each) => each.id)).toEqual(["you"]);
-    expect(accessFacilities(events)).toEqual(["LUTH", "Garki Hospital"]);
+  it("lists the facilities it holds once each", () => {
+    expect(accessFacilities(events)).toEqual([
+      { id: "hosp-luth", name: "LUTH" },
+      { id: "hosp-garki", name: "Garki Hospital" },
+    ]);
+  });
+
+  it("tells a direct open from a read through a share, by day", () => {
+    const direct = event("direct", { viaShare: false, shareId: null });
+    expect(accessEventLine(direct)).toBe("Opened your record · Garki Hospital");
+    expect(accessEventWhen(direct)).toBe("29 Sep 2026");
+    expect(accessEventLine(event("labs", { kind: "lab_results" }))).toBe(
+      "Viewed the lab results you shared · Garki Hospital",
+    );
+    expect(accessEventLine(event("chat", { action: "conversation_viewed", viaShare: false }))).toBe(
+      "Opened your chat · Garki Hospital",
+    );
+    expect(accessEventWhen(events[2]!)).toBe("29 Sep 2026, 9:00 AM");
   });
 
   it("names and tags each event", () => {
     const [, viewed, you] = events as [AccessEvent, AccessEvent, AccessEvent];
     expect(accessEventName(you, "me")).toBe("You");
     expect(accessEventName(viewed, "me")).toBe("Dr. John Doe");
-    expect(accessEventPlace(you)).toBe("Garki Hospital · Second opinion");
-    expect(accessEventTag(viewed).label).toBe("Viewed");
+    expect(accessEventLine(you)).toBe("Garki Hospital · Second opinion");
+    expect(accessEventTag(viewed).label).toBe("Opened");
     expect(accessEventTag(event("2", { action: "record_dispensed" })).label).toBe("Dispensed");
     expect(accessEventTag(you).label).toBe("Shared");
   });

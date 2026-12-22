@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircleIcon, FileIcon, XCircleIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, XCircleIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
+import { PrivateFileList } from "@/components/private-file-list";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -57,7 +58,7 @@ const emptyIn: Record<ApplicationStatus, string> = {
 export function FacilityApplications() {
   const [status, setStatus] = useState<ApplicationStatus>("in_review");
   const [page, setPage] = useState(1);
-  const { data, isError } = useQuery(applicationsQuery(status, page));
+  const { data, isError, refetch } = useQuery(applicationsQuery(status, page));
 
   const empty = isError
     ? "We couldn’t load the applications. Try again in a moment."
@@ -95,7 +96,11 @@ export function FacilityApplications() {
         ) : (
           <Accordion type="multiple" className="flex flex-col">
             {data.items.map((application) => (
-              <ApplicationItem key={application.id} application={application} />
+              <ApplicationItem
+                key={application.id}
+                application={application}
+                onRetry={() => void refetch()}
+              />
             ))}
           </Accordion>
         )}
@@ -124,7 +129,14 @@ function StatusTab({ status }: { status: ApplicationStatus }) {
 const typeLabel = (type: string) =>
   type.charAt(0).toUpperCase() + type.slice(1).replaceAll("_", " ");
 
-function ApplicationItem({ application }: { application: FacilityApplication }) {
+function ApplicationItem({
+  application,
+  onRetry,
+}: {
+  application: FacilityApplication;
+  /** Read the applications again, for new file links. */
+  onRetry: () => void;
+}) {
   const [deciding, setDeciding] = useState<"approve" | "reject" | null>(null);
   const details: [string, string | null][] = [
     ["Type", typeLabel(application.type)],
@@ -172,21 +184,7 @@ function ApplicationItem({ application }: { application: FacilityApplication }) 
           {application.documents.length === 0 ? (
             <p className="type-body-sm-regular text-fg-caption">No documents uploaded.</p>
           ) : (
-            <ul className="flex flex-wrap gap-2">
-              {application.documents.map((document) => (
-                <li key={document.url}>
-                  <a
-                    href={document.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 type-body-sm-regular text-primary hover:bg-muted"
-                  >
-                    <FileIcon className="size-4" />
-                    {document.name}
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <PrivateFileList files={application.documents} onRetry={onRetry} />
           )}
         </div>
         {decidable(application.status) && (

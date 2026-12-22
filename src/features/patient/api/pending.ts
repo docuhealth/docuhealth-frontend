@@ -47,14 +47,13 @@ export const healthProfileQuery = () =>
     queryFn: () => pendingRequest(healthProfileSchema, "/profile", emptyProfile),
   });
 
-/** A scan's report and images, keyed by the scan pages' id (`{visitId}-{index}`). */
+/** A scan's body part, type and report, keyed by the scan pages' id (`{visitId}-{index}`). */
 export const scanReportSchema = z.object({
   scanId: z.string(),
   /** Where it is: done, images taken, a specialist reviewing, or the report is ready. */
   stage: z.enum(["scanned", "captured", "reviewing", "ready"]),
   scannedAt: z.string(),
   capturedAt: z.string().nullable(),
-  images: z.number(),
   bodyPart: z.string().nullable(),
   type: z.string().nullable(),
   reportedBy: z.string().nullable(),

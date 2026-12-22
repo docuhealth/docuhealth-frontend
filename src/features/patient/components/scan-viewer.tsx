@@ -10,8 +10,7 @@ import { useScans } from "@/features/patient/lib/use-scans";
 import { formatDay } from "@/lib/format";
 
 /**
- * A ready scan's images, one at a time, with zoom; ← and → move between them. TODO(api): no
- * image URLs for patients yet, so each image is a placeholder.
+ * A ready scan's images, one at a time, with zoom; ← and → move between them.
  */
 export function ScanViewer({
   scanId,
@@ -23,10 +22,12 @@ export function ScanViewer({
   image: number;
   onImage: (image: number) => void;
 }) {
-  const { scans, isError } = useScans();
+  const { scans, isError, refetch } = useScans();
   const scan = scans?.find((candidate) => candidate.id === scanId);
-  const count = scan?.state === "ready" ? (scan.report?.images ?? 0) : 0;
+  const images = scan?.images ?? [];
+  const count = images.length;
   const current = Math.min(Math.max(1, image), Math.max(1, count));
+  const shown = images[current - 1];
 
   useEffect(() => {
     if (count < 2) return;
@@ -52,7 +53,7 @@ export function ScanViewer({
       />
       {!scans && !isError ? (
         <ListSkeleton />
-      ) : !scan || count === 0 ? (
+      ) : !scan || !shown ? (
         <PatientEmpty
           icon={<ScanIcon />}
           title="No images to show"
@@ -61,13 +62,15 @@ export function ScanViewer({
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_12.5rem]">
           <ScanViewerStage
-            key={current}
+            key={shown.id}
+            image={shown}
+            onRetry={refetch}
             index={current}
             count={count}
             label={`${scan.report?.type ?? "Scan"} image`}
           />
           <div className="flex flex-col gap-4">
-            <ScanViewerThumbnails count={count} value={current} onChange={onImage} />
+            <ScanViewerThumbnails images={images} value={current} onChange={onImage} />
             <dl className="flex flex-col divide-y rounded-xl border bg-card px-3">
               {[
                 ["Scan", scan.name],

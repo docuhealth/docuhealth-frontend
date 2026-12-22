@@ -1,6 +1,7 @@
 import { ArrowsOutIcon, MinusIcon, PlusIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
-import { ScanImagePlaceholder } from "@/features/patient/components/scan-image-placeholder";
+import { ScanImage } from "@/features/patient/components/scan-image";
+import type { PrivateFile } from "@/lib/private-files";
 
 const MIN_ZOOM = 50;
 const MAX_ZOOM = 300;
@@ -9,17 +10,21 @@ const clamp = (zoom: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
 
 /**
  * The viewer's dark panel: one image, which of how many, and zoom (buttons or the scroll wheel)
- * and fullscreen. Remount it (`key`) to start a new image at 100%. TODO(api): the image is a
- * placeholder until scans have image URLs.
+ * and fullscreen. Remount it (`key`) to start a new image at 100%.
  */
 export function ScanViewerStage({
+  image,
   index,
   count,
   label,
+  onRetry,
 }: {
+  image: PrivateFile;
   index: number;
   count: number;
   label: string;
+  /** Read the scan again, for a new link. */
+  onRetry: () => void;
 }) {
   const panelRef = useRef<HTMLElement>(null);
   const [zoom, setZoom] = useState(100);
@@ -87,7 +92,12 @@ export function ScanViewerStage({
           className="transition-transform duration-150"
           style={{ transform: `scale(${zoom / 100})` }}
         >
-          <ScanImagePlaceholder label={label} iconClassName="size-12" />
+          <ScanImage
+            image={image}
+            alt={label}
+            onRetry={onRetry}
+            className="max-h-[32rem] max-w-full"
+          />
         </div>
       </div>
       <p className="pb-3 text-center type-caption text-white/60">

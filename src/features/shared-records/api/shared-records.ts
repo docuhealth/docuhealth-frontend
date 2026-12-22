@@ -2,6 +2,7 @@ import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query
 import { z } from "zod";
 import { durationOf, frequencyOf } from "@/lib/clinical";
 import { paginated, request } from "@/lib/api";
+import { FRESH_LINKS, privateFiles } from "@/lib/private-files";
 import { fullName, optionalText, text } from "@/lib/staff-profile";
 
 // A patient's record shared with this staff member (the proxy, results and sharing handoff,
@@ -163,7 +164,7 @@ const scanReportSchema = z
     reporter_name: optionalText,
     reporter_specialty: optionalText,
     reported_at: optionalText,
-    image_count: z.number().nullish(),
+    attachments: z.unknown(),
   })
   .transform((report) => ({
     kind: "scan" as const,
@@ -174,7 +175,7 @@ const scanReportSchema = z
     comment: report.extra_comment,
     by: [report.reporter_name, report.reporter_specialty].filter(Boolean).join(", ") || null,
     reportedAt: report.reported_at,
-    images: report.image_count ?? 0,
+    files: privateFiles(report.attachments, "file"),
   }));
 
 const drugSchema = z
@@ -318,7 +319,9 @@ export const sharedRecordsQuery = (shareId: string, kind: ShareKind) =>
         params: { kind, page: 1, size: 50 },
       }),
     select: (page) => page.items.filter((entry) => entry.record),
-    // Every read is written to the patient's history: don't read again on focus or remount.
+    // Reads are written to the patient's history (once a day for each kind): don't read again on
+    // focus or remount. Only scan images need it, as their links expire.
     staleTime: Infinity,
+    ...(kind === "radiology_reports" && FRESH_LINKS),
     retry: false,
   });

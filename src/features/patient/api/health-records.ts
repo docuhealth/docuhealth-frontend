@@ -2,6 +2,7 @@ import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query
 import { z } from "zod";
 import { actingHeaders } from "@/features/patient/lib/acting-for";
 import { paginated, request } from "@/lib/api";
+import { FRESH_LINKS } from "@/lib/private-files";
 import { frequencyOf, personSchema } from "@/lib/clinical";
 
 // The patient's health records (05b handoff): allergies, blood group, genotype, conditions, the
@@ -180,7 +181,8 @@ const documentSchema = z
   .object({
     sqid: z.string(),
     title: z.string(),
-    url: z.string(),
+    /** Works for 15 minutes; null when the API couldn't make a link. */
+    url: z.string().nullable(),
     content_type: z.string(),
     size: z.number(),
     uploaded_by_name: optionalText,
@@ -328,6 +330,7 @@ export const uploadedDocumentsQuery = () =>
   queryOptions({
     queryKey: healthKeys.of("documents"),
     queryFn: () => read(paginated(documentSchema), "/api/patients/documents/mine", PAGE),
+    ...FRESH_LINKS,
   });
 
 /** The patient's care plans (without their problems). */

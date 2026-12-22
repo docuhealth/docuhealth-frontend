@@ -2,9 +2,10 @@ import type { ScanReport } from "@/features/patient/api/pending";
 import type { ResultStep, ScanItem } from "@/features/patient/api/results";
 import { formatDateCommaTime, formatDayMonth, formatTime, plural } from "@/lib/format";
 import { compareTimes } from "@/lib/compare-times";
+import type { PrivateFile } from "@/lib/private-files";
 
 // Working out the scan pages' views from the patient's scans (`api/results.ts`) and, where there
-// is one, the pending report record. TODO(api): images, the body part and the scan's type aren't
+// is one, the pending report record. TODO(api): the body part and the scan's type aren't
 // served to patients yet (api/pending.ts), so without the record only the scan, its steps and its
 // approved report are known.
 
@@ -26,6 +27,9 @@ export type ScanView = {
   notDone: string | null;
   report: ScanReport | null;
   recommendation: string | null;
+  /** The approved report's pictures, and any other files with it. Their links expire. */
+  images: PrivateFile[];
+  documents: PrivateFile[];
   /** When the images were taken, else when it was ordered. */
   scannedAt: string;
   /** The report is out (`ready`), or it's still being worked on (`progress`). */
@@ -60,8 +64,6 @@ export function scanViews(items: ScanItem[], reports: ScanReport[], now = new Da
             stage: "ready",
             scannedAt,
             capturedAt,
-            // TODO(api): no images for patients yet; the pending record's count on the mock server.
-            images: pending?.images ?? 0,
             bodyPart: pending?.bodyPart ?? null,
             type: pending?.type ?? null,
             reportedBy: item.report.reportedBy ?? pending?.reportedBy ?? null,
@@ -82,6 +84,8 @@ export function scanViews(items: ScanItem[], reports: ScanReport[], now = new Da
         notDone,
         report,
         recommendation: item.report?.recommendation ?? null,
+        images: item.report?.files.filter((file) => file.kind === "images") ?? [],
+        documents: item.report?.files.filter((file) => file.kind === "pdf") ?? [],
         scannedAt,
         state: ready ? ("ready" as const) : ("progress" as const),
         isNew:
@@ -130,8 +134,8 @@ export function scanRowDetail(scan: ScanView, now = new Date()) {
   const extra = sameDay(at, now)
     ? formatTime(at)
     : scan.state === "ready" && scan.report
-      ? scan.report.images
-        ? plural(scan.report.images, "image")
+      ? scan.images.length
+        ? plural(scan.images.length, "image")
         : "Report only"
       : null;
   return [scan.facility, extra].filter(Boolean).join(" · ");

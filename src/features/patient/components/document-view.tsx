@@ -6,6 +6,7 @@ import {
 } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
+import { FileUnavailable } from "@/components/file-unavailable";
 import { Button } from "@/components/ui/button";
 import { BillPdfButton } from "@/features/patient/components/bill-pdf-button";
 import { DocumentDeleteButton } from "@/features/patient/components/document-delete-button";
@@ -33,7 +34,7 @@ import { plural } from "@/lib/format";
  * Share, Print, Delete for an upload, its details and any out-of-range note.
  */
 export function DocumentView({ documentId }: { documentId: string }) {
-  const { documents, isError } = useDocuments();
+  const { documents, isError, refetch } = useDocuments();
   // Deleting an upload needs the "manage" power when acting for someone.
   const manage = canManage(useViewedPerson());
   const document = documents?.find((candidate) => candidate.id === documentId);
@@ -56,7 +57,7 @@ export function DocumentView({ documentId }: { documentId: string }) {
         />
       ) : (
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
-          <DocumentPaper document={document} />
+          <DocumentPaper document={document} onRetry={refetch} />
           <div className="flex flex-col gap-4 print:hidden">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]">
               {document.url ? (
@@ -67,6 +68,8 @@ export function DocumentView({ documentId }: { documentId: string }) {
                     Download
                   </a>
                 </Button>
+              ) : document.kind === "upload" ? (
+                <FileUnavailable onRetry={refetch} className="h-11 rounded-md border" />
               ) : (
                 // TODO(api): no PDF of a facility's document; this one is drawn from the page.
                 <BillPdfButton

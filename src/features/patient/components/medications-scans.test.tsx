@@ -58,7 +58,6 @@ const chestXray: ScanReport = {
   stage: "ready",
   scannedAt: hoursAgo(24 * 5),
   capturedAt: hoursAgo(24 * 5),
-  images: 2,
   bodyPart: "Chest",
   type: "X-ray",
   reportedBy: "Dr. Tunde Bello, Radiologist",
@@ -72,7 +71,6 @@ const echo: ScanReport = {
   stage: "reviewing",
   scannedAt: hoursAgo(1),
   capturedAt: hoursAgo(0.5),
-  images: 0,
   bodyPart: "Heart",
   type: "Echocardiogram",
   reportedBy: null,
@@ -184,7 +182,8 @@ describe("Scan results", () => {
     expect(echoRow).toHaveAttribute("href", "/patient/health/scans/8-0");
     const chest = screen.getByRole("link", { name: /Chest X-ray/ });
     expect(chest).toHaveTextContent("New");
-    expect(chest).toHaveTextContent("Report only");
+    expect(chest).toHaveTextContent("2 images");
+    expect(screen.getAllByRole("link", { name: /Report only/ })).toHaveLength(1);
   });
 
   it("counts a scan's images and filters by radiology unit", async () => {
@@ -284,7 +283,7 @@ describe("Scan viewer", () => {
     const onImage = vi.fn();
     const { user } = renderWithRouter(<ScanViewer scanId="7-0" image={1} onImage={onImage} />);
     expect(await screen.findByText("Image 1 of 2")).toBeInTheDocument();
-    expect(screen.getByText("X-ray image")).toBeInTheDocument();
+    expect(screen.getByAltText("X-ray image")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Zoom in" }));
     expect(screen.getByText("125%")).toBeInTheDocument();

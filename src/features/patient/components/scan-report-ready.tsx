@@ -1,3 +1,4 @@
+import { PrivateFileList } from "@/components/private-file-list";
 import { DetailRows } from "@/features/patient/components/patient-ui";
 import { ScanCard } from "@/features/patient/components/scan-card";
 import { ScanFullReport } from "@/features/patient/components/scan-full-report";
@@ -7,10 +8,10 @@ import type { ScanView } from "@/features/patient/lib/scans";
 import { formatDateCommaTime } from "@/lib/format";
 
 /**
- * A scan whose report is out: its images (TODO(api): pending), the impression, the full report and
- * the recommendation, and who did what. Without the report only the order is known.
+ * A scan whose report is out: its images and files, the impression, the full report
+ * and the recommendation, and who did what. Without the report only the order is known.
  */
-export function ScanReportReady({ scan }: { scan: ScanView }) {
+export function ScanReportReady({ scan, onRetry }: { scan: ScanView; onRetry: () => void }) {
   const report = scan.report;
   return (
     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[3fr_2fr]">
@@ -21,7 +22,12 @@ export function ScanReportReady({ scan }: { scan: ScanView }) {
           </ScanCard>
         ) : (
           <>
-            {report.images > 0 && <ScanImagesCard scanId={scan.id} images={report.images} />}
+            {scan.images.length > 0 && <ScanImagesCard scanId={scan.id} images={scan.images} />}
+            {scan.documents.length > 0 && (
+              <ScanCard title="Files">
+                <PrivateFileList files={scan.documents} onRetry={onRetry} />
+              </ScanCard>
+            )}
             {report.impression && (
               <ScanCard title="Impression">
                 <p className="type-body-sm-regular">{report.impression}</p>

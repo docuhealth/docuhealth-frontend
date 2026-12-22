@@ -53,6 +53,8 @@ export function useDocuments() {
   return {
     documents,
     isError: uploads.isError && facility.isError,
+    /** Read the uploads again, for new file links. */
+    refetch: () => void uploads.refetch(),
     /** How many files were uploaded: the Health page's Documents count. */
     uploadCount: uploads.data?.total,
   };

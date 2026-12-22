@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { privateFiles } from "@/lib/private-files";
 import { fullName, optionalText, staffProfileSchema, text } from "@/lib/staff-profile";
 import type { Period } from "@/lib/period";
 import { compareTimes } from "@/lib/compare-times";
@@ -253,7 +254,8 @@ const scanOrderSchema = z.object({
           kind: enumOf(scanFileKindLabels),
           sizeBytes: count,
           uploadedAt: z.iso.datetime({ offset: true }),
-          url: z.url(),
+          /** Null when the API couldn't make a link; it expires after 15 minutes. */
+          url: z.url().nullable(),
         }),
       ),
     })
@@ -320,7 +322,7 @@ const resultRead = z.object({
   findings: z.array(z.string()).nullish(),
   impression: z.array(z.string()).nullish(),
   recommendation: z.array(z.string()).nullish(),
-  attachments: z.array(z.unknown()).nullish(),
+  attachments: z.unknown(),
   extra_comment: optionalText,
   reporter_name: text,
   reporter_specialty: text,
@@ -328,17 +330,6 @@ const resultRead = z.object({
   status: z.string(),
   created_at: dateTime,
 });
-
-/** An attachment's URL, whether the API sends it bare or as `{url}`/`{file}`. */
-function attachmentUrl(attachment: unknown): string | null {
-  if (typeof attachment === "string") return attachment;
-  if (attachment && typeof attachment === "object") {
-    const record = attachment as Record<string, unknown>;
-    const url = record.url ?? record.file ?? record.file_url;
-    return typeof url === "string" ? url : null;
-  }
-  return null;
-}
 
 /** `ScanOrderItemRead`: one scan on a doctor's order, as the order page's model. */
 export const scanOrderItemSchema = z
@@ -412,20 +403,11 @@ export const scanOrderItemSchema = z
               impression: (latest.impression ?? []).join("\n"),
               recommendations: (latest.recommendation ?? []).join("\n"),
               comment: latest.extra_comment,
-              files: (latest.attachments ?? []).flatMap((attachment, index) => {
-                const url = attachmentUrl(attachment);
-                if (!url) return [];
-                return [
-                  {
-                    id: `${latest.sqid}-${index}`,
-                    name: decodeURIComponent(url.split("/").pop() || `attachment-${index + 1}`),
-                    kind: /\.pdf($|\?)/i.test(url) ? ("pdf" as const) : ("images" as const),
-                    sizeBytes: 0, // TODO(api): file sizes
-                    uploadedAt: latest.created_at,
-                    url,
-                  },
-                ];
-              }),
+              files: privateFiles(latest.attachments, latest.sqid).map((file) => ({
+                ...file,
+                sizeBytes: 0, // TODO(api): file sizes
+                uploadedAt: latest.created_at,
+              })),
             }
           : null,
     };

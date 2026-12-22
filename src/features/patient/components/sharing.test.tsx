@@ -194,7 +194,22 @@ function serve({
         stopped_at: new Date().toISOString(),
       });
     }),
-    http.get(api("/api/audits/access-history/mine"), () => page(history)),
+    http.get(api("/api/audits/access-history/mine"), ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      const size = Number(params.get("size"));
+      const start = (Number(params.get("page")) - 1) * size;
+      const found = (history as { action: string; facility_info: { sqid: string } }[]).filter(
+        (each) =>
+          (!params.get("action") || each.action === params.get("action")) &&
+          (!params.get("facility") || each.facility_info.sqid === params.get("facility")),
+      );
+      return HttpResponse.json({
+        count: found.length,
+        next: null,
+        previous: null,
+        results: found.slice(start, start + size),
+      });
+    }),
   );
 }
 
@@ -349,15 +364,40 @@ describe("Sharing & privacy", () => {
     expect(rows[0]).toHaveTextContent("Garki Hospital · Second opinion");
     expect(rows[0]).toHaveTextContent("Shared");
     expect(rows[1]).toHaveTextContent("Dr. John Doe");
-    expect(rows[1]).toHaveTextContent("Viewed");
+    expect(rows[1]).toHaveTextContent("Viewed what you shared");
     expect(rows[2]).toHaveTextContent("Dispensed");
     expect(screen.getByText("1 active share")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "ABC Pharmacy" }));
-    expect(within(list).getAllByRole("listitem")).toHaveLength(1);
+    const left = () => within(screen.getByRole("list", { name: "Who opened your record" }));
+    await waitFor(() => expect(left().getAllByRole("listitem")).toHaveLength(1));
     await user.click(screen.getByRole("button", { name: "All facilities" }));
-    await user.click(screen.getByRole("button", { name: "Viewed" }));
-    expect(within(list).getAllByRole("listitem")).toHaveLength(1);
+    await waitFor(() => expect(left().getAllByRole("listitem")).toHaveLength(3));
+    await user.click(screen.getByRole("button", { name: "Opened" }));
+    await waitFor(() => expect(left().getAllByRole("listitem")).toHaveLength(1));
+  });
+
+  it("shows staff opening the record and chats, skips unknown kinds, and pages back", async () => {
+    const direct = { via_share: false, share_sqid: null, share_reason: null, kind: null };
+    serve({
+      history: [
+        entry("open", { ...direct, created_at: daysFromNow(-1) }),
+        entry("chat", { ...direct, action: "conversation_viewed", created_at: daysFromNow(-1) }),
+        entry("new-kind", { ...direct, action: "something_new", created_at: daysFromNow(-1) }),
+        ...Array.from({ length: 100 }, (_, index) =>
+          entry(`old-${index}`, { ...direct, created_at: daysFromNow(-2 - index) }),
+        ),
+      ],
+    });
+    const { user } = renderPage("history");
+    const list = await screen.findByRole("list", { name: "Who opened your record" });
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows).toHaveLength(99);
+    expect(rows[0]).toHaveTextContent("Opened your record · Garki Hospital");
+    expect(rows[1]).toHaveTextContent("Opened your chat");
+    await user.click(screen.getByRole("button", { name: "Show earlier" }));
+    await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(102));
+    expect(screen.queryByRole("button", { name: "Show earlier" })).not.toBeInTheDocument();
   });
 
   it("shows the facilities with access and the shares' counts", async () => {

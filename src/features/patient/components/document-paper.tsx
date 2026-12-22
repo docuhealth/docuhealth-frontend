@@ -1,3 +1,5 @@
+import { FileUnavailable } from "@/components/file-unavailable";
+import { PrivateImage } from "@/components/private-image";
 import type { PatientDocument } from "@/features/patient/api/pending-documents";
 import { DocumentKindIcon } from "@/features/patient/components/document-kind-icon";
 import { DocumentResultsTable } from "@/features/patient/components/document-results-table";
@@ -18,7 +20,14 @@ const isImage = (document: PatientDocument) =>
  * A document drawn as its page: who issued it, its title and dates, then its results table (a
  * lab result) or what it says, and who verified it. Also what "Download PDF" saves.
  */
-export function DocumentPaper({ document }: { document: PatientDocument }) {
+export function DocumentPaper({
+  document,
+  onRetry,
+}: {
+  document: PatientDocument;
+  /** Read the documents again, for a new link to the file. */
+  onRetry?: () => void;
+}) {
   const issuer = [document.facility, document.department].filter(Boolean).join(" · ");
   const line = paperLine(document);
   return (
@@ -41,11 +50,13 @@ export function DocumentPaper({ document }: { document: PatientDocument }) {
       ) : (
         // An uploaded file: a photo shows here; anything else (a PDF) by its name and size.
         <>
-          {document.url && isImage(document) && (
-            <img
+          {isImage(document) && (
+            <PrivateImage
+              key={document.id}
               src={document.url}
               alt={document.title}
               className="max-h-[28rem] w-full rounded-lg border object-contain"
+              fallback={<FileUnavailable onRetry={onRetry} className="rounded-lg border p-6" />}
             />
           )}
           <div className="flex items-center gap-3 rounded-lg border border-dashed p-4">

@@ -44,7 +44,7 @@ import { cn } from "@/lib/utils";
  * order shows its details and progress; a completed one, its report.
  */
 export function ScanOrderDetails({ orderId }: { orderId: string }) {
-  const { data: order } = useSuspenseQuery(scanOrderQuery(orderId));
+  const { data: order, refetch } = useSuspenseQuery(scanOrderQuery(orderId));
   // When the page opened, for the patient's age.
   const [now] = useState(() => new Date());
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -63,7 +63,7 @@ export function ScanOrderDetails({ orderId }: { orderId: string }) {
       <SummaryCards order={order} />
 
       {order.stage === "completed" && order.result ? (
-        <ScanOrderResult result={order.result} />
+        <ScanOrderResult result={order.result} onRetry={() => void refetch()} />
       ) : (
         <div className="grid gap-6 xl:grid-cols-2">
           <ScanInformation order={order} onEditImaging={() => setDialog("imaging")} />

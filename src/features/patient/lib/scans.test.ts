@@ -9,8 +9,16 @@ import {
   scanTag,
   scanViews,
 } from "@/features/patient/lib/scans";
+import type { PrivateFile } from "@/lib/private-files";
 
 const now = new Date("2026-11-25T15:00:00");
+
+const files: PrivateFile[] = ["left.png", "right.png"].map((name, index) => ({
+  id: `file-${index}`,
+  name,
+  kind: "images",
+  url: `https://files.example/${name}`,
+}));
 
 /** A scan as `api/results.ts` reads it; `reportedAt` gives it an approved report. */
 const scan = (
@@ -37,19 +45,18 @@ const scan = (
         recommendation: "None.",
         reportedBy: "Dr. Tunde Bello, Radiologist",
         reportedAt: times.reported,
-        attachments: 0,
+        files,
       }
     : null,
   ...fields,
 });
 
-/** The pending record: images and the scan's type. */
+/** The pending record: the body part and the scan's type. */
 const record = (scanId: string, fields: Partial<ScanReport> = {}): ScanReport => ({
   scanId,
   stage: "ready",
   scannedAt: "2026-11-20T09:00:00",
   capturedAt: null,
-  images: 2,
   bodyPart: "Chest",
   type: "X-ray",
   reportedBy: null,
@@ -86,8 +93,8 @@ describe("scanViews", () => {
       ["old", "Final"],
     ]);
     const recent = views[2];
+    expect(recent?.images).toHaveLength(2);
     expect(recent?.report).toMatchObject({
-      images: 2,
       type: "X-ray",
       reportedBy: "Dr. Tunde Bello, Radiologist",
     });
@@ -129,11 +136,20 @@ describe("groupByDay and scanRowDetail", () => {
           captured: "2026-10-25T09:00:00",
           reported: "2026-10-26T09:00:00",
         }),
-        scan("y", {
-          ordered: "2026-07-02T08:00:00",
-          captured: "2026-07-02T09:00:00",
-          reported: "2026-07-03T09:00:00",
-        }),
+        scan(
+          "y",
+          { ordered: "2026-07-02T08:00:00", captured: "2026-07-02T09:00:00" },
+          {
+            report: {
+              findings: "Clear.",
+              impression: "Clear.",
+              recommendation: null,
+              reportedBy: null,
+              reportedAt: "2026-07-03T09:00:00",
+              files: [],
+            },
+          },
+        ),
       ],
       [record("x")],
       now,

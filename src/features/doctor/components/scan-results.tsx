@@ -1,5 +1,5 @@
-import { FileTextIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
+import { PrivateFileList } from "@/components/private-file-list";
 import { useState } from "react";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
 import { StatusPill } from "@/components/dashboard/status-pill";
@@ -20,7 +20,7 @@ const reviewStatus: Record<string, { label: string; tone: "warning" | "success" 
  * found, and its images or PDF. One waiting for the doctor can be approved or sent back here.
  */
 export function ScanResults({ hin }: { hin: string }) {
-  const { data, isError } = useQuery(patientScansQuery(hin));
+  const { data, isError, refetch } = useQuery(patientScansQuery(hin));
   // When the page opened, for "Today" and "Yesterday".
   const [now] = useState(() => new Date());
 
@@ -35,13 +35,24 @@ export function ScanResults({ hin }: { hin: string }) {
           {empty ? <EmptyState compact description={empty} /> : <ListSkeleton className="py-4" />}
         </div>
       ) : (
-        data.map((scan) => <ScanCard key={scan.id} scan={scan} now={now} />)
+        data.map((scan) => (
+          <ScanCard key={scan.id} scan={scan} now={now} onRetry={() => void refetch()} />
+        ))
       )}
     </section>
   );
 }
 
-function ScanCard({ scan, now }: { scan: PatientScan; now: Date }) {
+function ScanCard({
+  scan,
+  now,
+  onRetry,
+}: {
+  scan: PatientScan;
+  now: Date;
+  /** Read the scans again, for new file links. */
+  onRetry: () => void;
+}) {
   const status = reviewStatus[scan.status] ?? { label: scan.status, tone: "warning" as const };
   const reported = scan.reportedAt && formatDayAndTime(new Date(scan.reportedAt), now);
   return (
@@ -73,23 +84,7 @@ function ScanCard({ scan, now }: { scan: PatientScan; now: Date }) {
           ))}
         </dl>
       )}
-      {scan.files.length > 0 && (
-        <ul className="flex flex-wrap gap-2">
-          {scan.files.map((file) => (
-            <li key={file.url}>
-              <a
-                href={file.url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 type-body-sm-regular text-primary hover:bg-muted"
-              >
-                <FileTextIcon className="size-4" aria-hidden />
-                {file.name}
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
+      {scan.files.length > 0 && <PrivateFileList files={scan.files} onRetry={onRetry} />}
       {scan.status === "pending" && (
         <ReviewButtons kind="scan" id={scan.id} name={`the ${scan.scan} report`} />
       )}

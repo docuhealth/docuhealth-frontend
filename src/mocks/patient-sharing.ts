@@ -1,3 +1,4 @@
+import { demoScans } from "@/mocks/demo-scan";
 import { HttpResponse, http } from "msw";
 import { env } from "@/env";
 
@@ -202,6 +203,8 @@ type Entry = {
   facility_info: Facility | null;
   share_sqid: string | null;
   share_reason: string | null;
+  /** What was read through a share; null otherwise. */
+  kind: string | null;
   created_at: string;
 };
 let entryId = 0;
@@ -220,12 +223,35 @@ const entry = (
   facility_info: share?.facility_info ?? null,
   share_sqid: share?.sqid ?? null,
   share_reason: share ? share.reason : null,
+  kind: share && action === "record_viewed" ? "lab_results" : null,
   created_at: createdAt,
   ...fields,
 });
 const [running, waiting, expired, stoppedShare] = shares as [Share, Share, Share, Share];
+const nurseUdo: Staff = {
+  sqid: "staff-nurse",
+  firstname: "Grace",
+  lastname: "Udo",
+  role: "nurse",
+  specialization: "",
+};
+const abcFacility: Facility = {
+  sqid: "hosp-abc",
+  name: "ABC Hospital",
+  email: null,
+  type: "hospital",
+};
 const history: Entry[] = [
   entry(running, "record_viewed", at(-2, 8, 40)),
+  // The hospital's own nurse opened the record, and read a chat: no share.
+  entry(null, "record_viewed", at(-1, 10, 25), {
+    staff_info: nurseUdo,
+    facility_info: abcFacility,
+  }),
+  entry(null, "conversation_viewed", at(-1, 10, 30), {
+    staff_info: nurseUdo,
+    facility_info: abcFacility,
+  }),
   entry(running, "share_accepted", at(-3, 19, 0)),
   entry(running, "share_created", at(-3, 18, 12)),
   entry(waiting, "share_created", at(-1, 9, 0)),
@@ -396,7 +422,7 @@ const recordsOf: Record<string, () => unknown[]> = {
         status: "approved",
         rejection_reason: null,
         created_at: at(-30, 10, 5),
-        image_count: 2,
+        attachments: demoScans(2, "Chest X-ray"),
       },
     },
   ],

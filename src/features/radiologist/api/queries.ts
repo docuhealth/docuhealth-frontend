@@ -1,3 +1,4 @@
+import { FRESH_LINKS } from "@/lib/private-files";
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { request } from "@/lib/api";
 import { type Period, periodDates } from "@/lib/period";
@@ -254,6 +255,7 @@ export const patientLookupQuery = (hin: string) =>
 export const scanOrderQuery = (id: string) =>
   queryOptions({
     queryKey: radiologistKeys.scanOrder(id),
+    ...FRESH_LINKS,
     queryFn: (): Promise<ScanOrder> =>
       request(scanOrderItemSchema, { url: `${ITEMS_URL}/${encodeURIComponent(id)}` }),
   });

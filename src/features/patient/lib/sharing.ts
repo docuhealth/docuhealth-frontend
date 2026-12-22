@@ -16,7 +16,7 @@ import {
   shareDurations,
 } from "@/features/patient/api/sharing";
 import { liveGrants } from "@/features/patient/lib/family";
-import { formatDay, formatDayMonth, plural } from "@/lib/format";
+import { formatDateCommaTime, formatDay, formatDayMonth, plural } from "@/lib/format";
 import { compareTimes } from "@/lib/compare-times";
 
 // The Sharing & privacy screens: what each share is called, whether it still runs, and what the
@@ -298,7 +298,8 @@ export function revokedPermissions(facilities: RevokedFacility[], grants: ProxyG
 type Tone = "info" | "neutral" | "brand" | "success" | "error";
 
 const actionTags: Record<AccessAction, { tone: Tone; label: string }> = {
-  record_viewed: { tone: "info", label: "Viewed" },
+  record_viewed: { tone: "info", label: "Opened" },
+  conversation_viewed: { tone: "info", label: "Chat" },
   record_dispensed: { tone: "neutral", label: "Dispensed" },
   share_created: { tone: "brand", label: "Shared" },
   share_accepted: { tone: "success", label: "Accepted" },
@@ -308,7 +309,8 @@ const actionTags: Record<AccessAction, { tone: Tone; label: string }> = {
 
 /** The Access history's action chips. */
 export const accessActionLabels: Record<AccessAction, string> = {
-  record_viewed: "Viewed",
+  record_viewed: "Opened",
+  conversation_viewed: "Chat opened",
   record_dispensed: "Dispensed",
   share_created: "Shared",
   share_accepted: "Accepted",
@@ -316,7 +318,7 @@ export const accessActionLabels: Record<AccessAction, string> = {
   share_stopped: "Stopped",
 };
 
-/** An access event's tag: Viewed, Dispensed, Shared, Accepted, Changed or Stopped. */
+/** An access event's tag: Opened, Chat, Dispensed, Shared, Accepted, Changed or Stopped. */
 export const accessEventTag = (event: AccessEvent) => actionTags[event.action];
 
 /**
@@ -324,19 +326,11 @@ export const accessEventTag = (event: AccessEvent) => actionTags[event.action];
  * no list of the facilities in a patient's history, so one first seen on a later page is missing.
  */
 export function accessFacilities(events: AccessEvent[]) {
-  return [...new Set(events.flatMap((event) => (event.facility ? [event.facility] : [])))];
-}
-
-/** The events at `facility` and of `action` (all when `null`), newest first. */
-export function eventsAt(
-  events: AccessEvent[],
-  facility: string | null,
-  action: AccessAction | null = null,
-) {
-  return events
-    .filter((event) => !facility || event.facility === facility)
-    .filter((event) => !action || event.action === action)
-    .sort((a, b) => compareTimes(b.at, a.at));
+  const found = new Map<string, string>();
+  for (const { facilityId, facility } of events) {
+    if (facilityId && facility) found.set(facilityId, facility);
+  }
+  return [...found].map(([id, name]) => ({ id, name }));
 }
 
 /**
@@ -348,12 +342,38 @@ export function accessEventName(event: AccessEvent, ownHin: string) {
   return event.viewer.name;
 }
 
+const kindRead: Record<NonNullable<AccessEvent["kind"]>, string> = {
+  lab_results: "lab results",
+  radiology_reports: "radiology reports",
+  medications: "medications",
+  visit_summaries: "visit summaries",
+};
+
+/** What a read was: the record opened by a facility's staff, what you shared, or a chat. */
+function whatWasOpened(event: AccessEvent) {
+  if (event.action === "conversation_viewed") return "Opened your chat";
+  if (event.action !== "record_viewed") return null;
+  if (!event.viaShare) return "Opened your record";
+  return event.kind ? `Viewed the ${kindRead[event.kind]} you shared` : "Viewed what you shared";
+}
+
 /**
- * The line under an entry's name: where, and for a share, its reason ("Lagoon General Hospital ·
- * Second opinion").
+ * The line under an entry's name: what was opened, where, and a share's reason ("Viewed the lab
+ * results you shared · Lagoon General Hospital · Second opinion").
  */
-export function accessEventPlace(event: AccessEvent) {
-  return [event.facility, event.shareReason].filter(Boolean).join(" · ");
+export function accessEventLine(event: AccessEvent) {
+  return [whatWasOpened(event), event.facility, event.shareReason].filter(Boolean).join(" · ");
+}
+
+/**
+ * When an entry happened. A read stands for that whole day (opening it again adds no entry), so
+ * only its day shows; anything else has its time.
+ */
+export function accessEventWhen(event: AccessEvent) {
+  const at = new Date(event.at);
+  return event.action === "record_viewed" || event.action === "conversation_viewed"
+    ? formatDay(at)
+    : formatDateCommaTime(at);
 }
 
 /** The banner over Access history: "1 active share" and "Dr. John Doe · ends 21 Oct". */

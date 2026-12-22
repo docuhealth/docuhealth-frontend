@@ -1,5 +1,6 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { request } from "@/lib/api";
+import { FRESH_LINKS } from "@/lib/private-files";
 import {
   type ApplicationStatus,
   adminOverviewSchema,
@@ -74,6 +75,7 @@ export const APPLICATIONS_PAGE_SIZE = 10;
 export const applicationsQuery = (status: ApplicationStatus, page: number) =>
   queryOptions({
     queryKey: dhAdminKeys.applications(status, page),
+    ...FRESH_LINKS,
     queryFn: () =>
       request(applicationPageSchema, {
         url: "/api/admin/facility-applications",

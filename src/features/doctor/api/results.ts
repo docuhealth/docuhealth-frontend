@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { request } from "@/lib/api";
+import { FRESH_LINKS, type PrivateFile, privateFiles } from "@/lib/private-files";
 import { personSchema } from "@/lib/clinical";
 import { fullName, optionalText, text } from "@/lib/staff-profile";
 import { doctorKeys } from "@/features/doctor/api/queries";
@@ -227,19 +228,8 @@ export type PatientScan = {
   /** The doctor's review: `pending`, `approved` or `rejected`. */
   status: string;
   sections: { label: string; text: string }[];
-  files: { name: string; url: string }[];
+  files: PrivateFile[];
 };
-
-/** An attachment's URL, whether the API sends it bare or as `{url}`/`{file}`. */
-function attachmentUrl(attachment: unknown): string | null {
-  if (typeof attachment === "string") return attachment;
-  if (attachment && typeof attachment === "object") {
-    const record = attachment as Record<string, unknown>;
-    const url = record.url ?? record.file ?? record.file_url;
-    return typeof url === "string" ? url : null;
-  }
-  return null;
-}
 
 const scanReport = z.object({
   sqid: z.string(),
@@ -253,7 +243,7 @@ const scanReport = z.object({
   reported_at: dateTime.nullish().catch(null),
   status: z.string(),
   created_at: dateTime,
-  attachments: z.array(z.unknown()).nullish(),
+  attachments: z.unknown(),
 });
 
 /** `ScanOrderItemRead`, completed: its latest report. */
@@ -291,12 +281,7 @@ const patientScanPageSchema = z.object({
               ["Comment", report.extra_comment],
             ] as const
           ).flatMap(([label, value]) => (value ? [{ label, text: value }] : [])),
-          files: (report.attachments ?? []).flatMap((attachment, index) => {
-            const url = attachmentUrl(attachment);
-            if (!url) return [];
-            const name = decodeURIComponent(url.split("/").pop() || "");
-            return [{ name: name || `Attachment ${index + 1}`, url }];
-          }),
+          files: privateFiles(report.attachments, report.sqid),
         };
         return scan;
       }),
@@ -307,6 +292,7 @@ const patientScanPageSchema = z.object({
 export const patientScansQuery = (hin: string) =>
   queryOptions({
     queryKey: [...doctorKeys.all, "patient-scans", hin] as const,
+    ...FRESH_LINKS,
     queryFn: async (): Promise<PatientScan[]> => {
       const { results } = await request(patientScanPageSchema, {
         url: "/api/radiology/orders/items",

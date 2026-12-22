@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 import { actingHeaders } from "@/features/patient/lib/acting-for";
 import { paginated, request } from "@/lib/api";
+import { FRESH_LINKS, privateFiles } from "@/lib/private-files";
 
 // The patient's lab tests and scans, with how far along each is and, once accepted, its result
 // (`GET /api/lab/test-order-items/mine`, `GET /api/radiology/orders/items/mine`, the 20 Dec
@@ -118,7 +119,7 @@ const scanItemSchema = z
         reporter_name: z.string().nullish(),
         reporter_specialty: z.string().nullish(),
         reported_at: z.string().nullish(),
-        attachments: z.array(z.unknown()).nullish().catch(null),
+        attachments: z.unknown(),
       })
       .nullish(),
   })
@@ -141,7 +142,7 @@ const scanItemSchema = z
               .filter(Boolean)
               .join(", ") || null,
           reportedAt: item.result_info.reported_at ?? null,
-          attachments: item.result_info.attachments?.length ?? 0,
+          files: privateFiles(item.result_info.attachments, item.sqid),
         }
       : null,
   }));
@@ -171,4 +172,5 @@ export const myScansQuery = (hin: string | null) =>
         headers: actingHeaders(hin),
       }),
     select: (page) => page.items,
+    ...FRESH_LINKS,
   });

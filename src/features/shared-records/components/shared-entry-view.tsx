@@ -1,12 +1,20 @@
 import type { SharedEntry } from "@/features/shared-records/api/shared-records";
 import { SharedDetail } from "@/features/shared-records/components/shared-detail";
 import { SharedEntryCard } from "@/features/shared-records/components/shared-entry-card";
+import { SharedFiles } from "@/features/shared-records/components/shared-files";
 import { SharedLines } from "@/features/shared-records/components/shared-lines";
 import { SharedLabValues } from "@/features/shared-records/components/shared-lab-values";
 import { formatDay } from "@/lib/format";
 
 /** One entry of a shared record, laid out for its type (a result, a scan report, a medicine…). */
-export function SharedEntryView({ entry }: { entry: SharedEntry }) {
+export function SharedEntryView({
+  entry,
+  onRetry,
+}: {
+  entry: SharedEntry;
+  /** Read the shared records again, for new file links. */
+  onRetry: () => void;
+}) {
   const record = entry.record;
   if (!record) return null;
   const card = { at: entry.at, facility: entry.facility };
@@ -36,11 +44,8 @@ export function SharedEntryView({ entry }: { entry: SharedEntry }) {
               <SharedLines lines={record.recommendation} />
             </SharedDetail>
             <SharedDetail label="Comment">{record.comment}</SharedDetail>
-            <SharedDetail label="Images">
-              {/* TODO(api): a shared scan's images can't be opened yet; only the count comes. */}
-              {record.images > 0 ? `${record.images} (not shared)` : null}
-            </SharedDetail>
           </dl>
+          {record.files.length > 0 && <SharedFiles files={record.files} onRetry={onRetry} />}
         </SharedEntryCard>
       );
     case "drug":
