@@ -116,9 +116,11 @@ export function useUploadScanResult(orderId: string) {
       data.append("reporter_specialty", reporterSpecialtyLabels[values.specialty]);
       data.append("reported_at", new Date(`${values.date}T${values.time}`).toISOString());
       data.append("clinical_indication", values.clinicalIndication);
-      for (const line of lines(values.findings)) data.append("findings", line);
-      for (const line of lines(values.impression)) data.append("impression", line);
-      for (const line of lines(values.recommendations)) data.append("recommendation", line);
+      // The API reads these lists from a form as JSON, each in one field; a line of its own is
+      // refused ("Expected a list of items").
+      data.append("findings", JSON.stringify(lines(values.findings)));
+      data.append("impression", JSON.stringify(lines(values.impression)));
+      data.append("recommendation", JSON.stringify(lines(values.recommendations)));
       if (values.comment) data.append("extra_comment", values.comment);
       for (const file of values.attachments) data.append("attachments", file);
 

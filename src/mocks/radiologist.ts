@@ -272,6 +272,16 @@ function changeable(id: unknown, allowed: Item["status"][], message: string) {
   return { item };
 }
 
+/** A form's list field, which the API takes as one JSON list; null when it isn't one. */
+function jsonList(value: string | null) {
+  try {
+    const list: unknown = JSON.parse(value ?? "");
+    return Array.isArray(list) ? list.map(String) : null;
+  } catch {
+    return null;
+  }
+}
+
 export const radiologistHandlers = [
   http.get(api("/api/radiology/orders/items"), ({ request }) => {
     const params = new URL(request.url).searchParams;
@@ -359,13 +369,27 @@ export const radiologistHandlers = [
       "Only an accepted order takes a report.",
     );
     if (found.error) return found.error;
+    const findings = jsonList(form.get("findings"));
+    const impression = jsonList(form.get("impression"));
+    const recommendation = jsonList(form.get("recommendation"));
+    if (!findings || !impression || !recommendation) {
+      const refused = ['Expected a list of items but got type "str".'];
+      return HttpResponse.json(
+        {
+          ...(!findings && { findings: refused }),
+          ...(!impression && { impression: refused }),
+          ...(!recommendation && { recommendation: refused }),
+        },
+        { status: 400 },
+      );
+    }
     const now = new Date().toISOString();
     const result: ScanResult = {
       sqid: `${found.item.sqid}-result-${found.item.results.length + 1}`,
       clinical_indication: form.get("clinical_indication") ?? "",
-      findings: form.getAll("findings"),
-      impression: form.getAll("impression"),
-      recommendation: form.getAll("recommendation"),
+      findings,
+      impression,
+      recommendation,
       attachments: form
         .fileNames("attachments")
         .map(
