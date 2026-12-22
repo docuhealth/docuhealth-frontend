@@ -10,7 +10,8 @@ import { bookableStaffQuery } from "@/features/receptionist/api/queries";
 
 /**
  * Who the patient will see, by sqid: one of the hospital's active clinical staff or, with
- * `facilityId`, one of that unit's own staff.
+ * `facilityId`, one of that unit's own staff. A `value` that isn't on the list (someone who
+ * doesn't see patients, or has left) shows as nothing chosen, never as its sqid.
  */
 export function StaffPicker({
   id,
@@ -33,7 +34,11 @@ export function StaffPicker({
   );
 
   return (
-    <Select items={items} value={value || null} onValueChange={(next) => onChange(next ?? "")}>
+    <Select
+      items={items}
+      value={value && value in items ? value : null}
+      onValueChange={(next) => onChange(next ?? "")}
+    >
       <SelectTrigger id={id} aria-invalid={invalid} onBlur={onBlur} className="w-full bg-card">
         <SelectValue
           placeholder={
