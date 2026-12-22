@@ -789,3 +789,56 @@ All four are wired in the app. Open questions:
    the patient choose a plan again meanwhile; please confirm that doesn't charge twice.
 8. **Support address.** The website gives `support@docuhealthservices.net` and the patient's Help
    page `support@mydocuhealth.ng`. Which one is right? Closed accounts are sent to the first.
+
+### Found while testing on staging (22 Dec, second batch)
+
+1. **The nurse queue comes back oldest first (please fix).**
+   `GET /api/hospital-ops/check-ins/nurse-queue?status=sent_to_doctor` puts a patient who was just
+   sent to the doctor on the **last** page (with 91 patients, page 10) instead of first on page 1.
+   The web asks for 10 at a time and can only sort the page it gets, and the endpoint has no
+   `ordering`, so this can't be fixed on the web. Please sort on the server, before paging:
+   - `sent_to_doctor`: `escalated_at`, newest first (not `created_at`: someone who checked in
+     early may be sent late).
+   - `closed`: `closed_at`, newest first.
+   - `pending`: keep the longest wait first (`created_at`, oldest first).
+
+   To check: send a patient to the doctor, then read `page=1`; they should be the first row.
+
+2. **List fields in the scan report upload.** `POST /api/radiology/results` documents `findings`,
+   `impression` and `recommendation` as plain arrays in a form, but refuses repeated fields
+   ("Expected a list of items but got type \"str\"."); each has to be one JSON string. The web now
+   sends that. Please say so in the schema.
+
+3. **Lab results sent back: please document what happens to the test.** The schema doesn't say what
+   `reject-by-lab-admin` and `reject-by-doctor` leave behind. The web follows what v1 found: the
+   test goes back to `in_progress`; `result_info` stays, with status `lab_admin_rejected` or
+   `rejected`; the reason is in the test's `rejection_reason`; the old `specimen_collected_at`
+   stays but a new one must be logged. Please confirm, and say when each is cleared.
+   - The lab should be told when a doctor sends a result back; the docs don't mention a notice.
+
+4. **Lab orders: counts by order.** `GET /api/lab/test-orders/counts` counts tests, but the list
+   shows orders, and one order can hold several tests (a tab said 6 over a list of 4). The web now
+   asks the list itself for each tab's count, five small requests. Counts of orders per status
+   filter would replace them.
+
+5. **Uploading a scan report crashes (urgent, 22 Dec).** `POST /api/radiology/results` on staging
+   answers `500 {"detail": "A server error occurred."}`, so no radiologist can finish a scan and
+   the doctor's Radiology results stay empty. The list error in item 2 is gone, so the crash is
+   after those fields are read. The web sends a multipart form: `order_item`, `reporter_name`,
+   `reporter_specialty`, `reported_at` (ISO, UTC), `clinical_indication`, `findings`, `impression`,
+   `recommendation` (each a JSON list), `extra_comment` when there is one, and one `attachments`
+   part per file.
+   - Please find the traceback in the server log. We can't see the cause from the web; saving the
+     attachments or sending the notice are the places to look first.
+   - Please also check that a failed upload doesn't leave a half-saved report on the scan.
+   - To check: upload a report with one image. It should answer 201, and the scan should show under
+     `GET /api/radiology/orders/items?status=completed&patient=<hin>`.
+
+6. **Subscribing crashes for a patient (urgent, 22 Dec).** `POST /api/payments/subscribe` from the
+   patient site on staging answers `500 Internal Server Error`, so nobody can start a plan there.
+   The web sends JSON `{"plan": "<paystack_plan_code>"}`, as documented.
+   - Please find the traceback. Worth checking first: the Paystack key on staging, and that the
+     plan's code exists in that Paystack account and mode (test or live).
+   - A refusal by Paystack should come back as a 4xx or 502 with a message we can show, not a 500.
+   - To check: subscribe as a patient with a verified email. It should answer 201 with an
+     `authorization_url`.
