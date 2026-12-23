@@ -1,6 +1,6 @@
 import { useListState, usePageInRange } from "@/lib/list-memory";
 import { CheckCircleIcon } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
@@ -90,6 +90,13 @@ export function StaffAppointments({
     appointmentListQuery({ unit, scope, timeframe, page, search: term, from, to }),
   );
   usePageInRange(error, page, setPage);
+  // Each tab's first page, so every tab shows its number (and opens) at once.
+  const tabs = timeframesOf[scope];
+  const firstPages = useQueries({
+    queries: tabs.map((each) =>
+      appointmentListQuery({ unit, scope, timeframe: each, page: 1, search: term, from, to }),
+    ),
+  });
   // When the page opened, for "Today" and "Yesterday".
   const [now] = useState(() => new Date());
   const items = data?.items ?? [];
@@ -155,12 +162,8 @@ export function StaffAppointments({
         >
           {/* Ruled edge to edge, past the card's padding. */}
           <CountTabsList className="-mx-4 w-auto px-4">
-            {timeframesOf[scope].map((value) => (
-              <CountTab
-                key={value}
-                value={value}
-                count={value === timeframe ? data?.total : undefined}
-              >
+            {tabs.map((value, index) => (
+              <CountTab key={value} value={value} count={firstPages[index]?.data?.total}>
                 {appointmentTimeframeLabels[value]}
               </CountTab>
             ))}

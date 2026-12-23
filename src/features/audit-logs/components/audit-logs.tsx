@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { type ReactNode, useState } from "react";
 import { CountTab, CountTabsList } from "@/components/dashboard/count-tabs";
@@ -27,6 +27,8 @@ export function AuditLogs({ description }: { description: string }) {
   const [page, setPage] = useState(1);
   const [viewing, setViewing] = useState<AuditLog | null>(null);
   const { data, error } = useQuery(auditLogListQuery(type, page));
+  // Each tab's first page, so both show their number (and open) at once.
+  const firstPages = useQueries({ queries: types.map((each) => auditLogListQuery(each, 1)) });
   // When the page opened, for "Today" and "Yesterday".
   const [now] = useState(() => new Date());
   const items = data?.items ?? [];
@@ -69,8 +71,8 @@ export function AuditLogs({ description }: { description: string }) {
           className="gap-0"
         >
           <CountTabsList className="-mx-4 w-auto px-4">
-            {types.map((value) => (
-              <CountTab key={value} value={value} count={value === type ? data?.total : undefined}>
+            {types.map((value, index) => (
+              <CountTab key={value} value={value} count={firstPages[index]?.data?.total}>
                 {auditTypeLabels[value]}
               </CountTab>
             ))}

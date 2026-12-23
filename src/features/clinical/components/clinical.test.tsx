@@ -26,6 +26,11 @@ describe("ClinicalPatients", () => {
       "/hospital/doctor/patients/admission-1?list=inpatient",
     );
 
+    // Every tab says how many it holds before it's opened.
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: /Checked out/ })).toHaveTextContent("8"),
+    );
+    expect(screen.getByRole("tab", { name: /Discharged/ })).toHaveTextContent("3");
     await user.click(screen.getByRole("tab", { name: /Checked out/ }));
     await waitFor(() => expect(within(table).queryByText("General ward")).not.toBeInTheDocument());
     expect(await within(table).findByText("Hauwa Garba")).toBeInTheDocument();

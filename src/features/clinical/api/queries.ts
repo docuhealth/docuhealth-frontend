@@ -13,6 +13,7 @@ import {
   type Visit,
   type VisitList,
   type VisitPage,
+  visitCountsSchema,
   visitPageSchema,
   visitKindOf,
   visitRecordPageSchema,
@@ -27,6 +28,7 @@ export const clinicalKeys = {
   profile: () => [...clinicalKeys.all, "profile"] as const,
   visits: (list: VisitList, search: string, page: number) =>
     [...clinicalKeys.all, "visits", list, search, page] as const,
+  visitCounts: (search: string) => [...clinicalKeys.all, "visits", "counts", search] as const,
   visit: (kind: Visit["kind"], id: string) => [...clinicalKeys.all, "visit", kind, id] as const,
   patientInfo: (hin: string) => [...clinicalKeys.all, "patient-info", hin] as const,
   chart: (admissionId: string, chart: Chart, page: number) =>
@@ -59,6 +61,18 @@ export const visitListQuery = (list: VisitList, search: string, page: number) =>
       });
       return { total: count, items: results };
     },
+    placeholderData: keepPreviousData,
+  });
+
+/** How many patients each list holds, with the same search. */
+export const visitCountsQuery = (search: string) =>
+  queryOptions({
+    queryKey: clinicalKeys.visitCounts(search),
+    queryFn: () =>
+      request(visitCountsSchema, {
+        url: `${PATIENTS_URL}/counts`,
+        params: { search: search || undefined },
+      }),
     placeholderData: keepPreviousData,
   });
 

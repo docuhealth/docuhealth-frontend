@@ -47,6 +47,14 @@ export const visitListLabels = {
 export type VisitList = keyof typeof visitListLabels;
 export const visitListSchema = z.enum(Object.keys(visitListLabels) as [VisitList, ...VisitList[]]);
 
+/** `GET /api/hospital-ops/patients/counts`: how many patients each list holds. */
+export const visitCountsSchema = z.object({
+  inpatient: z.number(),
+  outpatient: z.number(),
+  outpatient_discharge: z.number(),
+  inpatient_discharge: z.number(),
+} satisfies Record<VisitList, z.ZodNumber>);
+
 /** An admission's or check-in's status, in words. */
 const visitStatusLabels: Record<string, string> = {
   active: "Admitted",

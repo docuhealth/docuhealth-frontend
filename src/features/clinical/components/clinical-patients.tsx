@@ -11,7 +11,11 @@ import { TablePagination } from "@/components/dashboard/table-pagination";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
-import { VISITS_PAGE_SIZE, visitListQuery } from "@/features/clinical/api/queries";
+import {
+  VISITS_PAGE_SIZE,
+  visitCountsQuery,
+  visitListQuery,
+} from "@/features/clinical/api/queries";
 import {
   type ClinicalDashboard,
   type Visit,
@@ -59,6 +63,7 @@ export function ClinicalPatients({
   const term = useDebouncedValue(search.trim());
   const { data, isError, error } = useQuery(visitListQuery(list, term, page));
   usePageInRange(error, page, setPage);
+  const { data: counts } = useQuery(visitCountsQuery(term));
   // When the page opened, for "Today" and ages.
   const [now] = useState(() => new Date());
   const items = data?.items ?? [];
@@ -102,7 +107,7 @@ export function ClinicalPatients({
         >
           <CountTabsList className="-mx-4 w-auto px-4">
             {lists.map((value) => (
-              <CountTab key={value} value={value} count={value === list ? data?.total : undefined}>
+              <CountTab key={value} value={value} count={counts?.[value]}>
                 {visitListLabels[value]}
               </CountTab>
             ))}

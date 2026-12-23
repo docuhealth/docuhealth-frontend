@@ -54,6 +54,15 @@ describe("StaffAppointments", () => {
     expect(await within(table).findByText("Halima Abubakar")).toBeInTheDocument();
   });
 
+  it("shows every tab's number before any of them is opened", async () => {
+    renderWithProviders(<StaffAppointments scope="hospital" />);
+    for (const tab of ["Today", "Tomorrow", "Upcoming", "Past"]) {
+      await waitFor(() =>
+        expect(screen.getByRole("tab", { name: new RegExp(tab) })).toHaveTextContent(/\d+$/),
+      );
+    }
+  });
+
   it("switches to upcoming and past appointments", async () => {
     const { user } = renderWithProviders(<StaffAppointments scope="hospital" />);
     const table = await screen.findByRole("table");
