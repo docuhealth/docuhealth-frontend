@@ -1528,7 +1528,7 @@
     "/api/auth/facility-applications/verify-email": {
       "post": {
         "operationId": "api_auth_facility_applications_verify_email_create",
-        "description": "Public. Send the `application` and `token` from the emailed link. The application moves to `email_verified`. Keep the token: the document upload needs it.",
+        "description": "Public. Send the `application` and `token` from the emailed link. A `submitted` application moves to `email_verified`; any other `status` is answered unchanged, so call this on every load of the link, also after it is used. `parts` lists each admin given so far (`facility_type`, `email`, `email_verified`). Keep the token: the document upload needs it.",
         "summary": "Verify a facility application's email",
         "tags": [
           "Facility Onboarding"
@@ -1561,7 +1561,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FacilityApplicationSubmitted"
+                  "$ref": "#/components/schemas/FacilityApplicationStatus"
                 }
               }
             },
@@ -2039,7 +2039,7 @@
     "/api/auth/login": {
       "post": {
         "operationId": "api_auth_login_create",
-        "description": "Send `identifier` (an email, a phone number in any common form such as `0803...` or `+234 803...`, or a HIN for patients), the password, and `account_type` (`patient` from the patient app, `staff` from the staff app). Without `account_type`, if the details match both a patient and a staff account, nobody is logged in: the 409 response has code `account_type_required` and lists `account_types`; ask again with one. An unknown identifier and a wrong password give the same 401. The response lists `acting_as`: for staff, their facility and role; for patients, themselves, their dependants and the patients they are a proxy for. `next_step` names what the account must do before anything else, or is null: `admin_details_required` (a converted hospital account sends its details to `/api/auth/first-login`) or `nin_not_verified` (a patient sends their NIN to `/api/auth/nin/verify`). Until then every other endpoint answers 403 with that code, except changing the password.",
+        "description": "Send `identifier` (an email, a phone number in any common form such as `0803...` or `+234 803...`, or a HIN for patients), the password, and `account_type` (`patient` from the patient app, `staff` from the staff app). Without `account_type`, if the details match both a patient and a staff account, nobody is logged in: the 409 response has code `account_type_required` and lists `account_types`; ask again with one. An unknown identifier and a wrong password give the same 401. The response lists `acting_as`: for staff, their facility and role; for patients, themselves, their dependants and the patients they are a proxy for. On those last two, `relationship` is what the signed-in patient is to that person (empty on some old dependants). `next_step` names what the account must do before anything else, or is null: `admin_details_required` (a converted hospital account sends its details to `/api/auth/first-login`) or `nin_not_verified` (a patient sends their NIN to `/api/auth/nin/verify`). Until then every other endpoint answers 403 with that code, except changing the password.",
         "summary": "Login a user",
         "tags": [
           "Auth"
@@ -2110,7 +2110,7 @@
     "/api/auth/me": {
       "get": {
         "operationId": "api_auth_me_retrieve",
-        "description": "For any signed-in account, including one with a required `next_step`. Answers with the same `data` as login (`role`, `email`, `firstname`, `lastname`, `acting_as`, `next_step` and what each role adds), read fresh each time. `firstname` and `lastname` are blank for an account with no profile. Use it to restore the session after a page reload. A native app calls it with its access token in the `Authorization` header. No cookie and no header, or an expired token, is a 401: refresh and ask again.",
+        "description": "For any signed-in account, including one with a required `next_step`. Answers with the same `data` as login (`role`, `email`, `firstname`, `lastname`, `acting_as`, `next_step` and what each role adds), read fresh each time. A `relationship` in `acting_as` is what the signed-in patient is to that person. `firstname` and `lastname` are blank for an account with no profile. Use it to restore the session after a page reload. A native app calls it with its access token in the `Authorization` header. No cookie and no header, or an expired token, is a 401: refresh and ask again.",
         "summary": "Who is signed in",
         "tags": [
           "Auth"
@@ -2266,8 +2266,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {}
+                  "$ref": "#/components/schemas/NativeRefreshed"
                 }
               }
             },
@@ -2651,7 +2650,7 @@
     "/api/auth/refresh": {
       "post": {
         "operationId": "api_auth_refresh_create",
-        "description": "For the website; the apps use `/api/auth/native/refresh`. Needs the `refresh_token` cookie (none is a 400). Swaps both cookies for new ones and cancels the old refresh token. An expired, invalid or cancelled token is a 401, and so is a native app's refresh token: it is never accepted from a cookie.",
+        "description": "For the website; the apps use `/api/auth/native/refresh`. Send no body: it needs the `refresh_token` cookie (none is a 400). Swaps both cookies for new ones and cancels the old refresh token. No token comes back in the body. An expired, invalid or cancelled token is a 401, and so is a native app's refresh token: it is never accepted from a cookie.",
         "summary": "Refresh the website's session",
         "tags": [
           "Auth"
@@ -2664,8 +2663,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {}
+                  "$ref": "#/components/schemas/WebRefreshed"
                 }
               }
             },
@@ -3858,7 +3856,7 @@
     "/api/hospital-ops/admissions/{admission_sqid}/doctor-discharge-form": {
       "post": {
         "operationId": "api_hospital_ops_admissions_doctor_discharge_form_create",
-        "description": "Creates Doctor dicharge note/summary for an In-patient. During this process,An In-patient Nurse discharge note/summary task is also created. The patient, and the guardians and proxies who may view their records, get an inbox notification and a push saying a discharge summary was added and where. It never carries the diagnosis. The nurse's discharge form tells nobody.",
+        "description": "Creates Doctor dicharge note/summary for an In-patient. During this process,An In-patient Nurse discharge note/summary task is also created. The patient, and the guardians and proxies who may view their records, get an inbox notification and a push saying a discharge summary was added and where. It never carries the diagnosis. The nurse's discharge form tells nobody.\n\n`condition_at_discharge` is `stable`, `improved`, `unchanged`, `deteriorated` or `deceased`.\n\nFollow-up: with `continue_followup_at_curr_hospital` true, send `follow_up_date` and `follow_up_time` and leave out `follow_up_clinic` (it is filled with the hospital's name). With it false and a `follow_up_clinic`, send the date and time. With it false and no clinic, send no date, time or instructions.",
         "summary": "Create a Doctor dicharge note/summary for an admitted patient",
         "parameters": [
           {
@@ -7106,8 +7104,17 @@
     "/api/hospital-ops/patients": {
       "get": {
         "operationId": "api_hospital_ops_patients_list",
+        "description": "What the patients list and its counts share: the four tabs, each tab's query,\nfilters and period.",
         "summary": "List patients at the hospital by status",
         "parameters": [
+          {
+            "in": "query",
+            "name": "doctor",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The sqid of a doctor at this hospital. inpatient: patients the doctor asked a bed for. outpatient: patients the doctor has had a consultation with on this visit. inpatient_discharge: patients the doctor wrote the discharge form for. outpatient_discharge answers 400, as its rows show no doctor."
+          },
           {
             "in": "query",
             "name": "end_date",
@@ -7274,6 +7281,79 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PaginatedHospitalCheckInsListList"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/hospital-ops/patients/counts": {
+      "get": {
+        "operationId": "api_hospital_ops_patients_counts_list",
+        "description": "How many patients each tab of the patients list holds, in one response. It takes the same `search`, `period`, `start_date` and `end_date` as the list, so a count matches the total of its tab. `ward` and `doctor` are not taken: they answer 400, as they do for a tab they do not filter.",
+        "summary": "Count patients at the hospital by status",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "end_date",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Only patients dated on or before this Lagos day (YYYY-MM-DD)."
+          },
+          {
+            "in": "query",
+            "name": "period",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "month",
+                "week"
+              ]
+            },
+            "description": "The current day, week (Monday to Sunday) or month. Omit for all time."
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search by patient's name, email or HIN"
+          },
+          {
+            "in": "query",
+            "name": "start_date",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Only patients dated on or after this Lagos day (YYYY-MM-DD)."
+          }
+        ],
+        "tags": [
+          "Hospital",
+          "Nurse",
+          "Doctor"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HospitalPatientCountsByStatus"
                 }
               }
             },
@@ -13257,7 +13337,7 @@
     "/api/patients/{hin}/dependants": {
       "post": {
         "operationId": "api_patients_dependants_create_2",
-        "description": "The patient in the address (by HIN) becomes the dependant's guardian. Send the same fields as a patient adding a dependant, plus `confirmed_by`: how you confirmed the relationship. To register a new guardian first, use the desk signup (`/api/auth/signup/desk`).",
+        "description": "The patient in the address (by HIN) becomes the dependant's guardian. Send the same fields as a patient adding a dependant, plus `confirmed_by`: how you confirmed the relationship, one of the listed values; with `other`, also send `confirmed_by_other`. To register a new guardian first, use the desk signup (`/api/auth/signup/desk`).",
         "summary": "Add a dependant for a patient at the desk",
         "parameters": [
           {
@@ -15812,7 +15892,7 @@
     "/api/patients/proxies": {
       "get": {
         "operationId": "api_patients_proxies_list",
-        "description": "A proxy is another patient you allow to act for you, with chosen `powers` (view, book, message, pay, manage, share) for `duration_days` once they accept. Send their HIN as `proxy` and your `relationship` to them. To add a proxy over one of your dependants, also send the dependant's HIN as `patient`. An unknown HIN, or a patient with no login, is a 404 and nothing is created. The grant is pending until the proxy accepts and expires after 3 days unanswered. You get a security email on every change. The list shows the grants over you and your dependants, with `status` pending, accepted, declined, ended or expired.",
+        "description": "A proxy is another patient you allow to act for you, with chosen `powers` (view, book, message, pay, manage, share) for `duration_days` once they accept. Send their HIN as `proxy`, and as `relationship` what this person is to you (or to your dependant, when `patient` is sent). To add a proxy over one of your dependants, also send the dependant's HIN as `patient`. An unknown HIN, or a patient with no login, is a 404 and nothing is created. The grant is pending until the proxy accepts and expires after 3 days unanswered. You get a security email on every change. The list shows the grants over you and your dependants, with `status` pending, accepted, declined, ended or expired.",
         "summary": "List or add proxies over you or your dependants",
         "parameters": [
           {
@@ -15860,7 +15940,7 @@
       },
       "post": {
         "operationId": "api_patients_proxies_create",
-        "description": "A proxy is another patient you allow to act for you, with chosen `powers` (view, book, message, pay, manage, share) for `duration_days` once they accept. Send their HIN as `proxy` and your `relationship` to them. To add a proxy over one of your dependants, also send the dependant's HIN as `patient`. An unknown HIN, or a patient with no login, is a 404 and nothing is created. The grant is pending until the proxy accepts and expires after 3 days unanswered. You get a security email on every change. The list shows the grants over you and your dependants, with `status` pending, accepted, declined, ended or expired.",
+        "description": "A proxy is another patient you allow to act for you, with chosen `powers` (view, book, message, pay, manage, share) for `duration_days` once they accept. Send their HIN as `proxy`, and as `relationship` what this person is to you (or to your dependant, when `patient` is sent). To add a proxy over one of your dependants, also send the dependant's HIN as `patient`. An unknown HIN, or a patient with no login, is a 404 and nothing is created. The grant is pending until the proxy accepts and expires after 3 days unanswered. You get a security email on every change. The list shows the grants over you and your dependants, with `status` pending, accepted, declined, ended or expired.",
         "summary": "List or add proxies over you or your dependants",
         "tags": [
           "Patient Proxies"
@@ -17673,9 +17753,8 @@
             "in": "query",
             "name": "facility",
             "schema": {
-              "type": "integer"
-            },
-            "description": "Only the drugs recorded at the hospital with this sqid."
+              "type": "string"
+            }
           },
           {
             "name": "page",
@@ -19817,7 +19896,7 @@
     "/api/records/admissions/{sqid}/charts/{chart_type}": {
       "get": {
         "operationId": "api_records_admissions_charts_list",
-        "description": "Returns a page of the records of one chart for an admission at the nurse's hospital. `chart_type` picks the chart, and the shape of each row depends on it. `fluid-balance` returns rows that pair an intake with the output recorded with it. An unknown chart type is answered with a 400.",
+        "description": "Returns a page of the records of one chart for an admission at the signed-in nurse's or doctor's hospital. `chart_type` picks the chart, and the shape of each row depends on it. `fluid-balance` returns rows that pair an intake with the output recorded with it. An unknown chart type is answered with a 400.",
         "summary": "List one chart of an admission",
         "parameters": [
           {
@@ -20006,7 +20085,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PaginatedWorkflowRecordEventList"
+                  "$ref": "#/components/schemas/PaginatedAdmissionRecordEventList"
                 }
               }
             },
@@ -20444,7 +20523,7 @@
     "/api/records/care-plans/goals/{sqid}/evaluations": {
       "get": {
         "operationId": "api_records_care_plans_goals_evaluations_list",
-        "description": "The reviews of one goal at your hospital, newest first: what the nurse found (`outcome`, with the evidence in `note`), what was decided (`action`), the goal's status before, who made the review and when. Paginated with `page` and `size`.",
+        "description": "The reviews of one goal at your hospital, newest first: what the nurse found (`outcome`, with the evidence in `note`), what was decided (`action`), the goal's status before, who made the review and when. Paginated with `page` and `size`. For nurses and doctors.",
         "summary": "List a goal's evaluations",
         "parameters": [
           {
@@ -21030,7 +21109,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PaginatedWorkflowRecordEventList"
+                  "$ref": "#/components/schemas/PaginatedCheckInRecordEventList"
                 }
               }
             },
@@ -21765,7 +21844,7 @@
     "/api/records/patients/{patient_hin}/care-plans": {
       "get": {
         "operationId": "api_records_patients_care_plans_list",
-        "description": "The patient's care plans written at your hospital, newest first, each with its problems, goals and interventions. A plan's `status` is `active`, `on_hold`, `completed` or `revoked` (the stay ended before a nurse finished it).",
+        "description": "The patient's care plans written at your hospital, newest first, each with its problems, goals and interventions. A plan's `status` is `active`, `on_hold`, `completed` or `revoked` (the stay ended before a nurse finished it). For nurses and doctors; only nurses write.",
         "summary": "List a patient's care plans at your hospital",
         "parameters": [
           {
@@ -21823,7 +21902,7 @@
     "/api/records/patients/{patient_hin}/drug-charts": {
       "get": {
         "operationId": "api_records_patients_drug_charts_list",
-        "description": "For a staff view that returns one patient's clinical data: a successful GET\ngoes into the patient's access history, and fails if it cannot. Goes before the\ngeneric view in the bases. `get_viewed_patient` returns None when this request\nis not about one patient.",
+        "description": "The patient's drug chart at your hospital. For nurses and doctors.",
         "summary": "List patient drug chart",
         "parameters": [
           {
@@ -21957,7 +22036,7 @@
     "/api/records/patients/{patient_hin}/vital-signs": {
       "get": {
         "operationId": "api_records_patients_vital_signs_list",
-        "description": "For a staff view that returns one patient's clinical data: a successful GET\ngoes into the patient's access history, and fails if it cannot. Goes before the\ngeneric view in the bases. `get_viewed_patient` returns None when this request\nis not about one patient.",
+        "description": "The patient's vital signs taken at your hospital. For nurses and doctors.",
         "summary": "List patient vital signs",
         "parameters": [
           {
@@ -22787,7 +22866,7 @@
     "/api/records/vital-signs/mine": {
       "get": {
         "operationId": "api_records_vital_signs_mine_list",
-        "description": "Your vital signs, or with the `X-Acting-For` header those of a dependant you are a guardian of or a patient whose proxy grant gives you `view`. The signed-in account needs a plan, as for your own. Without one the answer is a 403 with code `subscription_required`.",
+        "description": "Your vital signs, or with the `X-Acting-For` header those of a dependant you are a guardian of or a patient whose proxy grant gives you `view`. No plan is needed.",
         "summary": "List patient vital signs",
         "parameters": [
           {
@@ -23007,6 +23086,498 @@
           }
         }
       }
+    },
+    "/api/support/tickets": {
+      "get": {
+        "operationId": "api_support_tickets_list",
+        "description": "The reports you handle, oldest first, paged. With no `status`, the open ones (`sent` and `under_review`). Filter with `status` and `kind`; an unknown value is a 400. For a facility admin, the reports about their facility's records (and, for a hospital, its laboratory, pharmacy and radiology). For a DocuHealth admin, the reports DocuHealth handles: unknown access, a patient's own details, payments, and records no facility can be found for, or whose facility no admin can reach. Any other report is a 404.",
+        "summary": "List the support reports to handle",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "incorrect_information",
+                "payment_not_showing",
+                "unknown_access"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "resolved",
+                "sent",
+                "under_review",
+                "withdrawn"
+              ]
+            }
+          }
+        ],
+        "tags": [
+          "Support"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedSupportTicketQueueList"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/support/tickets/{sqid}": {
+      "get": {
+        "operationId": "api_support_tickets_retrieve",
+        "description": "One report in full: the patient, what they wrote, and the record or access history entry it is about, with no record content. Opening it is logged. For a facility admin, the reports about their facility's records (and, for a hospital, its laboratory, pharmacy and radiology). For a DocuHealth admin, the reports DocuHealth handles: unknown access, a patient's own details, payments, and records no facility can be found for, or whose facility no admin can reach. Any other report is a 404.",
+        "summary": "Get one support report to handle",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Support"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTicketReview"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/support/tickets/{sqid}/resolve": {
+      "post": {
+        "operationId": "api_support_tickets_resolve_create",
+        "description": "Closes a `sent` or `under_review` report with a note the patient reads, and tells them. Any other status is a 400. Resolving changes nothing else: correct a record through the facility's own screens, and say what was done in the note. For a facility admin, the reports about their facility's records (and, for a hospital, its laboratory, pharmacy and radiology). For a DocuHealth admin, the reports DocuHealth handles: unknown access, a patient's own details, payments, and records no facility can be found for, or whose facility no admin can reach. Any other report is a 404.",
+        "summary": "Resolve a support report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Support"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveSupportTicket"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveSupportTicket"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveSupportTicket"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTicketReview"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/support/tickets/{sqid}/start-review": {
+      "post": {
+        "operationId": "api_support_tickets_start_review_create",
+        "description": "Moves a `sent` report to `under_review` and tells the patient. Any other status is a 400. For a facility admin, the reports about their facility's records (and, for a hospital, its laboratory, pharmacy and radiology). For a DocuHealth admin, the reports DocuHealth handles: unknown access, a patient's own details, payments, and records no facility can be found for, or whose facility no admin can reach. Any other report is a 404.",
+        "summary": "Start reviewing a support report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Support"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTicketReview"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/support/tickets/mine": {
+      "get": {
+        "operationId": "api_support_tickets_mine_list",
+        "description": "Your reports, newest first, paged. Filter with `kind` and `status`; an unknown value is a 400. Only the kinds you may read are listed. Acting for someone, a report about a record needs the `view` power, one about their name, date of birth or gender needs `manage`, and one about an access history entry needs `share`. A payment report is only ever your own.",
+        "summary": "List my support reports",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "incorrect_information",
+                "payment_not_showing",
+                "unknown_access"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Number of results to return per page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "resolved",
+                "sent",
+                "under_review",
+                "withdrawn"
+              ]
+            }
+          }
+        ],
+        "tags": [
+          "Support"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedSupportTicketList"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "operationId": "api_support_tickets_mine_create",
+        "description": "Files a report. `incorrect_information` takes a `record` (an event sqid from your timeline) or `about_profile: true`, and a `problem` (a report about your details takes only `wrong_value`, `wrong_date` or `other`); `message` is required with `other`. `unknown_access` takes an `access_entry` (an entry sqid from your access history). `payment_not_showing` takes a `message` and up to 3 `attachments` (send multipart): PDFs or JPEG, PNG, WebP or HEIC pictures of at most 10 MB each, judged by their content, not their name. A field the kind does not take is a 400. A record or entry that is not yours is a 400. You can have 10 open reports, and one open report per record, per access entry and about your details: a second is a 400 that names the open one (`sqid`, `reference`). A report never changes your record. Limited to 10 an hour. Acting for someone, a report about a record needs the `view` power, one about their name, date of birth or gender needs `manage`, and one about an access history entry needs `share`. A payment report is only ever your own.",
+        "summary": "Report a problem",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          }
+        ],
+        "tags": [
+          "Support"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileSupportTicket"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/FileSupportTicket"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/FileSupportTicket"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTicketDetail"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/support/tickets/mine/{sqid}": {
+      "get": {
+        "operationId": "api_support_tickets_mine_retrieve",
+        "description": "One report in full, with the record or access history entry it is about. A report of a kind you may not read, or someone else's, is a 404. Acting for someone, a report about a record needs the `view` power, one about their name, date of birth or gender needs `manage`, and one about an access history entry needs `share`. A payment report is only ever your own.",
+        "summary": "Get one of my support reports",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Support"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTicketDetail"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/support/tickets/mine/{sqid}/withdraw": {
+      "post": {
+        "operationId": "api_support_tickets_mine_withdraw_create",
+        "description": "Takes back a report that is still `sent` or `under_review`. Any other is a 400. You may then report the same thing again at once. A proxy withdraws only the record reports they filed (403 otherwise). Acting for someone, a report about a record needs the `view` power, one about their name, date of birth or gender needs `manage`, and one about an access history entry needs `share`. A payment report is only ever your own.",
+        "summary": "Withdraw one of my support reports",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          },
+          {
+            "in": "path",
+            "name": "sqid",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Support"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTicketDetail"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/support/tickets/mine/options": {
+      "get": {
+        "operationId": "api_support_tickets_mine_options_retrieve",
+        "description": "The kinds of report you may file, with what each can be about, and the problems a report of incorrect information can name, with the words to show. Do not hard-code them. Acting for someone, a report about a record needs the `view` power, one about their name, date of birth or gender needs `manage`, and one about an access history entry needs `share`. A payment report is only ever your own.",
+        "summary": "List what I can report",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Acting-For",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The HIN of the patient you act for: a dependant you are a guardian of, or a patient whose proxy grant gives you this endpoint's power. Leave it out to act for yourself. A HIN you cannot act for is a 404, and a proxy grant without the power is a 403."
+          }
+        ],
+        "tags": [
+          "Support"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportTicketOptions"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
     }
   },
   "components": {
@@ -23035,7 +23606,7 @@
           "action": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/Action039Enum"
+                "$ref": "#/components/schemas/Action670Enum"
               }
             ],
             "readOnly": true
@@ -23145,7 +23716,15 @@
         "type": "string",
         "description": "* `patient` - Patient\n* `staff` - Staff"
       },
-      "Action039Enum": {
+      "Action515Enum": {
+        "enum": [
+          "continue",
+          "revise"
+        ],
+        "type": "string",
+        "description": "* `continue` - Continue\n* `revise` - Revise"
+      },
+      "Action670Enum": {
         "enum": [
           "test_order_created",
           "test_order_item_accepted",
@@ -23189,18 +23768,14 @@
           "share_stopped",
           "message_sent",
           "message_deleted",
-          "conversation_viewed"
+          "conversation_viewed",
+          "ticket_filed",
+          "ticket_status_changed",
+          "ticket_withdrawn",
+          "ticket_viewed"
         ],
         "type": "string",
-        "description": "* `test_order_created` - Test Order Created\n* `test_order_item_accepted` - Test Order Item Accepted\n* `test_order_item_rejected` - Test Order Item Rejected\n* `test_specimen_collection_recorded` - Test Specimen Collection Recorded\n* `test_result_submitted` - Test Result Submitted\n* `test_result_resubmitted` - Test Result Resubmitted\n* `test_result_approved_by_lab_admin` - Test Result Approved by Lab Admin\n* `test_result_approved_by_doctor` - Test Result Approved by Doctor\n* `test_result_rejected_by_lab_admin` - Test Result Rejected by Lab Admin\n* `test_result_rejected_by_doctor` - Test Result Rejected by Doctor\n* `test_result_downloaded` - Test Result Downloaded\n* `scan_result_downloaded` - Scan Result Downloaded\n* `allergy_recorded` - Allergy Recorded\n* `allergy_updated` - Allergy Updated\n* `allergy_reviewed` - Allergy Reviewed\n* `allergy_deleted` - Allergy Deleted\n* `blood_group_recorded` - Blood Group Recorded\n* `blood_group_updated` - Blood Group Updated\n* `blood_group_reviewed` - Blood Group Reviewed\n* `blood_group_deleted` - Blood Group Deleted\n* `genotype_recorded` - Genotype Recorded\n* `genotype_updated` - Genotype Updated\n* `genotype_reviewed` - Genotype Reviewed\n* `genotype_deleted` - Genotype Deleted\n* `condition_recorded` - Condition Recorded\n* `condition_updated` - Condition Updated\n* `condition_reviewed` - Condition Reviewed\n* `condition_deleted` - Condition Deleted\n* `document_uploaded` - Document Uploaded\n* `document_deleted` - Document Deleted\n* `care_plan_updated` - Care Plan Updated\n* `care_plan_part_added` - Care Plan Part Added\n* `care_plan_part_updated` - Care Plan Part Updated\n* `care_plan_goal_evaluated` - Care Plan Goal Evaluated\n* `record_viewed` - Record Viewed\n* `record_dispensed` - Record Dispensed\n* `share_created` - Share Created\n* `share_accepted` - Share Accepted\n* `share_changed` - Share Changed\n* `share_stopped` - Share Stopped\n* `message_sent` - Message Sent\n* `message_deleted` - Message Deleted\n* `conversation_viewed` - Conversation Viewed"
-      },
-      "Action515Enum": {
-        "enum": [
-          "continue",
-          "revise"
-        ],
-        "type": "string",
-        "description": "* `continue` - Continue\n* `revise` - Revise"
+        "description": "* `test_order_created` - Test Order Created\n* `test_order_item_accepted` - Test Order Item Accepted\n* `test_order_item_rejected` - Test Order Item Rejected\n* `test_specimen_collection_recorded` - Test Specimen Collection Recorded\n* `test_result_submitted` - Test Result Submitted\n* `test_result_resubmitted` - Test Result Resubmitted\n* `test_result_approved_by_lab_admin` - Test Result Approved by Lab Admin\n* `test_result_approved_by_doctor` - Test Result Approved by Doctor\n* `test_result_rejected_by_lab_admin` - Test Result Rejected by Lab Admin\n* `test_result_rejected_by_doctor` - Test Result Rejected by Doctor\n* `test_result_downloaded` - Test Result Downloaded\n* `scan_result_downloaded` - Scan Result Downloaded\n* `allergy_recorded` - Allergy Recorded\n* `allergy_updated` - Allergy Updated\n* `allergy_reviewed` - Allergy Reviewed\n* `allergy_deleted` - Allergy Deleted\n* `blood_group_recorded` - Blood Group Recorded\n* `blood_group_updated` - Blood Group Updated\n* `blood_group_reviewed` - Blood Group Reviewed\n* `blood_group_deleted` - Blood Group Deleted\n* `genotype_recorded` - Genotype Recorded\n* `genotype_updated` - Genotype Updated\n* `genotype_reviewed` - Genotype Reviewed\n* `genotype_deleted` - Genotype Deleted\n* `condition_recorded` - Condition Recorded\n* `condition_updated` - Condition Updated\n* `condition_reviewed` - Condition Reviewed\n* `condition_deleted` - Condition Deleted\n* `document_uploaded` - Document Uploaded\n* `document_deleted` - Document Deleted\n* `care_plan_updated` - Care Plan Updated\n* `care_plan_part_added` - Care Plan Part Added\n* `care_plan_part_updated` - Care Plan Part Updated\n* `care_plan_goal_evaluated` - Care Plan Goal Evaluated\n* `record_viewed` - Record Viewed\n* `record_dispensed` - Record Dispensed\n* `share_created` - Share Created\n* `share_accepted` - Share Accepted\n* `share_changed` - Share Changed\n* `share_stopped` - Share Stopped\n* `message_sent` - Message Sent\n* `message_deleted` - Message Deleted\n* `conversation_viewed` - Conversation Viewed\n* `ticket_filed` - Ticket Filed\n* `ticket_status_changed` - Ticket Status Changed\n* `ticket_withdrawn` - Ticket Withdrawn\n* `ticket_viewed` - Ticket Viewed"
       },
       "ActionA6eEnum": {
         "enum": [
@@ -23395,6 +23970,10 @@
             "readOnly": true
           },
           "allergies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
             "readOnly": true
           },
           "mobility_assessment": {
@@ -23467,6 +24046,117 @@
           "skin_assessment",
           "sqid",
           "written_by_info"
+        ]
+      },
+      "AdmissionRecord": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/VitalSignsRead"
+          },
+          {
+            "$ref": "#/components/schemas/DrugRecordChart"
+          },
+          {
+            "$ref": "#/components/schemas/LabTestResultRead"
+          },
+          {
+            "$ref": "#/components/schemas/ScanResultRead"
+          },
+          {
+            "$ref": "#/components/schemas/EncounterDiagnosisRead"
+          },
+          {
+            "$ref": "#/components/schemas/AdmissionNoteInfoRead"
+          },
+          {
+            "$ref": "#/components/schemas/CarePlanRead"
+          },
+          {
+            "$ref": "#/components/schemas/CaseNoteRead"
+          },
+          {
+            "$ref": "#/components/schemas/ProgressNotesRead"
+          },
+          {
+            "$ref": "#/components/schemas/InputRecordChart"
+          },
+          {
+            "$ref": "#/components/schemas/OutputRecordChart"
+          },
+          {
+            "$ref": "#/components/schemas/ProcedureRecordChart"
+          },
+          {
+            "$ref": "#/components/schemas/GlucoseRecordChart"
+          },
+          {
+            "$ref": "#/components/schemas/IVFluidRecordChart"
+          },
+          {
+            "$ref": "#/components/schemas/SeizureEventLogChart"
+          },
+          {
+            "$ref": "#/components/schemas/DoctorDischargeFormRead"
+          },
+          {
+            "$ref": "#/components/schemas/NurseDischargeFormRead"
+          }
+        ]
+      },
+      "AdmissionRecordEvent": {
+        "type": "object",
+        "description": "Only for the schema: an admission record entry with its `record` typed.",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "record_type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecordTypeEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActionA6eEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "staff_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StaffMembershipBasicInfo"
+              }
+            ],
+            "readOnly": true
+          },
+          "record": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdmissionRecord"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          }
+        },
+        "required": [
+          "action",
+          "created_at",
+          "record",
+          "record_type",
+          "sqid",
+          "staff_info"
         ]
       },
       "AdmissionRequest": {
@@ -23920,6 +24610,26 @@
           "role"
         ]
       },
+      "ApplicationPartStatus": {
+        "type": "object",
+        "properties": {
+          "facility_type": {
+            "$ref": "#/components/schemas/FacilityTypeB40Enum"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "email_verified": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "email",
+          "facility_type"
+        ]
+      },
       "AppointmentSummary": {
         "type": "object",
         "properties": {
@@ -24212,7 +24922,7 @@
           "action": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/Action039Enum"
+                "$ref": "#/components/schemas/Action670Enum"
               }
             ],
             "readOnly": true
@@ -24222,10 +24932,21 @@
             "readOnly": true
           },
           "before_state": {
-            "readOnly": true,
-            "nullable": true
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuditedResult"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "after_state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuditedResult"
+              }
+            ],
+            "nullable": true,
             "readOnly": true
           },
           "field_changed": {
@@ -24279,10 +25000,11 @@
           "record_share",
           "patient_record",
           "conversation",
-          "message"
+          "message",
+          "support_ticket"
         ],
         "type": "string",
-        "description": "* `lab_test_order` - Test Order\n* `lab_test_order_item` - Test Order Item\n* `lab_test_result` - Test Result\n* `scan_result` - Scan Result\n* `allergy` - Allergy\n* `blood_group` - Blood Group\n* `genotype` - Genotype\n* `condition` - Condition\n* `patient_document` - Patient Document\n* `care_plan` - Care Plan\n* `care_plan_problem` - Care Plan Problem\n* `care_plan_goal` - Care Plan Goal\n* `care_plan_intervention` - Care Plan Intervention\n* `record_share` - Record Share\n* `patient_record` - Patient Record\n* `conversation` - Conversation\n* `message` - Message"
+        "description": "* `lab_test_order` - Test Order\n* `lab_test_order_item` - Test Order Item\n* `lab_test_result` - Test Result\n* `scan_result` - Scan Result\n* `allergy` - Allergy\n* `blood_group` - Blood Group\n* `genotype` - Genotype\n* `condition` - Condition\n* `patient_document` - Patient Document\n* `care_plan` - Care Plan\n* `care_plan_problem` - Care Plan Problem\n* `care_plan_goal` - Care Plan Goal\n* `care_plan_intervention` - Care Plan Intervention\n* `record_share` - Record Share\n* `patient_record` - Patient Record\n* `conversation` - Conversation\n* `message` - Message\n* `support_ticket` - Support Ticket"
       },
       "AuditLogTypeEnum": {
         "enum": [
@@ -24291,10 +25013,21 @@
           "patient",
           "clinical",
           "access",
-          "messaging"
+          "messaging",
+          "support"
         ],
         "type": "string",
-        "description": "* `laboratory` - Laboratory\n* `radiology` - Radiology\n* `patient` - Patient\n* `clinical` - Clinical\n* `access` - Access\n* `messaging` - Messaging"
+        "description": "* `laboratory` - Laboratory\n* `radiology` - Radiology\n* `patient` - Patient\n* `clinical` - Clinical\n* `access` - Access\n* `messaging` - Messaging\n* `support` - Support"
+      },
+      "AuditedResult": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/LabTestResultRead"
+          },
+          {
+            "$ref": "#/components/schemas/ScanResultRead"
+          }
+        ]
       },
       "BlankEnum": {
         "enum": [
@@ -25465,6 +26198,87 @@
           "vital_signs"
         ]
       },
+      "CheckInRecord": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/VitalSignsRead"
+          },
+          {
+            "$ref": "#/components/schemas/NursingAssessmentRead"
+          },
+          {
+            "$ref": "#/components/schemas/SoapNoteRead"
+          },
+          {
+            "$ref": "#/components/schemas/DrugRecordChart"
+          },
+          {
+            "$ref": "#/components/schemas/LabTestResultRead"
+          },
+          {
+            "$ref": "#/components/schemas/ScanResultRead"
+          },
+          {
+            "$ref": "#/components/schemas/EncounterDiagnosisRead"
+          }
+        ]
+      },
+      "CheckInRecordEvent": {
+        "type": "object",
+        "description": "Only for the schema: a check-in record entry with its `record` typed.",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "record_type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecordTypeEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActionA6eEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "staff_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StaffMembershipBasicInfo"
+              }
+            ],
+            "readOnly": true
+          },
+          "record": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CheckInRecord"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          }
+        },
+        "required": [
+          "action",
+          "created_at",
+          "record",
+          "record_type",
+          "sqid",
+          "staff_info"
+        ]
+      },
       "ClaimedByStaff": {
         "type": "object",
         "description": "Schema only: the doctor holding a check-in, as the queue sends it.",
@@ -25907,6 +26721,17 @@
           "verified_at"
         ]
       },
+      "ConditionAtDischargeEnum": {
+        "enum": [
+          "stable",
+          "improved",
+          "unchanged",
+          "deteriorated",
+          "deceased"
+        ],
+        "type": "string",
+        "description": "* `stable` - Stable\n* `improved` - Improved\n* `unchanged` - Unchanged\n* `deteriorated` - Deteriorated\n* `deceased` - Deceased"
+      },
       "ConditionBasicInfo": {
         "type": "object",
         "description": "The problem-list row a diagnosis confirmed or added.",
@@ -25968,6 +26793,32 @@
         "required": [
           "code"
         ]
+      },
+      "ConfirmedByEnum": {
+        "enum": [
+          "birth_certificate",
+          "attestation_of_birth",
+          "hospital_birth_record",
+          "antenatal_record",
+          "immunisation_card",
+          "naming_certificate",
+          "school_record",
+          "hospital_record",
+          "marriage_certificate",
+          "adoption_order",
+          "guardianship_order",
+          "custody_order",
+          "foster_placement_letter",
+          "social_welfare_letter",
+          "sworn_affidavit",
+          "parent_consent_letter",
+          "community_leader_letter",
+          "hmo_card",
+          "parent_declaration",
+          "other"
+        ],
+        "type": "string",
+        "description": "* `birth_certificate` - Birth certificate\n* `attestation_of_birth` - Attestation of birth\n* `hospital_birth_record` - Hospital birth record\n* `antenatal_record` - Antenatal or delivery record\n* `immunisation_card` - Immunisation card\n* `naming_certificate` - Naming or baptism certificate\n* `school_record` - School record\n* `hospital_record` - Existing hospital record\n* `marriage_certificate` - Marriage certificate\n* `adoption_order` - Adoption order\n* `guardianship_order` - Court guardianship order\n* `custody_order` - Court custody order\n* `foster_placement_letter` - Foster placement letter\n* `social_welfare_letter` - Social welfare letter\n* `sworn_affidavit` - Sworn affidavit\n* `parent_consent_letter` - Written consent from a parent\n* `community_leader_letter` - Letter from a community or religious leader\n* `hmo_card` - HMO or NHIA enrolment card\n* `parent_declaration` - Parent's declaration, no document\n* `other` - Other"
       },
       "ConfirmedRecordShare": {
         "type": "object",
@@ -26306,8 +27157,16 @@
             "description": "Can this guardian consent to treatment."
           },
           "confirmed_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConfirmedByEnum"
+              }
+            ],
+            "description": "How the receptionist confirmed the relationship.\n\n* `birth_certificate` - Birth certificate\n* `attestation_of_birth` - Attestation of birth\n* `hospital_birth_record` - Hospital birth record\n* `antenatal_record` - Antenatal or delivery record\n* `immunisation_card` - Immunisation card\n* `naming_certificate` - Naming or baptism certificate\n* `school_record` - School record\n* `hospital_record` - Existing hospital record\n* `marriage_certificate` - Marriage certificate\n* `adoption_order` - Adoption order\n* `guardianship_order` - Court guardianship order\n* `custody_order` - Court custody order\n* `foster_placement_letter` - Foster placement letter\n* `social_welfare_letter` - Social welfare letter\n* `sworn_affidavit` - Sworn affidavit\n* `parent_consent_letter` - Written consent from a parent\n* `community_leader_letter` - Letter from a community or religious leader\n* `hmo_card` - HMO or NHIA enrolment card\n* `parent_declaration` - Parent's declaration, no document\n* `other` - Other"
+          },
+          "confirmed_by_other": {
             "type": "string",
-            "description": "How the receptionist confirmed the relationship.",
+            "description": "Required when `confirmed_by` is other; leave out otherwise.",
             "maxLength": 100
           }
         },
@@ -26386,6 +27245,7 @@
           },
           "relationship": {
             "type": "string",
+            "description": "What this person is to you (or to your dependant, when `patient` is sent).",
             "maxLength": 50
           },
           "powers": {
@@ -26665,6 +27525,10 @@
               }
             ]
           },
+          "is_admin": {
+            "type": "boolean",
+            "readOnly": true
+          },
           "gender": {
             "type": "string",
             "readOnly": true
@@ -26694,6 +27558,7 @@
           "email",
           "firstname",
           "gender",
+          "is_admin",
           "joined_at",
           "lastname",
           "role",
@@ -27425,7 +28290,7 @@
             "type": "string"
           },
           "condition_at_discharge": {
-            "type": "string"
+            "$ref": "#/components/schemas/ConditionAtDischargeEnum"
           }
         },
         "required": [
@@ -27831,6 +28696,10 @@
             "$ref": "#/components/schemas/ValueRate"
           },
           "allergies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
             "readOnly": true
           },
           "status": {
@@ -27908,7 +28777,13 @@
             ],
             "nullable": true
           },
-          "allergies": {},
+          "allergies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "readOnly": true
+          },
           "rxnorm": {
             "type": "string",
             "nullable": true,
@@ -27929,6 +28804,7 @@
           }
         },
         "required": [
+          "allergies",
           "created_at",
           "frequency",
           "name",
@@ -28213,6 +29089,10 @@
             "maxLength": 20
           },
           "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoredFile"
+            },
             "readOnly": true
           },
           "status": {
@@ -28283,6 +29163,50 @@
           "name",
           "official_email",
           "redirect_url"
+        ]
+      },
+      "FacilityApplicationStatus": {
+        "type": "object",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "facility_type": {
+            "$ref": "#/components/schemas/FacilityTypeB40Enum"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "official_email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusA6fEnum"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationPartStatus"
+            },
+            "readOnly": true
+          }
+        },
+        "required": [
+          "created_at",
+          "facility_type",
+          "name",
+          "official_email",
+          "parts",
+          "sqid"
         ]
       },
       "FacilityApplicationSubmitted": {
@@ -28725,6 +29649,49 @@
         ],
         "type": "string",
         "description": "* `bg_image` - bg_image\n* `profile_image` - profile_image\n* `theme_color` - theme_color"
+      },
+      "FileSupportTicket": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/KindFb1Enum"
+          },
+          "record": {
+            "type": "string",
+            "description": "The sqid of the record's event, from your timeline."
+          },
+          "about_profile": {
+            "type": "boolean",
+            "description": "True for a report about your own name, date of birth or gender."
+          },
+          "access_entry": {
+            "type": "string",
+            "description": "The sqid of the entry in your access history."
+          },
+          "problem": {
+            "$ref": "#/components/schemas/ProblemEnum"
+          },
+          "record_label": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            },
+            "writeOnly": true,
+            "description": "Payment reports only: up to 3 PDFs or JPEG, PNG, WebP or HEIC pictures, 10 MB each."
+          }
+        },
+        "required": [
+          "kind"
+        ]
       },
       "FirstLogin": {
         "type": "object",
@@ -29208,6 +30175,14 @@
           "to_nurse",
           "to_nurse_info"
         ]
+      },
+      "HandlerEnum": {
+        "enum": [
+          "facility",
+          "platform"
+        ],
+        "type": "string",
+        "description": "* `facility` - Facility\n* `platform` - Platform"
       },
       "HealthSummary": {
         "type": "object",
@@ -30011,6 +30986,33 @@
           }
         ]
       },
+      "HospitalPatientCountsByStatus": {
+        "type": "object",
+        "properties": {
+          "inpatient": {
+            "type": "integer",
+            "description": "Patients currently admitted."
+          },
+          "outpatient": {
+            "type": "integer",
+            "description": "Patients still at the hospital on a check-in."
+          },
+          "inpatient_discharge": {
+            "type": "integer",
+            "description": "Patients discharged from an admission."
+          },
+          "outpatient_discharge": {
+            "type": "integer",
+            "description": "Patients sent home after a check-in visit."
+          }
+        },
+        "required": [
+          "inpatient",
+          "inpatient_discharge",
+          "outpatient",
+          "outpatient_discharge"
+        ]
+      },
       "IVFluidRecordChart": {
         "type": "object",
         "properties": {
@@ -30470,6 +31472,15 @@
         ],
         "type": "string"
       },
+      "KindFb1Enum": {
+        "enum": [
+          "incorrect_information",
+          "unknown_access",
+          "payment_not_showing"
+        ],
+        "type": "string",
+        "description": "* `incorrect_information` - Incorrect information\n* `unknown_access` - Unknown access\n* `payment_not_showing` - Payment not showing"
+      },
       "KindsEnum": {
         "enum": [
           "lab_results",
@@ -30730,8 +31741,11 @@
             }
           },
           "additional_details": {
-            "type": "object",
-            "additionalProperties": {},
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabTestDetails"
+              }
+            ],
             "nullable": true,
             "readOnly": true
           }
@@ -30965,7 +31979,10 @@
         "description": "The 400 body when a test is already waiting for this patient.",
         "properties": {
           "duplicate_warning": {
-            "type": "string"
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "duplicates": {
             "type": "array",
@@ -30974,7 +31991,10 @@
             }
           },
           "override": {
-            "type": "string"
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -31045,6 +32065,68 @@
         "required": [
           "order_sqid",
           "patient_info",
+          "rejection_reason",
+          "result_info",
+          "specimen_collected_at",
+          "sqid",
+          "status",
+          "test",
+          "test_info"
+        ]
+      },
+      "LabTestOrderItemRead": {
+        "type": "object",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "order_sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "test": {
+            "type": "integer"
+          },
+          "test_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabTest"
+              }
+            ],
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatusDfcEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "specimen_collected_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "rejection_reason": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "result_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabTestResultRead"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          }
+        },
+        "required": [
+          "order_sqid",
           "rejection_reason",
           "result_info",
           "specimen_collected_at",
@@ -31185,7 +32267,10 @@
             "readOnly": true
           },
           "items_info": {
-            "type": "string",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabTestOrderItemRead"
+            },
             "readOnly": true
           },
           "patient_info": {
@@ -31359,7 +32444,7 @@
           "status": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/LabTestResultReadStatusEnum"
+                "$ref": "#/components/schemas/StatusD06Enum"
               }
             ],
             "readOnly": true
@@ -31376,17 +32461,6 @@
           "status",
           "submitted_by_info"
         ]
-      },
-      "LabTestResultReadStatusEnum": {
-        "enum": [
-          "pending",
-          "lab_admin_approved",
-          "lab_admin_rejected",
-          "accepted",
-          "rejected"
-        ],
-        "type": "string",
-        "description": "* `pending` - Pending\n* `lab_admin_approved` - Lab Admin Approved\n* `lab_admin_rejected` - Lab Admin Rejected\n* `accepted` - Accepted\n* `rejected` - Rejected"
       },
       "LabTestSpecimen": {
         "type": "object",
@@ -31575,7 +32649,13 @@
             "format": "date-time",
             "readOnly": true
           },
-          "allergies": {},
+          "allergies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "readOnly": true
+          },
           "nutritional_assessment": {
             "nullable": true,
             "oneOf": [
@@ -31638,6 +32718,7 @@
         },
         "required": [
           "admission_info",
+          "allergies",
           "created_at",
           "hospital_info",
           "mobility_assessment_label",
@@ -31726,8 +32807,12 @@
           },
           "care_instructions": {},
           "investigation_docs": {
-            "nullable": true,
-            "readOnly": true
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoredFile"
+            },
+            "readOnly": true,
+            "nullable": true
           },
           "hospital_info": {
             "allOf": [
@@ -32120,6 +33205,21 @@
           "refresh"
         ]
       },
+      "NativeRefreshed": {
+        "type": "object",
+        "properties": {
+          "access": {
+            "type": "string"
+          },
+          "refresh": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "access",
+          "refresh"
+        ]
+      },
       "NativeSession": {
         "type": "object",
         "description": "One app sign-in, for the patient's list of devices and recent activity.",
@@ -32256,7 +33356,7 @@
                 "$ref": "#/components/schemas/NotificationReadTargetTypeEnum"
               }
             ],
-            "description": "What it opens: one of appointment, lab_result, scan_result, soap_note, inpatient_discharge, prescription, billing, allergy, blood_group, genotype, condition, proxy_grant.\n\n* `appointment` - Appointment\n* `lab_result` - Lab result\n* `scan_result` - Scan result\n* `soap_note` - SOAP note\n* `inpatient_discharge` - Inpatient discharge\n* `prescription` - Prescription\n* `billing` - Billing\n* `allergy` - Allergy\n* `blood_group` - Blood group\n* `genotype` - Genotype\n* `condition` - Condition\n* `proxy_grant` - Proxy grant"
+            "description": "What it opens: one of appointment, lab_result, scan_result, soap_note, inpatient_discharge, prescription, billing, allergy, blood_group, genotype, condition, proxy_grant, support_ticket.\n\n* `appointment` - Appointment\n* `lab_result` - Lab result\n* `scan_result` - Scan result\n* `soap_note` - SOAP note\n* `inpatient_discharge` - Inpatient discharge\n* `prescription` - Prescription\n* `billing` - Billing\n* `allergy` - Allergy\n* `blood_group` - Blood group\n* `genotype` - Genotype\n* `condition` - Condition\n* `proxy_grant` - Proxy grant\n* `support_ticket` - Support ticket"
           },
           "target_id": {
             "type": "string",
@@ -32313,10 +33413,11 @@
           "blood_group",
           "genotype",
           "condition",
-          "proxy_grant"
+          "proxy_grant",
+          "support_ticket"
         ],
         "type": "string",
-        "description": "* `appointment` - Appointment\n* `lab_result` - Lab result\n* `scan_result` - Scan result\n* `soap_note` - SOAP note\n* `inpatient_discharge` - Inpatient discharge\n* `prescription` - Prescription\n* `billing` - Billing\n* `allergy` - Allergy\n* `blood_group` - Blood group\n* `genotype` - Genotype\n* `condition` - Condition\n* `proxy_grant` - Proxy grant"
+        "description": "* `appointment` - Appointment\n* `lab_result` - Lab result\n* `scan_result` - Scan result\n* `soap_note` - SOAP note\n* `inpatient_discharge` - Inpatient discharge\n* `prescription` - Prescription\n* `billing` - Billing\n* `allergy` - Allergy\n* `blood_group` - Blood group\n* `genotype` - Genotype\n* `condition` - Condition\n* `proxy_grant` - Proxy grant\n* `support_ticket` - Support ticket"
       },
       "NullEnum": {
         "enum": [
@@ -33134,6 +34235,37 @@
           }
         }
       },
+      "PaginatedAdmissionRecordEventList": {
+        "type": "object",
+        "required": [
+          "count",
+          "results"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "example": 123
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=4"
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=2"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdmissionRecordEvent"
+            }
+          }
+        }
+      },
       "PaginatedAdmissionRequestList": {
         "type": "object",
         "required": [
@@ -33378,6 +34510,37 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CaseNoteRead"
+            }
+          }
+        }
+      },
+      "PaginatedCheckInRecordEventList": {
+        "type": "object",
+        "required": [
+          "count",
+          "results"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "example": 123
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=4"
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=2"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CheckInRecordEvent"
             }
           }
         }
@@ -35304,6 +36467,68 @@
           }
         }
       },
+      "PaginatedSupportTicketList": {
+        "type": "object",
+        "required": [
+          "count",
+          "results"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "example": 123
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=4"
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=2"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportTicket"
+            }
+          }
+        }
+      },
+      "PaginatedSupportTicketQueueList": {
+        "type": "object",
+        "required": [
+          "count",
+          "results"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "example": 123
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=4"
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "example": "http://api.example.org/accounts/?page=2"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportTicketQueue"
+            }
+          }
+        }
+      },
       "PaginatedVitalSignsReadList": {
         "type": "object",
         "required": [
@@ -35424,37 +36649,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Ward"
-            }
-          }
-        }
-      },
-      "PaginatedWorkflowRecordEventList": {
-        "type": "object",
-        "required": [
-          "count",
-          "results"
-        ],
-        "properties": {
-          "count": {
-            "type": "integer",
-            "example": 123
-          },
-          "next": {
-            "type": "string",
-            "nullable": true,
-            "format": "uri",
-            "example": "http://api.example.org/accounts/?page=4"
-          },
-          "previous": {
-            "type": "string",
-            "nullable": true,
-            "format": "uri",
-            "example": "http://api.example.org/accounts/?page=2"
-          },
-          "results": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/WorkflowRecordEvent"
             }
           }
         }
@@ -37225,7 +38419,13 @@
             ],
             "nullable": true
           },
-          "allergies": {},
+          "allergies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "readOnly": true
+          },
           "rxnorm": {
             "type": "string",
             "nullable": true,
@@ -37289,6 +38489,7 @@
           }
         },
         "required": [
+          "allergies",
           "created_at",
           "dispensed_at",
           "frequency",
@@ -37316,6 +38517,209 @@
         },
         "required": [
           "hin"
+        ]
+      },
+      "PatientEventLabResult": {
+        "type": "object",
+        "description": "Schema only: the patient list names the test beside its result.",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "item": {
+            "type": "string",
+            "readOnly": true
+          },
+          "parameters_info": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TestParameterResultRead"
+            }
+          },
+          "comments": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "interpretation": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "clinical_correlation": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "submitted_by_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StaffMembershipBasicInfo"
+              }
+            ],
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatusD06Enum"
+              }
+            ],
+            "readOnly": true
+          },
+          "test_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PatientLabTestInfo"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "clinical_correlation",
+          "comments",
+          "created_at",
+          "interpretation",
+          "item",
+          "parameters_info",
+          "sqid",
+          "status",
+          "submitted_by_info",
+          "test_info"
+        ]
+      },
+      "PatientEventRecord": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/VitalSignsRead"
+          },
+          {
+            "$ref": "#/components/schemas/PatientSoapNoteRead"
+          },
+          {
+            "$ref": "#/components/schemas/DrugRecordRead"
+          },
+          {
+            "$ref": "#/components/schemas/PatientEventLabResult"
+          },
+          {
+            "$ref": "#/components/schemas/PatientEventScanResult"
+          },
+          {
+            "$ref": "#/components/schemas/PatientDischargeFormRead"
+          }
+        ]
+      },
+      "PatientEventScanResult": {
+        "type": "object",
+        "description": "Schema only: the patient list names the scan beside its result.",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "clinical_indication": {
+            "type": "string",
+            "readOnly": true
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "readOnly": true
+          },
+          "impression": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "readOnly": true
+          },
+          "recommendation": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "readOnly": true
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoredFile"
+            },
+            "readOnly": true,
+            "nullable": true
+          },
+          "extra_comment": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "reporter_name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "reporter_specialty": {
+            "type": "string",
+            "readOnly": true
+          },
+          "reported_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatusDe3Enum"
+              }
+            ],
+            "readOnly": true
+          },
+          "rejection_reason": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "scan_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PatientScanInfo"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "attachments",
+          "clinical_indication",
+          "created_at",
+          "extra_comment",
+          "findings",
+          "impression",
+          "recommendation",
+          "rejection_reason",
+          "reported_at",
+          "reporter_name",
+          "reporter_specialty",
+          "scan_info",
+          "sqid",
+          "status"
         ]
       },
       "PatientFacility": {
@@ -38019,7 +39423,11 @@
             "readOnly": true
           },
           "record_type": {
-            "type": "string",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecordTypeEnum"
+              }
+            ],
             "readOnly": true
           },
           "created_at": {
@@ -38045,10 +39453,13 @@
             "readOnly": true
           },
           "record": {
-            "type": "object",
-            "additionalProperties": {},
-            "nullable": true,
-            "readOnly": true
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PatientEventRecord"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
           }
         },
         "required": [
@@ -38178,12 +39589,24 @@
         "type": "object",
         "properties": {
           "findings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
             "readOnly": true
           },
           "impression": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
             "readOnly": true
           },
           "recommendation": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
             "readOnly": true
           },
           "reporter_name": {
@@ -38200,8 +39623,12 @@
             "readOnly": true
           },
           "attachments": {
-            "nullable": true,
-            "readOnly": true
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoredFile"
+            },
+            "readOnly": true,
+            "nullable": true
           }
         },
         "required": [
@@ -38320,8 +39747,12 @@
             "nullable": true
           },
           "investigation_docs": {
-            "nullable": true,
-            "readOnly": true
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoredFile"
+            },
+            "readOnly": true,
+            "nullable": true
           },
           "primary_diagnosis": {
             "type": "string",
@@ -38907,6 +40338,17 @@
         ],
         "type": "string",
         "description": "* `low` - Low\n* `medium` - Medium\n* `high` - High"
+      },
+      "ProblemEnum": {
+        "enum": [
+          "not_mine",
+          "wrong_value",
+          "wrong_date",
+          "wrong_provider",
+          "other"
+        ],
+        "type": "string",
+        "description": "* `not_mine` - It's not mine\n* `wrong_value` - Wrong result or value\n* `wrong_date` - Wrong date\n* `wrong_provider` - Wrong doctor or facility\n* `other` - Other"
       },
       "ProcedureRecordChart": {
         "type": "object",
@@ -39805,6 +41247,31 @@
           "stopped"
         ]
       },
+      "RecordTypeEnum": {
+        "enum": [
+          "vital_signs",
+          "nursing_assessment",
+          "soap_note",
+          "drug_record",
+          "lab_test_result",
+          "scan_result",
+          "encounter_diagnosis",
+          "admission_note",
+          "care_plan",
+          "case_note",
+          "progress_note",
+          "input_record",
+          "output_record",
+          "procedure_record",
+          "glucose_record",
+          "iv_fluid_record",
+          "seizure_event_log",
+          "doctor_discharge_form",
+          "nurse_discharge_form"
+        ],
+        "type": "string",
+        "description": "* `vital_signs` - vital_signs\n* `nursing_assessment` - nursing_assessment\n* `soap_note` - soap_note\n* `drug_record` - drug_record\n* `lab_test_result` - lab_test_result\n* `scan_result` - scan_result\n* `encounter_diagnosis` - encounter_diagnosis\n* `admission_note` - admission_note\n* `care_plan` - care_plan\n* `case_note` - case_note\n* `progress_note` - progress_note\n* `input_record` - input_record\n* `output_record` - output_record\n* `procedure_record` - procedure_record\n* `glucose_record` - glucose_record\n* `iv_fluid_record` - iv_fluid_record\n* `seizure_event_log` - seizure_event_log\n* `doctor_discharge_form` - doctor_discharge_form\n* `nurse_discharge_form` - nurse_discharge_form"
+      },
       "ReferOut": {
         "type": "object",
         "properties": {
@@ -40162,6 +41629,19 @@
             "pattern": "^[a-z][a-z0-9_]*$"
           }
         }
+      },
+      "ResolveSupportTicket": {
+        "type": "object",
+        "properties": {
+          "resolution_note": {
+            "type": "string",
+            "description": "What you tell the patient: what was done, or why nothing changed.",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "resolution_note"
+        ]
       },
       "ResultFormatEnum": {
         "enum": [
@@ -40676,17 +42156,33 @@
             "readOnly": true
           },
           "findings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
             "readOnly": true
           },
           "impression": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
             "readOnly": true
           },
           "recommendation": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
             "readOnly": true
           },
           "attachments": {
-            "nullable": true,
-            "readOnly": true
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoredFile"
+            },
+            "readOnly": true,
+            "nullable": true
           },
           "extra_comment": {
             "type": "string",
@@ -40709,7 +42205,7 @@
           "status": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/ScanResultReadStatusEnum"
+                "$ref": "#/components/schemas/StatusDe3Enum"
               }
             ],
             "readOnly": true
@@ -40740,15 +42236,6 @@
           "sqid",
           "status"
         ]
-      },
-      "ScanResultReadStatusEnum": {
-        "enum": [
-          "pending",
-          "approved",
-          "rejected"
-        ],
-        "type": "string",
-        "description": "* `pending` - Pending\n* `approved` - Approved\n* `rejected` - Rejected"
       },
       "ScanResultWrite": {
         "type": "object",
@@ -41307,6 +42794,25 @@
         "type": "string",
         "description": "* `mild` - Mild\n* `moderate` - Moderate\n* `severe` - Severe"
       },
+      "SharedEventRecord": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/LabTestResultRead"
+          },
+          {
+            "$ref": "#/components/schemas/ScanResultRead"
+          },
+          {
+            "$ref": "#/components/schemas/DrugRecordRead"
+          },
+          {
+            "$ref": "#/components/schemas/SharedSoapNote"
+          },
+          {
+            "$ref": "#/components/schemas/PatientDischargeFormRead"
+          }
+        ]
+      },
       "SharedRecordEvent": {
         "type": "object",
         "description": "One record read through a share. It has no `open_as`, which names the\npatient's own routes.",
@@ -41316,7 +42822,11 @@
             "readOnly": true
           },
           "record_type": {
-            "type": "string",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecordTypeEnum"
+              }
+            ],
             "readOnly": true
           },
           "created_at": {
@@ -41333,10 +42843,13 @@
             "readOnly": true
           },
           "record": {
-            "type": "object",
-            "additionalProperties": {},
-            "nullable": true,
-            "readOnly": true
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SharedEventRecord"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
           }
         },
         "required": [
@@ -41345,6 +42858,130 @@
           "record",
           "record_type",
           "sqid"
+        ]
+      },
+      "SharedSoapNote": {
+        "type": "object",
+        "description": "A SOAP note read through a share: the note's own fields only. Nothing from\nthe rest of its visit (vital signs, orders, results, files, the next\nappointment, additional notes or referrals).",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "staff_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StaffMembershipBasicInfo"
+              }
+            ],
+            "readOnly": true
+          },
+          "hospital_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FacilityBasicInfo"
+              }
+            ],
+            "readOnly": true
+          },
+          "chief_complaint": {
+            "type": "string",
+            "readOnly": true
+          },
+          "history_of_complain": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "past_med_history": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "family_history": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "social_history": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "other_history": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "review": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "general_exam": {
+            "readOnly": true,
+            "nullable": true
+          },
+          "systemic_exam": {
+            "readOnly": true,
+            "nullable": true
+          },
+          "drug_history_allergies": {
+            "readOnly": true,
+            "nullable": true
+          },
+          "primary_diagnosis": {
+            "type": "string",
+            "readOnly": true
+          },
+          "differential_diagnosis": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "problems_list": {
+            "readOnly": true,
+            "nullable": true
+          },
+          "treatment_plan": {
+            "readOnly": true,
+            "nullable": true
+          },
+          "care_instructions": {
+            "readOnly": true
+          },
+          "patient_education": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "care_instructions",
+          "chief_complaint",
+          "created_at",
+          "differential_diagnosis",
+          "drug_history_allergies",
+          "family_history",
+          "general_exam",
+          "history_of_complain",
+          "hospital_info",
+          "other_history",
+          "past_med_history",
+          "patient_education",
+          "primary_diagnosis",
+          "problems_list",
+          "review",
+          "social_history",
+          "sqid",
+          "staff_info",
+          "systemic_exam",
+          "treatment_plan"
         ]
       },
       "SignInMethodEnum": {
@@ -41425,7 +43062,7 @@
             "type": "array",
             "items": {
               "type": "string",
-              "format": "uri"
+              "format": "binary"
             }
           },
           "patient": {
@@ -41446,13 +43083,6 @@
           },
           "next_appointment": {
             "$ref": "#/components/schemas/RecordAppointmentWrite"
-          },
-          "additional_notes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SoapNoteAdditionalNotes"
-            },
-            "readOnly": true
           },
           "investigations": {
             "type": "array",
@@ -41540,7 +43170,6 @@
           }
         },
         "required": [
-          "additional_notes",
           "care_instructions",
           "check_in",
           "chief_complaint",
@@ -41689,8 +43318,12 @@
             "nullable": true
           },
           "investigation_docs": {
-            "nullable": true,
-            "readOnly": true
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoredFile"
+            },
+            "readOnly": true,
+            "nullable": true
           },
           "primary_diagnosis": {
             "type": "string",
@@ -43086,6 +44719,16 @@
         "type": "string",
         "description": "* `pending` - Pending\n* `in_progress` - In Progress\n* `completed` - Completed\n* `missed` - Missed\n* `escalated` - Escalated\n* `cancelled` - Cancelled"
       },
+      "Status869Enum": {
+        "enum": [
+          "sent",
+          "under_review",
+          "resolved",
+          "withdrawn"
+        ],
+        "type": "string",
+        "description": "* `sent` - Sent\n* `under_review` - Under review\n* `resolved` - Resolved\n* `withdrawn` - Withdrawn"
+      },
       "Status913Enum": {
         "enum": [
           "active",
@@ -43106,6 +44749,17 @@
         ],
         "type": "string",
         "description": "* `submitted` - Submitted\n* `email_verified` - Email Verified\n* `in_review` - In Review\n* `approved` - Approved\n* `rejected` - Rejected"
+      },
+      "StatusD06Enum": {
+        "enum": [
+          "pending",
+          "lab_admin_approved",
+          "lab_admin_rejected",
+          "accepted",
+          "rejected"
+        ],
+        "type": "string",
+        "description": "* `pending` - Pending\n* `lab_admin_approved` - Lab Admin Approved\n* `lab_admin_rejected` - Lab Admin Rejected\n* `accepted` - Accepted\n* `rejected` - Rejected"
       },
       "StatusD30Enum": {
         "enum": [
@@ -43145,6 +44799,15 @@
         "type": "string",
         "description": "* `active` - Active\n* `discharged` - Discharged\n* `awaiting_nurse_discharge` - Awaiting Nurse Discharge"
       },
+      "StatusDe3Enum": {
+        "enum": [
+          "pending",
+          "approved",
+          "rejected"
+        ],
+        "type": "string",
+        "description": "* `pending` - Pending\n* `approved` - Approved\n* `rejected` - Rejected"
+      },
       "StatusDfcEnum": {
         "enum": [
           "pending",
@@ -43169,6 +44832,36 @@
         ],
         "type": "string",
         "description": "* `in_progress` - In progress\n* `improving` - Improving\n* `met` - Met\n* `partially_met` - Partly met\n* `not_met` - Not met\n* `withdrawn` - Withdrawn"
+      },
+      "StoredFile": {
+        "type": "object",
+        "description": "One stored file as a read returns it. Schema only.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "content_type": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          }
+        },
+        "required": [
+          "content_type",
+          "filename",
+          "id",
+          "path",
+          "url"
+        ]
       },
       "SubAccountStat": {
         "type": "object",
@@ -43499,6 +45192,644 @@
           "total_revenue",
           "total_subscribed_users",
           "total_users"
+        ]
+      },
+      "SupportAttachment": {
+        "type": "object",
+        "description": "One file on a report. The files are private (`support_tickets` is in\nPRIVATE_FOLDERS), so `url` is signed and short-lived, and null if it could not be\nsigned.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name the file was sent with."
+          },
+          "size": {
+            "type": "integer",
+            "description": "Bytes."
+          },
+          "content_type": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true,
+            "description": "A link that works for 15 minutes."
+          }
+        },
+        "required": [
+          "content_type",
+          "name",
+          "size",
+          "url"
+        ]
+      },
+      "SupportFiler": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/SupportFilerRoleEnum"
+          },
+          "firstname": {
+            "type": "string"
+          },
+          "lastname": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "firstname",
+          "lastname",
+          "role"
+        ]
+      },
+      "SupportFilerRoleEnum": {
+        "enum": [
+          "patient",
+          "guardian",
+          "proxy"
+        ],
+        "type": "string",
+        "description": "* `patient` - Patient\n* `guardian` - Guardian\n* `proxy` - Proxy"
+      },
+      "SupportKindOption": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "about": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportKindOptionAboutEnum"
+            },
+            "description": "What a report of this kind can be about for you: `record` (one of your records), `profile` (your name, date of birth or gender) or `access_entry` (an entry in your access history). Empty for a payment report."
+          }
+        },
+        "required": [
+          "about",
+          "code",
+          "label"
+        ]
+      },
+      "SupportKindOptionAboutEnum": {
+        "enum": [
+          "record",
+          "profile",
+          "access_entry"
+        ],
+        "type": "string",
+        "description": "* `record` - record\n* `profile` - profile\n* `access_entry` - access_entry"
+      },
+      "SupportProblemOption": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "about": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportProblemOptionAboutEnum"
+            },
+            "description": "What a report naming this problem can be about."
+          }
+        },
+        "required": [
+          "about",
+          "code",
+          "label"
+        ]
+      },
+      "SupportProblemOptionAboutEnum": {
+        "enum": [
+          "record",
+          "profile"
+        ],
+        "type": "string",
+        "description": "* `record` - record\n* `profile` - profile"
+      },
+      "SupportRecordInfo": {
+        "type": "object",
+        "description": "The record a report is about, with no content.",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "record_type": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "created_at",
+          "record_type",
+          "sqid"
+        ]
+      },
+      "SupportTicket": {
+        "type": "object",
+        "description": "One report in the patient's list.",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "reference": {
+            "type": "string",
+            "readOnly": true
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KindFb1Enum"
+              }
+            ],
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Status869Enum"
+              }
+            ],
+            "readOnly": true
+          },
+          "problem": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProblemEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "record_label": {
+            "type": "string",
+            "readOnly": true
+          },
+          "facility_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FacilityBasicInfo"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "resolved_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "withdrawn_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "created_at",
+          "facility_info",
+          "kind",
+          "problem",
+          "record_label",
+          "reference",
+          "resolved_at",
+          "sqid",
+          "status",
+          "withdrawn_at"
+        ]
+      },
+      "SupportTicketDetail": {
+        "type": "object",
+        "description": "One report in full. `access_entry_info` is the entry as the access history\nshows it, and needs `share_reason_by_sqid` in the context.",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "reference": {
+            "type": "string",
+            "readOnly": true
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KindFb1Enum"
+              }
+            ],
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Status869Enum"
+              }
+            ],
+            "readOnly": true
+          },
+          "problem": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProblemEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "record_label": {
+            "type": "string",
+            "readOnly": true
+          },
+          "facility_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FacilityBasicInfo"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "resolved_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "withdrawn_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "readOnly": true
+          },
+          "handler": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HandlerEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "about_profile": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "record_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SupportRecordInfo"
+              }
+            ],
+            "readOnly": true
+          },
+          "access_entry_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccessHistoryEntry"
+              }
+            ],
+            "readOnly": true
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportAttachment"
+            },
+            "readOnly": true
+          },
+          "under_review_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "resolution_note": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "about_profile",
+          "access_entry_info",
+          "attachments",
+          "created_at",
+          "facility_info",
+          "handler",
+          "kind",
+          "message",
+          "problem",
+          "record_info",
+          "record_label",
+          "reference",
+          "resolution_note",
+          "resolved_at",
+          "sqid",
+          "status",
+          "under_review_at",
+          "withdrawn_at"
+        ]
+      },
+      "SupportTicketOptions": {
+        "type": "object",
+        "properties": {
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportKindOption"
+            }
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportProblemOption"
+            }
+          }
+        },
+        "required": [
+          "kinds",
+          "problems"
+        ]
+      },
+      "SupportTicketQueue": {
+        "type": "object",
+        "description": "One ticket in a reviewer's queue.",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "reference": {
+            "type": "string",
+            "readOnly": true
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KindFb1Enum"
+              }
+            ],
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Status869Enum"
+              }
+            ],
+            "readOnly": true
+          },
+          "handler": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HandlerEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "problem": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProblemEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "patient_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PatientBasicInfo"
+              }
+            ],
+            "readOnly": true
+          },
+          "facility_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FacilityBasicInfo"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "under_review_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "resolved_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "withdrawn_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "created_at",
+          "facility_info",
+          "handler",
+          "kind",
+          "patient_info",
+          "problem",
+          "reference",
+          "resolved_at",
+          "sqid",
+          "status",
+          "under_review_at",
+          "withdrawn_at"
+        ]
+      },
+      "SupportTicketReview": {
+        "type": "object",
+        "description": "One ticket as a reviewer handles it. No content of the record: a facility\nadmin opens it in the facility's own screens. `record_label` is the patient's\nown words. `access_entry_info` needs `share_reason_by_sqid` in the context.",
+        "properties": {
+          "sqid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "reference": {
+            "type": "string",
+            "readOnly": true
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KindFb1Enum"
+              }
+            ],
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Status869Enum"
+              }
+            ],
+            "readOnly": true
+          },
+          "handler": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HandlerEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "problem": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProblemEnum"
+              }
+            ],
+            "readOnly": true
+          },
+          "patient_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PatientBasicInfo"
+              }
+            ],
+            "readOnly": true
+          },
+          "facility_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FacilityBasicInfo"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "under_review_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "resolved_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "withdrawn_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "filed_by_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SupportFiler"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true,
+            "description": "Who filed it, and what they were to the patient then."
+          },
+          "about_profile": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "message": {
+            "type": "string",
+            "readOnly": true
+          },
+          "record_label": {
+            "type": "string",
+            "readOnly": true,
+            "description": "What the patient called the record. The patient's words, not a record field."
+          },
+          "record_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SupportRecordInfo"
+              }
+            ],
+            "readOnly": true
+          },
+          "access_entry_info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccessHistoryEntry"
+              }
+            ],
+            "readOnly": true
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportAttachment"
+            },
+            "readOnly": true,
+            "description": "Only a payment report carries files, and only DocuHealth handles those."
+          },
+          "resolution_note": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "about_profile",
+          "access_entry_info",
+          "attachments",
+          "created_at",
+          "facility_info",
+          "filed_by_info",
+          "handler",
+          "kind",
+          "message",
+          "patient_info",
+          "problem",
+          "record_info",
+          "record_label",
+          "reference",
+          "resolution_note",
+          "resolved_at",
+          "sqid",
+          "status",
+          "under_review_at",
+          "withdrawn_at"
         ]
       },
       "TaskCreate": {
@@ -44996,53 +47327,25 @@
           "sqid"
         ]
       },
-      "WorkflowRecordEvent": {
+      "WebRefreshed": {
         "type": "object",
-        "description": "One record made during a check-in or an admission, with its kind, who made it and when.",
         "properties": {
-          "sqid": {
-            "type": "string",
-            "readOnly": true
-          },
-          "record_type": {
-            "type": "string",
-            "readOnly": true
-          },
-          "action": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ActionA6eEnum"
-              }
-            ],
-            "readOnly": true
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "readOnly": true
-          },
-          "staff_info": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/StaffMembershipBasicInfo"
-              }
-            ],
-            "readOnly": true
-          },
-          "record": {
+          "data": {
             "type": "object",
             "additionalProperties": {},
-            "nullable": true,
-            "readOnly": true
+            "description": "Always empty."
+          },
+          "detail": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
           }
         },
         "required": [
-          "action",
-          "created_at",
-          "record",
-          "record_type",
-          "sqid",
-          "staff_info"
+          "data",
+          "detail",
+          "status"
         ]
       }
     },

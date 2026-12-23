@@ -1,6 +1,6 @@
 # API endpoints
 
-From `https://api-staging.docuhealthservices.net/api/raw`, fetched 2026-12-22 by `npm run api:schema`.
+From `https://api-staging.docuhealthservices.net/api/raw`, fetched 2026-12-23 by `npm run api:schema`.
 Request and response shapes are in `openapi.json` (`components.schemas`).
 
 | Method | Path |
@@ -127,6 +127,7 @@ Request and response shapes are in `openapi.json` (`components.schemas`).
 | GET | `/api/hospital-ops/patient-management/metrics` |
 | GET | `/api/hospital-ops/patients` |
 | GET | `/api/hospital-ops/patients-check-ins` |
+| GET | `/api/hospital-ops/patients/counts` |
 | POST | `/api/hospital-ops/referrals` |
 | POST | `/api/hospital-ops/soap-notes` |
 | GET | `/api/hospital-ops/staff-role-counts` |
@@ -380,3 +381,12 @@ Request and response shapes are in `openapi.json` (`components.schemas`).
 | POST | `/api/records/vital-signs/requests` |
 | POST | `/api/records/vital-signs/requests/{request_sqid}/process` |
 | GET | `/api/records/vital-signs/requests/pending` |
+| GET | `/api/support/tickets` |
+| GET | `/api/support/tickets/{sqid}` |
+| POST | `/api/support/tickets/{sqid}/resolve` |
+| POST | `/api/support/tickets/{sqid}/start-review` |
+| GET | `/api/support/tickets/mine` |
+| POST | `/api/support/tickets/mine` |
+| GET | `/api/support/tickets/mine/{sqid}` |
+| POST | `/api/support/tickets/mine/{sqid}/withdraw` |
+| GET | `/api/support/tickets/mine/options` |
