@@ -151,7 +151,30 @@ export const facilityApplicationSubmittedSchema = unwrapEnvelope(
     created_at: z.string().optional(),
   }),
 );
-export type FacilityApplicationSubmitted = z.infer<typeof facilityApplicationSubmittedSchema>;
+
+/**
+ * `POST …/facility-applications/verify-email` (PR 300): the application, `status` saying where it
+ * is, and the admins given so far (`parts`). The link can be opened again and again.
+ */
+export const facilityApplicationProgressSchema = unwrapEnvelope(
+  z.object({
+    sqid: z.string(),
+    facility_type: facilityTypeApiSchema,
+    name: z.string(),
+    official_email: z.string(),
+    status: z.string(),
+    parts: z
+      .array(
+        z.object({
+          facility_type: facilityTypeApiSchema,
+          email: z.string().nullish(),
+          email_verified: z.boolean().catch(false),
+        }),
+      )
+      .catch([]),
+  }),
+);
+export type FacilityApplicationProgress = z.infer<typeof facilityApplicationProgressSchema>;
 
 export const applicationPartSavedSchema = unwrapEnvelope(
   z.object({

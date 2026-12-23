@@ -1,25 +1,30 @@
-import { CheckCircleIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { WarningCircleIcon } from "@phosphor-icons/react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { SuccessDialog } from "@/components/success-dialog";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   useSetFacilityApplicationAdmin,
   useSubmitFacilityApplicationDocuments,
   useVerifyFacilityApplicationAdminCode,
   useVerifyFacilityApplicationEmail,
 } from "@/features/auth/api/mutations";
-import type { FacilityApplicationSubmitted } from "@/features/auth/api/schemas";
+import type { FacilityApplicationProgress } from "@/features/auth/api/schemas";
 import { AdminDetailsForm } from "@/features/auth/components/admin-details-form";
 import { AuthNotice } from "@/features/auth/components/auth-header";
+import {
+  type ApplicationOutcome,
+  FacilityApplicationOutcome,
+} from "@/features/auth/components/facility-application-outcome";
 import { FacilityDocumentsForm } from "@/features/auth/components/facility-documents-form";
 import { VerifyCodeForm } from "@/features/auth/components/verify-code-form";
 import {
   clearProgress,
   loadProgress,
   saveProgress,
-  stageFromRefusal,
+  stepOf,
   type VerificationStep,
 } from "@/features/auth/lib/facility-verification-progress";
 import type {
@@ -31,14 +36,18 @@ import { getErrorMessage } from "@/lib/api";
 
 const TOTAL_STEPS = 2;
 
+/** Statuses with nothing left to fill in. */
+const isOutcome = (status: string): status is ApplicationOutcome =>
+  status === "in_review" || status === "approved" || status === "rejected";
+
 /**
  * Opened from the facility verification email link (`/hospital/verify?token=...&application=...`):
- * 1. Confirms the official email token on load
+ * 1. Confirms the official email token on every load; the reply says where the application is, so
+ *    one already sent in shows its outcome instead of the form
  * 2. Captures the primary admin's details (and verifies the admin's email OTP if different from official email)
  * 3. Captures the facility's physical address and licensing documents
  *
- * Progress is kept for the tab, so a refresh carries on: the email is confirmed only once, and a
- * second confirmation the API refuses as already done isn't a broken link.
+ * What was typed is kept for the tab, so a refresh carries on.
  */
 export function FacilityVerification({
   token,
@@ -50,11 +59,8 @@ export function FacilityVerification({
   const navigate = useNavigate();
   const [saved] = useState(() => loadProgress(application));
   const [step, setStep] = useState<VerificationStep>(saved?.step ?? "admin");
-  const [appInfo, setAppInfo] = useState<FacilityApplicationSubmitted | null>(
-    saved?.appInfo ?? null,
-  );
+  const [appInfo, setAppInfo] = useState<FacilityApplicationProgress | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
-  const [alreadySent, setAlreadySent] = useState(false);
   const [admin, setAdmin] = useState<AdminDetailsValues | undefined>(saved?.admin);
   const [documents, setDocuments] = useState<FacilityDocumentsValues>();
   const [completed, setCompleted] = useState(false);
@@ -68,26 +74,19 @@ export function FacilityVerification({
   useEffect(() => {
     if (verifiedRef.current) return;
     verifiedRef.current = true;
-    // Confirmed earlier in this tab: carry on from the saved step.
-    if (saved) return;
     verifyEmailMutation
       .mutateAsync({ application, token })
       .then((info) => {
         setAppInfo(info);
+        setStep(stepOf(info, saved));
       })
-      .catch((error: unknown) => {
-        const message = getErrorMessage(error);
-        const stage = stageFromRefusal(message);
-        // Confirmed before (another tab, or progress that wasn't kept): start at the admin.
-        if (stage === "email_verified") return;
-        if (stage === "in_review") setAlreadySent(true);
-        else setLinkError(message);
-      });
+      .catch((error: unknown) => setLinkError(getErrorMessage(error)));
   }, [application, token, verifyEmailMutation, saved]);
 
   useEffect(() => {
-    if (completed) clearProgress(application);
-    else saveProgress(application, { appInfo, admin, step });
+    if (!appInfo) return;
+    if (completed || isOutcome(appInfo.status)) clearProgress(application);
+    else saveProgress(application, { admin, step });
   }, [application, appInfo, admin, step, completed]);
 
   const facilityType: OrganisationType | undefined = appInfo?.facility_type;
@@ -156,22 +155,6 @@ export function FacilityVerification({
 
   const leave = () => void navigate({ to: "/" });
 
-  if (alreadySent) {
-    return (
-      <div className="flex flex-col gap-6">
-        <AuthNotice icon={<CheckCircleIcon />} title="Already submitted">
-          <p className="type-body-sm-regular text-muted-foreground">
-            This application has its documents and is being reviewed. We’ll email the administrator
-            once it’s approved.
-          </p>
-        </AuthNotice>
-        <Button asChild variant="outline" className="h-12 w-full bg-card">
-          <Link to="/">Back to home</Link>
-        </Button>
-      </div>
-    );
-  }
-
   if (linkError) {
     return (
       <div className="flex flex-col gap-6">
@@ -183,6 +166,18 @@ export function FacilityVerification({
         </Button>
       </div>
     );
+  }
+
+  if (!appInfo) {
+    return (
+      <div className="grid min-h-60 place-content-center text-primary">
+        <Spinner className="size-6" />
+      </div>
+    );
+  }
+
+  if (isOutcome(appInfo.status)) {
+    return <FacilityApplicationOutcome name={appInfo.name} outcome={appInfo.status} />;
   }
 
   if (step === "documents") {
@@ -198,7 +193,7 @@ export function FacilityVerification({
           open={completed}
           onOpenChange={(open) => !open && leave()}
           title="Application Submitted!"
-          description={`${appInfo?.name ?? "Your facility"} has completed verification. Our team will review your documents and email ${admin?.firstName ?? "your administrator"} at ${admin?.email ?? "their email"} once approved.`}
+          description={`${appInfo.name} has completed verification. Our team will review your documents and email ${admin?.firstName ?? "your administrator"} at ${admin?.email ?? "their email"} once approved.`}
           primaryAction={{ label: "Done", onClick: leave }}
         />
       </>

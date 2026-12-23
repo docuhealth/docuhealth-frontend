@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import {
   applicationPartSavedSchema,
+  facilityApplicationProgressSchema,
   facilityApplicationSubmittedSchema,
   facilityRegisteredSchema,
   type FacilityTypeApi,
@@ -297,7 +298,7 @@ export function useCreateFacilityApplication() {
 export function useVerifyFacilityApplicationEmail() {
   return useMutation({
     mutationFn: (data: { application: string; token: string }) =>
-      request(facilityApplicationSubmittedSchema, {
+      request(facilityApplicationProgressSchema, {
         method: "POST",
         url: "/api/auth/facility-applications/verify-email",
         data,

@@ -108,6 +108,9 @@ function clearMockNextStep() {
 }
 
 /** Reset passes handed out by the code check, each good for one reset. */
+/** The facility application's documents were sent in. */
+let documentsSent = false;
+
 const resetPasses = new Set<string>();
 
 /**
@@ -379,8 +382,10 @@ export const authHandlers = [
         facility_type: "hospital",
         name: "St. Nicholas Hospital",
         official_email: "info@stnicholas.example.com",
-        status: "email_verified",
+        // Sent in already (any documents upload since the page loaded): waiting for review.
+        status: documentsSent ? "in_review" : "email_verified",
         created_at: new Date().toISOString(),
+        parts: [],
       },
     });
   }),
@@ -424,19 +429,20 @@ export const authHandlers = [
     });
   }),
 
-  http.post(api("/api/auth/facility-applications/documents"), () =>
-    HttpResponse.json({
+  http.post(api("/api/auth/facility-applications/documents"), () => {
+    documentsSent = true;
+    return HttpResponse.json({
       status: "success",
       data: {
         sqid: "fapp_mock_1",
         facility_type: "hospital",
         name: "St. Nicholas Hospital",
         official_email: "info@stnicholas.example.com",
-        status: "submitted",
+        status: "in_review",
         created_at: new Date().toISOString(),
       },
-    }),
-  ),
+    });
+  }),
 
   http.post(api("/api/auth/facility-registrations"), async ({ request }) => {
     const body = (await request.json()) as {

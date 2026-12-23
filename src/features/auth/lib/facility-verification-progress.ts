@@ -1,14 +1,13 @@
-import type { FacilityApplicationSubmitted } from "@/features/auth/api/schemas";
+import type { FacilityApplicationProgress } from "@/features/auth/api/schemas";
 import type { AdminDetailsValues } from "@/features/auth/lib/schemas";
 
 // How far a facility's verification got, kept for this browser tab, so a refresh (after the
-// network drops, say) carries on where it was. The API has no read for an application's progress,
-// and confirming the email a second time is refused. Documents aren't kept: they're files.
+// network drops, say) carries on where it was with what was typed. Where the application itself is
+// comes from the API each time the link opens. Documents aren't kept: they're files.
 
 export type VerificationStep = "admin" | "admin-otp" | "documents";
 
 export type VerificationProgress = {
-  appInfo: FacilityApplicationSubmitted | null;
   admin?: AdminDetailsValues;
   step: VerificationStep;
 };
@@ -41,12 +40,16 @@ export function clearProgress(application: string) {
 }
 
 /**
- * Where an application already is, from the API's refusal to confirm its email again ("This
- * application is email_verified, not submitted."): `email_verified` means carry on, `in_review`
- * means it was already sent in. Null for any other error.
+ * The step to open at. A step kept in this tab wins; otherwise an admin whose email is already
+ * confirmed (from another tab or device) leaves only the address and documents.
  */
-export function stageFromRefusal(message: string): "email_verified" | "in_review" | null {
-  if (/\bemail_verified\b/.test(message)) return "email_verified";
-  if (/\bin_review\b/.test(message)) return "in_review";
-  return null;
+export function stepOf(
+  application: FacilityApplicationProgress,
+  saved: VerificationProgress | null,
+): VerificationStep {
+  if (saved && saved.step !== "admin") return saved.step;
+  const adminConfirmed = application.parts.some(
+    (part) => part.facility_type === application.facility_type && part.email_verified,
+  );
+  return adminConfirmed ? "documents" : "admin";
 }
