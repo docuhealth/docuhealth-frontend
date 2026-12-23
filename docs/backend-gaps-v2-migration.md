@@ -762,12 +762,24 @@ every staff dashboard, on `/api/messaging`. Open questions:
 
 1. **`sender_info` has no schema.** The web reads a staff sender's `firstname`, `lastname`, `role`
    and `facility_info.name`, and a patient-side sender's name and `sent_for_patient`. Please put the
-   shape in the OpenAPI so it can't drift.
+   shape in the OpenAPI so it can't drift. The mobile team saw two shapes on staging (21 Dec):
+   patient side `{ kind: "patient", firstname, lastname, sent_for_patient }`, staff
+   `{ kind: "staff", firstname, lastname, role, facility }` with `facility` a plain name. The web
+   reads both.
 2. **Starting a chat with someone in a hospital's arm.** `GET /facilities/{hospital}/staff` lists
    arm staff with their arm as `facility_info`. The web sends that arm's sqid as `facility` (the
-   unit they work in), not the hospital's. Is that right, or should it be the hospital's sqid?
+   unit they work in), not the hospital's. Mobile found the hospital's sqid is refused ("This is
+   not an active staff member of that facility"), so the arm's is right today. Please say so in
+   the docs, or accept both.
 3. **No way to see who on a unit has read a message.** `read_by_staff` is one flag; fine for now,
    just confirming it's "anyone at the unit".
+4. **The rest of the mobile team's list (`backend-issues-chat.md`, checked 23 Dec).** None of it
+   breaks the web. Still worth fixing in the schema: `Conversation.staff_info` is `null` for a unit
+   inbox and `specialization` can be `null`, yet neither is marked so; and
+   `PATCH /api/auth/settings/update` returns a plain array, not a paginated list. The `http://`
+   links in `next` don't reach the web, which asks for pages by number.
+5. **A patient who is also staff.** Can they start a chat with themselves from the picker? The web
+   doesn't stop it.
 
 ### Handoffs of 22 Dec (PRs 290 and 294, private files, subscriptions and closing an account)
 
