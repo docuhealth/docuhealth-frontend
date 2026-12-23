@@ -15,15 +15,18 @@ export const defaultPatientFilters: PatientFilters = {
 };
 
 /**
- * Which filters each tab shows, besides doctor and sort; `date` names the date it filters by,
- * e.g. "Check-In" for "Check-In: Anytime".
+ * Which filters each tab shows, besides sort; `date` names the date it filters by, e.g.
+ * "Check-In" for "Check-In: Anytime". The API has no doctor filter for closed check-ins.
  */
 export const tabFilters = {
-  admitted: { ward: true, visitType: false, date: null },
-  checked_in: { ward: true, visitType: false, date: "Check-In" },
-  checked_out: { ward: false, visitType: true, date: "Check-Out" },
-  discharged: { ward: true, visitType: false, date: "Discharged" },
-} as const satisfies Record<PatientTab, { ward: boolean; visitType: boolean; date: string | null }>;
+  admitted: { ward: true, doctor: true, visitType: false, date: null },
+  checked_in: { ward: true, doctor: true, visitType: false, date: "Check-In" },
+  checked_out: { ward: false, doctor: false, visitType: true, date: "Check-Out" },
+  discharged: { ward: true, doctor: true, visitType: false, date: "Discharged" },
+} as const satisfies Record<
+  PatientTab,
+  { ward: boolean; doctor: boolean; visitType: boolean; date: string | null }
+>;
 
 /** What to ask the API for: `filters` the tab doesn't show are left out. */
 export function patientListParams(
@@ -35,7 +38,7 @@ export function patientListParams(
     tab,
     search,
     page,
-    doctor: filters.doctor,
+    doctor: shown.doctor ? filters.doctor : "all",
     sort: filters.sort,
     ward: shown.ward ? filters.ward : "all",
     visitType: shown.visitType ? filters.visitType : "all",

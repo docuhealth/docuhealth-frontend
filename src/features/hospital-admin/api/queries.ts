@@ -11,6 +11,7 @@ import {
   guardianshipPageSchema,
   hospitalProfileSchema,
   isOpenCheckIn,
+  patientCountsSchema,
   type PatientDetail,
   type PatientFilterOptions,
   patientInfoSchema,
@@ -21,7 +22,6 @@ import {
   type PatientQueue,
   patientStatusOfTab,
   type PatientTab,
-  patientTabLabels,
   type StaffDetail,
   staffDetailSchema,
   type StaffFilter,
@@ -210,11 +210,10 @@ export const PATIENTS_PAGE_SIZE = 6;
 
 /**
  * The filters the patient lists can't apply yet, and what to call them. TODO(api): the API
- * filters by ward on admissions only, and has no doctor or visit type filter, nor a sort by name.
+ * filters by ward on admissions only, and has no visit type filter, nor a sort by name.
  */
 function unsupportedFilter(params: PatientListParams) {
   if (params.ward !== "all" && params.tab !== "admitted") return "Filtering these patients by ward";
-  if (params.doctor !== "all") return "Filtering patients by doctor";
   if (params.visitType !== "all") return "Filtering patients by visit type";
   if (params.sort === "name") return "Sorting patients by name";
   return null;
@@ -240,8 +239,6 @@ const datePeriod = {
   month: "month",
 } as const satisfies Record<PatientListParams["date"], string | undefined>;
 
-const tabs = Object.keys(patientTabLabels) as PatientTab[];
-
 /** A page of one tab's patients, and every tab's count. */
 export const patientListQuery = (params: PatientListParams) =>
   queryOptions({
@@ -249,7 +246,7 @@ export const patientListQuery = (params: PatientListParams) =>
     queryFn: async (): Promise<PatientList> => {
       const unsupported = unsupportedFilter(params);
       if (unsupported) throw new NotAvailableYetError(unsupported);
-      const [page, ...counts] = await Promise.all([
+      const [page, counts] = await Promise.all([
         request(patientPageSchema, {
           url: PATIENTS_URL,
           params: {
@@ -258,27 +255,24 @@ export const patientListQuery = (params: PatientListParams) =>
             // A name, email or HIN.
             search: params.search || undefined,
             ward: params.ward === "all" ? undefined : params.ward,
+            doctor: params.doctor === "all" ? undefined : params.doctor,
             ordering: orderingOf(params),
             page: params.page,
             size: PATIENTS_PAGE_SIZE,
           },
         }),
-        ...tabs.map((tab) =>
-          request(countOnlySchema, {
-            url: PATIENTS_URL,
-            params: { status: patientStatusOfTab[tab], page: 1, size: 1 },
-          }),
-        ),
+        // The search carries over from tab to tab, so every tab counts with it; it's the only
+        // filter that does.
+        request(patientCountsSchema, {
+          url: `${PATIENTS_URL}/counts`,
+          params: { search: params.search || undefined },
+        }),
       ]);
       const now = Date.now();
       return {
         total: page.count,
-        counts: {
-          admitted: counts[0] ?? 0,
-          checked_in: counts[1] ?? 0,
-          checked_out: counts[2] ?? 0,
-          discharged: counts[3] ?? 0,
-        },
+        // The open tab counts what it lists, with its own filters.
+        counts: { ...counts, [params.tab]: page.count },
         page: params.page,
         pageSize: PATIENTS_PAGE_SIZE,
         items: page.results.map((row) => toPatientVisit(params.tab, row, now)),

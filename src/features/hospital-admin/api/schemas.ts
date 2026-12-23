@@ -276,8 +276,8 @@ export type PatientVisit =
     });
 
 /**
- * One page of a tab's visits; `total` counts every match, and `counts` every visit in each tab
- * whatever the search or filters.
+ * One page of a tab's visits; `total` counts every match, and `counts` what each tab lists: the
+ * open one with its filters, the others with the search alone.
  */
 export type PatientList = {
   total: number;
@@ -436,6 +436,7 @@ export const staffDetailSchema = z.object({
     gender: optionalText,
     joined_at: dateTime.nullish(),
     email: text,
+    is_admin: z.boolean().nullish(),
     // `null` for staff added before this was recorded; a DH admin has an email but no name.
     added_by_info: z.object({ firstname: text, lastname: text, email: text }).nullish(),
   }),
@@ -443,8 +444,7 @@ export const staffDetailSchema = z.object({
 
 /**
  * One member's profile page. The member's own endpoint has no phone number, team status,
- * specialization or admin access, so those come from their row in the staff list (`listed`), if
- * it's there.
+ * or specialization, so those come from their row in the staff list (`listed`), if it's there.
  */
 export function toStaffDetail(
   { staff_info: info, ...stats }: z.infer<typeof staffDetailSchema>,
@@ -462,7 +462,7 @@ export function toStaffDetail(
     addedAt: info.joined_at ?? null,
     status: listed?.status ?? "on_team",
     sex: info.gender ? sexOf(info.gender) : (listed?.sex ?? null),
-    isAdmin: listed?.isAdmin ?? false,
+    isAdmin: info.is_admin ?? listed?.isAdmin ?? false,
     // TODO(api): not stored.
     staffCode: null,
     dateOfBirth: null,
@@ -588,6 +588,21 @@ export const patientStatusOfTab = {
   checked_out: "outpatient_discharge",
   discharged: "inpatient_discharge",
 } as const satisfies Record<PatientTab, string>;
+
+/** `GET /api/hospital-ops/patients/counts`: how many patients each tab lists. */
+export const patientCountsSchema = z
+  .object({
+    inpatient: count,
+    outpatient: count,
+    inpatient_discharge: count,
+    outpatient_discharge: count,
+  })
+  .transform((counts): Record<PatientTab, number> => ({
+    admitted: counts.inpatient,
+    checked_in: counts.outpatient,
+    checked_out: counts.outpatient_discharge,
+    discharged: counts.inpatient_discharge,
+  }));
 
 const minutesSince = (at: string, now: number) =>
   Math.max(0, Math.round((now - new Date(at).getTime()) / 60_000));

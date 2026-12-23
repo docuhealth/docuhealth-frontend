@@ -82,6 +82,26 @@ describe("PatientManagement", () => {
     expect(within(table).getByText("Emeka Uche")).toBeInTheDocument();
   });
 
+  it("filters by doctor, counting the open tab as it's listed", async () => {
+    const { user } = renderTab("admitted");
+    const table = await screen.findByRole("table");
+    await within(table).findByText("Yemi Ojo");
+    expect(screen.getByRole("tab", { name: /Admitted/ })).toHaveTextContent("8");
+    await user.click(screen.getByRole("combobox", { name: "Doctor" }));
+    await pickOption("Dr. Sarah Adeyemi");
+    await waitFor(() => expect(within(table).queryByText("Yemi Ojo")).not.toBeInTheDocument());
+    // She asked for three of the eight beds.
+    expect(within(table).getAllByRole("row")).toHaveLength(4);
+    expect(screen.getByRole("tab", { name: /Admitted/ })).toHaveTextContent("3");
+    expect(screen.getByRole("tab", { name: /Discharged/ })).toHaveTextContent("3");
+  });
+
+  it("has no doctor filter for closed check-ins, which the API can't filter by one", async () => {
+    renderTab("checked_out");
+    await within(await screen.findByRole("table")).findByText("Hauwa Garba");
+    expect(screen.queryByRole("combobox", { name: "Doctor" })).toBeNull();
+  });
+
   it("says discharges can't be filtered by ward yet", async () => {
     const { user } = renderTab("discharged");
     const table = await screen.findByRole("table");

@@ -30,12 +30,13 @@ describe("patientListParams", () => {
     });
     expect(patientListParams("checked_out", { filters })).toMatchObject({
       ward: "all",
+      doctor: "all",
       visitType: "emergency",
       date: "week",
     });
   });
 
-  it("keeps the doctor and sort on every tab", () => {
+  it("keeps the doctor on the tabs the API filters by one, and the sort on all", () => {
     expect(patientListParams("discharged", { filters })).toMatchObject({
       doctor: "doctor-2",
       sort: "oldest",

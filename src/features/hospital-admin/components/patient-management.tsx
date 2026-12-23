@@ -206,15 +206,17 @@ export function PatientManagement({
                       className="min-w-52"
                     />
                   )}
-                  <FilterSelect
-                    label="Doctor"
-                    value={filters.doctor}
-                    options={{
-                      all: "All doctors",
-                      ...Object.fromEntries(options?.doctors.map((d) => [d.id, d.name]) ?? []),
-                    }}
-                    onChange={(doctor) => filter("doctor", doctor)}
-                  />
+                  {shown.doctor && (
+                    <FilterSelect
+                      label="Doctor"
+                      value={filters.doctor}
+                      options={{
+                        all: "All doctors",
+                        ...Object.fromEntries(options?.doctors.map((d) => [d.id, d.name]) ?? []),
+                      }}
+                      onChange={(doctor) => filter("doctor", doctor)}
+                    />
+                  )}
                   <FilterSelect
                     label="Sort"
                     value={filters.sort}

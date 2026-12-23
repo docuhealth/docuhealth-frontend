@@ -181,8 +181,7 @@ The batch is wired in the app (single-item lookups, counts, filters, new fields;
    bring them back (hospital admin 10). Should removed staff be listable, and can a removal be
    undone?
 2. **`is_admin` isn't everywhere the handoff said.** It's not on `StaffMembershipBasicInfo` (queue
-   holders, note authors, who asked for vitals), not on `GET /api/hospital-ops/staff/{sqid}`, and
-   not required on `StaffListItem` (the app reads a missing one as false). Granting or revoking
+   holders, note authors, who asked for vitals), and not required on `StaffListItem` (the app reads a missing one as false). Granting or revoking
    admin still has no endpoint (hospital admin 2).
 3. **Radiology counts by period.** `GET /api/radiology/orders/items/counts` takes no dates.
 4. **Lab Test Orders by period.** `GET /api/lab/test-orders` takes no dates.
@@ -236,7 +235,7 @@ The batch is wired in the app (single-item lookups, counts, filters, new fields;
 4. **Facility arms list.** Add `GET /api/auth/facility/arms` (sqid, type, name, status) for the facilities count, and to target `facility` when adding staff.
 5. **Admin overview numbers.** Staff added this/last month, admin count and facility count, ideally in `GET /api/hospital-ops/dashboards/hospital`, or confirm the design should show the existing discharge/bed metrics instead.
 6. **Patient check-in stats.** Total check-ins, new check-ins and returning patients for a date range, with changes.
-7. **Patient list filters.** Support `ward`, `doctor`, `visit_type`, a date range and `ordering` on `GET /api/hospital-ops/patients`, plus per-status counts in one response. **4 Dec (PR 106):** `ward` (Admitted tab only; a 400 elsewhere), dates and `ordering` are wired. Still open: doctor and visit-type filters, a name sort, and per-status counts in one call.
+7. **Patient list filters.** Support `ward`, `doctor`, `visit_type`, a date range and `ordering` on `GET /api/hospital-ops/patients`, plus per-status counts in one response. **23 Dec (PR 297), wired in the app:** the counts, and `doctor` on every tab but `outpatient_discharge`. Still open: `ward` on the other tabs, and `visit_type`. **4 Dec (PR 106):** `ward` (Admitted tab only; a 400 elsewhere), dates and `ordering` are wired. Still open: doctor and visit-type filters, a name sort, and per-status counts in one call.
 8. **Missing row fields.** Check-in time on `outpatient_discharge` rows; visit type (appointment/emergency/walk-in/follow-up) on check-ins; `checked_in_by`. Also a response schema for this endpoint. **4 Dec (PR 106):** closed check-ins now carry `created_at` and the list is typed. Still open: visit type and "checked in by".
 9. **Admin patient profile.** Allow hospital admins `GET /api/patients/{hin}/details` (or confirm `/info` is meant for admins), and add assigned doctor, last visit, last check-in, upcoming appointment and a visit history list.
 10. **Undo after remove.** Clarify whether `staff/reactivate` restores a _removed_ member, or whether removal is final.
@@ -319,7 +318,7 @@ except where said:
 4. ~~**Closing without staff.**~~ **Settled 15 Dec (PR 110):** the hospital close is gone (a visit
    ends with its check-in); the lab's and radiology's close needs a confirmed appointment with
    staff, and the app only offers Close then.
-5. **`timeframe` errors.** A missing or unknown `timeframe` on `GET /` and `GET /staff` is a `400`
+5. ~~**`timeframe` errors.**~~ **Settled 23 Dec (PR 297), wired in the app.** A missing or unknown `timeframe` on `GET /` and `GET /staff` is a `400`
    with a plain string (`{"timeframe": "This query parameter is required."}`), not DRF's list, and
    the same message for a wrong value. Please make it a list and say which values are allowed.
 6. ~~**Search.**~~ **Settled 4 Dec (PR 106), wired in the app.** `search` on the appointment lists is the patient's name or email, not their HIN or

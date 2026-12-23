@@ -325,6 +325,11 @@ function dayStart(value: string, days = 0) {
  * `ordering` (the list's date, `-` for newest first) and the dates. A 400 as the API words it, or
  * `null` when they're fine.
  */
+const doctorField: Record<string, string> = {
+  inpatient: "requested_by_info",
+  inpatient_discharge: "discharged_by_info",
+};
+
 function patientListError(params: URLSearchParams) {
   const status = params.get("status") ?? "";
   const field = periodField[status] ?? "";
@@ -334,6 +339,13 @@ function patientListError(params: URLSearchParams) {
   }
   if (ward && !wards.some(({ sqid }) => sqid === ward)) {
     return { ward: ["Ward not found at this hospital."] };
+  }
+  const doctor = params.get("doctor");
+  if (doctor && !doctorField[status]) {
+    return { doctor: `doctor does not filter status=${status}.` };
+  }
+  if (doctor && !doctors.some(({ sqid }) => sqid === doctor)) {
+    return { doctor: ["Doctor not found at this hospital."] };
   }
   const ordering = params.get("ordering");
   if (ordering && ordering.replace(/^-/, "") !== field) {
@@ -405,6 +417,7 @@ function staffDetail(member: (typeof colleagues)[number], index: number, period:
       role: member.role,
       gender: member.gender,
       email: member.email,
+      is_admin: isAdmin(member.sqid),
       ...joinedInfo(index),
     },
   };
@@ -442,6 +455,21 @@ let subscription: { plan_name: string; status: string; plan_interval: string } |
 
 export const hospitalAdminHandlers = [
   // Open check-ins are the front desk's queue; the receptionist's mock answers those.
+  // Every tab's count, with the list's search (the web sends nothing else).
+  http.get(api("/api/hospital-ops/patients/counts"), ({ request }) => {
+    const search = new URL(request.url).searchParams.get("search");
+    const count = (status: string) =>
+      (rows[status] ?? []).filter((row) => {
+        const info = row.patient_info as (typeof patients)[number];
+        return matches(search, `${info.firstname} ${info.lastname}`, info.email ?? "", info.hin);
+      }).length;
+    return HttpResponse.json({
+      inpatient: count("inpatient"),
+      outpatient: count("outpatient"),
+      inpatient_discharge: count("inpatient_discharge"),
+      outpatient_discharge: count("outpatient_discharge"),
+    });
+  }),
   http.get(api("/api/hospital-ops/patients"), ({ request }) => {
     const params = new URL(request.url).searchParams;
     const status = params.get("status") ?? "";
@@ -455,6 +483,7 @@ export const hospitalAdminHandlers = [
     // The end day is included.
     const until = dayStart(params.get("end_date") ?? "", 1);
     const ward = params.get("ward");
+    const doctor = params.get("doctor");
     const dateOf = (row: Record<string, unknown>) => {
       const at = row[field];
       return typeof at === "string" ? at : "";
@@ -474,7 +503,8 @@ export const hospitalAdminHandlers = [
           (!since || at >= since) &&
           (!from || at >= from) &&
           (!until || at < until) &&
-          (!ward || (row.ward_info as { sqid: string } | null)?.sqid === ward)
+          (!ward || (row.ward_info as { sqid: string } | null)?.sqid === ward) &&
+          (!doctor || (row[doctorField[status] ?? ""] as { sqid: string })?.sqid === doctor)
         );
       })
       .sort((a, b) => {
