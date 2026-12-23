@@ -18,7 +18,7 @@ function AppointmentsPage() {
           <p className="type-body-sm-regular text-fg-caption">The visits booked with you.</p>
         </div>
         <section className="rounded-xl border bg-card p-4">
-          <EmptyState description="Appointments aren’t available for pharmacies yet." />
+          <EmptyState description="Appointments for pharmacies are coming soon." />
         </section>
       </div>
     </>

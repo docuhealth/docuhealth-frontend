@@ -230,7 +230,7 @@ describe("Bill detail", () => {
     expect(expiry).toHaveValue("12/40");
     await user.type(within(dialog).getByLabelText(/CVV/), "123");
     await user.click(within(dialog).getByRole("button", { name: "Pay ₦25,000" }));
-    expect(await screen.findByText(/Paying a bill isn’t available yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/Paying a bill is coming soon/)).toBeInTheDocument();
   });
 
   it("gives the account to transfer to", async () => {

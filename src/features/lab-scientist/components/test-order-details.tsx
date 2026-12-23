@@ -1,7 +1,6 @@
 import { HeartIcon, TestTubeIcon } from "@phosphor-icons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { toast } from "sonner";
 import { DetailRow, OrderCard } from "@/components/dashboard/order-card";
 import { PersonAvatar } from "@/components/dashboard/person-avatar";
 import { StatCard, StatGrid } from "@/components/dashboard/stat-card";
@@ -202,8 +201,6 @@ function RequestButtons({ onOpen }: { onOpen: (dialog: Dialog) => void }) {
 /** What the lab can do with the order at its stage. */
 function StageButtons({ order, onOpen }: { order: TestOrder; onOpen: (dialog: Dialog) => void }) {
   // TODO(design): the rest of these open dialogs or flows that aren't designed yet.
-  const notBuilt = (what: string) => () => toast.info(`${what} isn’t built yet.`);
-
   switch (order.stage) {
     case "pending":
       return <RequestButtons onOpen={onOpen} />;
@@ -249,7 +246,7 @@ function StageButtons({ order, onOpen }: { order: TestOrder; onOpen: (dialog: Di
             <UploadIcon data-icon="inline-start" className="size-5" />
             Download
           </Button>
-          <Button className={primaryButton} onClick={notBuilt("Re-uploading results")}>
+          <Button className={primaryButton} onClick={comingSoon("Re-uploading results")}>
             <UnarchiveIcon data-icon="inline-start" className="size-5" />
             Re-upload result
           </Button>

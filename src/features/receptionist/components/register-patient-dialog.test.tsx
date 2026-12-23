@@ -83,7 +83,7 @@ describe("RegisterPatientDialog", () => {
     await findGuardian(user, "1233456789300");
     await linkAs(user, "Father");
     expect(
-      await screen.findByText(/Linking a child already on record isn’t available yet/),
+      await screen.findByText(/Linking a child already on record is coming soon/),
     ).toBeInTheDocument();
   });
 

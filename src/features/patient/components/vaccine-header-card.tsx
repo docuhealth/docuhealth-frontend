@@ -1,6 +1,6 @@
+import { comingSoon } from "@/lib/coming-soon";
 import { ShareNetworkIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { notYet } from "@/features/patient/lib/not-yet";
 
 /** The card atop the Immunization pages: a title and its tag, a line, and a share button. */
 export function VaccineHeaderCard({
@@ -25,7 +25,7 @@ export function VaccineHeaderCard({
       <button
         type="button"
         aria-label="Share"
-        onClick={notYet("Sharing your vaccination record")}
+        onClick={comingSoon("Sharing your vaccination record")}
         className="grid size-9 shrink-0 place-content-center rounded-md ring-1 ring-line transition-colors hover:bg-surface"
       >
         <ShareNetworkIcon className="size-4.5 text-fg-heading" />

@@ -1,3 +1,4 @@
+import { comingSoon } from "@/lib/coming-soon";
 import { useListState } from "@/lib/list-memory";
 import { FunnelSimpleIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -9,7 +10,6 @@ import { CarePlanRow } from "@/features/patient/components/care-plan-row";
 import { PageHeading } from "@/features/patient/components/page-heading";
 import { RecordList, Segments } from "@/features/patient/components/patient-ui";
 import { splitPlans } from "@/features/patient/lib/care-plans";
-import { notYet } from "@/features/patient/lib/not-yet";
 
 const back = { to: "/patient/health", label: "Back to Health" } as const;
 
@@ -60,7 +60,7 @@ export function CarePlansPage() {
               size="icon-lg"
               aria-label="Filter care plans"
               className="shrink-0 bg-card"
-              onClick={notYet("Filtering care plans")}
+              onClick={comingSoon("Filtering care plans")}
             >
               <FunnelSimpleIcon />
             </Button>

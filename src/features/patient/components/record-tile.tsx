@@ -1,7 +1,7 @@
+import { comingSoon } from "@/lib/coming-soon";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { Tag } from "@/features/patient/components/tag";
-import { notYet } from "@/features/patient/lib/not-yet";
 import { cn } from "@/lib/utils";
 
 /** One kind of record on the Health page. */
@@ -54,7 +54,7 @@ export function RecordTile({ record }: { record: RecordKind }) {
   ) : (
     <button
       type="button"
-      onClick={notYet(record.label)}
+      onClick={comingSoon(record.label, "are")}
       className={cn(className, "w-full text-left hover:border-fg-caption/40")}
     >
       {body}

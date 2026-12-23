@@ -8,8 +8,8 @@ import { NotAvailableYetError } from "@/lib/not-available";
 // (`support-tickets.ts`) don't cover them, and nothing can be added to one once it's sent.
 // Attachments can't be uploaded either (only their names are sent here).
 // On the mock dev server (`npm run dev`) all of this comes from src/mocks/patient-support.ts and
-// sending works there; on staging and live the list is empty and sending fails with "… isn't
-// available yet". When the endpoints land, point these at the real paths.
+// sending works there; on staging and live the list is empty and sending fails with "… is
+// coming soon". When the endpoints land, point these at the real paths.
 
 const PENDING = "/api/pending/patient/support";
 

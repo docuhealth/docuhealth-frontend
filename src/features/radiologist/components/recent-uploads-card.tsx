@@ -1,6 +1,6 @@
+import { comingSoon } from "@/lib/coming-soon";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { toast } from "sonner";
 import { DashboardCard } from "@/components/dashboard/dashboard-card";
 import { DashboardTable } from "@/components/dashboard/dashboard-table";
 import { FilterSelect } from "@/components/dashboard/filter-select";
@@ -97,7 +97,7 @@ export function RecentUploadsCard() {
                 <OpenButton
                   label={`Open ${upload.patient.name}’s ${upload.scanType} results`}
                   // TODO(design): open the uploaded results once they're designed.
-                  onClick={() => toast.info("Scan results aren’t built yet.")}
+                  onClick={comingSoon("Scan results", "are")}
                 />
               </TableCell>
             </TableRow>

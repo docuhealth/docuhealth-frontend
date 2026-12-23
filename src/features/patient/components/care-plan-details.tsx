@@ -1,3 +1,4 @@
+import { comingSoon } from "@/lib/coming-soon";
 import { ShareNetworkIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
@@ -10,7 +11,6 @@ import { PageHeading } from "@/features/patient/components/page-heading";
 import { DetailRows } from "@/features/patient/components/patient-ui";
 import { planLine, planStatusLabel } from "@/features/patient/lib/care-plans";
 import { dated } from "@/features/patient/lib/dated";
-import { notYet } from "@/features/patient/lib/not-yet";
 
 /** One care plan: each problem it works on, with its goals and care, and when it ran. */
 export function CarePlanDetails({ planId }: { planId: string }) {
@@ -45,7 +45,7 @@ export function CarePlanDetails({ planId }: { planId: string }) {
               size="icon-lg"
               aria-label="Share care plan"
               className="shrink-0 bg-card"
-              onClick={notYet("Sharing a care plan")}
+              onClick={comingSoon("Sharing a care plan")}
             >
               <ShareNetworkIcon />
             </Button>

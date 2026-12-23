@@ -1,3 +1,4 @@
+import { comingSoon } from "@/lib/coming-soon";
 import {
   AtIcon,
   CalendarBlankIcon,
@@ -13,7 +14,6 @@ import {
 } from "@phosphor-icons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
 import { patientDetailQuery } from "@/features/hospital-admin/api/queries";
@@ -101,7 +101,7 @@ export function PatientProfile({ patientId }: { patientId: string }) {
         <Button
           className="h-12 w-full px-5 type-heading-sm sm:w-auto"
           // TODO(design): open appointment booking once it's designed.
-          onClick={() => toast.info("Booking appointments isn’t built yet.")}
+          onClick={comingSoon("Booking appointments")}
         >
           Book an appointment
         </Button>

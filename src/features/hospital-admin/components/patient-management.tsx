@@ -1,3 +1,4 @@
+import { comingSoon } from "@/lib/coming-soon";
 import { useListState } from "@/lib/list-memory";
 import {
   ArrowCircleDownIcon,
@@ -10,7 +11,6 @@ import {
 } from "@phosphor-icons/react";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
@@ -103,7 +103,7 @@ export function PatientManagement({
           <Button
             className="h-12 gap-2 px-4 type-heading-sm has-data-[icon=inline-start]:pl-4"
             // TODO(design): open patient registration once it's designed.
-            onClick={() => toast.info("Registering patients isn’t built yet.")}
+            onClick={comingSoon("Registering patients")}
           >
             <PlusIcon data-icon="inline-start" />
             Register Patient

@@ -85,8 +85,6 @@ describe("Public site pages", () => {
     await user.type(screen.getByLabelText(/Your name/), "Ada");
     await user.type(screen.getByLabelText(/Email address/), "ada@example.com");
     await user.click(screen.getByRole("button", { name: /Subscribe now/ }));
-    expect(
-      await screen.findByText("Newsletter sign-up isn’t available yet. Please try again soon."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Newsletter sign-up is coming soon.")).toBeInTheDocument();
   });
 });

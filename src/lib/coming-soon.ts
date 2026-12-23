@@ -8,5 +8,11 @@ export const PRINTING: boolean = false;
 /** Downloads other than a lab's results and a radiology report. */
 export const OTHER_DOWNLOADS: boolean = false;
 
-/** A click handler saying `what` is coming soon: `comingSoon("Printing")`. */
-export const comingSoon = (what: string) => () => toast.info(`${what} is coming soon.`);
+/**
+ * A click handler for something that isn't built or that the API can't do yet, saying `what` is
+ * coming soon: `comingSoon("Printing")`, `comingSoon("More filters", "are")`.
+ */
+export const comingSoon =
+  (what: string, verb: "is" | "are" = "is") =>
+  () =>
+    toast.info(`${what} ${verb} coming soon.`);

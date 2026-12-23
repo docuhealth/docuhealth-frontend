@@ -1,3 +1,4 @@
+import { comingSoon } from "@/lib/coming-soon";
 import {
   BellIcon,
   CaretDownIcon,
@@ -17,7 +18,6 @@ import { unreadNotificationsQuery } from "@/features/patient/api/notifications";
 import { NotificationsPopover } from "@/features/patient/components/notifications-popover";
 import type { PageHeadingValue } from "@/features/patient/components/page-heading";
 import { WhoseRecordMenu } from "@/features/patient/components/whose-record-menu";
-import { notYet } from "@/features/patient/lib/not-yet";
 import { isOther, type ViewedState } from "@/features/patient/lib/profiles";
 import { useLogOut } from "@/hooks/use-log-out";
 import type { ActiveProfile } from "@/stores/active-profile-store";
@@ -83,7 +83,7 @@ export function PatientTopBar({
           {/* TODO(api): no search across a patient's records yet. */}
           <button
             type="button"
-            onClick={notYet("Search")}
+            onClick={comingSoon("Search")}
             className="hidden h-10 w-64 items-center gap-2 rounded-full bg-surface px-4 type-body-sm-regular text-fg-caption ring-1 ring-line lg:flex"
           >
             <MagnifyingGlassIcon className="size-4" />

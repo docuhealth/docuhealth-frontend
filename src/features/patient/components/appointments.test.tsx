@@ -152,9 +152,7 @@ describe("Appointments", () => {
     expect(eye).toHaveTextContent("Pending");
     // TODO(api): no patient endpoint to confirm attendance; it says so off the mock server.
     await user.click(within(eye).getByRole("button", { name: "Confirm attendance" }));
-    expect(
-      await screen.findByText(/Confirming attendance isn’t available yet/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Confirming attendance is coming soon/)).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Upcoming (3)" })).toBeInTheDocument();
 
     await user.type(screen.getByRole("searchbox", { name: "Search appointments" }), "eye");

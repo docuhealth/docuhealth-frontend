@@ -1,3 +1,4 @@
+import { comingSoon } from "@/lib/coming-soon";
 import { useListState } from "@/lib/list-memory";
 import { FunnelSimpleIcon, ScanIcon } from "@phosphor-icons/react";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
@@ -6,7 +7,6 @@ import { FacilityFilter } from "@/features/patient/components/facility-filter";
 import { PageHeading } from "@/features/patient/components/page-heading";
 import { PatientEmpty } from "@/features/patient/components/patient-empty";
 import { ScanRow } from "@/features/patient/components/scan-row";
-import { notYet } from "@/features/patient/lib/not-yet";
 import { groupByDay } from "@/features/patient/lib/scans";
 import { useScans } from "@/features/patient/lib/use-scans";
 import { plural } from "@/lib/format";
@@ -45,7 +45,7 @@ export function ScanResultsPage() {
         <button
           type="button"
           aria-label="More filters"
-          onClick={notYet("More filters")}
+          onClick={comingSoon("More filters", "are")}
           className="grid size-9 shrink-0 place-content-center rounded-full bg-card text-fg-heading ring-1 ring-line hover:ring-fg-caption/40"
         >
           <FunnelSimpleIcon className="size-4" />

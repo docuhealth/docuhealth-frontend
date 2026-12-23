@@ -11,9 +11,9 @@ export function SectionPlaceholder({ title }: { title: string }) {
           <div className="grid size-14 place-content-center rounded-2xl bg-primary/10 text-primary">
             <HammerIcon className="size-6" />
           </div>
-          <p className="type-body text-fg-heading">This section is on its way</p>
+          <p className="type-body text-fg-heading">Coming soon</p>
           <p className="type-body-sm-regular text-muted-foreground">
-            It will appear here once its design is ready.
+            We’re still working on this section.
           </p>
         </div>
       </div>

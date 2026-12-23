@@ -1,6 +1,6 @@
+import { comingSoon } from "@/lib/coming-soon";
 import { BuildingsIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
-import { notYet } from "@/features/patient/lib/not-yet";
 import { type AppointmentView, placeLine } from "@/features/patient/lib/appointments";
 
 /**
@@ -42,7 +42,7 @@ export function AppointmentWhereCard({ appointment }: { appointment: Appointment
           <Button
             variant="outline"
             className="h-10 shrink-0 px-4 type-heading-sm"
-            onClick={notYet("Directions")}
+            onClick={comingSoon("Directions", "are")}
           >
             Get directions
           </Button>

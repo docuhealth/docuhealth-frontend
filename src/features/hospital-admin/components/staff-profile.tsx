@@ -1,3 +1,4 @@
+import { comingSoon } from "@/lib/coming-soon";
 import {
   AtIcon,
   CalendarBlankIcon,
@@ -14,7 +15,6 @@ import {
 } from "@phosphor-icons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { staffDetailQuery } from "@/features/hospital-admin/api/queries";
@@ -108,7 +108,7 @@ export function StaffProfile({
           <Button
             className="h-12 px-5 type-heading-sm"
             // TODO(design): open the change-role flow once it's designed.
-            onClick={() => toast.info("Changing roles isn’t built yet.")}
+            onClick={comingSoon("Changing roles")}
           >
             Change role
           </Button>

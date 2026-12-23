@@ -1,7 +1,7 @@
+import { comingSoon } from "@/lib/coming-soon";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { toast } from "sonner";
 import { DashboardCard } from "@/components/dashboard/dashboard-card";
 import { DashboardTable, PersonCell } from "@/components/dashboard/dashboard-table";
 import { FilterSelect } from "@/components/dashboard/filter-select";
@@ -100,7 +100,7 @@ export function TestAppointmentsCard() {
                   size="icon-sm"
                   aria-label={`Open ${appointment.patient.name}’s ${appointment.testType}`}
                   // TODO(design): open the booked test once its details are designed.
-                  onClick={() => toast.info("Appointment details aren’t built yet.")}
+                  onClick={comingSoon("Appointment details", "are")}
                   className="-mr-1.5 text-fg-caption"
                 >
                   <CaretRightIcon className="size-4" />

@@ -80,11 +80,7 @@ describe("StaffManagement", () => {
     await user.click(await screen.findByRole("menuitem", { name: /Make Admin/ }));
     const confirm = await screen.findByRole("dialog", { name: "Make admin" });
     await user.click(within(confirm).getByRole("button", { name: "Grant admin access" }));
-    expect(
-      await screen.findByText(
-        "Giving admin access isn’t available yet. It’s waiting on the backend.",
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Giving admin access is coming soon.")).toBeInTheDocument();
   });
 });
 

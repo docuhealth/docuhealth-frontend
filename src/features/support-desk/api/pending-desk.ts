@@ -17,7 +17,7 @@ import type { Period } from "@/lib/period";
 // hospitals at all yet (docs/backend-gaps-v2-migration.md, "DocuHealth's support desk"), only
 // patients' reports (features/support-reports), which the desk already answers for real.
 // On the mock dev server (`npm run dev`) all of this comes from src/mocks/facility-tickets.ts; on
-// staging and live every list is empty and an action fails with "… isn't available yet".
+// staging and live every list is empty and an action fails with "… is coming soon".
 
 const PENDING = "/api/pending/support-desk";
 

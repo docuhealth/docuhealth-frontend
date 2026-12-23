@@ -1,8 +1,8 @@
+import { comingSoon } from "@/lib/coming-soon";
 import { CaretRightIcon, ClockCounterClockwiseIcon, FileTextIcon } from "@phosphor-icons/react";
 import { RecordList, RecordRow } from "@/features/patient/components/patient-ui";
 import { Tag } from "@/features/patient/components/tag";
 import { VisitNoteCard } from "@/features/patient/components/visit-note-card";
-import { notYet } from "@/features/patient/lib/not-yet";
 import { flagTag, type LabTest, valueWithUnit } from "@/features/patient/lib/results";
 import { formatDayMonth } from "@/lib/format";
 
@@ -65,7 +65,7 @@ export function LabTestAmended({ test }: { test: LabTest }) {
         {/* TODO(api): earlier versions of a result aren't served to patients. */}
         <button
           type="button"
-          onClick={notYet("Viewing the original version")}
+          onClick={comingSoon("Viewing the original version")}
           className="flex items-center justify-center gap-1 self-center type-body-sm-medium text-primary hover:underline"
         >
           View original version

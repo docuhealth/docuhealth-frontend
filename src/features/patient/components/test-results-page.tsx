@@ -1,3 +1,4 @@
+import { comingSoon } from "@/lib/coming-soon";
 import { useListState } from "@/lib/list-memory";
 import { FlaskIcon, FunnelSimpleIcon } from "@phosphor-icons/react";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
@@ -7,7 +8,6 @@ import { PageHeading } from "@/features/patient/components/page-heading";
 import { PatientEmpty } from "@/features/patient/components/patient-empty";
 import { RecordList } from "@/features/patient/components/patient-ui";
 import { TestResultRow } from "@/features/patient/components/test-result-row";
-import { notYet } from "@/features/patient/lib/not-yet";
 import { groupTestsByDay } from "@/features/patient/lib/results";
 import { useTestResults } from "@/features/patient/lib/use-test-results";
 import { plural } from "@/lib/format";
@@ -49,7 +49,7 @@ export function TestResultsPage() {
         <button
           type="button"
           aria-label="More filters"
-          onClick={notYet("More filters")}
+          onClick={comingSoon("More filters", "are")}
           className="grid size-9 shrink-0 place-content-center rounded-full bg-card text-fg-heading ring-1 ring-line hover:ring-fg-caption/40"
         >
           <FunnelSimpleIcon className="size-4" />

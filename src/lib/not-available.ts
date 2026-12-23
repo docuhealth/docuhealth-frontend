@@ -4,7 +4,7 @@
  */
 export class NotAvailableYetError extends Error {
   constructor(what: string) {
-    super(`${what} isn’t available yet. It’s waiting on the backend.`);
+    super(`${what} is coming soon.`);
     this.name = "NotAvailableYetError";
   }
 }

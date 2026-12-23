@@ -10,7 +10,7 @@ import { NotAvailableYetError } from "@/lib/not-available";
 // switching that off), the facility access the patient revoked, and how many of each part the
 // record holds ("12 results"). On the mock dev server (`npm run dev`) these come from
 // src/mocks/patient-sharing.ts and switching works there; on staging and live the lists are empty
-// and switching fails with "… isn't available yet".
+// and switching fails with "… is coming soon".
 
 const PENDING = "/api/pending/patient/sharing";
 

@@ -1,5 +1,5 @@
+import { comingSoon } from "@/lib/coming-soon";
 import { VitalStatusTag } from "@/features/patient/components/vital-status-tag";
-import { notYet } from "@/features/patient/lib/not-yet";
 import type { TrendMetric } from "@/features/patient/lib/vitals";
 import { formatDay } from "@/lib/format";
 
@@ -18,7 +18,7 @@ export function TrendReadingsCard({ metric }: { metric: TrendMetric }) {
         {/* TODO(design): no page for a vital's full history yet. */}
         <button
           type="button"
-          onClick={notYet("Seeing every reading")}
+          onClick={comingSoon("Seeing every reading")}
           className="type-caption-semibold text-primary hover:underline"
         >
           See all

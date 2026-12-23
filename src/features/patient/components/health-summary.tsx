@@ -1,3 +1,4 @@
+import { comingSoon } from "@/lib/coming-soon";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import allergiesIconUrl from "@/assets/svgs/allergies.svg";
 import bloodGroupIconUrl from "@/assets/svgs/blood-group.svg";
@@ -6,7 +7,6 @@ import genotypeIconUrl from "@/assets/svgs/genotype.svg";
 import { useState } from "react";
 import { RecordingHistoryDialog } from "@/features/patient/components/recording-history-dialog";
 import { SummaryTile } from "@/features/patient/components/summary-tile";
-import { notYet } from "@/features/patient/lib/not-yet";
 
 type Fact = { value: string; verified: boolean } | null;
 
@@ -36,7 +36,7 @@ export function HealthSummary({
         {/* TODO(design): the full summary page comes with a later batch of screens. */}
         <button
           type="button"
-          onClick={notYet("The full health summary")}
+          onClick={comingSoon("The full health summary")}
           className="flex items-center gap-1 type-caption-semibold text-primary hover:underline"
         >
           View all

@@ -12,7 +12,7 @@ import { NotAvailableYetError } from "@/lib/not-available";
 // and phone are real (`account.ts`).
 // On the mock dev server (`npm run dev`) all of this comes from src/mocks/patient-settings.ts and
 // the actions work there; on staging and live the lists are empty, the settings show their
-// defaults, and the actions fail with "… isn't available yet". When the endpoints land, point
+// defaults, and the actions fail with "… is coming soon". When the endpoints land, point
 // these at the real paths.
 
 const PENDING = "/api/pending/patient/settings";

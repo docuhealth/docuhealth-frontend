@@ -1,3 +1,4 @@
+import { comingSoon } from "@/lib/coming-soon";
 import { CalendarDotsIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -172,7 +173,7 @@ function RequestCard({ request }: { request: AppointmentRequest }) {
             disabled={answer.isPending}
             className="h-10 bg-card px-4 type-body-sm-medium text-fg-heading"
             // TODO(design): open rescheduling once it's designed.
-            onClick={() => toast.info("Rescheduling isn’t built yet.")}
+            onClick={comingSoon("Rescheduling")}
           >
             Reschedule
           </Button>

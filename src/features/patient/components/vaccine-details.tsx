@@ -1,3 +1,4 @@
+import { comingSoon } from "@/lib/coming-soon";
 import type { Vaccine } from "@/features/patient/api/pending-immunizations";
 import { DetailRows, RecordList, SectionLabel } from "@/features/patient/components/patient-ui";
 import { Tag } from "@/features/patient/components/tag";
@@ -14,7 +15,6 @@ import {
   protectionLine,
   vaccineStatus,
 } from "@/features/patient/lib/immunizations";
-import { notYet } from "@/features/patient/lib/not-yet";
 import { formatDay } from "@/lib/format";
 
 /** A vaccine's page body: its header, due date or protection, doses, and the last dose's details. */
@@ -84,7 +84,7 @@ export function VaccineDetails({ vaccine }: { vaccine: Vaccine }) {
                 Already had it?{" "}
                 <button
                   type="button"
-                  onClick={notYet("Asking a facility to add a vaccine")}
+                  onClick={comingSoon("Asking a facility to add a vaccine")}
                   className="type-caption-medium text-primary hover:underline"
                 >
                   Ask the facility to add it to your record.

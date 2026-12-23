@@ -73,6 +73,36 @@ describe("ReceptionistDashboard", () => {
     expect(statCard("Today’s Appointments")).toHaveTextContent("3Not available yet");
   });
 
+  it("shows five waiting patients, and the rest with View all in queue", async () => {
+    server.use(
+      http.get(api("/api/hospital-ops/patients-check-ins"), () =>
+        HttpResponse.json({
+          count: 7,
+          next: null,
+          previous: null,
+          results: Array.from({ length: 7 }, (_, i) =>
+            checkIn(
+              `c${i}`,
+              `Patient Number${i}`,
+              `123345678900${i}`,
+              "pending",
+              minutesAgo(i + 1),
+            ),
+          ),
+        }),
+      ),
+    );
+    const { user } = renderWithRouter(
+      <ReceptionistDashboard period="today" onPeriodChange={() => {}} />,
+    );
+    const viewAll = await screen.findByRole("button", { name: "View all in queue (7)" });
+    expect(screen.getAllByRole("button", { name: /^Check out/ })).toHaveLength(5);
+    await user.click(viewAll);
+    expect(screen.getAllByRole("button", { name: /^Check out/ })).toHaveLength(7);
+    await user.click(screen.getByRole("button", { name: "Show fewer" }));
+    expect(screen.getAllByRole("button", { name: /^Check out/ })).toHaveLength(5);
+  });
+
   it("lists open check-ins longest wait first, leaving out closed ones, and checks one out", async () => {
     let closed: string | null = null;
     server.use(

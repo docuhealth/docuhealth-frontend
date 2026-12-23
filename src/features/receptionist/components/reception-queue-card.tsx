@@ -1,7 +1,6 @@
 import { useListState } from "@/lib/list-memory";
-import { ArrowRightIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, CaretDownIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { DashboardCard } from "@/components/dashboard/dashboard-card";
 import { DashboardTable, PersonCell } from "@/components/dashboard/dashboard-table";
@@ -17,8 +16,9 @@ import {
 } from "@/features/receptionist/api/schemas";
 import { CheckOutDialog } from "@/features/receptionist/components/check-out-dialog";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { cn } from "@/lib/utils";
 
-/** How many waiting patients the card shows; the rest are a click away. */
+/** How many waiting patients the card shows until "View all in queue". */
 const PREVIEW_ROWS = 5;
 
 const statusTones = {
@@ -41,6 +41,7 @@ export function ReceptionQueueCard() {
   const [search, setSearch] = useListState("receptionist.reception-queue-card.search", "");
   const term = useDebouncedValue(search.trim());
   const { data, isError } = useQuery(receptionQueueQuery(term));
+  const [showAll, setShowAll] = useState(false);
   const [checkingOut, setCheckingOut] = useState<QueueEntry | null>(null);
 
   return (
@@ -73,7 +74,7 @@ export function ReceptionQueueCard() {
               (term ? `No patients match “${term}”.` : "No one is waiting.")
         }
       >
-        {data?.items.slice(0, PREVIEW_ROWS).map((entry, index) => (
+        {data?.items.slice(0, showAll ? undefined : PREVIEW_ROWS).map((entry, index) => (
           <TableRow key={entry.id}>
             <TableCell className={columns.number}>{index + 1}</TableCell>
             <TableCell className={columns.name}>
@@ -101,13 +102,17 @@ export function ReceptionQueueCard() {
         ))}
       </DashboardTable>
 
-      <Link
-        to="/hospital/receptionist/patients"
-        className="mx-auto mt-auto flex items-center gap-2 pt-4 type-body-sm-regular text-fg-caption hover:text-fg-heading"
-      >
-        View all in queue
-        <ArrowRightIcon className="size-4" />
-      </Link>
+      {data && data.items.length > PREVIEW_ROWS && (
+        <button
+          type="button"
+          aria-expanded={showAll}
+          onClick={() => setShowAll(!showAll)}
+          className="mx-auto mt-auto flex items-center gap-2 rounded-sm pt-4 type-body-sm-regular text-fg-caption outline-none hover:text-fg-heading focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          {showAll ? "Show fewer" : `View all in queue (${data.items.length})`}
+          <CaretDownIcon className={cn("size-4 transition-transform", showAll && "rotate-180")} />
+        </button>
+      )}
 
       <CheckOutDialog entry={checkingOut} onOpenChange={(open) => !open && setCheckingOut(null)} />
     </DashboardCard>

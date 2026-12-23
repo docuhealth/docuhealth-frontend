@@ -8,7 +8,6 @@ import { Spinner } from "@/components/ui/spinner";
 import type { MedicationDetail } from "@/features/patient/api/pending";
 import type { DrugRecord } from "@/features/patient/api/schemas";
 import { PrescriptionSummary } from "@/features/patient/components/prescription-summary";
-import { notYet } from "@/features/patient/lib/not-yet";
 import { comingSoon, OTHER_DOWNLOADS } from "@/lib/coming-soon";
 import { downloadElementAsPdf, pdfFileName } from "@/lib/export-element";
 
@@ -50,7 +49,7 @@ export function PrescriptionInfo({
       </DialogHeader>
       <PrescriptionSummary drug={drug} detail={detail} />
       <div className="grid grid-cols-2 gap-3">
-        <Button variant="outline" className="h-11" onClick={notYet("Sharing a prescription")}>
+        <Button variant="outline" className="h-11" onClick={comingSoon("Sharing a prescription")}>
           <ShareNetworkIcon data-icon="inline-start" />
           Share
         </Button>

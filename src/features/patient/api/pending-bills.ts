@@ -10,8 +10,8 @@ import { totalOutstanding } from "@/features/patient/lib/bills";
 // facility's own record of how a patient pays (cash, HMO). Patients can't see their invoices,
 // what was charged, what their HMO covered, what they paid, or pay a bill.
 // On the mock dev server (`npm run dev`) all of this comes from src/mocks/patient-bills.ts and
-// paying works there; on staging and live the lists are empty and paying fails with "… isn't
-// available yet". When the endpoints land, point these at the real paths.
+// paying works there; on staging and live the lists are empty and paying fails with "… is
+// coming soon". When the endpoints land, point these at the real paths.
 
 const PENDING = "/api/pending/patient/bills";
 

@@ -1,7 +1,7 @@
+import { comingSoon } from "@/lib/coming-soon";
 import { ArrowLeftIcon, BellIcon, GearSixIcon, ListIcon, SignOutIcon } from "@phosphor-icons/react";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { toast } from "sonner";
 import hospitalIconUrl from "@/assets/svgs/hospital-01.svg";
 import { Button } from "@/components/ui/button";
 import {
@@ -105,7 +105,7 @@ export function DashboardTopBar({
             className="relative -m-1.5 size-9 rounded-full"
             aria-label={`Notifications, ${unreadNotifications} unread`}
             // TODO(design): open the notifications panel once it's designed.
-            onClick={() => toast.info("Notifications aren’t built yet.")}
+            onClick={comingSoon("Notifications", "are")}
           >
             <BellIcon className="size-6" />
             {unreadNotifications > 0 && (

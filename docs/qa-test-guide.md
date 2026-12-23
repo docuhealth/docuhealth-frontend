@@ -28,7 +28,7 @@ missing because the backend doesn't have them yet. Don't report those as bugs.
 
 **New since 15 Dec:**
 
-- Front desk **Check in** (Patient Mgt., or a patient's profile): an appointment that's due now is
+- Front desk **Check in** (Dashboard, or a patient's profile): an appointment that's due now is
   offered first, or "Here for something else"; then the queue (section 3, **Receptionist**).
 - Booking at the front desk now asks **Where**: the hospital, or its lab or radiology unit, with
   that unit's own staff.
@@ -101,7 +101,7 @@ turn.
 
 | Step | Role             | Where                                 | Do this                                                                                                    | Expect                                                            |
 | ---- | ---------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| 1    | Receptionist     | Patient Mgt.                          | Find the patient by HIN (or register a new one), **Check in** (pick the due appointment if one is offered) | "… is checked in." and the patient appears in the reception queue |
+| 1    | Receptionist     | Dashboard (Check in)                  | Find the patient by HIN (or register a new one), **Check in** (pick the due appointment if one is offered) | "… is checked in." and the patient appears in the reception queue |
 | 2    | Nurse            | Nursing Encounter → Pending           | Claim the patient, record vitals and triage, **send to doctor**                                            | Moves to "Sent to doctor"                                         |
 | 3    | Doctor           | Doctor Encounter → Waiting            | **See patient**, then open their page                                                                      | Moves to "In consultation"                                        |
 | 4    | Doctor           | Patient page                          | Write an encounter note (two steps); order a lab test, a scan and a prescription                           | Each shows a success message and appears on the patient's page    |
@@ -168,10 +168,12 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
 
 ### Receptionist
 
+- [ ] The menu has no Staff Mgt. or Patient Mgt.; **View all in queue** opens the rest of the queue in
+      the card when more than five are waiting.
 - [ ] Dashboard: the four cards (total check-ins, waiting this hour vs last hour, waiting for a
       nurse, appointments with their change) follow the period; the queue (search by name, HIN
       or phone); check a patient out.
-- [ ] Patient Mgt.: HIN lookup, profile, register a patient (with date of birth), add a dependant.
+- [ ] Dashboard → Check in: HIN lookup, profile, register a patient (with date of birth), add a dependant.
 - [ ] Register patient asks for **one** contact (phone, or **Use email instead**), not both. The
       last step, **Address & account details**, needs the address and an emergency contact (name
       and phone, any country) as well as the NIN and password.

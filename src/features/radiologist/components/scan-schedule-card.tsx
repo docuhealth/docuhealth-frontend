@@ -1,6 +1,6 @@
+import { comingSoon } from "@/lib/coming-soon";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { toast } from "sonner";
 import { DashboardCard } from "@/components/dashboard/dashboard-card";
 import { DashboardTable, PersonCell } from "@/components/dashboard/dashboard-table";
 import { FilterSelect } from "@/components/dashboard/filter-select";
@@ -90,7 +90,7 @@ export function ScanScheduleCard() {
                 <OpenButton
                   label={`Open ${scan.patient.name}’s ${scan.scanType}`}
                   // TODO(design): open the booked scan once its details are designed.
-                  onClick={() => toast.info("Scan details aren’t built yet.")}
+                  onClick={comingSoon("Scan details", "are")}
                 />
               </TableCell>
             </TableRow>

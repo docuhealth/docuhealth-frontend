@@ -1,7 +1,7 @@
+import { comingSoon } from "@/lib/coming-soon";
 import { SyringeIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { dated } from "@/features/patient/lib/dated";
-import { notYet } from "@/features/patient/lib/not-yet";
 
 /**
  * A vaccine a dependant is due: "MMR booster due", by when and where, and "Book vaccination".
@@ -33,7 +33,7 @@ export function DependantVaccineDue({
         <Button
           type="button"
           variant="outline"
-          onClick={notYet("Booking a vaccination for a dependent")}
+          onClick={comingSoon("Booking a vaccination for a dependent")}
           className="h-10 w-full border-primary type-body-sm-medium text-primary"
         >
           Book vaccination

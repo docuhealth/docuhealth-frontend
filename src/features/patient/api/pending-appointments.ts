@@ -13,7 +13,7 @@ import { NotAvailableYetError } from "@/lib/not-available";
 // hospitals list, `bookingFacilitiesQuery`.)
 // On the mock dev server (`npm run dev`) all of this comes from src/mocks/patient-appointments.ts
 // and the actions work there; on staging and live the extras are empty, free times are office
-// hours, and confirming fails with "… isn't available yet". When the endpoints land, point these
+// hours, and confirming fails with "… is coming soon". When the endpoints land, point these
 // at the real paths.
 
 const PENDING = "/api/pending/patient/appointments";

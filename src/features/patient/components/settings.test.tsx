@@ -497,7 +497,7 @@ describe("Settings", () => {
     await user.click(await screen.findByRole("button", { name: /New sign-in on iPad/ }));
     const details = await screen.findByRole("dialog", { name: "New sign-in on iPad" });
     await user.click(within(details).getByRole("button", { name: "Yes, it was me" }));
-    expect(await screen.findByText(/Confirming a sign-in isn’t available yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/Confirming a sign-in is coming soon/)).toBeInTheDocument();
   });
 
   it("builds the notification switches from the account's settings, and saves and resets them", async () => {

@@ -129,7 +129,6 @@ import { Route as HospitalReceptionistHelpRouteImport } from './routes/hospital/
 import { Route as HospitalReceptionistMessagesRouteImport } from './routes/hospital/receptionist/messages'
 import { Route as HospitalReceptionistPersonnelRouteImport } from './routes/hospital/receptionist/personnel'
 import { Route as HospitalReceptionistSettingsRouteImport } from './routes/hospital/receptionist/settings'
-import { Route as HospitalReceptionistStaffRouteImport } from './routes/hospital/receptionist/staff'
 import { Route as PatientAppointmentsIndexRouteImport } from './routes/patient/appointments/index'
 import { Route as PatientAppointmentsAppointmentIdRouteImport } from './routes/patient/appointments/$appointmentId'
 import { Route as PatientBillsIndexRouteImport } from './routes/patient/bills/index'
@@ -168,7 +167,6 @@ import { Route as HospitalPharmacyPrescriptionsIndexRouteImport } from './routes
 import { Route as HospitalPharmacyPrescriptionsPrescriptionIdRouteImport } from './routes/hospital/pharmacy/prescriptions/$prescriptionId'
 import { Route as HospitalRadiologistScanOrdersIndexRouteImport } from './routes/hospital/radiologist/scan-orders/index'
 import { Route as HospitalRadiologistScanOrdersOrderIdRouteImport } from './routes/hospital/radiologist/scan-orders/$orderId'
-import { Route as HospitalReceptionistPatientsIndexRouteImport } from './routes/hospital/receptionist/patients/index'
 import { Route as HospitalReceptionistPatientsPatientIdRouteImport } from './routes/hospital/receptionist/patients/$patientId'
 import { Route as PatientFamilyDependantsHinRouteImport } from './routes/patient/family/dependants/$hin'
 import { Route as PatientFamilyProxiesProxyIdRouteImport } from './routes/patient/family/proxies/$proxyId'
@@ -839,12 +837,6 @@ const HospitalReceptionistSettingsRoute =
     path: '/settings',
     getParentRoute: () => HospitalReceptionistRoute,
   } as any)
-const HospitalReceptionistStaffRoute =
-  HospitalReceptionistStaffRouteImport.update({
-    id: '/staff',
-    path: '/staff',
-    getParentRoute: () => HospitalReceptionistRoute,
-  } as any)
 const PatientAppointmentsIndexRoute =
   PatientAppointmentsIndexRouteImport.update({
     id: '/appointments/',
@@ -1056,12 +1048,6 @@ const HospitalRadiologistScanOrdersOrderIdRoute =
     id: '/scan-orders/$orderId',
     path: '/scan-orders/$orderId',
     getParentRoute: () => HospitalRadiologistRoute,
-  } as any)
-const HospitalReceptionistPatientsIndexRoute =
-  HospitalReceptionistPatientsIndexRouteImport.update({
-    id: '/patients/',
-    path: '/patients/',
-    getParentRoute: () => HospitalReceptionistRoute,
   } as any)
 const HospitalReceptionistPatientsPatientIdRoute =
   HospitalReceptionistPatientsPatientIdRouteImport.update({
@@ -1359,7 +1345,6 @@ export interface FileRoutesByFullPath {
   '/hospital/receptionist/messages': typeof HospitalReceptionistMessagesRoute
   '/hospital/receptionist/personnel': typeof HospitalReceptionistPersonnelRoute
   '/hospital/receptionist/settings': typeof HospitalReceptionistSettingsRoute
-  '/hospital/receptionist/staff': typeof HospitalReceptionistStaffRoute
   '/patient/appointments/$appointmentId': typeof PatientAppointmentsAppointmentIdRoute
   '/patient/bills/$billId': typeof PatientBillsBillIdRoute
   '/patient/bills/history': typeof PatientBillsHistoryRoute
@@ -1419,7 +1404,6 @@ export interface FileRoutesByFullPath {
   '/hospital/nurse/patients/': typeof HospitalNursePatientsIndexRoute
   '/hospital/pharmacy/prescriptions/': typeof HospitalPharmacyPrescriptionsIndexRoute
   '/hospital/radiologist/scan-orders/': typeof HospitalRadiologistScanOrdersIndexRoute
-  '/hospital/receptionist/patients/': typeof HospitalReceptionistPatientsIndexRoute
   '/patient/health/allergies/': typeof PatientHealthAllergiesIndexRoute
   '/patient/health/care-plans/': typeof PatientHealthCarePlansIndexRoute
   '/patient/health/conditions/': typeof PatientHealthConditionsIndexRoute
@@ -1540,7 +1524,6 @@ export interface FileRoutesByTo {
   '/hospital/receptionist/messages': typeof HospitalReceptionistMessagesRoute
   '/hospital/receptionist/personnel': typeof HospitalReceptionistPersonnelRoute
   '/hospital/receptionist/settings': typeof HospitalReceptionistSettingsRoute
-  '/hospital/receptionist/staff': typeof HospitalReceptionistStaffRoute
   '/patient/appointments/$appointmentId': typeof PatientAppointmentsAppointmentIdRoute
   '/patient/bills/$billId': typeof PatientBillsBillIdRoute
   '/patient/bills/history': typeof PatientBillsHistoryRoute
@@ -1599,7 +1582,6 @@ export interface FileRoutesByTo {
   '/hospital/nurse/patients': typeof HospitalNursePatientsIndexRoute
   '/hospital/pharmacy/prescriptions': typeof HospitalPharmacyPrescriptionsIndexRoute
   '/hospital/radiologist/scan-orders': typeof HospitalRadiologistScanOrdersIndexRoute
-  '/hospital/receptionist/patients': typeof HospitalReceptionistPatientsIndexRoute
   '/patient/health/allergies': typeof PatientHealthAllergiesIndexRoute
   '/patient/health/care-plans': typeof PatientHealthCarePlansIndexRoute
   '/patient/health/conditions': typeof PatientHealthConditionsIndexRoute
@@ -1733,7 +1715,6 @@ export interface FileRoutesById {
   '/hospital/receptionist/messages': typeof HospitalReceptionistMessagesRoute
   '/hospital/receptionist/personnel': typeof HospitalReceptionistPersonnelRoute
   '/hospital/receptionist/settings': typeof HospitalReceptionistSettingsRoute
-  '/hospital/receptionist/staff': typeof HospitalReceptionistStaffRoute
   '/patient/appointments/$appointmentId': typeof PatientAppointmentsAppointmentIdRoute
   '/patient/bills/$billId': typeof PatientBillsBillIdRoute
   '/patient/bills/history': typeof PatientBillsHistoryRoute
@@ -1793,7 +1774,6 @@ export interface FileRoutesById {
   '/hospital/nurse/patients/': typeof HospitalNursePatientsIndexRoute
   '/hospital/pharmacy/prescriptions/': typeof HospitalPharmacyPrescriptionsIndexRoute
   '/hospital/radiologist/scan-orders/': typeof HospitalRadiologistScanOrdersIndexRoute
-  '/hospital/receptionist/patients/': typeof HospitalReceptionistPatientsIndexRoute
   '/patient/health/allergies/': typeof PatientHealthAllergiesIndexRoute
   '/patient/health/care-plans/': typeof PatientHealthCarePlansIndexRoute
   '/patient/health/conditions/': typeof PatientHealthConditionsIndexRoute
@@ -1926,7 +1906,6 @@ export interface FileRouteTypes {
     | '/hospital/receptionist/messages'
     | '/hospital/receptionist/personnel'
     | '/hospital/receptionist/settings'
-    | '/hospital/receptionist/staff'
     | '/patient/appointments/$appointmentId'
     | '/patient/bills/$billId'
     | '/patient/bills/history'
@@ -1986,7 +1965,6 @@ export interface FileRouteTypes {
     | '/hospital/nurse/patients/'
     | '/hospital/pharmacy/prescriptions/'
     | '/hospital/radiologist/scan-orders/'
-    | '/hospital/receptionist/patients/'
     | '/patient/health/allergies/'
     | '/patient/health/care-plans/'
     | '/patient/health/conditions/'
@@ -2107,7 +2085,6 @@ export interface FileRouteTypes {
     | '/hospital/receptionist/messages'
     | '/hospital/receptionist/personnel'
     | '/hospital/receptionist/settings'
-    | '/hospital/receptionist/staff'
     | '/patient/appointments/$appointmentId'
     | '/patient/bills/$billId'
     | '/patient/bills/history'
@@ -2166,7 +2143,6 @@ export interface FileRouteTypes {
     | '/hospital/nurse/patients'
     | '/hospital/pharmacy/prescriptions'
     | '/hospital/radiologist/scan-orders'
-    | '/hospital/receptionist/patients'
     | '/patient/health/allergies'
     | '/patient/health/care-plans'
     | '/patient/health/conditions'
@@ -2299,7 +2275,6 @@ export interface FileRouteTypes {
     | '/hospital/receptionist/messages'
     | '/hospital/receptionist/personnel'
     | '/hospital/receptionist/settings'
-    | '/hospital/receptionist/staff'
     | '/patient/appointments/$appointmentId'
     | '/patient/bills/$billId'
     | '/patient/bills/history'
@@ -2359,7 +2334,6 @@ export interface FileRouteTypes {
     | '/hospital/nurse/patients/'
     | '/hospital/pharmacy/prescriptions/'
     | '/hospital/radiologist/scan-orders/'
-    | '/hospital/receptionist/patients/'
     | '/patient/health/allergies/'
     | '/patient/health/care-plans/'
     | '/patient/health/conditions/'
@@ -3254,13 +3228,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HospitalReceptionistSettingsRouteImport
       parentRoute: typeof HospitalReceptionistRoute
     }
-    '/hospital/receptionist/staff': {
-      id: '/hospital/receptionist/staff'
-      path: '/staff'
-      fullPath: '/hospital/receptionist/staff'
-      preLoaderRoute: typeof HospitalReceptionistStaffRouteImport
-      parentRoute: typeof HospitalReceptionistRoute
-    }
     '/patient/appointments/': {
       id: '/patient/appointments/'
       path: '/appointments'
@@ -3526,13 +3493,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/hospital/radiologist/scan-orders/$orderId'
       preLoaderRoute: typeof HospitalRadiologistScanOrdersOrderIdRouteImport
       parentRoute: typeof HospitalRadiologistRoute
-    }
-    '/hospital/receptionist/patients/': {
-      id: '/hospital/receptionist/patients/'
-      path: '/patients'
-      fullPath: '/hospital/receptionist/patients/'
-      preLoaderRoute: typeof HospitalReceptionistPatientsIndexRouteImport
-      parentRoute: typeof HospitalReceptionistRoute
     }
     '/hospital/receptionist/patients/$patientId': {
       id: '/hospital/receptionist/patients/$patientId'
@@ -4198,10 +4158,8 @@ interface HospitalReceptionistRouteChildren {
   HospitalReceptionistMessagesRoute: typeof HospitalReceptionistMessagesRoute
   HospitalReceptionistPersonnelRoute: typeof HospitalReceptionistPersonnelRoute
   HospitalReceptionistSettingsRoute: typeof HospitalReceptionistSettingsRoute
-  HospitalReceptionistStaffRoute: typeof HospitalReceptionistStaffRoute
   HospitalReceptionistIndexRoute: typeof HospitalReceptionistIndexRoute
   HospitalReceptionistPatientsPatientIdRoute: typeof HospitalReceptionistPatientsPatientIdRoute
-  HospitalReceptionistPatientsIndexRoute: typeof HospitalReceptionistPatientsIndexRoute
 }
 
 const HospitalReceptionistRouteChildren: HospitalReceptionistRouteChildren = {
@@ -4211,12 +4169,9 @@ const HospitalReceptionistRouteChildren: HospitalReceptionistRouteChildren = {
   HospitalReceptionistMessagesRoute: HospitalReceptionistMessagesRoute,
   HospitalReceptionistPersonnelRoute: HospitalReceptionistPersonnelRoute,
   HospitalReceptionistSettingsRoute: HospitalReceptionistSettingsRoute,
-  HospitalReceptionistStaffRoute: HospitalReceptionistStaffRoute,
   HospitalReceptionistIndexRoute: HospitalReceptionistIndexRoute,
   HospitalReceptionistPatientsPatientIdRoute:
     HospitalReceptionistPatientsPatientIdRoute,
-  HospitalReceptionistPatientsIndexRoute:
-    HospitalReceptionistPatientsIndexRoute,
 }
 
 const HospitalReceptionistRouteWithChildren =

@@ -18,7 +18,7 @@ import type { Period } from "@/lib/period";
 // (docs/backend-gaps-v2-migration.md, "Hospital admin's Help & Support").
 // On the mock dev server (`npm run dev`) all of this comes from
 // src/mocks/facility-tickets.ts; on staging and live the list is empty and sending fails
-// with "… isn't available yet". When the endpoints land, point these at the real paths.
+// with "… is coming soon". When the endpoints land, point these at the real paths.
 
 const PENDING = "/api/pending/facility/support/tickets";
 

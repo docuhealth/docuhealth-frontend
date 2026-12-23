@@ -1,3 +1,4 @@
+import { comingSoon } from "@/lib/coming-soon";
 import { useState } from "react";
 import {
   CaretRightIcon,
@@ -6,7 +7,6 @@ import {
   XLogoIcon,
   YoutubeLogoIcon,
 } from "@phosphor-icons/react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LandingContainer } from "@/features/landing/components/landing-container";
@@ -66,7 +66,7 @@ export function Footer() {
     e.preventDefault();
     if (!email) return;
     // TODO(api): there's no newsletter endpoint yet; keep what they typed.
-    toast.info("Newsletter sign-up isn’t available yet. Please try again soon.");
+    comingSoon("Newsletter sign-up")();
   }
 
   return (

@@ -109,9 +109,7 @@ describe("PatientManagement", () => {
     await user.click(screen.getByRole("combobox", { name: "Ward" }));
     await pickOption("ICU ward");
     expect(
-      await within(table).findByText(
-        "Filtering these patients by ward isn’t available yet. It’s waiting on the backend.",
-      ),
+      await within(table).findByText("Filtering these patients by ward is coming soon."),
     ).toBeInTheDocument();
   });
 

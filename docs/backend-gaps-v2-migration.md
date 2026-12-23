@@ -313,7 +313,7 @@ except where said:
    day and night), and a hospital's departments, visit reasons and fees (the app hides those
    fields when there's nothing to choose).
 3. **Confirming attendance.** `POST …/{sqid}/confirm` is the front desk's; a patient has no way to
-   say they'll come. The patient app's "Confirm attendance" says it isn't available yet.
+   say they'll come. The patient app's "Confirm attendance" says it's coming soon.
 4. ~~**Closing without staff.**~~ **Settled 15 Dec (PR 110):** the hospital close is gone (a visit
    ends with its check-in); the lab's and radiology's close needs a confirmed appointment with
    staff, and the app only offers Close then.
@@ -578,7 +578,7 @@ care record (`records/events/{sqid}`), and finishing an old v1 sign-up (`auth/re
 
 1. **Pharmacy appointments.** The lab and radiology have their own appointment routes, but
    `pharmacist` gets a `403` on all three (hospital, lab, radiology) and there's no
-   `/api/pharmacy/appointments`. The pharmacy's Appointments page says "not available yet".
+   `/api/pharmacy/appointments`. The pharmacy's Appointments page says "coming soon".
 2. ~~**Changing phone and email now need the password.**~~ Wired 17 Dec with PR 109: the
    patient's settings and the staff Change email send `password`; the phone uses
    `/api/auth/phone/send-otp` and `verify-otp`.
@@ -876,7 +876,7 @@ The hospital admin now has a Help & Support page: send DocuHealth a support requ
 ticket, talk to support in it, mark it resolved and reopen it. **There is no API for this.** The
 support tickets of PR 299 go the other way: a patient's report to a facility or to DocuHealth. The
 web shows it all with demo data on the local dev server; on staging and live the list is empty and
-"Send request" says it isn't available yet. What it needs:
+"Send request" says it's coming soon. What it needs:
 
 1. **List the facility's own tickets.** Search by title or ticket number, filter by open/resolved
    and by date, sort by last update (newest or oldest first), in pages, with the counts for all,
