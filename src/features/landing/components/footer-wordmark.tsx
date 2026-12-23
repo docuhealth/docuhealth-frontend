@@ -95,7 +95,7 @@ export function FooterWordmark() {
   }, [inView, reduce, progress]);
 
   return (
-    <div ref={ref} aria-hidden className="relative mt-16 select-none lg:mt-24">
+    <div ref={ref} aria-hidden className="relative mt-10 select-none lg:mt-14">
       {/* The empty pipe. */}
       <div className="text-white/25">
         <Word outline />

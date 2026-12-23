@@ -16,6 +16,8 @@ import { Reveal } from "@/features/landing/components/motion";
 import { FooterWordmark } from "@/features/landing/components/footer-wordmark";
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_LINK } from "@/lib/support";
 
+const THIS_YEAR = new Date().getFullYear();
+
 const companyLinks: { label: string; href: LandingHref }[] = [
   { label: "About us", href: "/#about" },
   { label: "Mission", href: "/our-mission" },
@@ -203,6 +205,10 @@ export function Footer() {
             </div>
           </div>
         </div>
+        {/* Above the wordmark, which runs off the bottom of the page. */}
+        <p className="mt-16 border-t border-white/15 pt-6 type-body-sm-regular text-white/80 lg:mt-20">
+          © {THIS_YEAR} DocuHealth Services Limited. All rights reserved.
+        </p>
         <FooterWordmark />
       </LandingContainer>
     </footer>
