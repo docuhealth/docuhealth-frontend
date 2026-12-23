@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PatientReports } from "@/features/support-reports/components/patient-reports";
 
-export const Route = createFileRoute("/admin/support/patient-reports")({
+export const Route = createFileRoute("/support/_desk/patient-reports")({
   component: PatientReportsPage,
 });
 

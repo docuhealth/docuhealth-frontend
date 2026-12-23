@@ -126,14 +126,15 @@ One app serves every audience; the subdomain picks the section (`src/lib/section
 | ------------------------- | --------------------------------- | ------------------------- | ----------------------- |
 | Public site + patients    | `docuhealthservices.net`          | `localhost:5173`          | `src/routes/*`          |
 | Hospitals and their staff | `hospital.docuhealthservices.net` | `hospital.localhost:5173` | `src/routes/hospital/*` |
-| DocuHealth's own team     | `admin.docuhealthservices.net`    | `admin.localhost:5173`    | `src/routes/admin/*`    |
+| DocuHealth admins         | `admin.docuhealthservices.net`    | `admin.localhost:5173`    | `src/routes/admin/*`    |
+| DocuHealth support        | `support.docuhealthservices.net`  | `support.localhost:5173`  | `src/routes/support/*`  |
 | Field agents              | `agent.docuhealthservices.net`    | `agent.localhost:5173`    | `src/routes/agent/*`    |
 
 The router rewrites between the two forms (`hospital.<domain>/register` ⇄ `/hospital/register`),
 so links are written with the internal path — `<Link to="/hospital/register">` — and become a
 full URL on the right subdomain. `VITE_ROOT_DOMAIN` names the production domain; on any other host
 (e.g. preview deploys) nothing is rewritten and the prefixed paths are used directly. In
-production, point all four domains at the same deployment.
+production, point all five domains at the same deployment.
 
 An environment can sit between the section and the root domain: with
 `VITE_ROOT_DOMAIN=docuhealthservices.net`, `v2.docuhealthservices.net` is the v2 environment's main
@@ -265,16 +266,17 @@ With the mock API, log in as `dhadmin@…` with any password.
 ### DocuHealth's support desk
 
 Where DocuHealth's support people (the `support` role) answer hospitals and patients, on
-`admin.<domain>/support` (`src/features/support-desk/`). They log in on the admin login and land
-here; a `dhadmin` can open it too, but `support` can't open the admin's pages.
+`support.<domain>` (`src/features/support-desk/`). A `dhadmin` can log in there too, but `support`
+can't open the admin site.
 
-| Path                         | Page                                                                |
-| ---------------------------- | ------------------------------------------------------------------- |
-| `/support`                   | Overview: totals, what needs an answer, issue types, recent tickets |
-| `/support/tickets`, `/$id`   | Every hospital's tickets; answer one, change its status, resolve it |
-| `/support/hospitals`, `/$id` | The hospitals with their open tickets; one hospital's tickets       |
-| `/support/patient-reports`   | Patients' reports to DocuHealth (the admin has the same page)       |
-| `/support/settings`          | The account and its password                                        |
+| Path                           | Page                                                                |
+| ------------------------------ | ------------------------------------------------------------------- |
+| `/login`, `/forgot-password`   | Log in and reset the password (no account type is sent)             |
+| `/`                            | Overview: totals, what needs an answer, issue types, recent tickets |
+| `/tickets`, `/tickets/$id`     | Every hospital's tickets; answer one, change its status, resolve it |
+| `/hospitals`, `/hospitals/$id` | The hospitals with their open tickets; one hospital's tickets       |
+| `/patient-reports`             | Patients' reports to DocuHealth (the admin site has the same page)  |
+| `/settings`                    | The account and its password                                        |
 
 Hospitals send their tickets from the hospital admin's Help & Support. Both sides share the ticket's
 labels (`src/lib/facility-tickets.ts`) and pieces (`src/components/support/`). There's no API for

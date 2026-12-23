@@ -3,7 +3,7 @@ import { redirectIfSignedIn } from "@/lib/auth-guards";
 import { PasswordReset } from "@/features/auth/components/password-reset";
 
 export const Route = createFileRoute("/admin/_auth/forgot-password")({
-  beforeLoad: redirectIfSignedIn,
+  beforeLoad: () => redirectIfSignedIn(),
   component: ForgotPasswordPage,
 });
 

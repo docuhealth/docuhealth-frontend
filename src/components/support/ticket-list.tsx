@@ -11,7 +11,7 @@ import { type TicketSort, ticketSortLabels, type TicketSummary } from "@/lib/fac
 import { formatDayAndTime } from "@/lib/format";
 
 /** The pages a ticket opens on: the hospital's, and the support desk's. */
-type TicketPage = "/hospital/admin/help/$ticketId" | "/admin/support/tickets/$ticketId";
+type TicketPage = "/hospital/admin/help/$ticketId" | "/support/tickets/$ticketId";
 
 /** What a list shows of its tickets, for the side reading it. */
 type Columns<T> = {

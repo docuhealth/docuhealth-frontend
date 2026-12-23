@@ -3,7 +3,6 @@ import { env } from "@/env";
 import {
   type Dashboard,
   getPostLoginDestination,
-  isDocuHealthAdmin,
   type NextStep,
   useAuthStore,
 } from "@/stores/auth-store";
@@ -15,7 +14,8 @@ import {
 const openWithoutSession = import.meta.env.DEV && env.VITE_ENABLE_MOCKS;
 
 function loginFor(page: string) {
-  if (page.startsWith("/admin")) return "/admin/login";
+  if (page === "/admin") return "/admin/login";
+  if (page === "/support") return "/support/login";
   return page === "/patient" || page === "/verify-nin" ? "/login" : "/hospital/login";
 }
 
@@ -30,8 +30,10 @@ export function requireDashboard(dashboard: Dashboard) {
     if (openWithoutSession) return;
     throw redirect({ to: loginFor(dashboard) });
   }
-  if (dashboard === "/admin/support" && isDocuHealthAdmin(session)) return;
-  const destination = getPostLoginDestination(session);
+  const destination = getPostLoginDestination(
+    session,
+    dashboard === "/support" ? "support" : undefined,
+  );
   if (destination !== dashboard) throw redirect({ to: destination });
 }
 
@@ -47,8 +49,11 @@ export function requireGate(step: NonNullable<NextStep>) {
   if (session.nextStep !== step) throw redirect({ to: getPostLoginDestination(session) });
 }
 
-/** `beforeLoad` for login and sign-up pages: anyone already signed in goes where they belong. */
-export function redirectIfSignedIn() {
+/**
+ * `beforeLoad` for login and sign-up pages: anyone already signed in goes where they belong.
+ * `site` as in `getPostLoginDestination`.
+ */
+export function redirectIfSignedIn(site?: "support") {
   const { session } = useAuthStore.getState();
-  if (session) throw redirect({ to: getPostLoginDestination(session) });
+  if (session) throw redirect({ to: getPostLoginDestination(session, site) });
 }

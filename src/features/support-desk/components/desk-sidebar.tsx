@@ -17,11 +17,11 @@ export function DeskSidebar({
     {
       label: "General",
       items: [
-        { to: "/admin/support", label: "Overview", icon: dashboardIconUrl },
-        { to: "/admin/support/tickets", label: "Tickets", icon: TicketIcon, badge: newTickets },
-        { to: "/admin/support/hospitals", label: "Hospitals", icon: hospitalIconUrl },
+        { to: "/support", label: "Overview", icon: dashboardIconUrl },
+        { to: "/support/tickets", label: "Tickets", icon: TicketIcon, badge: newTickets },
+        { to: "/support/hospitals", label: "Hospitals", icon: hospitalIconUrl },
         {
-          to: "/admin/support/patient-reports",
+          to: "/support/patient-reports",
           label: "Patient reports",
           icon: reportsIconUrl,
           badge: newReports,
@@ -30,8 +30,8 @@ export function DeskSidebar({
     },
     {
       label: "Account",
-      items: [{ to: "/admin/support/settings", label: "Settings", icon: settingsIconUrl }],
+      items: [{ to: "/support/settings", label: "Settings", icon: settingsIconUrl }],
     },
   ];
-  return <DashboardSidebar home="/admin/support" groups={groups} />;
+  return <DashboardSidebar home="/support" groups={groups} />;
 }

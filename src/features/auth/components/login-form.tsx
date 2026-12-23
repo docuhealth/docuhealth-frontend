@@ -30,6 +30,7 @@ const copy = {
     identifierPlaceholder: "you@example.com, +234..., or HIN",
     forgotPasswordTo: "/forgot-password",
     signUp: { prompt: "New to DocuHealth?", linkText: "Create an account", to: "/register" },
+    about: null,
     // Only patients had the old (v1) sign-up that can be left unfinished.
     finishSignUpTo: "/verify-account",
   },
@@ -45,6 +46,7 @@ const copy = {
       linkText: "Register your facility",
       to: "/hospital/register",
     },
+    about: null,
     finishSignUpTo: null,
   },
   // DocuHealth's own admins: no account type (the API wants none for them), no sign-up.
@@ -56,6 +58,19 @@ const copy = {
     identifierPlaceholder: "you@docuhealthservices.net",
     forgotPasswordTo: "/admin/forgot-password",
     signUp: null,
+    about: "Sign in to run DocuHealth.",
+    finishSignUpTo: null,
+  },
+  // DocuHealth's support people, and its admins when they're on the desk.
+  support: {
+    title: "DocuHealth support",
+    accountType: null,
+    schema: staffLoginSchema,
+    identifierLabel: "Email address",
+    identifierPlaceholder: "you@docuhealthservices.net",
+    forgotPasswordTo: "/support/forgot-password",
+    signUp: null,
+    about: "Sign in to help hospitals and patients.",
     finishSignUpTo: null,
   },
 } satisfies Record<
@@ -68,6 +83,8 @@ const copy = {
     identifierPlaceholder: string;
     forgotPasswordTo: LinkProps["to"];
     signUp: { prompt: string; linkText: string; to: LinkProps["to"] } | null;
+    /** Under the title, where there's no sign-up to offer. */
+    about: string | null;
     finishSignUpTo: LinkProps["to"] | null;
   }
 >;
@@ -82,6 +99,7 @@ export function LoginForm({ audience }: { audience: keyof typeof copy }) {
     identifierPlaceholder,
     forgotPasswordTo,
     signUp,
+    about,
     finishSignUpTo,
   } = copy[audience];
   const navigate = useNavigate();
@@ -108,7 +126,10 @@ export function LoginForm({ audience }: { audience: keyof typeof copy }) {
         identifier: values.identifier.trim(),
       });
       useAuthStore.getState().setSession(session);
-      const destination = getPostLoginDestination(session);
+      const destination = getPostLoginDestination(
+        session,
+        audience === "support" ? "support" : undefined,
+      );
       await navigate({ to: destination });
     } catch (error) {
       if (isAxiosError(error) && error.response?.status === 403) {
@@ -132,7 +153,7 @@ export function LoginForm({ audience }: { audience: keyof typeof copy }) {
               </Link>
             </>
           ) : (
-            "Sign in to run DocuHealth."
+            about
           )
         }
       />

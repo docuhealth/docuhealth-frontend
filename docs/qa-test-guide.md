@@ -319,7 +319,7 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
 - **Known gaps:** the top bar shows the email used to log in (the API sends no name); "reviewed
   by" is empty on applications.
 
-### DocuHealth support desk (`admin.` login; demo site only for hospitals' tickets)
+### DocuHealth support desk (`support.` login; demo site only for hospitals' tickets)
 
 Log in as `support@test.com` on the demo site.
 

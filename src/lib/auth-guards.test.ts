@@ -125,6 +125,7 @@ describe("requireDashboard", () => {
     });
     expect(redirectedTo(() => requireDashboard("/admin"), null)).toBe("/admin/login");
     expect(redirectedTo(() => requireDashboard("/admin"), dhAdmin)).toBeUndefined();
+    expect(redirectedTo(() => requireDashboard("/support"), null)).toBe("/support/login");
     expect(redirectedTo(() => requireDashboard("/hospital/admin"), dhAdmin)).toBe("/admin");
     expect(redirectedTo(() => requireDashboard("/patient"), dhAdmin)).toBe("/admin");
     expect(redirectedTo(() => requireDashboard("/admin"), staff("doctor", true))).toBe(

@@ -72,8 +72,8 @@ export function DeskTicketCard({
 
   function pickHospital(id: string) {
     if (!hospital) filterBy(setChosen)(id);
-    else if (id === "all") void navigate({ to: "/admin/support/tickets" });
-    else void navigate({ to: "/admin/support/hospitals/$hospitalId", params: { hospitalId: id } });
+    else if (id === "all") void navigate({ to: "/support/tickets" });
+    else void navigate({ to: "/support/hospitals/$hospitalId", params: { hospitalId: id } });
   }
 
   return (
@@ -159,7 +159,7 @@ export function DeskTicketCard({
           status: (ticket) => <DeskStatusTag status={ticket.status} />,
           unread: (ticket) => (ticket.hospitalReplied ? "Hospital replied" : null),
         }}
-        to="/admin/support/tickets/$ticketId"
+        to="/support/tickets/$ticketId"
         empty={empty}
         sort={sort}
         onSortChange={filterBy(setSort)}

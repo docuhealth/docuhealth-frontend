@@ -30,7 +30,6 @@ import { Route as AuthVerifyAccountRouteImport } from './routes/_auth/verify-acc
 import { Route as AuthVerifyNinRouteImport } from './routes/_auth/verify-nin'
 import { Route as AdminAuthRouteImport } from './routes/admin/_auth'
 import { Route as AdminDashboardRouteImport } from './routes/admin/_dashboard'
-import { Route as AdminSupportRouteImport } from './routes/admin/support'
 import { Route as AgentIndexRouteImport } from './routes/agent/index'
 import { Route as AgentSplatRouteImport } from './routes/agent/$'
 import { Route as HospitalIndexRouteImport } from './routes/hospital/index'
@@ -49,6 +48,8 @@ import { Route as PatientMessagesRouteImport } from './routes/patient/messages'
 import { Route as PatientPrivateVisitsRouteImport } from './routes/patient/private-visits'
 import { Route as PatientRecordAccessRouteImport } from './routes/patient/record-access'
 import { Route as PatientSettingsRouteImport } from './routes/patient/settings'
+import { Route as SupportAuthRouteImport } from './routes/support/_auth'
+import { Route as SupportDeskRouteImport } from './routes/support/_desk'
 import { Route as AdminAuthForgotPasswordRouteImport } from './routes/admin/_auth/forgot-password'
 import { Route as AdminAuthLoginRouteImport } from './routes/admin/_auth/login'
 import { Route as AdminDashboardIndexRouteImport } from './routes/admin/_dashboard/index'
@@ -59,9 +60,6 @@ import { Route as AdminDashboardPlansRouteImport } from './routes/admin/_dashboa
 import { Route as AdminDashboardRegisterFacilityRouteImport } from './routes/admin/_dashboard/register-facility'
 import { Route as AdminDashboardSettingsRouteImport } from './routes/admin/_dashboard/settings'
 import { Route as AdminDashboardUsersRouteImport } from './routes/admin/_dashboard/users'
-import { Route as AdminSupportIndexRouteImport } from './routes/admin/support/index'
-import { Route as AdminSupportPatientReportsRouteImport } from './routes/admin/support/patient-reports'
-import { Route as AdminSupportSettingsRouteImport } from './routes/admin/support/settings'
 import { Route as HospitalAuthFirstLoginRouteImport } from './routes/hospital/_auth/first-login'
 import { Route as HospitalAuthForgotPasswordRouteImport } from './routes/hospital/_auth/forgot-password'
 import { Route as HospitalAuthLoginRouteImport } from './routes/hospital/_auth/login'
@@ -147,10 +145,11 @@ import { Route as PatientNotificationsOpenRouteImport } from './routes/patient/n
 import { Route as PatientSharingIndexRouteImport } from './routes/patient/sharing/index'
 import { Route as PatientSharingTabRouteImport } from './routes/patient/sharing/$tab'
 import { Route as PatientSharingRevokedRouteImport } from './routes/patient/sharing/revoked'
-import { Route as AdminSupportHospitalsIndexRouteImport } from './routes/admin/support/hospitals/index'
-import { Route as AdminSupportHospitalsHospitalIdRouteImport } from './routes/admin/support/hospitals/$hospitalId'
-import { Route as AdminSupportTicketsIndexRouteImport } from './routes/admin/support/tickets/index'
-import { Route as AdminSupportTicketsTicketIdRouteImport } from './routes/admin/support/tickets/$ticketId'
+import { Route as SupportAuthForgotPasswordRouteImport } from './routes/support/_auth/forgot-password'
+import { Route as SupportAuthLoginRouteImport } from './routes/support/_auth/login'
+import { Route as SupportDeskIndexRouteImport } from './routes/support/_desk/index'
+import { Route as SupportDeskPatientReportsRouteImport } from './routes/support/_desk/patient-reports'
+import { Route as SupportDeskSettingsRouteImport } from './routes/support/_desk/settings'
 import { Route as HospitalAdminHelpIndexRouteImport } from './routes/hospital/admin/help/index'
 import { Route as HospitalAdminHelpTicketIdRouteImport } from './routes/hospital/admin/help/$ticketId'
 import { Route as HospitalAdminPatientsIndexRouteImport } from './routes/hospital/admin/patients/index'
@@ -190,6 +189,10 @@ import { Route as PatientHealthVitalsTrendsRouteImport } from './routes/patient/
 import { Route as PatientHelpReportsReportIdRouteImport } from './routes/patient/help/reports/$reportId'
 import { Route as PatientSharingSharesIndexRouteImport } from './routes/patient/sharing/shares/index'
 import { Route as PatientSharingSharesShareIdRouteImport } from './routes/patient/sharing/shares/$shareId'
+import { Route as SupportDeskHospitalsIndexRouteImport } from './routes/support/_desk/hospitals/index'
+import { Route as SupportDeskHospitalsHospitalIdRouteImport } from './routes/support/_desk/hospitals/$hospitalId'
+import { Route as SupportDeskTicketsIndexRouteImport } from './routes/support/_desk/tickets/index'
+import { Route as SupportDeskTicketsTicketIdRouteImport } from './routes/support/_desk/tickets/$ticketId'
 import { Route as PatientHealthFacilitiesFacilityIdIndexRouteImport } from './routes/patient/health/facilities/$facilityId/index'
 import { Route as PatientHealthFacilitiesFacilityIdKindRouteImport } from './routes/patient/health/facilities/$facilityId/$kind'
 import { Route as PatientHealthResultsResultIdIndexRouteImport } from './routes/patient/health/results/$resultId/index'
@@ -303,11 +306,6 @@ const AdminDashboardRoute = AdminDashboardRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminSupportRoute = AdminSupportRouteImport.update({
-  id: '/admin/support',
-  path: '/admin/support',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AgentIndexRoute = AgentIndexRouteImport.update({
   id: '/agent/',
   path: '/agent/',
@@ -398,6 +396,16 @@ const PatientSettingsRoute = PatientSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => PatientRoute,
 } as any)
+const SupportAuthRoute = SupportAuthRouteImport.update({
+  id: '/support/_auth',
+  path: '/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupportDeskRoute = SupportDeskRouteImport.update({
+  id: '/support/_desk',
+  path: '/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminAuthForgotPasswordRoute = AdminAuthForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
@@ -450,22 +458,6 @@ const AdminDashboardUsersRoute = AdminDashboardUsersRouteImport.update({
   id: '/users',
   path: '/users',
   getParentRoute: () => AdminDashboardRoute,
-} as any)
-const AdminSupportIndexRoute = AdminSupportIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AdminSupportRoute,
-} as any)
-const AdminSupportPatientReportsRoute =
-  AdminSupportPatientReportsRouteImport.update({
-    id: '/patient-reports',
-    path: '/patient-reports',
-    getParentRoute: () => AdminSupportRoute,
-  } as any)
-const AdminSupportSettingsRoute = AdminSupportSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AdminSupportRoute,
 } as any)
 const HospitalAuthFirstLoginRoute = HospitalAuthFirstLoginRouteImport.update({
   id: '/first-login',
@@ -931,30 +923,33 @@ const PatientSharingRevokedRoute = PatientSharingRevokedRouteImport.update({
   path: '/sharing/revoked',
   getParentRoute: () => PatientRoute,
 } as any)
-const AdminSupportHospitalsIndexRoute =
-  AdminSupportHospitalsIndexRouteImport.update({
-    id: '/hospitals/',
-    path: '/hospitals/',
-    getParentRoute: () => AdminSupportRoute,
+const SupportAuthForgotPasswordRoute =
+  SupportAuthForgotPasswordRouteImport.update({
+    id: '/forgot-password',
+    path: '/forgot-password',
+    getParentRoute: () => SupportAuthRoute,
   } as any)
-const AdminSupportHospitalsHospitalIdRoute =
-  AdminSupportHospitalsHospitalIdRouteImport.update({
-    id: '/hospitals/$hospitalId',
-    path: '/hospitals/$hospitalId',
-    getParentRoute: () => AdminSupportRoute,
+const SupportAuthLoginRoute = SupportAuthLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => SupportAuthRoute,
+} as any)
+const SupportDeskIndexRoute = SupportDeskIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SupportDeskRoute,
+} as any)
+const SupportDeskPatientReportsRoute =
+  SupportDeskPatientReportsRouteImport.update({
+    id: '/patient-reports',
+    path: '/patient-reports',
+    getParentRoute: () => SupportDeskRoute,
   } as any)
-const AdminSupportTicketsIndexRoute =
-  AdminSupportTicketsIndexRouteImport.update({
-    id: '/tickets/',
-    path: '/tickets/',
-    getParentRoute: () => AdminSupportRoute,
-  } as any)
-const AdminSupportTicketsTicketIdRoute =
-  AdminSupportTicketsTicketIdRouteImport.update({
-    id: '/tickets/$ticketId',
-    path: '/tickets/$ticketId',
-    getParentRoute: () => AdminSupportRoute,
-  } as any)
+const SupportDeskSettingsRoute = SupportDeskSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => SupportDeskRoute,
+} as any)
 const HospitalAdminHelpIndexRoute = HospitalAdminHelpIndexRouteImport.update({
   id: '/help/',
   path: '/help/',
@@ -1186,6 +1181,29 @@ const PatientSharingSharesShareIdRoute =
     path: '/sharing/shares/$shareId',
     getParentRoute: () => PatientRoute,
   } as any)
+const SupportDeskHospitalsIndexRoute =
+  SupportDeskHospitalsIndexRouteImport.update({
+    id: '/hospitals/',
+    path: '/hospitals/',
+    getParentRoute: () => SupportDeskRoute,
+  } as any)
+const SupportDeskHospitalsHospitalIdRoute =
+  SupportDeskHospitalsHospitalIdRouteImport.update({
+    id: '/hospitals/$hospitalId',
+    path: '/hospitals/$hospitalId',
+    getParentRoute: () => SupportDeskRoute,
+  } as any)
+const SupportDeskTicketsIndexRoute = SupportDeskTicketsIndexRouteImport.update({
+  id: '/tickets/',
+  path: '/tickets/',
+  getParentRoute: () => SupportDeskRoute,
+} as any)
+const SupportDeskTicketsTicketIdRoute =
+  SupportDeskTicketsTicketIdRouteImport.update({
+    id: '/tickets/$ticketId',
+    path: '/tickets/$ticketId',
+    getParentRoute: () => SupportDeskRoute,
+  } as any)
 const PatientHealthFacilitiesFacilityIdIndexRoute =
   PatientHealthFacilitiesFacilityIdIndexRouteImport.update({
     id: '/health/facilities/$facilityId/',
@@ -1255,7 +1273,6 @@ export interface FileRoutesByFullPath {
   '/verify-account': typeof AuthVerifyAccountRoute
   '/verify-nin': typeof AuthVerifyNinRoute
   '/admin': typeof AdminDashboardRouteWithChildren
-  '/admin/support': typeof AdminSupportRouteWithChildren
   '/agent/$': typeof AgentSplatRoute
   '/hospital': typeof HospitalAuthRouteWithChildren
   '/hospital/admin': typeof HospitalAdminRouteWithChildren
@@ -1271,6 +1288,7 @@ export interface FileRoutesByFullPath {
   '/patient/private-visits': typeof PatientPrivateVisitsRoute
   '/patient/record-access': typeof PatientRecordAccessRoute
   '/patient/settings': typeof PatientSettingsRoute
+  '/support': typeof SupportDeskRouteWithChildren
   '/agent/': typeof AgentIndexRoute
   '/hospital/': typeof HospitalIndexRoute
   '/patient/': typeof PatientIndexRoute
@@ -1283,8 +1301,6 @@ export interface FileRoutesByFullPath {
   '/admin/register-facility': typeof AdminDashboardRegisterFacilityRoute
   '/admin/settings': typeof AdminDashboardSettingsRoute
   '/admin/users': typeof AdminDashboardUsersRoute
-  '/admin/support/patient-reports': typeof AdminSupportPatientReportsRoute
-  '/admin/support/settings': typeof AdminSupportSettingsRoute
   '/hospital/first-login': typeof HospitalAuthFirstLoginRoute
   '/hospital/forgot-password': typeof HospitalAuthForgotPasswordRoute
   '/hospital/login': typeof HospitalAuthLoginRoute
@@ -1357,8 +1373,11 @@ export interface FileRoutesByFullPath {
   '/patient/notifications/open': typeof PatientNotificationsOpenRoute
   '/patient/sharing/$tab': typeof PatientSharingTabRoute
   '/patient/sharing/revoked': typeof PatientSharingRevokedRoute
+  '/support/forgot-password': typeof SupportAuthForgotPasswordRoute
+  '/support/login': typeof SupportAuthLoginRoute
+  '/support/patient-reports': typeof SupportDeskPatientReportsRoute
+  '/support/settings': typeof SupportDeskSettingsRoute
   '/admin/': typeof AdminDashboardIndexRoute
-  '/admin/support/': typeof AdminSupportIndexRoute
   '/hospital/admin/': typeof HospitalAdminIndexRoute
   '/hospital/doctor/': typeof HospitalDoctorIndexRoute
   '/hospital/lab-scientist/': typeof HospitalLabScientistIndexRoute
@@ -1372,8 +1391,7 @@ export interface FileRoutesByFullPath {
   '/patient/health/': typeof PatientHealthIndexRoute
   '/patient/help/': typeof PatientHelpIndexRoute
   '/patient/sharing/': typeof PatientSharingIndexRoute
-  '/admin/support/hospitals/$hospitalId': typeof AdminSupportHospitalsHospitalIdRoute
-  '/admin/support/tickets/$ticketId': typeof AdminSupportTicketsTicketIdRoute
+  '/support/': typeof SupportDeskIndexRoute
   '/hospital/admin/help/$ticketId': typeof HospitalAdminHelpTicketIdRoute
   '/hospital/admin/patients/$patientId': typeof HospitalAdminPatientsPatientIdRoute
   '/hospital/admin/staff/$staffId': typeof HospitalAdminStaffStaffIdRoute
@@ -1394,8 +1412,8 @@ export interface FileRoutesByFullPath {
   '/patient/health/vitals/trends': typeof PatientHealthVitalsTrendsRoute
   '/patient/help/reports/$reportId': typeof PatientHelpReportsReportIdRoute
   '/patient/sharing/shares/$shareId': typeof PatientSharingSharesShareIdRoute
-  '/admin/support/hospitals/': typeof AdminSupportHospitalsIndexRoute
-  '/admin/support/tickets/': typeof AdminSupportTicketsIndexRoute
+  '/support/hospitals/$hospitalId': typeof SupportDeskHospitalsHospitalIdRoute
+  '/support/tickets/$ticketId': typeof SupportDeskTicketsTicketIdRoute
   '/hospital/admin/help/': typeof HospitalAdminHelpIndexRoute
   '/hospital/admin/patients/': typeof HospitalAdminPatientsIndexRoute
   '/hospital/admin/staff/': typeof HospitalAdminStaffIndexRoute
@@ -1415,6 +1433,8 @@ export interface FileRoutesByFullPath {
   '/patient/health/visits/': typeof PatientHealthVisitsIndexRoute
   '/patient/health/vitals/': typeof PatientHealthVitalsIndexRoute
   '/patient/sharing/shares/': typeof PatientSharingSharesIndexRoute
+  '/support/hospitals/': typeof SupportDeskHospitalsIndexRoute
+  '/support/tickets/': typeof SupportDeskTicketsIndexRoute
   '/patient/health/facilities/$facilityId/$kind': typeof PatientHealthFacilitiesFacilityIdKindRoute
   '/patient/health/results/$resultId/$valueId': typeof PatientHealthResultsResultIdValueIdRoute
   '/patient/health/scans/$scanId/viewer': typeof PatientHealthScansScanIdViewerRoute
@@ -1451,6 +1471,7 @@ export interface FileRoutesByTo {
   '/patient/private-visits': typeof PatientPrivateVisitsRoute
   '/patient/record-access': typeof PatientRecordAccessRoute
   '/patient/settings': typeof PatientSettingsRoute
+  '/support': typeof SupportDeskIndexRoute
   '/agent': typeof AgentIndexRoute
   '/patient': typeof PatientIndexRoute
   '/admin/forgot-password': typeof AdminAuthForgotPasswordRoute
@@ -1462,8 +1483,6 @@ export interface FileRoutesByTo {
   '/admin/register-facility': typeof AdminDashboardRegisterFacilityRoute
   '/admin/settings': typeof AdminDashboardSettingsRoute
   '/admin/users': typeof AdminDashboardUsersRoute
-  '/admin/support/patient-reports': typeof AdminSupportPatientReportsRoute
-  '/admin/support/settings': typeof AdminSupportSettingsRoute
   '/hospital/first-login': typeof HospitalAuthFirstLoginRoute
   '/hospital/forgot-password': typeof HospitalAuthForgotPasswordRoute
   '/hospital/login': typeof HospitalAuthLoginRoute
@@ -1536,7 +1555,10 @@ export interface FileRoutesByTo {
   '/patient/notifications/open': typeof PatientNotificationsOpenRoute
   '/patient/sharing/$tab': typeof PatientSharingTabRoute
   '/patient/sharing/revoked': typeof PatientSharingRevokedRoute
-  '/admin/support': typeof AdminSupportIndexRoute
+  '/support/forgot-password': typeof SupportAuthForgotPasswordRoute
+  '/support/login': typeof SupportAuthLoginRoute
+  '/support/patient-reports': typeof SupportDeskPatientReportsRoute
+  '/support/settings': typeof SupportDeskSettingsRoute
   '/hospital/admin': typeof HospitalAdminIndexRoute
   '/hospital/doctor': typeof HospitalDoctorIndexRoute
   '/hospital/lab-scientist': typeof HospitalLabScientistIndexRoute
@@ -1550,8 +1572,6 @@ export interface FileRoutesByTo {
   '/patient/health': typeof PatientHealthIndexRoute
   '/patient/help': typeof PatientHelpIndexRoute
   '/patient/sharing': typeof PatientSharingIndexRoute
-  '/admin/support/hospitals/$hospitalId': typeof AdminSupportHospitalsHospitalIdRoute
-  '/admin/support/tickets/$ticketId': typeof AdminSupportTicketsTicketIdRoute
   '/hospital/admin/help/$ticketId': typeof HospitalAdminHelpTicketIdRoute
   '/hospital/admin/patients/$patientId': typeof HospitalAdminPatientsPatientIdRoute
   '/hospital/admin/staff/$staffId': typeof HospitalAdminStaffStaffIdRoute
@@ -1572,8 +1592,8 @@ export interface FileRoutesByTo {
   '/patient/health/vitals/trends': typeof PatientHealthVitalsTrendsRoute
   '/patient/help/reports/$reportId': typeof PatientHelpReportsReportIdRoute
   '/patient/sharing/shares/$shareId': typeof PatientSharingSharesShareIdRoute
-  '/admin/support/hospitals': typeof AdminSupportHospitalsIndexRoute
-  '/admin/support/tickets': typeof AdminSupportTicketsIndexRoute
+  '/support/hospitals/$hospitalId': typeof SupportDeskHospitalsHospitalIdRoute
+  '/support/tickets/$ticketId': typeof SupportDeskTicketsTicketIdRoute
   '/hospital/admin/help': typeof HospitalAdminHelpIndexRoute
   '/hospital/admin/patients': typeof HospitalAdminPatientsIndexRoute
   '/hospital/admin/staff': typeof HospitalAdminStaffIndexRoute
@@ -1593,6 +1613,8 @@ export interface FileRoutesByTo {
   '/patient/health/visits': typeof PatientHealthVisitsIndexRoute
   '/patient/health/vitals': typeof PatientHealthVitalsIndexRoute
   '/patient/sharing/shares': typeof PatientSharingSharesIndexRoute
+  '/support/hospitals': typeof SupportDeskHospitalsIndexRoute
+  '/support/tickets': typeof SupportDeskTicketsIndexRoute
   '/patient/health/facilities/$facilityId/$kind': typeof PatientHealthFacilitiesFacilityIdKindRoute
   '/patient/health/results/$resultId/$valueId': typeof PatientHealthResultsResultIdValueIdRoute
   '/patient/health/scans/$scanId/viewer': typeof PatientHealthScansScanIdViewerRoute
@@ -1625,7 +1647,6 @@ export interface FileRoutesById {
   '/_auth/verify-nin': typeof AuthVerifyNinRoute
   '/admin/_auth': typeof AdminAuthRouteWithChildren
   '/admin/_dashboard': typeof AdminDashboardRouteWithChildren
-  '/admin/support': typeof AdminSupportRouteWithChildren
   '/agent/$': typeof AgentSplatRoute
   '/hospital/_auth': typeof HospitalAuthRouteWithChildren
   '/hospital/admin': typeof HospitalAdminRouteWithChildren
@@ -1641,6 +1662,8 @@ export interface FileRoutesById {
   '/patient/private-visits': typeof PatientPrivateVisitsRoute
   '/patient/record-access': typeof PatientRecordAccessRoute
   '/patient/settings': typeof PatientSettingsRoute
+  '/support/_auth': typeof SupportAuthRouteWithChildren
+  '/support/_desk': typeof SupportDeskRouteWithChildren
   '/agent/': typeof AgentIndexRoute
   '/hospital/': typeof HospitalIndexRoute
   '/patient/': typeof PatientIndexRoute
@@ -1653,8 +1676,6 @@ export interface FileRoutesById {
   '/admin/_dashboard/register-facility': typeof AdminDashboardRegisterFacilityRoute
   '/admin/_dashboard/settings': typeof AdminDashboardSettingsRoute
   '/admin/_dashboard/users': typeof AdminDashboardUsersRoute
-  '/admin/support/patient-reports': typeof AdminSupportPatientReportsRoute
-  '/admin/support/settings': typeof AdminSupportSettingsRoute
   '/hospital/_auth/first-login': typeof HospitalAuthFirstLoginRoute
   '/hospital/_auth/forgot-password': typeof HospitalAuthForgotPasswordRoute
   '/hospital/_auth/login': typeof HospitalAuthLoginRoute
@@ -1727,8 +1748,11 @@ export interface FileRoutesById {
   '/patient/notifications/open': typeof PatientNotificationsOpenRoute
   '/patient/sharing/$tab': typeof PatientSharingTabRoute
   '/patient/sharing/revoked': typeof PatientSharingRevokedRoute
+  '/support/_auth/forgot-password': typeof SupportAuthForgotPasswordRoute
+  '/support/_auth/login': typeof SupportAuthLoginRoute
+  '/support/_desk/patient-reports': typeof SupportDeskPatientReportsRoute
+  '/support/_desk/settings': typeof SupportDeskSettingsRoute
   '/admin/_dashboard/': typeof AdminDashboardIndexRoute
-  '/admin/support/': typeof AdminSupportIndexRoute
   '/hospital/admin/': typeof HospitalAdminIndexRoute
   '/hospital/doctor/': typeof HospitalDoctorIndexRoute
   '/hospital/lab-scientist/': typeof HospitalLabScientistIndexRoute
@@ -1742,8 +1766,7 @@ export interface FileRoutesById {
   '/patient/health/': typeof PatientHealthIndexRoute
   '/patient/help/': typeof PatientHelpIndexRoute
   '/patient/sharing/': typeof PatientSharingIndexRoute
-  '/admin/support/hospitals/$hospitalId': typeof AdminSupportHospitalsHospitalIdRoute
-  '/admin/support/tickets/$ticketId': typeof AdminSupportTicketsTicketIdRoute
+  '/support/_desk/': typeof SupportDeskIndexRoute
   '/hospital/admin/help/$ticketId': typeof HospitalAdminHelpTicketIdRoute
   '/hospital/admin/patients/$patientId': typeof HospitalAdminPatientsPatientIdRoute
   '/hospital/admin/staff/$staffId': typeof HospitalAdminStaffStaffIdRoute
@@ -1764,8 +1787,8 @@ export interface FileRoutesById {
   '/patient/health/vitals/trends': typeof PatientHealthVitalsTrendsRoute
   '/patient/help/reports/$reportId': typeof PatientHelpReportsReportIdRoute
   '/patient/sharing/shares/$shareId': typeof PatientSharingSharesShareIdRoute
-  '/admin/support/hospitals/': typeof AdminSupportHospitalsIndexRoute
-  '/admin/support/tickets/': typeof AdminSupportTicketsIndexRoute
+  '/support/_desk/hospitals/$hospitalId': typeof SupportDeskHospitalsHospitalIdRoute
+  '/support/_desk/tickets/$ticketId': typeof SupportDeskTicketsTicketIdRoute
   '/hospital/admin/help/': typeof HospitalAdminHelpIndexRoute
   '/hospital/admin/patients/': typeof HospitalAdminPatientsIndexRoute
   '/hospital/admin/staff/': typeof HospitalAdminStaffIndexRoute
@@ -1785,6 +1808,8 @@ export interface FileRoutesById {
   '/patient/health/visits/': typeof PatientHealthVisitsIndexRoute
   '/patient/health/vitals/': typeof PatientHealthVitalsIndexRoute
   '/patient/sharing/shares/': typeof PatientSharingSharesIndexRoute
+  '/support/_desk/hospitals/': typeof SupportDeskHospitalsIndexRoute
+  '/support/_desk/tickets/': typeof SupportDeskTicketsIndexRoute
   '/patient/health/facilities/$facilityId/$kind': typeof PatientHealthFacilitiesFacilityIdKindRoute
   '/patient/health/results/$resultId/$valueId': typeof PatientHealthResultsResultIdValueIdRoute
   '/patient/health/scans/$scanId/viewer': typeof PatientHealthScansScanIdViewerRoute
@@ -1816,7 +1841,6 @@ export interface FileRouteTypes {
     | '/verify-account'
     | '/verify-nin'
     | '/admin'
-    | '/admin/support'
     | '/agent/$'
     | '/hospital'
     | '/hospital/admin'
@@ -1832,6 +1856,7 @@ export interface FileRouteTypes {
     | '/patient/private-visits'
     | '/patient/record-access'
     | '/patient/settings'
+    | '/support'
     | '/agent/'
     | '/hospital/'
     | '/patient/'
@@ -1844,8 +1869,6 @@ export interface FileRouteTypes {
     | '/admin/register-facility'
     | '/admin/settings'
     | '/admin/users'
-    | '/admin/support/patient-reports'
-    | '/admin/support/settings'
     | '/hospital/first-login'
     | '/hospital/forgot-password'
     | '/hospital/login'
@@ -1918,8 +1941,11 @@ export interface FileRouteTypes {
     | '/patient/notifications/open'
     | '/patient/sharing/$tab'
     | '/patient/sharing/revoked'
+    | '/support/forgot-password'
+    | '/support/login'
+    | '/support/patient-reports'
+    | '/support/settings'
     | '/admin/'
-    | '/admin/support/'
     | '/hospital/admin/'
     | '/hospital/doctor/'
     | '/hospital/lab-scientist/'
@@ -1933,8 +1959,7 @@ export interface FileRouteTypes {
     | '/patient/health/'
     | '/patient/help/'
     | '/patient/sharing/'
-    | '/admin/support/hospitals/$hospitalId'
-    | '/admin/support/tickets/$ticketId'
+    | '/support/'
     | '/hospital/admin/help/$ticketId'
     | '/hospital/admin/patients/$patientId'
     | '/hospital/admin/staff/$staffId'
@@ -1955,8 +1980,8 @@ export interface FileRouteTypes {
     | '/patient/health/vitals/trends'
     | '/patient/help/reports/$reportId'
     | '/patient/sharing/shares/$shareId'
-    | '/admin/support/hospitals/'
-    | '/admin/support/tickets/'
+    | '/support/hospitals/$hospitalId'
+    | '/support/tickets/$ticketId'
     | '/hospital/admin/help/'
     | '/hospital/admin/patients/'
     | '/hospital/admin/staff/'
@@ -1976,6 +2001,8 @@ export interface FileRouteTypes {
     | '/patient/health/visits/'
     | '/patient/health/vitals/'
     | '/patient/sharing/shares/'
+    | '/support/hospitals/'
+    | '/support/tickets/'
     | '/patient/health/facilities/$facilityId/$kind'
     | '/patient/health/results/$resultId/$valueId'
     | '/patient/health/scans/$scanId/viewer'
@@ -2012,6 +2039,7 @@ export interface FileRouteTypes {
     | '/patient/private-visits'
     | '/patient/record-access'
     | '/patient/settings'
+    | '/support'
     | '/agent'
     | '/patient'
     | '/admin/forgot-password'
@@ -2023,8 +2051,6 @@ export interface FileRouteTypes {
     | '/admin/register-facility'
     | '/admin/settings'
     | '/admin/users'
-    | '/admin/support/patient-reports'
-    | '/admin/support/settings'
     | '/hospital/first-login'
     | '/hospital/forgot-password'
     | '/hospital/login'
@@ -2097,7 +2123,10 @@ export interface FileRouteTypes {
     | '/patient/notifications/open'
     | '/patient/sharing/$tab'
     | '/patient/sharing/revoked'
-    | '/admin/support'
+    | '/support/forgot-password'
+    | '/support/login'
+    | '/support/patient-reports'
+    | '/support/settings'
     | '/hospital/admin'
     | '/hospital/doctor'
     | '/hospital/lab-scientist'
@@ -2111,8 +2140,6 @@ export interface FileRouteTypes {
     | '/patient/health'
     | '/patient/help'
     | '/patient/sharing'
-    | '/admin/support/hospitals/$hospitalId'
-    | '/admin/support/tickets/$ticketId'
     | '/hospital/admin/help/$ticketId'
     | '/hospital/admin/patients/$patientId'
     | '/hospital/admin/staff/$staffId'
@@ -2133,8 +2160,8 @@ export interface FileRouteTypes {
     | '/patient/health/vitals/trends'
     | '/patient/help/reports/$reportId'
     | '/patient/sharing/shares/$shareId'
-    | '/admin/support/hospitals'
-    | '/admin/support/tickets'
+    | '/support/hospitals/$hospitalId'
+    | '/support/tickets/$ticketId'
     | '/hospital/admin/help'
     | '/hospital/admin/patients'
     | '/hospital/admin/staff'
@@ -2154,6 +2181,8 @@ export interface FileRouteTypes {
     | '/patient/health/visits'
     | '/patient/health/vitals'
     | '/patient/sharing/shares'
+    | '/support/hospitals'
+    | '/support/tickets'
     | '/patient/health/facilities/$facilityId/$kind'
     | '/patient/health/results/$resultId/$valueId'
     | '/patient/health/scans/$scanId/viewer'
@@ -2185,7 +2214,6 @@ export interface FileRouteTypes {
     | '/_auth/verify-nin'
     | '/admin/_auth'
     | '/admin/_dashboard'
-    | '/admin/support'
     | '/agent/$'
     | '/hospital/_auth'
     | '/hospital/admin'
@@ -2201,6 +2229,8 @@ export interface FileRouteTypes {
     | '/patient/private-visits'
     | '/patient/record-access'
     | '/patient/settings'
+    | '/support/_auth'
+    | '/support/_desk'
     | '/agent/'
     | '/hospital/'
     | '/patient/'
@@ -2213,8 +2243,6 @@ export interface FileRouteTypes {
     | '/admin/_dashboard/register-facility'
     | '/admin/_dashboard/settings'
     | '/admin/_dashboard/users'
-    | '/admin/support/patient-reports'
-    | '/admin/support/settings'
     | '/hospital/_auth/first-login'
     | '/hospital/_auth/forgot-password'
     | '/hospital/_auth/login'
@@ -2287,8 +2315,11 @@ export interface FileRouteTypes {
     | '/patient/notifications/open'
     | '/patient/sharing/$tab'
     | '/patient/sharing/revoked'
+    | '/support/_auth/forgot-password'
+    | '/support/_auth/login'
+    | '/support/_desk/patient-reports'
+    | '/support/_desk/settings'
     | '/admin/_dashboard/'
-    | '/admin/support/'
     | '/hospital/admin/'
     | '/hospital/doctor/'
     | '/hospital/lab-scientist/'
@@ -2302,8 +2333,7 @@ export interface FileRouteTypes {
     | '/patient/health/'
     | '/patient/help/'
     | '/patient/sharing/'
-    | '/admin/support/hospitals/$hospitalId'
-    | '/admin/support/tickets/$ticketId'
+    | '/support/_desk/'
     | '/hospital/admin/help/$ticketId'
     | '/hospital/admin/patients/$patientId'
     | '/hospital/admin/staff/$staffId'
@@ -2324,8 +2354,8 @@ export interface FileRouteTypes {
     | '/patient/health/vitals/trends'
     | '/patient/help/reports/$reportId'
     | '/patient/sharing/shares/$shareId'
-    | '/admin/support/hospitals/'
-    | '/admin/support/tickets/'
+    | '/support/_desk/hospitals/$hospitalId'
+    | '/support/_desk/tickets/$ticketId'
     | '/hospital/admin/help/'
     | '/hospital/admin/patients/'
     | '/hospital/admin/staff/'
@@ -2345,6 +2375,8 @@ export interface FileRouteTypes {
     | '/patient/health/visits/'
     | '/patient/health/vitals/'
     | '/patient/sharing/shares/'
+    | '/support/_desk/hospitals/'
+    | '/support/_desk/tickets/'
     | '/patient/health/facilities/$facilityId/$kind'
     | '/patient/health/results/$resultId/$valueId'
     | '/patient/health/scans/$scanId/viewer'
@@ -2370,7 +2402,6 @@ export interface RootRouteChildren {
   TermsAndConditionsRoute: typeof TermsAndConditionsRoute
   AdminAuthRoute: typeof AdminAuthRouteWithChildren
   AdminDashboardRoute: typeof AdminDashboardRouteWithChildren
-  AdminSupportRoute: typeof AdminSupportRouteWithChildren
   AgentSplatRoute: typeof AgentSplatRoute
   HospitalAuthRoute: typeof HospitalAuthRouteWithChildren
   HospitalAdminRoute: typeof HospitalAdminRouteWithChildren
@@ -2382,6 +2413,8 @@ export interface RootRouteChildren {
   HospitalPharmacyRoute: typeof HospitalPharmacyRouteWithChildren
   HospitalRadiologistRoute: typeof HospitalRadiologistRouteWithChildren
   HospitalReceptionistRoute: typeof HospitalReceptionistRouteWithChildren
+  SupportAuthRoute: typeof SupportAuthRouteWithChildren
+  SupportDeskRoute: typeof SupportDeskRouteWithChildren
   AgentIndexRoute: typeof AgentIndexRoute
   HospitalIndexRoute: typeof HospitalIndexRoute
 }
@@ -2535,13 +2568,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/support': {
-      id: '/admin/support'
-      path: '/admin/support'
-      fullPath: '/admin/support'
-      preLoaderRoute: typeof AdminSupportRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/agent/': {
       id: '/agent/'
       path: '/agent'
@@ -2668,6 +2694,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PatientSettingsRouteImport
       parentRoute: typeof PatientRoute
     }
+    '/support/_auth': {
+      id: '/support/_auth'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportAuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/support/_desk': {
+      id: '/support/_desk'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportDeskRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/_auth/forgot-password': {
       id: '/admin/_auth/forgot-password'
       path: '/forgot-password'
@@ -2737,27 +2777,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/users'
       preLoaderRoute: typeof AdminDashboardUsersRouteImport
       parentRoute: typeof AdminDashboardRoute
-    }
-    '/admin/support/': {
-      id: '/admin/support/'
-      path: '/'
-      fullPath: '/admin/support/'
-      preLoaderRoute: typeof AdminSupportIndexRouteImport
-      parentRoute: typeof AdminSupportRoute
-    }
-    '/admin/support/patient-reports': {
-      id: '/admin/support/patient-reports'
-      path: '/patient-reports'
-      fullPath: '/admin/support/patient-reports'
-      preLoaderRoute: typeof AdminSupportPatientReportsRouteImport
-      parentRoute: typeof AdminSupportRoute
-    }
-    '/admin/support/settings': {
-      id: '/admin/support/settings'
-      path: '/settings'
-      fullPath: '/admin/support/settings'
-      preLoaderRoute: typeof AdminSupportSettingsRouteImport
-      parentRoute: typeof AdminSupportRoute
     }
     '/hospital/_auth/first-login': {
       id: '/hospital/_auth/first-login'
@@ -3354,33 +3373,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PatientSharingRevokedRouteImport
       parentRoute: typeof PatientRoute
     }
-    '/admin/support/hospitals/': {
-      id: '/admin/support/hospitals/'
-      path: '/hospitals'
-      fullPath: '/admin/support/hospitals/'
-      preLoaderRoute: typeof AdminSupportHospitalsIndexRouteImport
-      parentRoute: typeof AdminSupportRoute
+    '/support/_auth/forgot-password': {
+      id: '/support/_auth/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/support/forgot-password'
+      preLoaderRoute: typeof SupportAuthForgotPasswordRouteImport
+      parentRoute: typeof SupportAuthRoute
     }
-    '/admin/support/hospitals/$hospitalId': {
-      id: '/admin/support/hospitals/$hospitalId'
-      path: '/hospitals/$hospitalId'
-      fullPath: '/admin/support/hospitals/$hospitalId'
-      preLoaderRoute: typeof AdminSupportHospitalsHospitalIdRouteImport
-      parentRoute: typeof AdminSupportRoute
+    '/support/_auth/login': {
+      id: '/support/_auth/login'
+      path: '/login'
+      fullPath: '/support/login'
+      preLoaderRoute: typeof SupportAuthLoginRouteImport
+      parentRoute: typeof SupportAuthRoute
     }
-    '/admin/support/tickets/': {
-      id: '/admin/support/tickets/'
-      path: '/tickets'
-      fullPath: '/admin/support/tickets/'
-      preLoaderRoute: typeof AdminSupportTicketsIndexRouteImport
-      parentRoute: typeof AdminSupportRoute
+    '/support/_desk/': {
+      id: '/support/_desk/'
+      path: '/'
+      fullPath: '/support/'
+      preLoaderRoute: typeof SupportDeskIndexRouteImport
+      parentRoute: typeof SupportDeskRoute
     }
-    '/admin/support/tickets/$ticketId': {
-      id: '/admin/support/tickets/$ticketId'
-      path: '/tickets/$ticketId'
-      fullPath: '/admin/support/tickets/$ticketId'
-      preLoaderRoute: typeof AdminSupportTicketsTicketIdRouteImport
-      parentRoute: typeof AdminSupportRoute
+    '/support/_desk/patient-reports': {
+      id: '/support/_desk/patient-reports'
+      path: '/patient-reports'
+      fullPath: '/support/patient-reports'
+      preLoaderRoute: typeof SupportDeskPatientReportsRouteImport
+      parentRoute: typeof SupportDeskRoute
+    }
+    '/support/_desk/settings': {
+      id: '/support/_desk/settings'
+      path: '/settings'
+      fullPath: '/support/settings'
+      preLoaderRoute: typeof SupportDeskSettingsRouteImport
+      parentRoute: typeof SupportDeskRoute
     }
     '/hospital/admin/help/': {
       id: '/hospital/admin/help/'
@@ -3655,6 +3681,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PatientSharingSharesShareIdRouteImport
       parentRoute: typeof PatientRoute
     }
+    '/support/_desk/hospitals/': {
+      id: '/support/_desk/hospitals/'
+      path: '/hospitals'
+      fullPath: '/support/hospitals/'
+      preLoaderRoute: typeof SupportDeskHospitalsIndexRouteImport
+      parentRoute: typeof SupportDeskRoute
+    }
+    '/support/_desk/hospitals/$hospitalId': {
+      id: '/support/_desk/hospitals/$hospitalId'
+      path: '/hospitals/$hospitalId'
+      fullPath: '/support/hospitals/$hospitalId'
+      preLoaderRoute: typeof SupportDeskHospitalsHospitalIdRouteImport
+      parentRoute: typeof SupportDeskRoute
+    }
+    '/support/_desk/tickets/': {
+      id: '/support/_desk/tickets/'
+      path: '/tickets'
+      fullPath: '/support/tickets/'
+      preLoaderRoute: typeof SupportDeskTicketsIndexRouteImport
+      parentRoute: typeof SupportDeskRoute
+    }
+    '/support/_desk/tickets/$ticketId': {
+      id: '/support/_desk/tickets/$ticketId'
+      path: '/tickets/$ticketId'
+      fullPath: '/support/tickets/$ticketId'
+      preLoaderRoute: typeof SupportDeskTicketsTicketIdRouteImport
+      parentRoute: typeof SupportDeskRoute
+    }
     '/patient/health/facilities/$facilityId/': {
       id: '/patient/health/facilities/$facilityId/'
       path: '/health/facilities/$facilityId'
@@ -3897,30 +3951,6 @@ const AdminDashboardRouteChildren: AdminDashboardRouteChildren = {
 
 const AdminDashboardRouteWithChildren = AdminDashboardRoute._addFileChildren(
   AdminDashboardRouteChildren,
-)
-
-interface AdminSupportRouteChildren {
-  AdminSupportPatientReportsRoute: typeof AdminSupportPatientReportsRoute
-  AdminSupportSettingsRoute: typeof AdminSupportSettingsRoute
-  AdminSupportIndexRoute: typeof AdminSupportIndexRoute
-  AdminSupportHospitalsHospitalIdRoute: typeof AdminSupportHospitalsHospitalIdRoute
-  AdminSupportTicketsTicketIdRoute: typeof AdminSupportTicketsTicketIdRoute
-  AdminSupportHospitalsIndexRoute: typeof AdminSupportHospitalsIndexRoute
-  AdminSupportTicketsIndexRoute: typeof AdminSupportTicketsIndexRoute
-}
-
-const AdminSupportRouteChildren: AdminSupportRouteChildren = {
-  AdminSupportPatientReportsRoute: AdminSupportPatientReportsRoute,
-  AdminSupportSettingsRoute: AdminSupportSettingsRoute,
-  AdminSupportIndexRoute: AdminSupportIndexRoute,
-  AdminSupportHospitalsHospitalIdRoute: AdminSupportHospitalsHospitalIdRoute,
-  AdminSupportTicketsTicketIdRoute: AdminSupportTicketsTicketIdRoute,
-  AdminSupportHospitalsIndexRoute: AdminSupportHospitalsIndexRoute,
-  AdminSupportTicketsIndexRoute: AdminSupportTicketsIndexRoute,
-}
-
-const AdminSupportRouteWithChildren = AdminSupportRoute._addFileChildren(
-  AdminSupportRouteChildren,
 )
 
 interface HospitalAuthRouteChildren {
@@ -4177,6 +4207,44 @@ const HospitalReceptionistRouteChildren: HospitalReceptionistRouteChildren = {
 const HospitalReceptionistRouteWithChildren =
   HospitalReceptionistRoute._addFileChildren(HospitalReceptionistRouteChildren)
 
+interface SupportAuthRouteChildren {
+  SupportAuthForgotPasswordRoute: typeof SupportAuthForgotPasswordRoute
+  SupportAuthLoginRoute: typeof SupportAuthLoginRoute
+}
+
+const SupportAuthRouteChildren: SupportAuthRouteChildren = {
+  SupportAuthForgotPasswordRoute: SupportAuthForgotPasswordRoute,
+  SupportAuthLoginRoute: SupportAuthLoginRoute,
+}
+
+const SupportAuthRouteWithChildren = SupportAuthRoute._addFileChildren(
+  SupportAuthRouteChildren,
+)
+
+interface SupportDeskRouteChildren {
+  SupportDeskPatientReportsRoute: typeof SupportDeskPatientReportsRoute
+  SupportDeskSettingsRoute: typeof SupportDeskSettingsRoute
+  SupportDeskIndexRoute: typeof SupportDeskIndexRoute
+  SupportDeskHospitalsHospitalIdRoute: typeof SupportDeskHospitalsHospitalIdRoute
+  SupportDeskTicketsTicketIdRoute: typeof SupportDeskTicketsTicketIdRoute
+  SupportDeskHospitalsIndexRoute: typeof SupportDeskHospitalsIndexRoute
+  SupportDeskTicketsIndexRoute: typeof SupportDeskTicketsIndexRoute
+}
+
+const SupportDeskRouteChildren: SupportDeskRouteChildren = {
+  SupportDeskPatientReportsRoute: SupportDeskPatientReportsRoute,
+  SupportDeskSettingsRoute: SupportDeskSettingsRoute,
+  SupportDeskIndexRoute: SupportDeskIndexRoute,
+  SupportDeskHospitalsHospitalIdRoute: SupportDeskHospitalsHospitalIdRoute,
+  SupportDeskTicketsTicketIdRoute: SupportDeskTicketsTicketIdRoute,
+  SupportDeskHospitalsIndexRoute: SupportDeskHospitalsIndexRoute,
+  SupportDeskTicketsIndexRoute: SupportDeskTicketsIndexRoute,
+}
+
+const SupportDeskRouteWithChildren = SupportDeskRoute._addFileChildren(
+  SupportDeskRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRouteWithChildren,
@@ -4192,7 +4260,6 @@ const rootRouteChildren: RootRouteChildren = {
   TermsAndConditionsRoute: TermsAndConditionsRoute,
   AdminAuthRoute: AdminAuthRouteWithChildren,
   AdminDashboardRoute: AdminDashboardRouteWithChildren,
-  AdminSupportRoute: AdminSupportRouteWithChildren,
   AgentSplatRoute: AgentSplatRoute,
   HospitalAuthRoute: HospitalAuthRouteWithChildren,
   HospitalAdminRoute: HospitalAdminRouteWithChildren,
@@ -4204,6 +4271,8 @@ const rootRouteChildren: RootRouteChildren = {
   HospitalPharmacyRoute: HospitalPharmacyRouteWithChildren,
   HospitalRadiologistRoute: HospitalRadiologistRouteWithChildren,
   HospitalReceptionistRoute: HospitalReceptionistRouteWithChildren,
+  SupportAuthRoute: SupportAuthRouteWithChildren,
+  SupportDeskRoute: SupportDeskRouteWithChildren,
   AgentIndexRoute: AgentIndexRoute,
   HospitalIndexRoute: HospitalIndexRoute,
 }

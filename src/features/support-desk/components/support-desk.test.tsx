@@ -70,8 +70,11 @@ describe("the hospitals' tickets", () => {
     await user.click(screen.getByRole("combobox", { name: "Hospital" }));
     await pickOption("Eko Hospital");
     await user.click(screen.getByRole("tab", { name: /New/ }));
-    await waitFor(async () => expect(await rows()).toHaveLength(1));
-    expect((await rows())[0]).toHaveTextContent("Referral letter PDF cuts off the barcode");
+    await waitFor(async () => {
+      const [only, ...others] = await rows();
+      expect(only).toHaveTextContent("Referral letter PDF cuts off the barcode");
+      expect(others).toHaveLength(0);
+    });
   });
 
   it("picks up a new ticket by answering it, resolves it, and the hospital sees both", async () => {
@@ -141,7 +144,7 @@ describe("who can open the support desk", () => {
     useAuthStore.getState().setSession({ user: { id: "1", name: "A", email: "a@b.c", role } });
 
   it("sends someone on the desk there after logging in", async () => {
-    const { user } = renderWithRouter(<LoginForm audience="dhadmin" />);
+    const { user } = renderWithRouter(<LoginForm audience="support" />);
     const identifier = await screen.findByLabelText("Email address");
     // Dev prefill may have filled the form in.
     await user.clear(identifier);
@@ -150,7 +153,7 @@ describe("who can open the support desk", () => {
     await user.type(screen.getByLabelText("Password"), "password123");
     await user.click(screen.getByRole("button", { name: "Log in" }));
     await waitFor(() => expect(useAuthStore.getState().session).not.toBeNull());
-    expect(getPostLoginDestination(useAuthStore.getState().session)).toBe("/admin/support");
+    expect(getPostLoginDestination(useAuthStore.getState().session)).toBe("/support");
   });
 
   /** Where the guard sends whoever is signed in; null when it lets them in. */
@@ -164,13 +167,19 @@ describe("who can open the support desk", () => {
     }
   }
 
+  it("keeps an admin who logs in on the support site on the desk", () => {
+    signIn("dhadmin");
+    expect(getPostLoginDestination(useAuthStore.getState().session, "support")).toBe("/support");
+    expect(getPostLoginDestination(useAuthStore.getState().session)).toBe("/admin");
+  });
+
   it("lets DocuHealth's admins in too, but the desk not into the admin's dashboard", () => {
     signIn("dhadmin");
-    expect(sentTo("/admin/support")).toBeNull();
+    expect(sentTo("/support")).toBeNull();
     signIn("support");
-    expect(sentTo("/admin/support")).toBeNull();
-    expect(sentTo("/admin")).toBe("/admin/support");
+    expect(sentTo("/support")).toBeNull();
+    expect(sentTo("/admin")).toBe("/support");
     signIn("doctor");
-    expect(sentTo("/admin/support")).not.toBeNull();
+    expect(sentTo("/support")).not.toBeNull();
   });
 });

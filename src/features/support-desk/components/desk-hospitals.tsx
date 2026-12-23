@@ -219,7 +219,7 @@ function Row({ hospital, now }: { hospital: DeskHospital; now: Date }) {
           className="gap-1 bg-card type-caption-semibold font-sans text-fg-heading"
         >
           <Link
-            to="/admin/support/hospitals/$hospitalId"
+            to="/support/hospitals/$hospitalId"
             params={{ hospitalId: hospital.id }}
             aria-label={`View ${hospital.name}`}
           >

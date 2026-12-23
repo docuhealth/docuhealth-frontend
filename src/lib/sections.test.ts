@@ -10,6 +10,9 @@ describe("section rewrite", () => {
       "http://hospital.localhost:5173/hospital/register",
     );
     expect(input("http://agent.localhost:5173/")).toBe("http://agent.localhost:5173/agent");
+    expect(input("https://support.v2.localhost/tickets/7")).toBe(
+      "https://support.v2.localhost/support/tickets/7",
+    );
   });
 
   it("leaves the main site and unknown subdomains alone", () => {

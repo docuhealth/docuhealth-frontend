@@ -22,7 +22,7 @@ export function AttentionCard({
       title="Needs your attention"
       action={
         <Link
-          to="/admin/support/tickets"
+          to="/support/tickets"
           className="rounded-sm type-body-sm-medium text-primary hover:underline"
         >
           View all tickets
@@ -47,7 +47,7 @@ export function AttentionCard({
           {tickets.map((ticket) => (
             <li key={ticket.id}>
               <Link
-                to="/admin/support/tickets/$ticketId"
+                to="/support/tickets/$ticketId"
                 params={{ ticketId: ticket.id }}
                 className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border bg-background px-4 py-3 transition-colors outline-none hover:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50"
               >

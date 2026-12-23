@@ -3,7 +3,7 @@ import { useState } from "react";
 import { DhAdminSettings } from "@/features/dh-admin/components/dh-admin-settings";
 import { ChangePasswordDialog } from "@/features/staff/components/account-dialogs";
 
-export const Route = createFileRoute("/admin/support/settings")({
+export const Route = createFileRoute("/support/_desk/settings")({
   component: SettingsPage,
 });
 

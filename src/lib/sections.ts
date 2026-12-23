@@ -13,7 +13,7 @@ import { env } from "@/env";
  * its hospital site. On hosts outside the root domain (e.g. preview deploys) nothing is rewritten
  * and the prefixed paths are used as-is.
  */
-const sections = ["hospital", "admin", "agent"] as const;
+const sections = ["hospital", "admin", "support", "agent"] as const;
 type Section = (typeof sections)[number];
 
 const rootDomains = ["localhost", env.VITE_ROOT_DOMAIN].filter((d): d is string => !!d);

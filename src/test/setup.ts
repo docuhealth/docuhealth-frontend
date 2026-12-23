@@ -1,5 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, configure } from "@testing-library/react";
+import { toast } from "sonner";
 import { afterAll, afterEach, beforeAll, vi } from "vitest";
 import { clearAllDrafts } from "@/lib/form-drafts";
 import { server } from "@/mocks/node";
@@ -63,6 +64,8 @@ globalThis.IntersectionObserver ??=
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {
   cleanup();
+  // A toast still on screen would be shown again by the next test's <Toaster>.
+  toast.dismiss();
   server.resetHandlers();
   useAuthStore.getState().clearSession();
   // Saved form drafts would otherwise carry one test's typing into the next.

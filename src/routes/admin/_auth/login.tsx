@@ -3,7 +3,7 @@ import { redirectIfSignedIn } from "@/lib/auth-guards";
 import { LoginForm } from "@/features/auth/components/login-form";
 
 export const Route = createFileRoute("/admin/_auth/login")({
-  beforeLoad: redirectIfSignedIn,
+  beforeLoad: () => redirectIfSignedIn(),
   component: AdminLoginPage,
 });
 

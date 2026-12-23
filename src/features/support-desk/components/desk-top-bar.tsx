@@ -6,8 +6,8 @@ import { isDocuHealthAdmin, useAuthStore } from "@/stores/auth-store";
 /** The support desk's top bar; a ticket or a hospital links back to its list instead of the name. */
 export function DeskTopBar() {
   const session = useAuthStore((state) => state.session);
-  const onTicket = useMatch({ from: "/admin/support/tickets/$ticketId", shouldThrow: false });
-  const onHospital = useMatch({ from: "/admin/support/hospitals/$hospitalId", shouldThrow: false });
+  const onTicket = useMatch({ from: "/support/_desk/tickets/$ticketId", shouldThrow: false });
+  const onHospital = useMatch({ from: "/support/_desk/hospitals/$hospitalId", shouldThrow: false });
   return (
     <DashboardTopBar
       hospitalName="DocuHealth Support Desk"
@@ -21,12 +21,12 @@ export function DeskTopBar() {
       unreadNotifications={0}
       back={
         onTicket
-          ? { to: "/admin/support/tickets", label: "Back to Tickets" }
+          ? { to: "/support/tickets", label: "Back to Tickets" }
           : onHospital
-            ? { to: "/admin/support/hospitals", label: "Back to Hospitals" }
+            ? { to: "/support/hospitals", label: "Back to Hospitals" }
             : undefined
       }
-      settings="/admin/support/settings"
+      settings="/support/settings"
     />
   );
 }

@@ -7,9 +7,9 @@ import { DeskTopBar } from "@/features/support-desk/components/desk-top-bar";
 import { patientReportCountQuery } from "@/features/support-reports/api/reports";
 import { requireDashboard } from "@/lib/auth-guards";
 
-/** DocuHealth's support desk (admin.<domain>/support): hospitals' tickets and patients' reports. */
-export const Route = createFileRoute("/admin/support")({
-  beforeLoad: () => requireDashboard("/admin/support"),
+/** DocuHealth's support desk (support.<domain>): hospitals' tickets and patients' reports. */
+export const Route = createFileRoute("/support/_desk")({
+  beforeLoad: () => requireDashboard("/support"),
   component: SupportDeskLayout,
 });
 

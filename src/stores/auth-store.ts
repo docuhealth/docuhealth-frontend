@@ -99,7 +99,7 @@ export const useIsFacilityAdmin = () => useAuthStore((state) => isFacilityAdmin(
 export const DOCUHEALTH_ADMIN_ROLE = "dhadmin";
 
 /**
- * The role of someone on DocuHealth's support desk, at `admin.<domain>/support`. TODO(api): the
+ * The role of someone on DocuHealth's support desk, at `support.<domain>`. TODO(api): the
  * API has no such role yet, so only the mock login gives it; a DocuHealth admin can open the desk.
  */
 export const SUPPORT_ROLE = "support";
@@ -111,7 +111,7 @@ export const isDocuHealthAdmin = (session: Session | null) =>
 /** The dashboards a signed-in user can land on. */
 export type Dashboard =
   | "/admin"
-  | "/admin/support"
+  | "/support"
   | "/patient"
   | "/hospital/admin"
   | "/hospital/receptionist"
@@ -141,14 +141,17 @@ const roleDashboards: Partial<Record<string, Dashboard>> = {
 };
 
 /**
- * Picks where a user should go right after logging in or finishing a `next_step` gate.
+ * Picks where a user should go right after logging in or finishing a `next_step` gate. `site` is
+ * where they're logging in, for those with a choice: a DocuHealth admin on the support site stays
+ * on the desk.
  */
 export function getPostLoginDestination(
   session: Session | null,
+  site?: "support",
 ): Dashboard | "/verify-nin" | "/hospital/first-login" | "/login" {
   if (!session) return "/login";
-  if (isDocuHealthAdmin(session)) return "/admin";
-  if (session.user.role === SUPPORT_ROLE) return "/admin/support";
+  if (isDocuHealthAdmin(session)) return site === "support" ? "/support" : "/admin";
+  if (session.user.role === SUPPORT_ROLE) return "/support";
 
   if (session.nextStep === "nin_not_verified") {
     return "/verify-nin";

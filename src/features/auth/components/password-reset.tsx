@@ -35,6 +35,12 @@ const copy = {
     loginTo: "/admin/login",
     allowPhone: false,
   },
+  support: {
+    accountType: null,
+    description: "Enter your support email and we’ll send you a code to reset your password.",
+    loginTo: "/support/login",
+    allowPhone: false,
+  },
 } satisfies Record<
   string,
   {

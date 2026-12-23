@@ -3,7 +3,7 @@ import { deskHospitalQuery } from "@/features/support-desk/api/pending-desk";
 import { DeskHospitalTickets } from "@/features/support-desk/components/desk-hospital-tickets";
 import { DeskNotFound } from "@/features/support-desk/components/desk-not-found";
 
-export const Route = createFileRoute("/admin/support/hospitals/$hospitalId")({
+export const Route = createFileRoute("/support/_desk/hospitals/$hospitalId")({
   loader: ({ context: { queryClient }, params }) =>
     queryClient.ensureQueryData(deskHospitalQuery(params.hospitalId)),
   component: HospitalPage,

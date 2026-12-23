@@ -1070,7 +1070,7 @@ else below runs on demo data on the dev server only.
 
 ### DocuHealth's support desk (new design, 23 Dec)
 
-DocuHealth's support people now have their own dashboard at `admin.<domain>/support`: they answer
+DocuHealth's support people now have their own dashboard at `support.<domain>`: they answer
 the tickets hospitals send from Help & Support, and review patients' reports. **Patients' reports
 use the API you have** (`/api/support/tickets`, PR 299). **Hospitals' tickets have no API**: they run
 on demo data on the local dev server, and are empty on staging and live. It's the other side of
@@ -1078,7 +1078,8 @@ on demo data on the local dev server, and are empty on staging and live. It's th
 
 **The account:**
 
-1. **A `support` role.** Logging in through the DocuHealth login returns `role: "support"`; it can
+1. **A `support` role, and the site allowed.** Allow `https://support.docuhealthservices.net` (and
+   `support.v2.`) for CORS and cookies, as for `admin.`. Logging in there, with no account type, returns `role: "support"`; it can
    use the endpoints below and patients' reports, but not users, applications or plans. A `dhadmin`
    can do everything `support` can. Please also return the person's name (see "DocuHealth admin",
    point 1), and let a `dhadmin` create and remove these accounts.

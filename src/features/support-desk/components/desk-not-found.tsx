@@ -10,9 +10,9 @@ export function DeskNotFound({ what }: { what: "ticket" | "hospital" }) {
       <p className="type-body-sm-regular text-fg-caption">The link may be wrong or out of date.</p>
       <Button asChild variant="outline" className="h-11 px-5">
         {what === "ticket" ? (
-          <Link to="/admin/support/tickets">Back to Tickets</Link>
+          <Link to="/support/tickets">Back to Tickets</Link>
         ) : (
-          <Link to="/admin/support/hospitals">Back to Hospitals</Link>
+          <Link to="/support/hospitals">Back to Hospitals</Link>
         )}
       </Button>
     </div>
