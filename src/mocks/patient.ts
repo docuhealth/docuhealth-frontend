@@ -65,6 +65,7 @@ const reading = (
     spo2?: number;
     weight?: number;
     resp?: number;
+    notes?: string;
   },
 ) => ({
   sqid: `vitals-${id}`,
@@ -81,7 +82,7 @@ const reading = (
   weight: values.weight ?? 78,
   spo2: values.spo2 ?? 98,
   pain_score: null,
-  notes: null,
+  notes: values.notes ?? null,
   bmi: Math.round(((values.weight ?? 78) / 1.75 ** 2) * 10) / 10,
   staff_info: nurse,
   hospital_info: hospital,
@@ -92,7 +93,12 @@ const reading = (
 // for the Trends chart.
 const readings = [
   reading("7", daysAgo(5), abc, { bp: "128/80", weight: 78 }),
-  reading("6", daysAgo(12), reddingtonLab, { bp: "130/82", weight: 81 }),
+  // The nurse's note is for staff: the API still sends it, and the patient app mustn't show it.
+  reading("6", daysAgo(12), reddingtonLab, {
+    bp: "130/82",
+    weight: 81,
+    notes: "Anxious; repeat the pressure before discharge.",
+  }),
   reading("5", daysAgo(40), luth, { bp: "136/86", pulse: 88, temp: 38.4, weight: 80 }),
   reading("4", daysAgo(46), luth, { bp: "138/88", pulse: 92, temp: 37.9, weight: 80 }),
   reading("2024", daysAgo(400), abc, { bp: "136/86", weight: 81 }),

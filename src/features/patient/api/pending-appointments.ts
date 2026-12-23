@@ -95,13 +95,13 @@ export const bookingOptionsQuery = () =>
   });
 
 /**
- * Off the mock server, with no free slots to read: every half hour from 8 AM to 4:30 PM, from
- * half an hour from now. The hospital confirms (or moves) the time anyway.
+ * Off the mock server, with no free slots to read: every half hour of the day and night, from half
+ * an hour from now. The API takes any future time, and the facility confirms (or moves) it.
  */
-function officeHours(day: string) {
+function wholeDay(day: string) {
   const soonest = Date.now() + 30 * 60_000;
-  return Array.from({ length: 18 }, (_, index) => {
-    const minutes = 8 * 60 + index * 30;
+  return Array.from({ length: 48 }, (_, index) => {
+    const minutes = index * 30;
     return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${minutes % 60 ? "30" : "00"}`;
   }).filter((time) => new Date(`${day}T${time}`).getTime() > soonest);
 }
@@ -114,7 +114,7 @@ export const slotsQuery = (facilityId: string, day: string) =>
       pendingRequest(
         z.array(z.string()),
         `/slots?facility=${encodeURIComponent(facilityId)}&day=${day}`,
-        officeHours(day),
+        wholeDay(day),
       ),
     enabled: !!facilityId,
   });

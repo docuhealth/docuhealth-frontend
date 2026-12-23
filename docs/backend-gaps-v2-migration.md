@@ -310,8 +310,8 @@ except where said:
 2. ~~**Patient booking.**~~ Settled on 27 Nov (the 27 Nov booking handoff):
    patients pick from `GET /api/auth/facilities/hospitals/public` and
    `GET /api/hospital-ops/{hospital}/staff`, then `POST …/request`, all wired. Still open: free time
-   slots (the backend says any future time can be booked for now, so the app suggests office-hour
-   times, 8:00–16:30), and a hospital's departments, visit reasons and fees (the app hides those
+   slots (the backend says any future time can be booked for now, so the app offers every half hour,
+   day and night), and a hospital's departments, visit reasons and fees (the app hides those
    fields when there's nothing to choose).
 3. **Confirming attendance.** `POST …/{sqid}/confirm` is the front desk's; a patient has no way to
    say they'll come. The patient app's "Confirm attendance" says it isn't available yet.
@@ -418,7 +418,7 @@ states on staging and live (the mock dev server fills them with demo data).
    and `POST …/{sqid}/cancel` with the chosen reason. Facilities come from
    `GET /api/auth/facilities/hospitals` (please confirm patients may call it). Still missing: the
    list of a hospital's staff a patient can choose from (without it, booking can't be done off the
-   mock server: the app says so), free slots per day (the app offers office hours instead and the
+   mock server: the app says so), free slots per day (the app offers every half hour instead and the
    facility confirms), confirming attendance (confirm is the front desk's), departments and visit
    reasons per facility, the consultation fee, the appointment's length, reminders, the
    clinician's role and photo, the facility's address and photo, and when an appointment was
@@ -922,3 +922,27 @@ It gets harder to use with each facility that joins. `GET /api/auth/facilities/p
    hospitals or state first.
 
 All of them should work together and with `page`/`size`, with `count` for the filtered list.
+
+### Booking an appointment: times around the clock (testers, 23 Dec)
+
+Testers found that a patient could only pick 8:00 AM to 4:30 PM. That limit was the web's own; the
+Book appointment and Reschedule forms now offer every half hour, day and night. For the backend:
+
+1. **Please confirm** that `POST /api/hospital-ops/appointments/request` and
+   `PATCH …/appointments/mine/{sqid}/reschedule` take any future time, including nights, weekends and
+   public holidays, at every facility.
+2. **Still needed: free times.** The web can't tell that a facility is closed or a staff member is
+   busy. Please add each facility's opening hours (with a "24 hours" option), and the free times for
+   a facility, staff member and day. Until then the facility has to confirm or move each request.
+
+### Nurses' notes on vital signs must not reach the patient (testers, 23 Dec)
+
+A nurse's note on a set of vital signs is for staff; patients should see only the readings. The web
+no longer reads or shows it, but the API still sends it, so anyone looking at the response (or the
+mobile app) can read it. **Please leave `notes` out of the patient's responses:**
+
+- `GET /api/records/vital-signs/mine` (also with `X-Acting-For`): `VitalSignsRead.notes`.
+- `vital_signs_info.notes` inside `GET /api/records/soap-notes`, `…/soap-notes/mine/{sqid}`, and the
+  patient's timeline, visit records and shared records if they carry it.
+
+Staff responses keep it. The doctor's additional notes on a consultation are unchanged.

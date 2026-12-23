@@ -12,6 +12,7 @@ function HospitalAuthLayout() {
 
   return (
     <AuthLayout
+      brand="DocuCore"
       headerAction={
         (registering || loggingIn) && (
           <p className="type-body-sm-tight text-fg-body">

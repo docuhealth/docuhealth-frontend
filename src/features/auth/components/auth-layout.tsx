@@ -5,8 +5,8 @@ import logoUrl from "@/assets/logos/logo.svg";
 
 /**
  * Split screen for every auth page: logo and form on the left, photo on the right (desktop).
- * `headerAction` sits opposite the logo; `brand` is the name beside it, "My DocuHealth" on the
- * patient's pages.
+ * `headerAction` sits opposite the logo; `brand` is the name beside it: "My DocuHealth" on the
+ * patient's pages, "DocuCore" on the hospital's.
  */
 export function AuthLayout({
   brand = "DocuHealth",

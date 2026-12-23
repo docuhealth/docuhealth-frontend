@@ -143,7 +143,10 @@ const drugOrders = lenientList(
   ),
 );
 
-/** One set of vital signs from the patient's history (`GET /api/records/vital-signs/mine`). */
+/**
+ * One set of vital signs from the patient's history (`GET /api/records/vital-signs/mine`). Its
+ * `notes` are the nurse's own and never shown to the patient, so they aren't read.
+ */
 export const vitalReadingSchema = z
   .object({
     sqid: z.string(),
@@ -158,7 +161,6 @@ export const vitalReadingSchema = z
     weight: number,
     spo2: number,
     bmi: number,
-    notes: optionalText,
     staff_info: clinician,
     hospital_info: facility,
   })
@@ -173,7 +175,6 @@ export const vitalReadingSchema = z
     weight: reading.weight,
     spo2: reading.spo2,
     bmi: reading.bmi,
-    notes: reading.notes,
     recordedBy: reading.staff_info?.name ?? null,
     facility: reading.hospital_info,
   }));

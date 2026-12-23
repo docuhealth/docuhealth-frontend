@@ -282,13 +282,22 @@ export const weekMonth = (start: Date) => {
   return monthYear.format(middle);
 };
 
-/** Free times ("HH:MM") as morning (before noon) and afternoon. */
+const partsOfDay = [
+  { label: "Early morning", from: "00:00", to: "06:00" },
+  { label: "Morning", from: "06:00", to: "12:00" },
+  { label: "Afternoon", from: "12:00", to: "17:00" },
+  { label: "Evening", from: "17:00", to: "24:00" },
+] as const;
+
+/** Free times ("HH:MM") by part of the day, leaving out the parts with none. */
 export function splitSlots(times: string[]) {
   const sorted = [...times].sort();
-  return {
-    morning: sorted.filter((time) => time < "12:00"),
-    afternoon: sorted.filter((time) => time >= "12:00"),
-  };
+  return partsOfDay
+    .map(({ label, from, to }) => ({
+      label,
+      times: sorted.filter((time) => time >= from && time < to),
+    }))
+    .filter((part) => part.times.length > 0);
 }
 
 /** A day and a time ("HH:MM") as one Date. */

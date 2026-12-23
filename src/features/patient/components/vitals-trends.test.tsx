@@ -56,6 +56,8 @@ describe("Vital signs", () => {
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("130/82 mmHg")).toBeInTheDocument();
     expect(within(dialog).getAllByText("Elevated").length).toBeGreaterThan(0);
+    // The nurse's note that came with it is for staff.
+    expect(dialog).not.toHaveTextContent(/Notes|Anxious/);
   });
 
   it("says when there are no readings yet", async () => {

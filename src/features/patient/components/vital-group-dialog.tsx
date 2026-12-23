@@ -43,27 +43,21 @@ export function VitalGroupDialog({
             </DialogDescription>
           </DialogHeader>
           <DetailRows
-            rows={[
-              ...vitalKeys.flatMap((key): [string, ReactNode][] => {
-                // The newest of the day's readings that has this vital.
-                const reading = group.readings.find((entry) => vitalValue(entry, key) != null);
-                if (!reading) return [];
-                const status = vitalStatus(reading, key);
-                return [
-                  [
-                    vitalLabels[key],
-                    <span key={key} className="inline-flex items-center gap-2">
-                      {vitalValue(reading, key)} {vitalUnits[key]}
-                      {status && <VitalStatusTag status={status} />}
-                    </span>,
-                  ],
-                ];
-              }),
-              // What the nurse wrote with the day's readings.
-              ...group.readings.flatMap((reading): [string, ReactNode][] =>
-                reading.notes ? [["Notes", reading.notes]] : [],
-              ),
-            ]}
+            rows={vitalKeys.flatMap((key): [string, ReactNode][] => {
+              // The newest of the day's readings that has this vital.
+              const reading = group.readings.find((entry) => vitalValue(entry, key) != null);
+              if (!reading) return [];
+              const status = vitalStatus(reading, key);
+              return [
+                [
+                  vitalLabels[key],
+                  <span key={key} className="inline-flex items-center gap-2">
+                    {vitalValue(reading, key)} {vitalUnits[key]}
+                    {status && <VitalStatusTag status={status} />}
+                  </span>,
+                ],
+              ];
+            })}
           />
         </DialogContent>
       )}

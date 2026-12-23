@@ -129,7 +129,10 @@ const bookableStaff = [
   },
 ];
 
-const TIMES = ["09:00", "09:30", "10:30", "11:00", "11:30", "12:30", "13:00", "14:30"];
+const TIMES = Array.from(
+  { length: 48 },
+  (_, index) => `${String(Math.floor(index / 2)).padStart(2, "0")}:${index % 2 ? "30" : "00"}`,
+);
 
 const badRequest = (body: Record<string, unknown>) => HttpResponse.json(body, { status: 400 });
 const notFound = () =>

@@ -14,7 +14,6 @@ import {
 const reading = (at: string, values: Partial<VitalReading> = {}): VitalReading => ({
   id: at,
   at,
-  notes: null,
   bloodPressure: null,
   temperature: null,
   breathingRate: null,

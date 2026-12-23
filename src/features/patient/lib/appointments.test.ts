@@ -179,9 +179,11 @@ describe("booking calendar", () => {
     expect(start).toEqual(new Date(2026, 9, 4));
     expect(weekDays(start).map((day) => day.getDate())).toEqual([4, 5, 6, 7, 8, 9, 10]);
     expect(weekMonth(start)).toBe("October 2026");
-    expect(splitSlots(["14:30", "09:00", "12:30", "11:30"])).toEqual({
-      morning: ["09:00", "11:30"],
-      afternoon: ["12:30", "14:30"],
-    });
+    expect(splitSlots(["14:30", "09:00", "23:30", "12:30", "00:00", "11:30"])).toEqual([
+      { label: "Early morning", times: ["00:00"] },
+      { label: "Morning", times: ["09:00", "11:30"] },
+      { label: "Afternoon", times: ["12:30", "14:30"] },
+      { label: "Evening", times: ["23:30"] },
+    ]);
   });
 });

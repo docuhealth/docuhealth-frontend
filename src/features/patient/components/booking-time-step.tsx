@@ -30,7 +30,7 @@ const chosen = "border-primary bg-brand-50 text-primary";
 /**
  * Booking, step 2 of 3 (or the only step when rescheduling): a week of days, the facility's free
  * times on the chosen one, and a button that books it. TODO(api): no free slots yet; off the mock
- * server the times are office hours, and the facility confirms the one chosen.
+ * server every half hour of the day is offered, and the facility confirms the one chosen.
  */
 export function BookingTimeStep({
   facility,
@@ -55,7 +55,7 @@ export function BookingTimeStep({
   const [day, setDay] = useState(today);
   const [time, setTime] = useState<string | null>(null);
   const slots = useQuery(slotsQuery(facility, dayKey(day)));
-  const { morning, afternoon } = splitSlots(slots.data ?? []);
+  const parts = splitSlots(slots.data ?? []);
   const picked = time ? atTime(day, time) : null;
 
   const moveWeek = (weeks: number) => {
@@ -67,28 +67,27 @@ export function BookingTimeStep({
     setTime(null);
   };
 
-  const times = (label: string, list: string[]) =>
-    list.length > 0 && (
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 flex items-center gap-1.5 type-body-sm-medium text-fg-heading">
-          <ClockIcon aria-hidden className="size-4" />
-          {label}
-        </legend>
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-          {list.map((slot) => (
-            <button
-              key={slot}
-              type="button"
-              aria-pressed={slot === time}
-              onClick={() => setTime(slot)}
-              className={cn(chip, "h-10 type-body-sm-regular", slot === time && chosen)}
-            >
-              {slotLabel(slot)}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-    );
+  const times = ({ label, times: list }: (typeof parts)[number]) => (
+    <fieldset key={label} className="flex flex-col gap-2">
+      <legend className="mb-2 flex items-center gap-1.5 type-body-sm-medium text-fg-heading">
+        <ClockIcon aria-hidden className="size-4" />
+        {label}
+      </legend>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+        {list.map((slot) => (
+          <button
+            key={slot}
+            type="button"
+            aria-pressed={slot === time}
+            onClick={() => setTime(slot)}
+            className={cn(chip, "h-10 type-body-sm-regular", slot === time && chosen)}
+          >
+            {slotLabel(slot)}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
 
   return (
     <>
@@ -149,15 +148,12 @@ export function BookingTimeStep({
 
         {slots.isPending ? (
           <p className="type-body-sm-regular text-fg-caption">Finding free times…</p>
-        ) : morning.length + afternoon.length === 0 ? (
+        ) : parts.length === 0 ? (
           <p className="rounded-md bg-surface px-4 py-6 text-center type-body-sm-regular text-fg-caption">
             No free times on this day. Try another day.
           </p>
         ) : (
-          <>
-            {times("Morning", morning)}
-            {times("Afternoon", afternoon)}
-          </>
+          parts.map(times)
         )}
       </FormDialogBody>
       <FormDialogFooter onBack={onBack} backLabel="Back" closeLabel="Cancel">
