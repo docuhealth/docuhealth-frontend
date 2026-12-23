@@ -1,9 +1,6 @@
 import { Tag } from "@/components/dashboard/tag";
-import {
-  type TicketStatus,
-  ticketStatusLabels,
-} from "@/features/hospital-admin/api/pending-support";
-import { ticketTones } from "@/features/hospital-admin/lib/support";
+import { ticketStatusLabels } from "@/features/hospital-admin/api/pending-support";
+import { type TicketStatus, ticketTones } from "@/lib/facility-tickets";
 
 /** Where a support ticket stands, in a word. */
 export function SupportStatusTag({ status }: { status: TicketStatus }) {

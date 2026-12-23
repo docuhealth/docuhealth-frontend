@@ -1,6 +1,6 @@
 import { PaperclipIcon, XIcon } from "@phosphor-icons/react";
 import { useRef } from "react";
-import { ATTACHMENT_ACCEPT } from "@/features/hospital-admin/lib/support";
+import { ATTACHMENT_ACCEPT } from "@/lib/facility-tickets";
 import { formatExactFileSize } from "@/lib/format";
 import { cn } from "@/lib/utils";
 

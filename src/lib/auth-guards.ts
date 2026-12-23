@@ -3,6 +3,7 @@ import { env } from "@/env";
 import {
   type Dashboard,
   getPostLoginDestination,
+  isDocuHealthAdmin,
   type NextStep,
   useAuthStore,
 } from "@/stores/auth-store";
@@ -14,13 +15,14 @@ import {
 const openWithoutSession = import.meta.env.DEV && env.VITE_ENABLE_MOCKS;
 
 function loginFor(page: string) {
-  if (page === "/admin") return "/admin/login";
+  if (page.startsWith("/admin")) return "/admin/login";
   return page === "/patient" || page === "/verify-nin" ? "/login" : "/hospital/login";
 }
 
 /**
  * `beforeLoad` for a dashboard layout: no session → its login; signed in as someone whose
- * dashboard is elsewhere (another role, or a pending gate step) → there.
+ * dashboard is elsewhere (another role, or a pending gate step) → there. DocuHealth's admins can
+ * open its support desk too.
  */
 export function requireDashboard(dashboard: Dashboard) {
   const { session } = useAuthStore.getState();
@@ -28,6 +30,7 @@ export function requireDashboard(dashboard: Dashboard) {
     if (openWithoutSession) return;
     throw redirect({ to: loginFor(dashboard) });
   }
+  if (dashboard === "/admin/support" && isDocuHealthAdmin(session)) return;
   const destination = getPostLoginDestination(session);
   if (destination !== dashboard) throw redirect({ to: destination });
 }

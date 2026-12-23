@@ -65,7 +65,8 @@ export function DashboardSidebar({
   home: LinkProps["to"];
   facility?: { name: string; logoUrl: string | null };
   groups: NavGroup[];
-  help: LinkProps["to"];
+  /** Leave it out where there's none: the support desk is who answers. */
+  help?: LinkProps["to"];
   /** Links at the bottom, above Help & Support (e.g. Settings). */
   footerItems?: NavItem[];
   /** Links under Help & Support (e.g. Report a problem). */
@@ -140,7 +141,7 @@ export function DashboardSidebar({
       <SidebarFooter className="px-4 pb-6">
         <SidebarMenu className="gap-1">
           {footerItems.map(renderItem)}
-          {renderItem({ to: help, label: "Help & Support", icon: helpIconUrl })}
+          {help && renderItem({ to: help, label: "Help & Support", icon: helpIconUrl })}
           {helpItems.map(renderItem)}
           <SidebarMenuItem>
             <SidebarMenuButton className={itemClass} onClick={() => void logOut()}>

@@ -14,7 +14,12 @@ import {
 } from "@/features/auth/api/schemas";
 import { codeSentResponseSchema, request } from "@/lib/api";
 import { fullTeenFlow } from "@/lib/own-login";
-import { type AccountType, DOCUHEALTH_ADMIN_ROLE, type Session } from "@/stores/auth-store";
+import {
+  type AccountType,
+  DOCUHEALTH_ADMIN_ROLE,
+  type Session,
+  SUPPORT_ROLE,
+} from "@/stores/auth-store";
 
 export function buildSessionFromLoginResponse(
   payload: LoginResponse,
@@ -27,8 +32,8 @@ export function buildSessionFromLoginResponse(
   const firstStaffContext = payload.acting_as.find(
     (ctx) => ctx.type === "facility_staff" || Boolean(ctx.facility),
   );
-  const isDocuHealthAdmin = payload.role === DOCUHEALTH_ADMIN_ROLE;
-  const inferredAccountType: AccountType | undefined = isDocuHealthAdmin
+  const isDocuHealthTeam = payload.role === DOCUHEALTH_ADMIN_ROLE || payload.role === SUPPORT_ROLE;
+  const inferredAccountType: AccountType | undefined = isDocuHealthTeam
     ? undefined
     : (options.accountType ??
       // A staff login says "hospital" (an old hospital account) or "hospital_staff", even when

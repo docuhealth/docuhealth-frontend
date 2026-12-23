@@ -1,34 +1,28 @@
-import {
-  ArrowClockwiseIcon,
-  FileTextIcon,
-  PaperPlaneTiltIcon,
-  TagIcon,
-} from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, PaperPlaneTiltIcon, TagIcon } from "@phosphor-icons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { OrderCard } from "@/components/dashboard/order-card";
-import { ProgressSteps } from "@/components/dashboard/progress-steps";
 import { StatCard, StatGrid } from "@/components/dashboard/stat-card";
 import { CalendarIcon, Clock01Icon, ClockIcon } from "@/components/hugeicons";
 import { SuccessDialog } from "@/components/success-dialog";
+import { TicketConversation } from "@/components/support/ticket-conversation";
+import { TicketHeading } from "@/components/support/ticket-heading";
+import { TicketInfo } from "@/components/support/ticket-info";
+import { TicketProgress } from "@/components/support/ticket-progress";
+import { TicketReplyBar } from "@/components/support/ticket-reply-bar";
 import { Button } from "@/components/ui/button";
 import {
   type SupportTicketDetail,
-  ticketCategoryLabels,
   ticketDetailQuery,
   ticketStatusLabels,
-  ticketUrgencyLabels,
   useReopenTicket,
   useReplyToTicket,
   useResolveTicket,
 } from "@/features/hospital-admin/api/pending-support";
-import { SupportConversation } from "@/features/hospital-admin/components/support-conversation";
 import { SupportMessageDialog } from "@/features/hospital-admin/components/support-message-dialog";
 import { SupportStatusTag } from "@/features/hospital-admin/components/support-status-tag";
-import { SupportTicketInfo } from "@/features/hospital-admin/components/support-ticket-info";
-import { ticketSteps, ticketTones } from "@/features/hospital-admin/lib/support";
 import { getErrorMessage } from "@/lib/api";
+import { ticketCategoryLabels, ticketTones, ticketUrgencyLabels } from "@/lib/facility-tickets";
 import { formatDay, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -52,30 +46,12 @@ export function SupportTicketDetails({ ticketId }: { ticketId: string }) {
   return (
     <div className="flex flex-col gap-6">
       <title>{`${ticket.title} · Help & Support · DocuHealth`}</title>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 items-start gap-3 sm:items-center">
-          <span className="grid size-12 shrink-0 place-content-center rounded-full border bg-card text-fg-body">
-            <FileTextIcon className="size-5" />
-          </span>
-          <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <h1 className="type-h4">{ticket.title}</h1>
-              <SupportStatusTag status={ticket.status} />
-            </div>
-            {/* Ruled between details; the clipping hides the rule that would start each line. */}
-            <div className="overflow-hidden">
-              <p className="-ml-3.25 flex flex-wrap gap-y-1 type-body-sm-regular text-fg-caption">
-                {[`#${ticket.id}`, ticketCategoryLabels[ticket.category], urgency].map((detail) => (
-                  <span key={detail} className="border-l border-divider px-3">
-                    {detail}
-                  </span>
-                ))}
-              </p>
-            </div>
-          </div>
-        </div>
-        <div className="flex w-full flex-wrap gap-4 *:flex-1 sm:w-auto sm:*:flex-none">
-          {ticket.status === "resolved" ? (
+      <TicketHeading
+        title={ticket.title}
+        status={<SupportStatusTag status={ticket.status} />}
+        details={[`#${ticket.id}`, ticketCategoryLabels[ticket.category], urgency]}
+        actions={
+          ticket.status === "resolved" ? (
             <Button
               className={cn(buttonBase, "type-heading-sm")}
               onClick={() => setWriting("reopen")}
@@ -106,26 +82,49 @@ export function SupportTicketDetails({ ticketId }: { ticketId: string }) {
                 Reply to support
               </Button>
             </>
-          )}
-        </div>
-      </div>
+          )
+        }
+      />
 
       <SummaryCards ticket={ticket} urgency={urgency} />
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <SupportTicketInfo ticket={ticket} />
-        <OrderCard
-          title="Progress"
-          description="Where this ticket is now."
-          action={<SupportStatusTag status={ticket.status} />}
-        >
-          <div className="pt-2">
-            <ProgressSteps steps={ticketSteps(ticket)} tone="warning" />
-          </div>
-        </OrderCard>
+        <TicketInfo
+          ticket={ticket}
+          description="What you reported to DocuHealth."
+          urgencyLabel="Urgency"
+          descriptionLabel="Your description"
+        />
+        <TicketProgress
+          ticket={ticket}
+          status={<SupportStatusTag status={ticket.status} />}
+          wording={{
+            waiting: "Support will look into it soon",
+            reviewer: "DocuHealth Support",
+            fixing: "Support is working on a fix",
+            resolved: "Still an issue? Reopen this ticket",
+          }}
+        />
       </div>
 
-      <SupportConversation ticket={ticket} onReopen={() => setWriting("reopen")} />
+      <TicketConversation ticket={ticket} side="facility" other="DocuHealth Support">
+        {ticket.status === "resolved" ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background p-3">
+            <p className="type-body-sm-regular text-fg-caption">
+              This ticket is resolved. Reopen it if the issue comes back.
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => setWriting("reopen")}
+              className="h-10 bg-card px-4 type-body-sm-medium text-fg-heading"
+            >
+              Reopen ticket
+            </Button>
+          </div>
+        ) : (
+          <TicketReplyBar to="DocuHealth Support" onSend={reply.mutateAsync} />
+        )}
+      </TicketConversation>
 
       {writing === "reply" && (
         <SupportMessageDialog

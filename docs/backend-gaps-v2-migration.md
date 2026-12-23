@@ -895,8 +895,7 @@ web shows it all with demo data on the local dev server; on staging and live the
    endpoint to add one. The description is the first message.
 5. **Resolve and reopen.** Both from the facility's side; reopening takes a message and puts the
    ticket back to `in_progress`.
-6. **DocuHealth's side.** The DocuHealth admins need to see these tickets, answer them and move them
-   through the same steps; there is no design for that yet.
+6. **DocuHealth's side.** See "DocuHealth's support desk" below: it's built, on demo data.
 7. **Notices.** An in-app notification (and the email, if asked for) when support replies or
    resolves a ticket.
 
@@ -1068,3 +1067,58 @@ else below runs on demo data on the dev server only.
     the API, and today the parent has to accept first, while the design's switch works at once.
 17. **"View my bills (no payments)"** isn't one of the proxy powers: `pay` is view and pay. It shows
     as "Coming soon".
+
+### DocuHealth's support desk (new design, 23 Dec)
+
+DocuHealth's support people now have their own dashboard at `admin.<domain>/support`: they answer
+the tickets hospitals send from Help & Support, and review patients' reports. **Patients' reports
+use the API you have** (`/api/support/tickets`, PR 299). **Hospitals' tickets have no API**: they run
+on demo data on the local dev server, and are empty on staging and live. It's the other side of
+"Hospital admin's Help & Support" above, so one set of tickets serves both.
+
+**The account:**
+
+1. **A `support` role.** Logging in through the DocuHealth login returns `role: "support"`; it can
+   use the endpoints below and patients' reports, but not users, applications or plans. A `dhadmin`
+   can do everything `support` can. Please also return the person's name (see "DocuHealth admin",
+   point 1), and let a `dhadmin` create and remove these accounts.
+
+**Tickets:**
+
+2. **List every hospital's tickets.** Search by title, ticket number or hospital name; filter by
+   status and by hospital; sort by last update; in pages, with the counts for all, new, in progress
+   and resolved in the same reply. Each row: number, title, category, urgency, status, last update,
+   who sent it, the hospital (id, name, city) and whether the hospital wrote last.
+3. **One ticket.** The hospital's version, plus the hospital's plan and who it's assigned to.
+4. **Answer.** Text with an optional file. The first answer to a new ticket assigns it to that person
+   and makes it `in_progress`.
+5. **Change the status** to `submitted`, `in_progress` or `resolved`, with an optional one-line note
+   the hospital reads on the ticket's Progress. Resolved can go back to in progress.
+6. **Assigning.** The design only shows "Assigned to you". Can someone else answer an assigned
+   ticket, and can it be handed over?
+
+**Overview:**
+
+7. **Numbers for a period**: tickets in all, resolved, in progress and new, each with the change
+   against the period before.
+8. **What needs an answer**: new tickets, and those in progress where the hospital wrote last, most
+   urgent first.
+9. **Tickets by category for a month**, most first.
+
+**Hospitals:**
+
+10. **A list** with name, city, contact person, email, plan, open tickets, all tickets and the date of
+    the last one; search by hospital or contact; filter by plan and "has open tickets", with the
+    counts. The design's plans are Enterprise and Standard; please confirm the real ones.
+
+**To agree:**
+
+11. **The categories.** The hospital's form has patient records, appointments, lab results, radiology
+    results, staff accounts, wallet, messages, something else. The desk's design has others (login &
+    access, documents, data sync, billing). The web uses the form's on both sides; please settle one
+    list.
+12. **Notifications** when a hospital sends or answers a ticket. The bell opens nothing for DocuHealth's
+    own accounts today.
+13. **Patients' other questions.** Patients can report unexpected access, a missing payment and wrong
+    personal details. There's nothing for a general question or a problem with the app, so the desk
+    can't receive those.

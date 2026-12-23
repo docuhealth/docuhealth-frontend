@@ -2,6 +2,13 @@ import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@ta
 import { z } from "zod";
 import { env } from "@/env";
 import { request } from "@/lib/api";
+import {
+  ticketDetailFields,
+  ticketFields,
+  type TicketReply,
+  type TicketSort,
+  type TicketStatus,
+} from "@/lib/facility-tickets";
 import { NotAvailableYetError } from "@/lib/not-available";
 import type { Period } from "@/lib/period";
 
@@ -10,7 +17,7 @@ import type { Period } from "@/lib/period";
 // has nothing for a facility to open a ticket, talk in it, resolve it or reopen it
 // (docs/backend-gaps-v2-migration.md, "Hospital admin's Help & Support").
 // On the mock dev server (`npm run dev`) all of this comes from
-// src/mocks/hospital-admin-support.ts; on staging and live the list is empty and sending fails
+// src/mocks/facility-tickets.ts; on staging and live the list is empty and sending fails
 // with "… isn't available yet". When the endpoints land, point these at the real paths.
 
 const PENDING = "/api/pending/facility/support/tickets";
@@ -23,86 +30,25 @@ function pendingAction<T extends z.ZodType>(schema: T, what: string, path: strin
   return request(schema, { method: "POST", url: `${PENDING}${path}`, data });
 }
 
-export const ticketCategoryLabels = {
-  patient_records: "Patient records",
-  appointments: "Appointments",
-  lab_results: "Lab results",
-  radiology_results: "Radiology results",
-  staff_accounts: "Staff accounts",
-  wallet: "Wallet",
-  messages: "Messages",
-  other: "Something else",
-} as const;
-export type TicketCategory = keyof typeof ticketCategoryLabels;
-
-export const ticketUrgencyLabels = { low: "Low", medium: "Medium", high: "High" } as const;
-export type TicketUrgency = keyof typeof ticketUrgencyLabels;
-
 export const ticketStatusLabels = {
   submitted: "Submitted",
   in_progress: "In progress",
   resolved: "Resolved",
-} as const;
-export type TicketStatus = keyof typeof ticketStatusLabels;
+} as const satisfies Record<TicketStatus, string>;
 
 export const ticketTabLabels = { all: "All tickets", open: "Open", resolved: "Resolved" } as const;
 export type TicketTab = keyof typeof ticketTabLabels;
 
-export const ticketSortLabels = { latest: "Latest", oldest: "Oldest" } as const;
-export type TicketSort = keyof typeof ticketSortLabels;
-
-const keysOf = <T extends string>(labels: Record<T, string>) =>
-  z.enum(Object.keys(labels) as [T, ...T[]]);
-
 const ticketSchema = z.object({
-  /** The number people quote: "108169887". */
-  id: z.string(),
-  title: z.string(),
-  category: keysOf(ticketCategoryLabels),
-  urgency: keysOf(ticketUrgencyLabels),
-  status: keysOf(ticketStatusLabels),
-  submittedBy: z.string(),
-  submittedAt: z.string(),
-  updatedAt: z.string(),
+  ...ticketFields,
   /** Support has answered since the hospital last opened the ticket. */
   newReply: z.boolean(),
 });
-export type SupportTicket = z.output<typeof ticketSchema>;
-
-const attachmentSchema = z.object({ name: z.string(), size: z.number() });
-/** Only a file's name and size: there's nowhere to upload it yet. */
-export type TicketAttachment = z.output<typeof attachmentSchema>;
-
-const ticketMessageSchema = z.object({
-  id: z.string(),
-  from: z.enum(["facility", "support"]),
-  sender: z.string(),
-  /** The signed-in admin wrote it. */
-  mine: z.boolean(),
-  sentAt: z.string(),
-  body: z.string(),
-  attachment: attachmentSchema.nullable(),
-});
-export type TicketMessage = z.output<typeof ticketMessageSchema>;
 
 const ticketDetailSchema = ticketSchema.extend({
-  description: z.string(),
-  /** "Admin". */
-  submitterRole: z.string(),
-  followUpEmail: z.string(),
+  ...ticketDetailFields,
   /** Asked to be emailed when support replies. */
   emailReplies: z.boolean(),
-  attachment: attachmentSchema.nullable(),
-  /** Who last changed it: "DocuHealth Support", or someone at the hospital. */
-  updatedBy: z.string(),
-  reviewedAt: z.string().nullable(),
-  fixedAt: z.string().nullable(),
-  /** What support found or did, in a line. */
-  fixNote: z.string().nullable(),
-  resolvedAt: z.string().nullable(),
-  resolvedBy: z.string().nullable(),
-  /** Oldest first, starting with the description. */
-  messages: z.array(ticketMessageSchema),
 });
 export type SupportTicketDetail = z.output<typeof ticketDetailSchema>;
 
@@ -184,7 +130,7 @@ export function useSendTicket() {
 export function useReplyToTicket(id: string) {
   const showTicket = useShowTicket();
   return useMutation({
-    mutationFn: (reply: { message: string; attachment: TicketAttachment | null }) =>
+    mutationFn: (reply: TicketReply) =>
       pendingAction(ticketDetailSchema, "Replying to support", `/${id}/messages`, reply),
     onSuccess: showTicket,
   });

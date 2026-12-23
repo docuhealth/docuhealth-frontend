@@ -40,10 +40,7 @@ import {
   patientListParams,
   tabFilters,
 } from "@/features/hospital-admin/lib/patient-filters";
-import {
-  previousPeriodLabels,
-  thisPeriodLabels,
-} from "@/features/hospital-admin/lib/period-labels";
+import { previousPeriodLabels, thisPeriodLabels } from "@/lib/period";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { cn } from "@/lib/utils";
 

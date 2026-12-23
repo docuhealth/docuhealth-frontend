@@ -3,45 +3,52 @@ import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { useReplyToTicket } from "@/features/hospital-admin/api/pending-support";
+import { getErrorMessage } from "@/lib/api";
 import {
   ATTACHMENT_ACCEPT,
   attachmentOf,
   attachmentProblem,
-} from "@/features/hospital-admin/lib/support";
-import { getErrorMessage } from "@/lib/api";
+  type TicketReply,
+} from "@/lib/facility-tickets";
 import { formatExactFileSize } from "@/lib/format";
 
 /**
- * "Write a reply to DocuHealth Support…" under a ticket's conversation, with one file if it helps.
- * Enter sends, Shift+Enter starts a new line; what's typed stays if it couldn't be sent.
+ * "Write a reply to …" under a ticket's conversation, with one file if it helps. Enter sends,
+ * Shift+Enter starts a new line; what's typed stays if `onSend` couldn't send it.
  */
-export function SupportReplyBar({ ticketId }: { ticketId: string }) {
-  const reply = useReplyToTicket(ticketId);
+export function TicketReplyBar({
+  to,
+  onSend,
+}: {
+  /** Who reads it, e.g. "DocuHealth Support". */
+  to: string;
+  onSend: (reply: TicketReply) => Promise<unknown>;
+}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [sending, setSending] = useState(false);
   const message = text.trim();
 
-  function submit(event?: FormEvent) {
+  async function submit(event?: FormEvent) {
     event?.preventDefault();
-    if (!message || reply.isPending) return;
-    reply.mutate(
-      { message, attachment: attachmentOf(file) },
-      {
-        onSuccess: () => {
-          setText("");
-          setFile(null);
-        },
-        onError: (error) => toast.error(getErrorMessage(error)),
-      },
-    );
+    if (!message || sending) return;
+    setSending(true);
+    try {
+      await onSend({ message, attachment: attachmentOf(file) });
+      setText("");
+      setFile(null);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setSending(false);
+    }
   }
 
   function keyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
-      submit();
+      void submit();
     }
   }
 
@@ -54,14 +61,14 @@ export function SupportReplyBar({ ticketId }: { ticketId: string }) {
 
   return (
     <form
-      onSubmit={submit}
+      onSubmit={(event) => void submit(event)}
       className="flex flex-col gap-2 rounded-lg border bg-background p-2 focus-within:border-ring"
     >
       {/* On phones the box has the row to itself, with its buttons under it. */}
       <div className="flex flex-wrap items-end gap-2 sm:flex-nowrap">
         <Textarea
-          aria-label="Reply to DocuHealth Support"
-          placeholder="Write a reply to DocuHealth Support…"
+          aria-label={`Reply to ${to}`}
+          placeholder={`Write a reply to ${to}…`}
           rows={1}
           value={text}
           onChange={(event) => setText(event.target.value)}
@@ -93,7 +100,7 @@ export function SupportReplyBar({ ticketId }: { ticketId: string }) {
         />
         <Button
           type="submit"
-          loading={reply.isPending}
+          loading={sending}
           disabled={!message}
           className="h-10 shrink-0 px-5 type-heading-sm"
         >

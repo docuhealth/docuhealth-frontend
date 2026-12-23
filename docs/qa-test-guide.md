@@ -317,6 +317,20 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
 - **Known gaps:** the top bar shows the email used to log in (the API sends no name); "reviewed
   by" is empty on applications.
 
+### DocuHealth support desk (`admin.` login; demo site only for hospitals' tickets)
+
+Log in as `support@test.com` on the demo site.
+
+- [ ] Overview: the four totals, "Needs your attention", issue types by month, recent tickets.
+- [ ] Tickets: search by title, number and hospital; the tabs' numbers show before you open them.
+- [ ] Answer a **new** ticket: it becomes "In progress", assigned to you, and the red count in the
+      menu goes down.
+- [ ] **Change status** and **Mark as resolved**, with and without a note; a resolved ticket can be
+      put back in progress.
+- [ ] Hospitals: the tabs and plan filter; one hospital's tickets; "Email hospital".
+- [ ] Patient reports: start a review, answer it, close it (this one is real on staging).
+- [ ] On staging, the hospitals' pages are empty and say so.
+
 ### Patient (notifications)
 
 Log in as the test patient on https://v2.docuhealthservices.net. Use Chrome or Edge on a computer

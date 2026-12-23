@@ -1,14 +1,24 @@
 import { PaperclipIcon } from "@phosphor-icons/react";
 import { PersonAvatar } from "@/components/dashboard/person-avatar";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import type { TicketMessage } from "@/features/hospital-admin/api/pending-support";
-import { formatExactFileSize, formatTime } from "@/lib/format";
+import type { TicketMessage } from "@/lib/facility-tickets";
+import { formatExactFileSize, formatTime, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-/** One message on a ticket: the hospital's on the right in the brand color, support's on the left. */
-export function SupportMessage({ message }: { message: TicketMessage }) {
-  const ours = message.from === "facility";
-  const who = ours ? (message.mine ? "You" : null) : "DocuHealth Support";
+/**
+ * One message on a ticket: `ours` on the right in the brand color, the other side's on the left,
+ * under `other` (their hospital, or DocuHealth Support).
+ */
+export function TicketMessageBubble({
+  message,
+  ours,
+  other,
+}: {
+  message: TicketMessage;
+  ours: boolean;
+  other: string;
+}) {
+  const who = ours ? (message.mine ? "You" : null) : other;
 
   return (
     <li className={cn("flex items-start gap-2 sm:gap-3", ours && "flex-row-reverse")}>
@@ -17,7 +27,7 @@ export function SupportMessage({ message }: { message: TicketMessage }) {
       ) : (
         <Avatar>
           <AvatarFallback className="bg-primary type-caption-medium text-primary-foreground">
-            DH
+            {message.from === "support" ? "DH" : initials(message.sender)}
           </AvatarFallback>
         </Avatar>
       )}

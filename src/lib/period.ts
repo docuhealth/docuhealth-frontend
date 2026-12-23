@@ -5,6 +5,20 @@ export const periodLabels = { today: "Today", week: "This Week", month: "This Mo
 export type Period = keyof typeof periodLabels;
 export const periodSchema = z.enum(Object.keys(periodLabels) as [Period, ...Period[]]);
 
+/** A period in a stat card's label, e.g. "Added this month". */
+export const thisPeriodLabels = {
+  today: "today",
+  week: "this week",
+  month: "this month",
+} as const satisfies Record<Period, string>;
+
+/** The period before, for a change, e.g. "+3 vs last month". */
+export const previousPeriodLabels = {
+  today: "yesterday",
+  week: "last week",
+  month: "last month",
+} as const satisfies Record<Period, string>;
+
 /** Lagos is UTC+1 all year (no daylight saving). */
 const LAGOS_OFFSET_MS = 60 * 60_000;
 

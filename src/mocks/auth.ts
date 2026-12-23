@@ -180,13 +180,14 @@ export const authHandlers = [
 
     // A DocuHealth admin logs in without an account type, as on staging; like the API, they have
     // no name, only the email.
-    if (!body.account_type && scenario === "dhadmin") {
+    // Someone on the support desk logs in there too.
+    if (!body.account_type && (scenario === "dhadmin" || scenario === "support")) {
       const data = {
-        role: "dhadmin",
+        role: scenario,
         next_step: null,
         email: body.identifier ?? "",
-        firstname: "",
-        lastname: "",
+        firstname: scenario === "support" ? "Obed" : "",
+        lastname: scenario === "support" ? "Adeyinka" : "",
       };
       saveMockSession(data);
       return HttpResponse.json(data);

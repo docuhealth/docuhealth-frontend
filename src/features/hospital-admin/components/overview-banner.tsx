@@ -5,10 +5,7 @@ import { BannerPhotoMenu } from "@/features/hospital-admin/components/banner-pho
 import { StatBanner } from "@/components/dashboard/stat-banner";
 import { Figure } from "@/components/dashboard/figure";
 import { StatCard } from "@/components/dashboard/stat-card";
-import {
-  previousPeriodLabels,
-  thisPeriodLabels,
-} from "@/features/hospital-admin/lib/period-labels";
+import { previousPeriodLabels, thisPeriodLabels } from "@/lib/period";
 import type { Period } from "@/lib/period";
 
 /**

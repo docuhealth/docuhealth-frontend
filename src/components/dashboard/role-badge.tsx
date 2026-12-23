@@ -11,8 +11,11 @@ import {
 import { type StaffRole, staffRoleLabels } from "@/lib/staff-profile";
 import { cn } from "@/lib/utils";
 
+/** Everyone with a dashboard: a facility's staff and admins, and DocuHealth's support desk. */
+export type BadgeRole = StaffRole | "admin" | "support";
+
 /** Each role's own color and icon, so a portal is known at a glance. */
-const looks: Record<StaffRole | "admin", { label: string; icon: Icon; color: string }> = {
+const looks: Record<BadgeRole, { label: string; icon: Icon; color: string }> = {
   doctor: { label: staffRoleLabels.doctor, icon: StethoscopeIcon, color: "bg-primary" },
   nurse: { label: staffRoleLabels.nurse, icon: HeartbeatIcon, color: "bg-success-700" },
   receptionist: { label: staffRoleLabels.receptionist, icon: HeadsetIcon, color: "bg-purple-500" },
@@ -21,6 +24,7 @@ const looks: Record<StaffRole | "admin", { label: string; icon: Icon; color: str
   radiologist: { label: staffRoleLabels.radiologist, icon: ScanIcon, color: "bg-info-600" },
   radiographer: { label: staffRoleLabels.radiographer, icon: ScanIcon, color: "bg-info-600" },
   admin: { label: "Administrator", icon: ShieldStarIcon, color: "bg-fg-heading" },
+  support: { label: "Support", icon: HeadsetIcon, color: "bg-info-700" },
 };
 
 /** A staff member's role as a solid badge in its own color; `null` is a facility's own admin. */
@@ -29,7 +33,7 @@ export function RoleBadge({
   size = "sm",
   className,
 }: {
-  staffRole: StaffRole | "admin" | null;
+  staffRole: BadgeRole | null;
   /** `md` for a page's header, e.g. Settings. */
   size?: "sm" | "md";
   className?: string;

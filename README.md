@@ -125,7 +125,7 @@ One app serves every audience; the subdomain picks the section (`src/lib/section
 | ------------------------- | --------------------------------- | ------------------------- | ----------------------- |
 | Public site + patients    | `docuhealthservices.net`          | `localhost:5173`          | `src/routes/*`          |
 | Hospitals and their staff | `hospital.docuhealthservices.net` | `hospital.localhost:5173` | `src/routes/hospital/*` |
-| DocuHealth admins         | `admin.docuhealthservices.net`    | `admin.localhost:5173`    | `src/routes/admin/*`    |
+| DocuHealth's own team     | `admin.docuhealthservices.net`    | `admin.localhost:5173`    | `src/routes/admin/*`    |
 | Field agents              | `agent.docuhealthservices.net`    | `agent.localhost:5173`    | `src/routes/agent/*`    |
 
 The router rewrites between the two forms (`hospital.<domain>/register` ⇄ `/hospital/register`),
@@ -260,6 +260,25 @@ Reset:     /forgot-password → email → code → new password → /login
 ```
 
 With the mock API, log in as `dhadmin@…` with any password.
+
+### DocuHealth's support desk
+
+Where DocuHealth's support people (the `support` role) answer hospitals and patients, on
+`admin.<domain>/support` (`src/features/support-desk/`). They log in on the admin login and land
+here; a `dhadmin` can open it too, but `support` can't open the admin's pages.
+
+| Path                         | Page                                                                |
+| ---------------------------- | ------------------------------------------------------------------- |
+| `/support`                   | Overview: totals, what needs an answer, issue types, recent tickets |
+| `/support/tickets`, `/$id`   | Every hospital's tickets; answer one, change its status, resolve it |
+| `/support/hospitals`, `/$id` | The hospitals with their open tickets; one hospital's tickets       |
+| `/support/patient-reports`   | Patients' reports to DocuHealth (the admin has the same page)       |
+| `/support/settings`          | The account and its password                                        |
+
+Hospitals send their tickets from the hospital admin's Help & Support. Both sides share the ticket's
+labels (`src/lib/facility-tickets.ts`) and pieces (`src/components/support/`). There's no API for
+these tickets yet, so they're demo data on the dev server and empty elsewhere; patients' reports are
+real. With the mock API, log in as `support@…` with any password.
 
 ## Conventions
 

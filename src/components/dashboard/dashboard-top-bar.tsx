@@ -1,5 +1,6 @@
 import { ArrowLeftIcon, BellIcon, GearSixIcon, ListIcon, SignOutIcon } from "@phosphor-icons/react";
 import { Link, type LinkProps } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { toast } from "sonner";
 import hospitalIconUrl from "@/assets/svgs/hospital-01.svg";
 import { Button } from "@/components/ui/button";
@@ -15,10 +16,9 @@ import { Separator } from "@/components/ui/separator";
 import { useSidebar } from "@/components/ui/sidebar";
 import { OfflineBanner } from "@/components/dashboard/offline-banner";
 import { PersonAvatar } from "@/components/dashboard/person-avatar";
-import { RoleBadge } from "@/components/dashboard/role-badge";
+import { type BadgeRole, RoleBadge } from "@/components/dashboard/role-badge";
 import { useRememberSearch } from "@/lib/list-memory";
 import { useLogOut } from "@/hooks/use-log-out";
-import type { StaffRole } from "@/lib/staff-profile";
 
 /**
  * A hospital dashboard's top bar: the hospital's logo (a building without one) and name (or, on a
@@ -28,6 +28,7 @@ import type { StaffRole } from "@/lib/staff-profile";
 export function DashboardTopBar({
   hospitalName,
   hospitalLogoUrl,
+  icon,
   user,
   unreadNotifications,
   back,
@@ -36,12 +37,14 @@ export function DashboardTopBar({
   hospitalName: string;
   /** The logo the hospital's admin uploaded, if any. */
   hospitalLogoUrl?: string | null;
+  /** Instead of the building, for a dashboard that isn't a hospital's. */
+  icon?: ReactNode;
   user: {
     name: string;
     email: string;
     avatarUrl: string | null;
     /** Their role; "admin" on an admin's dashboard, and `null` for an admin with no role. */
-    role: StaffRole | "admin" | null;
+    role: BadgeRole | null;
   };
   unreadNotifications: number;
   back?: { to: LinkProps["to"]; label: string };
@@ -85,6 +88,8 @@ export function DashboardTopBar({
                 height={32}
                 className="size-8 shrink-0 rounded-md border object-contain"
               />
+            ) : icon ? (
+              <span className="shrink-0 text-fg-heading [&_svg]:size-5">{icon}</span>
             ) : (
               <img src={hospitalIconUrl} alt="" width={20} height={20} className="shrink-0" />
             )}

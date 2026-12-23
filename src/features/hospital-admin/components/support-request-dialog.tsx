@@ -25,19 +25,17 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import {
   type SupportTicketDetail,
-  ticketCategoryLabels,
-  ticketUrgencyLabels,
   useSendTicket,
 } from "@/features/hospital-admin/api/pending-support";
 import { SupportAttachmentField } from "@/features/hospital-admin/components/support-attachment-field";
 import {
-  attachmentOf,
   type TicketFormInput,
   ticketFormSchema,
   type TicketFormValues,
 } from "@/features/hospital-admin/lib/support";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import { getErrorMessage } from "@/lib/api";
+import { attachmentOf, ticketCategoryLabels, ticketUrgencyLabels } from "@/lib/facility-tickets";
 
 /**
  * "Send a support request": what's wrong, how urgent it is and, optionally, a screenshot. Once

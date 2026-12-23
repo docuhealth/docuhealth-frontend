@@ -98,6 +98,12 @@ export const useIsFacilityAdmin = () => useAuthStore((state) => isFacilityAdmin(
 /** The role a DocuHealth admin's login carries; they run the `admin.` section. */
 export const DOCUHEALTH_ADMIN_ROLE = "dhadmin";
 
+/**
+ * The role of someone on DocuHealth's support desk, at `admin.<domain>/support`. TODO(api): the
+ * API has no such role yet, so only the mock login gives it; a DocuHealth admin can open the desk.
+ */
+export const SUPPORT_ROLE = "support";
+
 /** Whether the session is a DocuHealth admin's. */
 export const isDocuHealthAdmin = (session: Session | null) =>
   session?.user.role === DOCUHEALTH_ADMIN_ROLE;
@@ -105,6 +111,7 @@ export const isDocuHealthAdmin = (session: Session | null) =>
 /** The dashboards a signed-in user can land on. */
 export type Dashboard =
   | "/admin"
+  | "/admin/support"
   | "/patient"
   | "/hospital/admin"
   | "/hospital/receptionist"
@@ -141,6 +148,7 @@ export function getPostLoginDestination(
 ): Dashboard | "/verify-nin" | "/hospital/first-login" | "/login" {
   if (!session) return "/login";
   if (isDocuHealthAdmin(session)) return "/admin";
+  if (session.user.role === SUPPORT_ROLE) return "/admin/support";
 
   if (session.nextStep === "nin_not_verified") {
     return "/verify-nin";

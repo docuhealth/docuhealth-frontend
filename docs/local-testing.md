@@ -16,7 +16,7 @@ npm run dev           # demo mode: a fake API with sample data, at port 5173
 | -------------------------- | ------------------------------------ | ------------------------------------ |
 | Public site, patient login | http://localhost:5180                | http://localhost:5173                |
 | Hospital staff login       | http://hospital.localhost:5180/login | http://hospital.localhost:5173/login |
-| DocuHealth admin login     | http://admin.localhost:5180/login    | http://admin.localhost:5173/login    |
+| DocuHealth team login      | http://admin.localhost:5180/login    | http://admin.localhost:5173/login    |
 
 Use Chrome or Edge (they open `*.localhost` without extra setup).
 
@@ -45,6 +45,7 @@ Any password works. The part of the email before `@` picks the role:
 | `anything@test.com`   | Hospital admin (patient on the main site's login) |
 | `firstlogin@test.com` | Hospital admin on first login (asks for details)  |
 | `dhadmin@test.com`    | DocuHealth admin (on the `admin.` login)          |
+| `support@test.com`    | DocuHealth support (on the `admin.` login)        |
 | `wrong@test.com`      | Fails with "Invalid login credentials"            |
 
 On sign-up, desk registration and password reset, two more emails try the code rules:

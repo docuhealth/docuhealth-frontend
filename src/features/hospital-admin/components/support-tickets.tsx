@@ -5,19 +5,24 @@ import { CountTab, CountTabsList } from "@/components/dashboard/count-tabs";
 import { FilterSelect } from "@/components/dashboard/filter-select";
 import { SearchField } from "@/components/dashboard/search-field";
 import { TablePagination } from "@/components/dashboard/table-pagination";
+import { TicketList } from "@/components/support/ticket-list";
 import { Button } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
 import {
   ticketListQuery,
   TICKETS_PAGE_SIZE,
-  type TicketSort,
-  ticketSortLabels,
   type TicketTab,
   ticketTabLabels,
 } from "@/features/hospital-admin/api/pending-support";
 import { SupportRequestDialog } from "@/features/hospital-admin/components/support-request-dialog";
-import { SupportTicketList } from "@/features/hospital-admin/components/support-ticket-list";
+import { SupportStatusTag } from "@/features/hospital-admin/components/support-status-tag";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import {
+  ticketCategoryLabels,
+  type TicketSort,
+  ticketSortLabels,
+  ticketUrgencyLabels,
+} from "@/lib/facility-tickets";
 import { useListState, usePageInRange } from "@/lib/list-memory";
 import { type Period, periodLabels } from "@/lib/period";
 
@@ -117,8 +122,16 @@ export function SupportTickets() {
           </CountTabsList>
         </Tabs>
 
-        <SupportTicketList
+        <TicketList
           tickets={data?.items}
+          columns={{
+            detail: (ticket) => ticket.submittedBy,
+            about: { label: "Category", of: (ticket) => ticketCategoryLabels[ticket.category] },
+            urgency: { label: "Urgency", of: (ticket) => ticketUrgencyLabels[ticket.urgency] },
+            status: (ticket) => <SupportStatusTag status={ticket.status} />,
+            unread: (ticket) => (ticket.newReply ? "New reply" : null),
+          }}
+          to="/hospital/admin/help/$ticketId"
           empty={empty}
           sort={sort}
           onSortChange={filterBy(setSort)}
