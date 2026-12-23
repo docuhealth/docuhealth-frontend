@@ -12,11 +12,14 @@ export function ProxyDurationChips({
   onChange,
   now,
   from = null,
+  lengths,
 }: {
   value: number;
   onChange: (days: number) => void;
   now: Date;
   from?: Date | null;
+  /** Only these lengths (days); all of them when left out. */
+  lengths?: readonly number[];
 }) {
   return (
     <fieldset className="flex flex-col gap-3">
@@ -24,7 +27,7 @@ export function ProxyDurationChips({
         How long? <RequiredMark />
       </legend>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-        {DURATIONS.map((option) => {
+        {DURATIONS.filter(({ days }) => lengths?.includes(days) ?? true).map((option) => {
           const over = durationEnds(option.days, from ?? now) <= now;
           return (
             <label

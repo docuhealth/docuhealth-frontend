@@ -45,6 +45,8 @@ The mock login picks a scenario from the email's first part (any password works)
 | -------------- | ------------------------- | ------------------------- |
 | `wrong@…`      | 401 "Invalid credentials" | 401 "Invalid credentials" |
 | `nin@…`        | `/verify-nin` gate        | —                         |
+| `teen@…`       | Temi, 13: own login       | —                         |
+| `adult@…`      | Seun, 18: claims account  | —                         |
 | `firstlogin@…` | —                         | `/first-login` gate       |
 | `reception@…`  | —                         | Receptionist dashboard    |
 | `radiology@…`  | —                         | Radiologist dashboard     |

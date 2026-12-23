@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { homeContactShape } from "@/lib/home-contact";
 import { isNigerianMobile, NIGERIAN_MOBILE_MESSAGE } from "@/lib/phone";
 
 const email = z.email("Enter a valid email address");
@@ -96,7 +97,7 @@ const genders = ["male", "female"] as const;
  * handoff); `method` says which (the phone by default). It gets the code and becomes the login;
  * the other is added later in Settings. Nested, so it's checked even while other fields are wrong.
  */
-const signupContactSchema = z
+export const signupContactSchema = z
   .object({
     method: z.enum(["phone", "email"]),
     phone: z.string().trim(),
@@ -118,6 +119,8 @@ const signupContactSchema = z
       });
     }
   });
+
+export type SignupContactValues = z.infer<typeof signupContactSchema>;
 
 /** Step 1 of the individual sign-up. */
 export const individualInfoSchema = z.object({
@@ -177,6 +180,22 @@ export const firstLoginSchema = z.object({
 });
 export type FirstLoginValues = z.infer<typeof firstLoginSchema>;
 
+/** A dependant finishing their own login: a password, and their date of birth where it's checked. */
+export const createLoginSchema = (asksDob: boolean) =>
+  z
+    .object({
+      dob: z
+        .string()
+        .refine((dob) => !asksDob || /^\d{4}-\d{2}-\d{2}$/.test(dob), "Enter your date of birth"),
+      password: newPassword,
+      confirmPassword: z.string(),
+    })
+    .refine((values) => values.password === values.confirmPassword, {
+      message: "Passwords do not match",
+      path: ["confirmPassword"],
+    });
+export type CreateLoginValues = z.infer<ReturnType<typeof createLoginSchema>>;
+
 /** Last step of the individual sign-up: NIN and the account password. */
 export const accountDetailsSchema = z
   .object({
@@ -190,6 +209,21 @@ export const accountDetailsSchema = z
   });
 export type AccountDetailsInput = z.input<typeof accountDetailsSchema>;
 export type AccountDetailsValues = z.output<typeof accountDetailsSchema>;
+
+/** Someone turning 18 takes over their account: NIN, address, emergency contact, new password. */
+export const claimDetailsSchema = z
+  .object({
+    nin: ninFieldSchema,
+    ...homeContactShape,
+    password: newPassword,
+    confirmPassword: z.string(),
+  })
+  .refine((values) => values.password === values.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+export type ClaimDetailsInput = z.input<typeof claimDetailsSchema>;
+export type ClaimDetailsValues = z.output<typeof claimDetailsSchema>;
 
 export const organisationTypeLabels = {
   hospital: "Hospital / Clinic",

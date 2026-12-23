@@ -8,6 +8,12 @@ export function isNigerianMobile(value: string) {
   return /^(0|\+?234)\d{10}$/.test(value.replace(/[\s\-()]/g, ""));
 }
 
+/** "+234 803 ••• 5567": enough of a number to know it by. */
+export function maskNigerianMobile(value: string) {
+  const digits = toNigerianE164(value).slice(1);
+  return `+${digits.slice(0, 3)} ${digits.slice(3, 6)} ••• ${digits.slice(-4)}`;
+}
+
 export const NIGERIAN_MOBILE_MESSAGE = "Enter a Nigerian phone number, e.g. 0803 123 4567";
 
 /** Placeholder for a Nigerian number field. */

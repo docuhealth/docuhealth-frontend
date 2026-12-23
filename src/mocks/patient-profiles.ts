@@ -1,5 +1,6 @@
 import { HttpResponse, http } from "msw";
 import { env } from "@/env";
+import { seun } from "@/mocks/demo-people";
 
 const api = (path: string) => `${env.VITE_API_URL}${path}`;
 
@@ -147,6 +148,12 @@ export const otherRecords: Record<
     name: "Damilola Adeyemi",
     summaries: damilolaSummaries,
     appointments: [appointment("appt-dami", daysFrom(12, 9), paediatrician)],
+  },
+  // Once he shares it again with his parent (demo-people.ts).
+  [seun.hin]: {
+    name: `${seun.firstname} ${seun.lastname}`,
+    summaries: [],
+    appointments: [appointment("appt-seun", daysFrom(9, 11), cardiologist)],
   },
   [GRACE]: {
     name: "Grace Adeyemi",

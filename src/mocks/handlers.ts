@@ -17,6 +17,7 @@ import { patientHealthHandlers } from "@/mocks/patient-health";
 import { patientHealthRecordHandlers } from "@/mocks/patient-health-records";
 import { patientFacilityHandlers } from "@/mocks/patient-facilities";
 import { patientResultHandlers } from "@/mocks/patient-results";
+import { patientLifeStageHandlers } from "@/mocks/patient-life-stage";
 import { patientMessageHandlers } from "@/mocks/patient-messages";
 import { patientRecordHandlers } from "@/mocks/patient-records";
 import { auditLogHandlers } from "@/mocks/audit-logs";
@@ -42,6 +43,7 @@ export const handlers: RequestHandler[] = [
   ...authHandlers,
   // Before the front desk's and records' `/api/patients/:hin/...` handlers.
   ...patientFamilyHandlers,
+  ...patientLifeStageHandlers,
   // Before the demo patient's visit summaries: a dependant's come from here.
   ...patientProfileHandlers,
   ...admissionHandlers,

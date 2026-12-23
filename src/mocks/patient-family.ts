@@ -1,22 +1,34 @@
 import { HttpResponse, http } from "msw";
 import { env } from "@/env";
+import {
+  maskContact,
+  mockViewerHin,
+  oneSignupContact,
+  saveMockSession,
+  tooSoon,
+} from "@/mocks/auth";
+import {
+  chinonso,
+  ownLogins,
+  type Person,
+  seun,
+  store,
+  temi,
+  upgrades,
+  yearsAgo,
+} from "@/mocks/demo-people";
 
 const api = (path: string) => `${env.VITE_API_URL}${path}`;
 
-// The demo patient's family (src/features/patient/api/family.ts, pending-family.ts): one child,
-// Damilola Adeyemi (6), no proxies yet, and a request from Grace Adeyemi to be her proxy, so every
+// The demo patient's family (src/features/patient/api/family.ts, pending-family.ts): two
+// children, Damilola (6) and Temi (13, old enough for her own login), Seun (18), whose record he now
+// runs himself, no proxies yet, and a request from Grace Adeyemi to be her proxy, so every
 // flow can be tried. Asking HIN 123-456-789-0100 to be a proxy finds no one (404); any other HIN
 // finds Folake Adeyemi. Changes live in memory until the page reloads.
 
 const DAY = 24 * 60 * 60 * 1000;
 const isoDate = (date: Date) => date.toISOString().slice(0, 10);
-const yearsAgo = (years: number, days = 40) => {
-  const date = new Date();
-  date.setFullYear(date.getFullYear() - years);
-  return isoDate(new Date(date.getTime() - days * DAY));
-};
 
-type Person = { hin: string; firstname: string; lastname: string; gender: string; dob: string };
 type Dependant = Person & {
   middlename: string | null;
   id_card_generated: boolean;
@@ -39,13 +51,7 @@ type Grant = {
   ends_at: string | null;
 };
 
-const me: Person = {
-  hin: "1234567890123",
-  firstname: "Chinonso",
-  lastname: "Okafor",
-  gender: "male",
-  dob: "1988-04-12",
-};
+const me = chinonso;
 const grace: Person = {
   hin: "55190221",
   firstname: "Grace",
@@ -69,7 +75,24 @@ const growth = {
   height: { unit: "cm", percentile: 55, values: [74, 86, 95, 102, 109, 116] },
   bmi: { unit: "kg/m²", percentile: 45, values: [16.4, 14.9, 14.4, 15.5, 15.3, 15.2] },
 };
-const points = (values: number[]) => values.map((value, index) => ({ ageYears: index + 1, value }));
+const teenGrowth = {
+  weight: { unit: "kg", percentile: 50, values: [25.6, 28.9, 32.4, 36.9, 41.5, 45.8] },
+  height: { unit: "cm", percentile: 52, values: [128, 133, 138, 144, 151, 157] },
+  bmi: { unit: "kg/m²", percentile: 48, values: [15.6, 16.3, 17, 17.8, 18.2, 18.6] },
+};
+const points = (values: number[], from = 1) =>
+  values.map((value, index) => ({ ageYears: from + index, value }));
+
+/** What Seun shares with his parent since turning 18; both their logins see it. */
+const parentGrant = store<Grant | null>("docuhealth-mock-parent-grant", null);
+/** When the parent's access last ended: on Seun's birthday, or when he switched it off. */
+export const parentAccessEndedAt = () => {
+  const grant = parentGrant.read();
+  return grant?.status === "ended" && grant.ends_at ? grant.ends_at : `${yearsAgo(0, 5)}T08:00:00Z`;
+};
+const isSeun = () => mockViewerHin() === seun.hin;
+/** The demo's teen and new adult have no dependants, and nobody asked them to be a proxy. */
+const isParent = () => !isSeun() && mockViewerHin() !== temi.hin;
 
 function seed() {
   const damilola: Dependant = {
@@ -84,6 +107,7 @@ function seed() {
     is_primary_contact: true,
     can_consent: true,
   };
+  const temiAsDependant: Dependant = { ...damilola, ...temi };
   const request: Grant = {
     sqid: "grant-grace",
     patient_info: grace,
@@ -99,7 +123,9 @@ function seed() {
     ends_at: null,
   };
   return {
-    dependants: [damilola],
+    dependants: [damilola, temiAsDependant],
+    // Off the parent's list once they remove him.
+    formerDependants: [seun],
     given: [] as Grant[],
     held: [request],
     extras: [
@@ -120,6 +146,17 @@ function seed() {
           ]),
         ),
       },
+      {
+        hin: temi.hin,
+        photoUrl: null,
+        vaccinesDue: [],
+        growth: Object.fromEntries(
+          Object.entries(teenGrowth).map(([key, { unit, percentile, values }]) => [
+            key,
+            { unit, percentile, points: points(values, 8) },
+          ]),
+        ),
+      },
     ],
   };
 }
@@ -129,19 +166,23 @@ let state = seed();
 /** Back to the demo data, e.g. between tests. */
 export function resetFamilyMocks() {
   state = seed();
+  parentGrant.clear();
+  ownLogins.clear();
+  upgrades.clear();
 }
 
 const page = <T>(results: T[]) =>
   HttpResponse.json({ count: results.length, next: null, previous: null, results });
 
 const findGrant = (sqid: string) =>
+  [parentGrant.read()].find((grant) => grant?.sqid === sqid) ??
   state.given.find((grant) => grant.sqid === sqid) ??
   state.held.find((grant) => grant.sqid === sqid);
 
 let nextId = 1;
 
 export const patientFamilyHandlers = [
-  http.get(api("/api/patients/dependants"), () => page(state.dependants)),
+  http.get(api("/api/patients/dependants"), () => page(isParent() ? state.dependants : [])),
 
   http.post(api("/api/patients/dependants"), async ({ request }) => {
     const body = (await request.json()) as Partial<Record<string, string | boolean>>;
@@ -162,8 +203,15 @@ export const patientFamilyHandlers = [
     return HttpResponse.json(dependant, { status: 201 });
   }),
 
-  http.get(api("/api/patients/proxies/held"), () => page(state.held)),
-  http.get(api("/api/patients/proxies"), () => page(state.given)),
+  http.get(api("/api/patients/proxies/held"), () => {
+    const shared = parentGrant.read();
+    return page(isParent() ? [...state.held, ...(shared ? [shared] : [])] : []);
+  }),
+  http.get(api("/api/patients/proxies"), () => {
+    if (isParent()) return page(state.given);
+    const shared = parentGrant.read();
+    return page(isSeun() && shared ? [shared] : []);
+  }),
 
   http.post(api("/api/patients/proxies"), async ({ request }) => {
     const body = (await request.json()) as {
@@ -175,6 +223,26 @@ export const patientFamilyHandlers = [
     const hin = (body.proxy ?? "").replace(/\D/g, "");
     if (hin === UNKNOWN_HIN) {
       return HttpResponse.json({ detail: "No patient matches the given query." }, { status: 404 });
+    }
+    // Seun lets his parent back in: accepted at once, as the design has it. TODO(api): on the API
+    // the parent has to accept first.
+    if (isSeun() && hin === me.hin) {
+      const days = Number(body.duration_days ?? 60);
+      const shared: Grant = {
+        sqid: "grant-seun",
+        patient_info: seun,
+        proxy_info: me,
+        granted_by_info: seun,
+        relationship: body.relationship ?? "Parent",
+        powers: body.powers ?? [],
+        duration_days: days,
+        status: "accepted",
+        created_at: new Date().toISOString(),
+        accepted_at: new Date().toISOString(),
+        ends_at: new Date(Date.now() + days * DAY).toISOString(),
+      };
+      parentGrant.save(shared);
+      return HttpResponse.json(shared, { status: 201 });
     }
     const grant: Grant = {
       sqid: `grant-${nextId++}`,
@@ -215,14 +283,80 @@ export const patientFamilyHandlers = [
     } else {
       return HttpResponse.json({ detail: "Not found." }, { status: 404 });
     }
+    if (grant.sqid === "grant-seun") parentGrant.save(grant);
     return HttpResponse.json(grant);
   }),
 
   // TODO(api): pending data (src/features/patient/api/pending-family.ts).
-  http.get(api("/api/pending/patient/family/dependants"), () => HttpResponse.json(state.extras)),
+  http.get(api("/api/pending/patient/family/dependants"), () =>
+    HttpResponse.json(
+      state.extras.map((extra) => ({
+        ...extra,
+        hasOwnLogin: ownLogins.read().includes(extra.hin),
+      })),
+    ),
+  ),
+  http.get(api("/api/pending/patient/family/former-dependants"), () =>
+    HttpResponse.json(
+      (isParent() ? state.formerDependants : []).map((person) => ({
+        hin: person.hin,
+        name: `${person.firstname} ${person.lastname}`,
+        dob: person.dob,
+        photoUrl: null,
+        accessEndedAt: parentAccessEndedAt(),
+      })),
+    ),
+  ),
+  http.post(api("/api/pending/patient/family/former-dependants/:hin/remove"), ({ params }) => {
+    state.formerDependants = state.formerDependants.filter(({ hin }) => hin !== params.hin);
+    return HttpResponse.json({ detail: "Removed." });
+  }),
+
+  // A dependant's own login. The guardian invites them to one contact of their own…
+  http.post(api("/api/auth/signup/upgrade"), async ({ request }) => {
+    const body = (await request.json()) as { dependant?: string; email?: string; phone?: string };
+    const dependant = state.dependants.find(({ hin }) => hin === body.dependant);
+    if (!dependant) {
+      return HttpResponse.json({ dependant: ["Not one of your dependants."] }, { status: 400 });
+    }
+    const contact = oneSignupContact(body);
+    if (contact instanceof Response) return contact;
+    const refused = tooSoon(contact);
+    if (refused) return refused;
+    upgrades.save({ ...upgrades.read(), [contact]: dependant.hin });
+    return HttpResponse.json({ detail: "We sent a code.", destination: maskContact(contact) });
+  }),
+
+  // …and, with the code's token, they choose a password. Answers like login. TODO(api): only the
+  // demo checks the date of birth, keeps the guardian's access and goes home without a NIN.
+  http.post(api("/api/auth/signup/upgrade/complete"), async ({ request }) => {
+    const body = (await request.json()) as { signup_token?: string; dob?: string };
+    const hin = body.signup_token?.replace("upgrade-", "");
+    const dependant = state.dependants.find((each) => each.hin === hin);
+    if (!dependant) {
+      return HttpResponse.json({ signup_token: ["This code has expired."] }, { status: 400 });
+    }
+    if (body.dob && body.dob !== dependant.dob) {
+      return HttpResponse.json(
+        { dob: ["This doesn’t match the date of birth on your record."] },
+        { status: 400 },
+      );
+    }
+    ownLogins.save([...ownLogins.read(), dependant.hin]);
+    const data = {
+      hin: dependant.hin,
+      firstname: dependant.firstname,
+      lastname: dependant.lastname,
+      email: "",
+      next_step: null,
+      acting_as: [{ type: "self" }],
+    };
+    saveMockSession(data);
+    return HttpResponse.json(data);
+  }),
 
   http.patch(api("/api/patients/proxies/:sqid/update"), async ({ params, request }) => {
-    const grant = state.given.find((candidate) => candidate.sqid === params.sqid);
+    const grant = findGrant(String(params.sqid));
     if (!grant) return HttpResponse.json({ detail: "Not found." }, { status: 404 });
     if (grant.status !== "pending" && grant.status !== "accepted") {
       return HttpResponse.json(
@@ -249,6 +383,7 @@ export const patientFamilyHandlers = [
       }
       grant.duration_days = body.duration_days;
     }
+    if (grant.sqid === "grant-seun") parentGrant.save(grant);
     return HttpResponse.json(grant);
   }),
 ];

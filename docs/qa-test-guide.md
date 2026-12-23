@@ -386,6 +386,27 @@ or Android phone, and Safari on an iPhone.
 - **Known gaps:** allergies, care plans, immunizations, documents, facilities, bills, messages and
   sharing say "not available yet" for someone else.
 
+### Patient (a child's own login, and turning 18)
+
+**On staging or live** (use a test child of 13 or over, and a contact you can read):
+
+- [ ] Family & proxy → the child: a **Set up teen account** card. A child under 13 has none.
+- [ ] Follow it to "Where to send the invite?". Your own phone or email is refused. "Invite sent"
+      has a link to copy.
+- [ ] In a private window, open the link (or Log in → **Activate it**), type the same contact, the
+      code, then a password: "Account created!" with the same HIN.
+- [ ] Your access to that child has ended: they leave your list.
+
+**On the demo (dev server) only:** log in as `teen@example.com` or `adult@example.com`, any password.
+
+- [ ] Teen: the menu has **Private visits** and **Record access**, and no bills or family pages.
+- [ ] Adult: "Your record is now yours" on Home. **Remind me later** hides it for a day; **Claim my
+      account** goes through the code and details to "Account claimed!".
+- [ ] Adult: Sharing & privacy → **Privacy & consent** → switch the parent on: pick what they can do
+      and for how long.
+- [ ] Any other email (the parent): Seun shows **Access ended**, or limited access once switched on.
+- **Known gaps:** everything in the demo list waits for the API (see the backend handoff).
+
 ### Patient (health records)
 
 - [ ] A nurse records vitals: blood pressure takes two numbers. Only one filled says "Enter the

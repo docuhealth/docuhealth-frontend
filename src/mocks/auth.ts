@@ -1,5 +1,6 @@
 import { HttpResponse, http } from "msw";
 import { env } from "@/env";
+import { chinonso, demoLogins, upgrades } from "@/mocks/demo-people";
 
 const api = (path: string) => `${env.VITE_API_URL}${path}`;
 
@@ -18,7 +19,7 @@ const staffScenarios: Record<string, { role: string; isAdmin: boolean; firstLogi
 };
 
 /** Codes (OTP) the mock always rejects, to try the error path. */
-const WRONG_CODE = "000000";
+export const WRONG_CODE = "000000";
 
 /** The code that finishes an `old@…` email's unfinished old (v1) sign-up. */
 const OLD_SIGNUP_CODE = "123456";
@@ -35,7 +36,7 @@ const invalidCode = () => HttpResponse.json({ code: ["Invalid OTP"] }, { status:
 const selfSignups = new Set<string>();
 const codesSent = new Set<string>();
 
-function tooSoon(contact: string) {
+export function tooSoon(contact: string) {
   if (!contact.toLowerCase().startsWith("wait@")) return null;
   if (!codesSent.has(contact)) {
     codesSent.add(contact);
@@ -92,7 +93,14 @@ export function mockStaffRole(): string | null {
   return typeof first?.role === "string" ? first.role : null;
 }
 
-function saveMockSession(data: Record<string, unknown> | null) {
+/** The signed-in patient's HIN, or null (staff, nobody, or the dashboard opened without a login). */
+export function mockViewerHin(): string | null {
+  const session = mockSession();
+  const hin = (session?.user as { hin?: unknown } | undefined)?.hin ?? session?.hin;
+  return typeof hin === "string" ? hin : null;
+}
+
+export function saveMockSession(data: Record<string, unknown> | null) {
   try {
     if (data) sessionStorage.setItem(MOCK_SESSION, JSON.stringify(data));
     else sessionStorage.removeItem(MOCK_SESSION);
@@ -185,6 +193,7 @@ export const authHandlers = [
     }
 
     const isStaff = body.account_type === "staff";
+    const patient = demoLogins[scenario] ?? chinonso;
     const staff = staffScenarios[scenario] ?? { role: "doctor", isAdmin: true };
     const nextStep = isStaff
       ? staff.firstLogin
@@ -197,8 +206,8 @@ export const authHandlers = [
     const data = {
       email: body.identifier ?? "user@docuhealth.example.com",
       // A hospital admin who hasn't finished first login has no name yet.
-      firstname: staff.firstLogin ? "" : isStaff ? "Folake" : "Chinonso",
-      lastname: staff.firstLogin ? "" : isStaff ? "Adeyemi" : "Okafor",
+      firstname: staff.firstLogin ? "" : isStaff ? "Folake" : patient.firstname,
+      lastname: staff.firstLogin ? "" : isStaff ? "Adeyemi" : patient.lastname,
       next_step: nextStep,
       acting_as: isStaff
         ? [
@@ -220,10 +229,10 @@ export const authHandlers = [
       }),
       user: {
         sqid: "usr_mock_1",
-        firstname: isStaff ? "Folake" : "Chinonso",
-        lastname: isStaff ? "Adeyemi" : "Okafor",
+        firstname: isStaff ? "Folake" : patient.firstname,
+        lastname: isStaff ? "Adeyemi" : patient.lastname,
         email: body.identifier ?? "user@docuhealth.example.com",
-        hin: isStaff ? null : "1234567890123",
+        hin: isStaff ? null : patient.hin,
         role: isStaff ? staff.role : "patient",
       },
     };
@@ -282,12 +291,14 @@ export const authHandlers = [
       code?: string;
     };
     const contact = body.phone ?? body.email ?? "";
-    if (!selfSignups.has(contact)) return undefined;
+    // A dependant finishing the login their guardian started (patient-family.ts).
+    const upgrading = upgrades.read()[contact];
+    if (!selfSignups.has(contact) && !upgrading) return undefined;
     if (body.code === WRONG_CODE) return invalidCode();
     if (/^(exists|old)@/i.test(contact)) return accountExists();
     return HttpResponse.json({
       status: "success",
-      data: { signup_token: "mock-signup-token" },
+      data: { signup_token: upgrading ? `upgrade-${upgrading}` : "mock-signup-token" },
     });
   }),
 

@@ -232,6 +232,18 @@ export function durationHint(days: number, now = new Date(), from: Date | null =
   return `Access ends ${formatDay(ends)}. We’ll remind you before then.`;
 }
 
+/** "Access ended today", "Access ended 14 Mar 2031". */
+export function endedLine(at: string | null, now = new Date()) {
+  if (!at) return "No access";
+  const ended = formatDay(new Date(at));
+  return `Access ended ${ended === formatDay(now) ? "today" : ended}`;
+}
+
+/** The grant `hin` gave the patient that's accepted and still running, if any. */
+export const grantFrom = (held: ProxyGrant[], hin: string, now = new Date()) =>
+  liveGrants(held, now).find((grant) => grant.status === "accepted" && grant.patient.hin === hin) ??
+  null;
+
 /** "her", "him" or "them". */
 export function pronoun(gender: Gender) {
   return gender === "female" ? "her" : gender === "male" ? "him" : "them";

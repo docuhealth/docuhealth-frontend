@@ -1,7 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { z } from "zod";
-import { paginated, request } from "@/lib/api";
+import { codeSentResponseSchema, paginated, request } from "@/lib/api";
 
 // The patient's family on the real API: the dependants they're a guardian of
 // (`/api/patients/dependants`), the proxies they let act for them (`/api/patients/proxies`) and
@@ -168,6 +168,21 @@ export function useAddDependant() {
         },
       }),
     onSuccess: refresh,
+  });
+}
+
+/**
+ * Give a dependant their own login: a code goes to their own phone or email (one of the two), which
+ * they enter at `/activate-account`. The answer never says when another account has the contact.
+ */
+export function useInviteDependant() {
+  return useMutation({
+    mutationFn: ({ hin, phone, email }: { hin: string; phone?: string; email?: string }) =>
+      request(codeSentResponseSchema, {
+        method: "POST",
+        url: "/api/auth/signup/upgrade",
+        data: { dependant: hin, ...(phone ? { phone } : { email }) },
+      }),
   });
 }
 

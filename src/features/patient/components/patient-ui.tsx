@@ -1,6 +1,6 @@
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { Link, type LinkProps } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { SupportReportDialog } from "@/features/patient/components/support-report-dialog";
 import { cn } from "@/lib/utils";
 
@@ -79,11 +79,22 @@ export function Segments<T extends string>({
   options: { value: T; label: string }[];
   onChange: (value: T) => void;
 }) {
+  // On a phone the tabs can be wider than the screen: they scroll, with the open one in view.
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const open = strip.current?.querySelector<HTMLElement>("[aria-selected=true]");
+    if (!strip.current || !open) return;
+    const { left, width } = open.getBoundingClientRect();
+    const box = strip.current.getBoundingClientRect();
+    strip.current.scrollLeft += left + width / 2 - (box.left + box.width / 2);
+  }, [value]);
+
   return (
     <div
+      ref={strip}
       role="tablist"
       aria-label={label}
-      className="inline-flex w-full max-w-md min-w-max rounded-lg bg-line p-1 sm:w-fit sm:max-w-none sm:min-w-80"
+      className="no-scrollbar inline-flex w-full max-w-md overflow-x-auto rounded-lg bg-line p-1 sm:w-fit sm:max-w-none sm:min-w-80"
     >
       {options.map((option) => (
         <button

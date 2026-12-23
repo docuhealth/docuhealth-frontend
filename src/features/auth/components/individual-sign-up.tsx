@@ -166,7 +166,9 @@ export function IndividualSignUp() {
         <AccountCreatedDialog
           open={hin !== undefined}
           hin={hin ?? ""}
-          loginWith={info.contact.method === "phone" ? "phone number" : "email"}
+          description={`Your account is ready. Log in with your ${
+            info.contact.method === "phone" ? "phone number" : "email"
+          } and the password you just set.`}
           onDone={() => void navigate({ to: "/login" })}
         />
       </>

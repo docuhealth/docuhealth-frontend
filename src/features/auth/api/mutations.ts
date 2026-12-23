@@ -13,6 +13,7 @@ import {
   verifySignupCodeResponseSchema,
 } from "@/features/auth/api/schemas";
 import { codeSentResponseSchema, request } from "@/lib/api";
+import { fullTeenFlow } from "@/lib/own-login";
 import { type AccountType, DOCUHEALTH_ADMIN_ROLE, type Session } from "@/stores/auth-store";
 
 export function buildSessionFromLoginResponse(
@@ -177,6 +178,22 @@ export function useCompletePatientSignup() {
         method: "POST",
         url: "/api/auth/signup/complete",
         data,
+      }),
+  });
+}
+
+/**
+ * A dependant finishes the login their guardian started (`signup/upgrade`): same patient, HIN and
+ * records. Answers like login (cookies included), with the NIN asked for next. TODO(api): it
+ * doesn't take `dob`, which is only sent on the mock dev server.
+ */
+export function useCompleteUpgrade() {
+  return useMutation({
+    mutationFn: ({ dob, ...data }: { signup_token: string; password: string; dob: string }) =>
+      request(loginResponseSchema, {
+        method: "POST",
+        url: "/api/auth/signup/upgrade/complete",
+        data: fullTeenFlow() ? { ...data, dob } : data,
       }),
   });
 }

@@ -1,5 +1,7 @@
 import { HttpResponse, http } from "msw";
 import { env } from "@/env";
+import { mockViewerHin } from "@/mocks/auth";
+import { demoLogins } from "@/mocks/demo-people";
 import { otherRecords } from "@/mocks/patient-profiles";
 
 const api = (path: string) => `${env.VITE_API_URL}${path}`;
@@ -887,7 +889,11 @@ export const patientHandlers = [
   http.get(api("/api/patients/visit-metrics"), ({ request }) => {
     const who = actingFor(request);
     if (!who) return notLinked();
-    if (who.own) return HttpResponse.json(visitMetrics);
+    // The demo teen and new adult (demo-people.ts) see the demo patient's numbers as theirs.
+    const viewer = Object.values(demoLogins).find((each) => each?.hin === mockViewerHin());
+    if (who.own) {
+      return HttpResponse.json(viewer ? { ...visitMetrics, patient_info: viewer } : visitMetrics);
+    }
     const [first = "", last = ""] = who.name.split(" ");
     return HttpResponse.json({
       total_visits: who.summaries.length,

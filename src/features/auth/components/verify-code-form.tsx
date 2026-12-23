@@ -29,11 +29,13 @@ export function VerifyCodeForm({
   step,
   totalSteps,
   title = "Verify account",
+  description,
   login = { prompt: "Already have an account?", to: "/login" },
   onEdit,
   onVerified,
   onResend,
   codeJustSent = true,
+  noCodeHelp,
 }: {
   /** Where the code went, as the API reports it (`a***@example.com`, `+234••••••1234`). */
   sentTo: string;
@@ -42,6 +44,8 @@ export function VerifyCodeForm({
   step?: number;
   totalSteps?: number;
   title?: string;
+  /** Instead of "Enter the 6-digit code sent by …". */
+  description?: string;
   /** Prompt and target of the "Log in" link under the button. Pass `null` to hide. */
   login?: { prompt: string; to: LinkProps["to"] } | null;
   /** Go back to the step where the number or email was entered. */
@@ -53,6 +57,8 @@ export function VerifyCodeForm({
    * person already had a code from earlier, so they can ask for one straight away.
    */
   codeJustSent?: boolean;
+  /** What to do without a code, when this page can't send another (no `onResend`). */
+  noCodeHelp?: string;
 }) {
   const form = useForm<VerifyCodeValues>({
     resolver: zodResolver(verifyCodeSchema),
@@ -100,7 +106,10 @@ export function VerifyCodeForm({
       <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-8" noValidate>
         <AuthHeader
           title={title}
-          description={`Enter the ${OTP_LENGTH}-digit code sent by ${channelLabels[channel]} to ${sentTo}`}
+          description={
+            description ??
+            `Enter the ${OTP_LENGTH}-digit code sent by ${channelLabels[channel]} to ${sentTo}`
+          }
         />
 
         <div className="flex flex-col gap-5">
@@ -139,6 +148,9 @@ export function VerifyCodeForm({
             )}
           />
 
+          {noCodeHelp && (
+            <p className="text-center type-body-sm-regular text-fg-caption">{noCodeHelp}</p>
+          )}
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 type-body-sm-regular text-fg-caption">
             {onResend && (
               <button

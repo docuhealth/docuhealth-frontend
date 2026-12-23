@@ -1,7 +1,6 @@
-import { CheckCircleIcon, ShieldCheckIcon, SignOutIcon, XIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, ShieldCheckIcon, XIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { PersonAvatar } from "@/components/dashboard/person-avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { POWERS, type ProxyGrant, useProxyAction } from "@/features/patient/api/family";
+import { ProxyLeaveDialog } from "@/features/patient/components/proxy-leave-dialog";
 import {
   accessLine,
   powerInfo,
@@ -34,7 +34,7 @@ export function ProxyReviewDialog({ grant, onClose }: { grant: ProxyGrant; onClo
   const pending = grant.status === "pending";
   const [leaving, setLeaving] = useState(false);
 
-  const run = (action: "accept" | "decline" | "leave", done: string) =>
+  const run = (action: "accept" | "decline", done: string) =>
     act.mutate(
       { id: grant.id, action },
       {
@@ -47,22 +47,7 @@ export function ProxyReviewDialog({ grant, onClose }: { grant: ProxyGrant; onClo
     );
 
   if (leaving) {
-    return (
-      <ConfirmDialog
-        tone="danger"
-        icon={<SignOutIcon />}
-        title="Stop access"
-        confirmLabel="Stop access"
-        onConfirm={() => run("leave", `You no longer have access for ${person.firstName}`)}
-        pending={act.isPending}
-        onClose={() => setLeaving(false)}
-      >
-        <DialogDescription className="type-body-sm-regular text-fg-body">
-          Are you sure? You won’t be able to act for {person.name} any more, and we’ll let {them}{" "}
-          know. Only {person.firstName} can give you access again.
-        </DialogDescription>
-      </ConfirmDialog>
-    );
+    return <ProxyLeaveDialog grant={grant} onClose={() => setLeaving(false)} onLeft={onClose} />;
   }
 
   return (

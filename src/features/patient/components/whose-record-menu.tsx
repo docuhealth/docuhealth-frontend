@@ -14,6 +14,7 @@ import { ProfileMenuRow } from "@/features/patient/components/profile-menu-row";
 import { Tag } from "@/features/patient/components/tag";
 import { heldGrantLine } from "@/features/patient/lib/family";
 import { activeHeldGrants, dependantLine } from "@/features/patient/lib/profiles";
+import { useLifeStage } from "@/features/patient/lib/use-life-stage";
 import type { ActiveProfile } from "@/stores/active-profile-store";
 
 /**
@@ -37,6 +38,7 @@ export function WhoseRecordMenu({
   const held = useQuery(heldProxiesQuery()).data ?? [];
   // TODO(api): dependants' photos are pending data (api/pending-family.ts).
   const extras = useQuery(dependantExtrasQuery()).data ?? [];
+  const teen = useLifeStage()?.stage === "teen";
   const [now] = useState(() => new Date());
   const helping = activeHeldGrants(held, now);
 
@@ -76,11 +78,13 @@ export function WhoseRecordMenu({
           onSelect={() => onSwitch({ kind: "proxy", grantId: grant.id, hin: grant.patient.hin })}
         />
       ))}
-      <DropdownMenuItem asChild className="justify-center py-2.5">
-        <Link to="/patient/family" className="type-body-sm-medium text-primary">
-          Manage family & proxy
-        </Link>
-      </DropdownMenuItem>
+      {!teen && (
+        <DropdownMenuItem asChild className="justify-center py-2.5">
+          <Link to="/patient/family" className="type-body-sm-medium text-primary">
+            Manage family & proxy
+          </Link>
+        </DropdownMenuItem>
+      )}
       <DropdownMenuSeparator />
       <DropdownMenuItem asChild className="px-3 py-2">
         <Link to="/patient/settings" className="type-body-sm-regular">

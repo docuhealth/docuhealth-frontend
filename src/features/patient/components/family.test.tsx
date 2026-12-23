@@ -27,6 +27,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
 const damilola: DependantExtras = {
   hin: "55120934",
   photoUrl: null,
+  hasOwnLogin: false,
   vaccinesDue: [{ name: "MMR booster", dueBy: "2026-12-30", where: "Any DocuHealth clinic" }],
   growth: {
     weight: {

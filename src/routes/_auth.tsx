@@ -10,6 +10,8 @@ export const Route = createFileRoute("/_auth")({
     if (session.nextStep === "nin_not_verified" && location.pathname === "/verify-nin") {
       return;
     }
+    // Turning 18: a signed-in patient takes over their account (its own route checks they may).
+    if (location.pathname === "/claim-account") return;
     throw redirect({ to: getPostLoginDestination(session) });
   },
   component: AuthLayoutRoute,

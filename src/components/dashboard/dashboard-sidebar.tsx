@@ -38,7 +38,8 @@ const itemClass =
 function NavIcon({ src }: { src: NavItem["icon"] }) {
   if (typeof src !== "string") {
     const Icon = src;
-    return <Icon className="size-6 shrink-0" />;
+    // Over the menu button's own size for an svg, so it matches the drawn ones.
+    return <Icon className="size-6! shrink-0" />;
   }
   const mask = `url("${src}") center / contain no-repeat`;
   return (
@@ -59,6 +60,7 @@ export function DashboardSidebar({
   groups,
   help,
   footerItems = [],
+  helpItems = [],
 }: {
   home: LinkProps["to"];
   facility?: { name: string; logoUrl: string | null };
@@ -66,6 +68,8 @@ export function DashboardSidebar({
   help: LinkProps["to"];
   /** Links at the bottom, above Help & Support (e.g. Settings). */
   footerItems?: NavItem[];
+  /** Links under Help & Support (e.g. Report a problem). */
+  helpItems?: NavItem[];
 }) {
   const matchRoute = useMatchRoute();
   const { setOpenMobile } = useSidebar();
@@ -137,6 +141,7 @@ export function DashboardSidebar({
         <SidebarMenu className="gap-1">
           {footerItems.map(renderItem)}
           {renderItem({ to: help, label: "Help & Support", icon: helpIconUrl })}
+          {helpItems.map(renderItem)}
           <SidebarMenuItem>
             <SidebarMenuButton className={itemClass} onClick={() => void logOut()}>
               <NavIcon src={logoutIconUrl} />

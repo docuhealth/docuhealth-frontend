@@ -21,6 +21,8 @@ import { Route as OurVisionRouteImport } from './routes/our-vision'
 import { Route as PatientRouteImport } from './routes/patient'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as TermsAndConditionsRouteImport } from './routes/terms-and-conditions'
+import { Route as AuthActivateAccountRouteImport } from './routes/_auth/activate-account'
+import { Route as AuthClaimAccountRouteImport } from './routes/_auth/claim-account'
 import { Route as AuthForgotPasswordRouteImport } from './routes/_auth/forgot-password'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AuthRegisterRouteImport } from './routes/_auth/register'
@@ -43,6 +45,8 @@ import { Route as HospitalRadiologistRouteImport } from './routes/hospital/radio
 import { Route as HospitalReceptionistRouteImport } from './routes/hospital/receptionist'
 import { Route as PatientIndexRouteImport } from './routes/patient/index'
 import { Route as PatientMessagesRouteImport } from './routes/patient/messages'
+import { Route as PatientPrivateVisitsRouteImport } from './routes/patient/private-visits'
+import { Route as PatientRecordAccessRouteImport } from './routes/patient/record-access'
 import { Route as PatientSettingsRouteImport } from './routes/patient/settings'
 import { Route as AdminAuthForgotPasswordRouteImport } from './routes/admin/_auth/forgot-password'
 import { Route as AdminAuthLoginRouteImport } from './routes/admin/_auth/login'
@@ -248,6 +252,16 @@ const TermsAndConditionsRoute = TermsAndConditionsRouteImport.update({
   path: '/terms-and-conditions',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthActivateAccountRoute = AuthActivateAccountRouteImport.update({
+  id: '/activate-account',
+  path: '/activate-account',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthClaimAccountRoute = AuthClaimAccountRouteImport.update({
+  id: '/claim-account',
+  path: '/claim-account',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
@@ -356,6 +370,16 @@ const PatientIndexRoute = PatientIndexRouteImport.update({
 const PatientMessagesRoute = PatientMessagesRouteImport.update({
   id: '/messages',
   path: '/messages',
+  getParentRoute: () => PatientRoute,
+} as any)
+const PatientPrivateVisitsRoute = PatientPrivateVisitsRouteImport.update({
+  id: '/private-visits',
+  path: '/private-visits',
+  getParentRoute: () => PatientRoute,
+} as any)
+const PatientRecordAccessRoute = PatientRecordAccessRouteImport.update({
+  id: '/record-access',
+  path: '/record-access',
   getParentRoute: () => PatientRoute,
 } as any)
 const PatientSettingsRoute = PatientSettingsRouteImport.update({
@@ -1184,6 +1208,8 @@ export interface FileRoutesByFullPath {
   '/patient': typeof PatientRouteWithChildren
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/terms-and-conditions': typeof TermsAndConditionsRoute
+  '/activate-account': typeof AuthActivateAccountRoute
+  '/claim-account': typeof AuthClaimAccountRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
   '/login': typeof AuthLoginRoute
   '/register': typeof AuthRegisterRoute
@@ -1202,6 +1228,8 @@ export interface FileRoutesByFullPath {
   '/hospital/radiologist': typeof HospitalRadiologistRouteWithChildren
   '/hospital/receptionist': typeof HospitalReceptionistRouteWithChildren
   '/patient/messages': typeof PatientMessagesRoute
+  '/patient/private-visits': typeof PatientPrivateVisitsRoute
+  '/patient/record-access': typeof PatientRecordAccessRoute
   '/patient/settings': typeof PatientSettingsRoute
   '/agent/': typeof AgentIndexRoute
   '/hospital/': typeof HospitalIndexRoute
@@ -1362,6 +1390,8 @@ export interface FileRoutesByTo {
   '/our-vision': typeof OurVisionRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/terms-and-conditions': typeof TermsAndConditionsRoute
+  '/activate-account': typeof AuthActivateAccountRoute
+  '/claim-account': typeof AuthClaimAccountRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
   '/login': typeof AuthLoginRoute
   '/register': typeof AuthRegisterRoute
@@ -1373,6 +1403,8 @@ export interface FileRoutesByTo {
   '/hospital/messages': typeof HospitalMessagesRoute
   '/hospital/no-dashboard': typeof HospitalNoDashboardRoute
   '/patient/messages': typeof PatientMessagesRoute
+  '/patient/private-visits': typeof PatientPrivateVisitsRoute
+  '/patient/record-access': typeof PatientRecordAccessRoute
   '/patient/settings': typeof PatientSettingsRoute
   '/agent': typeof AgentIndexRoute
   '/patient': typeof PatientIndexRoute
@@ -1534,6 +1566,8 @@ export interface FileRoutesById {
   '/patient': typeof PatientRouteWithChildren
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/terms-and-conditions': typeof TermsAndConditionsRoute
+  '/_auth/activate-account': typeof AuthActivateAccountRoute
+  '/_auth/claim-account': typeof AuthClaimAccountRoute
   '/_auth/forgot-password': typeof AuthForgotPasswordRoute
   '/_auth/login': typeof AuthLoginRoute
   '/_auth/register': typeof AuthRegisterRoute
@@ -1553,6 +1587,8 @@ export interface FileRoutesById {
   '/hospital/radiologist': typeof HospitalRadiologistRouteWithChildren
   '/hospital/receptionist': typeof HospitalReceptionistRouteWithChildren
   '/patient/messages': typeof PatientMessagesRoute
+  '/patient/private-visits': typeof PatientPrivateVisitsRoute
+  '/patient/record-access': typeof PatientRecordAccessRoute
   '/patient/settings': typeof PatientSettingsRoute
   '/agent/': typeof AgentIndexRoute
   '/hospital/': typeof HospitalIndexRoute
@@ -1716,6 +1752,8 @@ export interface FileRouteTypes {
     | '/patient'
     | '/privacy-policy'
     | '/terms-and-conditions'
+    | '/activate-account'
+    | '/claim-account'
     | '/forgot-password'
     | '/login'
     | '/register'
@@ -1734,6 +1772,8 @@ export interface FileRouteTypes {
     | '/hospital/radiologist'
     | '/hospital/receptionist'
     | '/patient/messages'
+    | '/patient/private-visits'
+    | '/patient/record-access'
     | '/patient/settings'
     | '/agent/'
     | '/hospital/'
@@ -1894,6 +1934,8 @@ export interface FileRouteTypes {
     | '/our-vision'
     | '/privacy-policy'
     | '/terms-and-conditions'
+    | '/activate-account'
+    | '/claim-account'
     | '/forgot-password'
     | '/login'
     | '/register'
@@ -1905,6 +1947,8 @@ export interface FileRouteTypes {
     | '/hospital/messages'
     | '/hospital/no-dashboard'
     | '/patient/messages'
+    | '/patient/private-visits'
+    | '/patient/record-access'
     | '/patient/settings'
     | '/agent'
     | '/patient'
@@ -2065,6 +2109,8 @@ export interface FileRouteTypes {
     | '/patient'
     | '/privacy-policy'
     | '/terms-and-conditions'
+    | '/_auth/activate-account'
+    | '/_auth/claim-account'
     | '/_auth/forgot-password'
     | '/_auth/login'
     | '/_auth/register'
@@ -2084,6 +2130,8 @@ export interface FileRouteTypes {
     | '/hospital/radiologist'
     | '/hospital/receptionist'
     | '/patient/messages'
+    | '/patient/private-visits'
+    | '/patient/record-access'
     | '/patient/settings'
     | '/agent/'
     | '/hospital/'
@@ -2350,6 +2398,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsAndConditionsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_auth/activate-account': {
+      id: '/_auth/activate-account'
+      path: '/activate-account'
+      fullPath: '/activate-account'
+      preLoaderRoute: typeof AuthActivateAccountRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/claim-account': {
+      id: '/_auth/claim-account'
+      path: '/claim-account'
+      fullPath: '/claim-account'
+      preLoaderRoute: typeof AuthClaimAccountRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/forgot-password': {
       id: '/_auth/forgot-password'
       path: '/forgot-password'
@@ -2502,6 +2564,20 @@ declare module '@tanstack/react-router' {
       path: '/messages'
       fullPath: '/patient/messages'
       preLoaderRoute: typeof PatientMessagesRouteImport
+      parentRoute: typeof PatientRoute
+    }
+    '/patient/private-visits': {
+      id: '/patient/private-visits'
+      path: '/private-visits'
+      fullPath: '/patient/private-visits'
+      preLoaderRoute: typeof PatientPrivateVisitsRouteImport
+      parentRoute: typeof PatientRoute
+    }
+    '/patient/record-access': {
+      id: '/patient/record-access'
+      path: '/record-access'
+      fullPath: '/patient/record-access'
+      preLoaderRoute: typeof PatientRecordAccessRouteImport
       parentRoute: typeof PatientRoute
     }
     '/patient/settings': {
@@ -3523,6 +3599,8 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthRouteChildren {
+  AuthActivateAccountRoute: typeof AuthActivateAccountRoute
+  AuthClaimAccountRoute: typeof AuthClaimAccountRoute
   AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
   AuthLoginRoute: typeof AuthLoginRoute
   AuthRegisterRoute: typeof AuthRegisterRoute
@@ -3531,6 +3609,8 @@ interface AuthRouteChildren {
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
+  AuthActivateAccountRoute: AuthActivateAccountRoute,
+  AuthClaimAccountRoute: AuthClaimAccountRoute,
   AuthForgotPasswordRoute: AuthForgotPasswordRoute,
   AuthLoginRoute: AuthLoginRoute,
   AuthRegisterRoute: AuthRegisterRoute,
@@ -3542,6 +3622,8 @@ const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
 interface PatientRouteChildren {
   PatientMessagesRoute: typeof PatientMessagesRoute
+  PatientPrivateVisitsRoute: typeof PatientPrivateVisitsRoute
+  PatientRecordAccessRoute: typeof PatientRecordAccessRoute
   PatientSettingsRoute: typeof PatientSettingsRoute
   PatientIndexRoute: typeof PatientIndexRoute
   PatientAppointmentsAppointmentIdRoute: typeof PatientAppointmentsAppointmentIdRoute
@@ -3596,6 +3678,8 @@ interface PatientRouteChildren {
 
 const PatientRouteChildren: PatientRouteChildren = {
   PatientMessagesRoute: PatientMessagesRoute,
+  PatientPrivateVisitsRoute: PatientPrivateVisitsRoute,
+  PatientRecordAccessRoute: PatientRecordAccessRoute,
   PatientSettingsRoute: PatientSettingsRoute,
   PatientIndexRoute: PatientIndexRoute,
   PatientAppointmentsAppointmentIdRoute: PatientAppointmentsAppointmentIdRoute,

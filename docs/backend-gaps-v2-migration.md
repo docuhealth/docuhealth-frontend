@@ -615,8 +615,7 @@ see the emergency contact; desk search sends `+234…`. The "my sign-ins" screen
    API convert to JPEG and strip the metadata on upload?
 4. ~~**`email_required` at subscribe.**~~ **Settled 22 Dec, wired in the app.** The patient web app has no subscribe flow (only the hospital
    admin subscribes), so there's nothing to change. Say if patients will subscribe on the web.
-5. **Dependant upgrade.** The handoff's step 1 change (`dependant` plus one contact) has no web
-   screen: upgrading a dependant is the app's only. Confirm.
+5. ~~**Dependant upgrade.**~~ On the web since 23 Dec: see "Growing up on DocuHealth" below.
 6. **Proxy `manage`.** The web's proxy grant already offers `manage` among its powers. The web
    edits only the signed-in patient's own profile and picture (no `X-Acting-For`); say if a
    guardian or a `manage` proxy should be able to edit someone else's on the web too.
@@ -1021,3 +1020,51 @@ things only the backend can do:
    doctor has to post the same readings a second time. Please add an action that only escalates.
 
 Also, `reserve` on a closed check-in should keep its `triage_priority`; please confirm it does.
+
+### Growing up on DocuHealth: a child's own login at 13, their record at 18 (new design, 23 Dec)
+
+The web now has the whole flow. **Wired to the API:** the guardian's invite
+(`POST /api/auth/signup/upgrade`) and the teen's code and password (`…/upgrade/complete`). Everything
+else below runs on demo data on the dev server only.
+
+**Decide first (product and backend):**
+
+1. **When does the guardian's access end?** The design keeps it until the child is 18, with private
+   visits hidden. The API ends it as soon as the teen finishes. Outside the demo, the web tells the
+   guardian what the API does today.
+2. **Does a teen need a NIN?** The design goes straight to Home. The API asks for the NIN next, as
+   for any new account, and a 13-year-old may not have one.
+
+**Inviting the teen (13 and over):**
+
+3. **Check the age.** The API accepts an upgrade at any age; the web only offers it from 13.
+4. **Say who already has a login.** Each dependant needs a flag (`has_own_login`), so the list can
+   show "Adolescent" and stop offering the invite.
+5. **Phone and email together.** The design takes a phone and an optional email. The API takes one.
+6. **An invite link.** Only a code is sent. The teen has to open `/activate-account` and type the same
+   contact. A link with a token would open the right page, name the guardian and show where the code
+   went.
+7. **Time and resending.** The code lasts 10 minutes, short for an invite to someone else, and the
+   teen can't ask for another: only the guardian can.
+8. **Date of birth.** The design has the teen confirm it. `upgrade/complete` doesn't accept one.
+9. **The guardian's password.** The design says it is asked for; the API doesn't take it.
+
+**The teen's own pages:**
+
+10. **Life stage** on the signed-in patient (`teen`, `claim`, `adult`), so the menu and the claim
+    prompt know who they are for.
+11. **Private visits:** a way for a doctor to mark a visit or note private, the patient's list of
+    them, and the rule that no guardian or proxy ever receives them, in any endpoint.
+12. **Record access:** who can see the record (guardian, care team) and recent activity.
+
+**Turning 18:**
+
+13. **End the guardian's access by itself** on the birthday, and notify both.
+14. **Claim the account:** a code to the number on file, then NIN, address, emergency contact and a
+    new password in one step (without the old password).
+15. **The former dependant stays in the parent's list** with the date access ended, until the parent
+    removes them.
+16. **Giving the parent access again** uses the normal proxy grant. It needs the parent's HIN from
+    the API, and today the parent has to accept first, while the design's switch works at once.
+17. **"View my bills (no payments)"** isn't one of the proxy powers: `pay` is view and pay. It shows
+    as "Coming soon".

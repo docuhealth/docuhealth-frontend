@@ -17,6 +17,7 @@ import {
   staffLoginSchema,
 } from "@/features/auth/lib/schemas";
 import { getErrorMessage } from "@/lib/api";
+import { ACTIVATE_PATH } from "@/lib/own-login";
 import { SUPPORT_EMAIL } from "@/lib/support";
 import { type AccountType, getPostLoginDestination, useAuthStore } from "@/stores/auth-store";
 
@@ -194,6 +195,11 @@ export function LoginForm({ audience }: { audience: keyof typeof copy }) {
               Started signing up before?{" "}
               <Link to={finishSignUpTo} className="text-primary hover:underline">
                 Finish it
+              </Link>
+              <br />
+              Has your guardian set up a login for you?{" "}
+              <Link to={ACTIVATE_PATH} className="text-primary hover:underline">
+                Activate it
               </Link>
             </p>
           )}
