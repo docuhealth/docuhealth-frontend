@@ -23,7 +23,7 @@ import { LoginPrompt } from "@/features/auth/components/auth-header";
 const options: { value: AccountType; title: string; description: string; icon: Icon }[] = [
   {
     value: "individual",
-    title: "Individual",
+    title: "Individual (Patient)",
     description: "For people managing their personal health records and appointments.",
     icon: UserIcon,
   },
