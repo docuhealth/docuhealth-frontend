@@ -177,6 +177,35 @@ describe("Notes on an admission", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows the doctor the nurses' records: vital signs, the drug chart and goal reviews", async () => {
+    const { user } = renderWithRouter(
+      <PatientNotes
+        label="Nursing records"
+        hin="5413702791337"
+        kinds={["vitals", "drug-chart", "care-plan"]}
+      />,
+    );
+    const records = await screen.findByRole("region", { name: "Nursing records" });
+    expect(await within(records).findByRole("button", { name: /130\/86/ })).toBeInTheDocument();
+
+    await user.click(within(records).getByRole("combobox", { name: "Nursing records" }));
+    await pickOption("Drug chart");
+    await user.click(await within(records).findByRole("button", { name: /Ceftriaxone · 1 g/ }));
+    expect(within(records).getByText("Intravenous")).toBeInTheDocument();
+    expect(within(records).getByText("Every 12 hours")).toBeInTheDocument();
+    expect(within(records).getByText("5 days")).toBeInTheDocument();
+
+    await user.click(within(records).getByRole("combobox", { name: "Nursing records" }));
+    await pickOption("Care plans");
+    await user.click(await within(records).findByRole("button", { name: /Pressure area care/ }));
+    await user.click(
+      within(records).getByRole("button", { name: "Goal actions: Skin stays intact" }),
+    );
+    expect(screen.queryByRole("menuitem", { name: "Evaluate" })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole("menuitem", { name: "Evaluations" }));
+    expect(await screen.findByRole("dialog", { name: "Evaluations" })).toBeInTheDocument();
+  });
+
   it("lets the nurse evaluate a goal, mark an intervention done and add a goal", async () => {
     const { user } = renderWithRouter(
       <PatientNotes hin="5413702791337" kinds={["care-plan"]} editCarePlans />,
@@ -290,7 +319,7 @@ describe("Notes on an admission", () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole("combobox", { name: "Notes" }));
     await pickOption("Care plans");
-    expect(await screen.findByText("You can’t see these notes yet.")).toBeInTheDocument();
+    expect(await screen.findByText("You don’t have access to these records.")).toBeInTheDocument();
   });
 });
 

@@ -23,8 +23,7 @@ import { ListSkeleton } from "@/components/dashboard/skeletons";
 /** Why a kind of note couldn't be loaded, in words. */
 function failure(error: unknown) {
   if (isAxiosError(error) && error.response?.status === 403) {
-    // TODO(api): doctors can't read care plans or the vitals history yet.
-    return "You can’t see these notes yet.";
+    return "You don’t have access to these records.";
   }
   if (isAxiosError(error) && (error.response?.status ?? 0) >= 500) {
     // TODO(api): the doctors' shared notes fail on staging.
@@ -36,15 +35,17 @@ function failure(error: unknown) {
 /**
  * The patient's notes of one kind at a time (`kinds` are the ones this dashboard offers), newest
  * first; each opens to show what was written. A care plan opens to its problems, goals and
- * interventions, which the nurse can change (`editCarePlans`).
+ * interventions, which the nurse can change (`editCarePlans`). `label` names the list.
  */
 export function PatientNotes({
   hin,
   kinds,
+  label = "Notes",
   editCarePlans = false,
 }: {
   hin: string;
   kinds: readonly NoteKind[];
+  label?: string;
   /** The nurse can change care plans and evaluate their goals. */
   editCarePlans?: boolean;
 }) {
@@ -60,12 +61,12 @@ export function PatientNotes({
   const empty = error ? failure(error) : data?.items.length === 0 && "Nothing written here yet.";
 
   return (
-    <section aria-label="Notes" className="rounded-xl border bg-card px-4 py-3">
+    <section aria-label={label} className="rounded-xl border bg-card px-4 py-3">
       <div className="flex items-center justify-between gap-3 pb-2">
         <h3 className="type-h5">{noteKindLabels[kind]}</h3>
         {kinds.length > 1 && (
           <FilterSelect
-            label="Notes"
+            label={label}
             size="sm"
             value={kind}
             options={options}

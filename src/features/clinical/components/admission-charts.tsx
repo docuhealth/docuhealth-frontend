@@ -31,8 +31,7 @@ export function AdmissionCharts({ admissionId }: { admissionId: string }) {
 
   const empty = error
     ? isAxiosError(error) && error.response?.status === 403
-      ? // TODO(api): the charts are the nurses' only, for now.
-        "Only nurses can see the charts for now."
+      ? "You don’t have access to these charts."
       : "We couldn’t load this chart. Try again in a moment."
     : data?.items.length === 0 && "Nothing is charted here yet.";
 

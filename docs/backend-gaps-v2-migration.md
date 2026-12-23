@@ -281,11 +281,11 @@ The batch is wired in the app (single-item lookups, counts, filters, new fields;
 14. ~~**Task lists' `status`.**~~ **Settled 4 Dec (PR 106), wired in the app.** `GET /api/inpatients/task-occurrences` and `…/admissions/{sqid}/task-occurrences` refuse a request without `status` (`pending|in_progress|history`), which the schema doesn't list; the schema also says the hospital-wide list is pending-only. Please document it.
 15. ~~**Task rows.**~~ **Settled 4 Dec (PR 106), wired in the app.** `NurseTaskOccurrenceList.summary` is typed as a string but is an object (`parameters`, `drug_name`, `quantity`, `unit`, `frequency`, `tracking_mode`…); rows don't say who claimed them (so the UI can't tell "yours" from a colleague's), nor which admission they belong to (so the Tasks page can't link to the patient).
 16. ~~**Recording a task.**~~ **Settled 4 Dec (PR 106), wired in the app.** `POST …/task-occurrences/{sqid}/execute` describes its body in words only. The UI sends what v1 did (glucose `value/unit/context/insulin_administered`; procedure `consent/post_procedure_status/estimated_blood_volume_ml/current_position`; IV fluid `add_to_patient_fluid_chart/site_condition/cannula_location/nursing_remark`; seizure `duration_minutes/duration_seconds/physical_signs/body_parts_involved/level_of_consciousness/patient_reaction/interventions_administered`; input/output `intake{…}`/`output{…}`); please add per-type request schemas with their enums.
-17. **Charts.** `GET /api/records/admissions/{sqid}/charts/{chart}` has no response schema and a free-text `chart`; and it's 403 for doctors (fine for nurses). Doctors need to read the charts for their admitted patients. **4 Dec (PR 106):** chart rows are typed, but the description still says "nurse's hospital", so doctors may still get 403.
+17. **Charts.** `GET /api/records/admissions/{sqid}/charts/{chart}` has no response schema and a free-text `chart`; and it's 403 for doctors (fine for nurses). Doctors need to read the charts for their admitted patients. **4 Dec (PR 106):** chart rows are typed, but the description still says "nurse's hospital", so doctors may still get 403. **Settled by PR 300 (23 Dec):** doctors read them. Please confirm `…/fluid-balance` lets doctors in too; its description doesn't say.
 
 18. **Shared SOAP notes.** `GET /api/records/patients/{patient_hin}/soap-notes/shared` returns 500 for doctors and nurses too (see the receptionist's item 15). The nurse's "Doctors’ notes" tab says they aren't available right now.
 19. ~~**Progress notes' author.**~~ **Settled 4 Dec (PR 106), wired in the app.** `ProgressNotesRead` has no `staff_info`, so the notes can't say which doctor wrote them.
-20. **Doctors refused.** `GET /api/records/patients/{hin}/care-plans` and `GET …/vital-signs` are 403 for doctors. Doctors should be able to read their inpatients' care plans and vitals history; for now their Notes tab offers progress, admission and case notes only.
+20. ~~**Doctors refused.**~~ **Settled by PR 300, wired in the app 23 Dec** (the doctor's Nursing records tab). `GET /api/records/patients/{hin}/care-plans` and `GET …/vital-signs` are 403 for doctors. Doctors should be able to read their inpatients' care plans and vitals history; for now their Notes tab offers progress, admission and case notes only.
 21. **Notes per admission.** None of the note lists can be filtered by admission, and only the admission note says which admission it belongs to (`admission_info`). Please add an `admission` filter and `admission_info` to case notes, care plans, progress notes and vitals. The nurse's "admission note written?" check compares `admission_info` with the current admission.
 22. **Handovers.** Nurse handovers (received and sent) have no `created_at`; the doctors' list mixes sent and received (no filter), so the UI marks each by comparing with the signed-in doctor; neither can be filtered by patient. **4 Dec (PR 106):** nurse handovers have `created_at` and every list takes `patient`. Still open: the doctor's list mixes sent and received, with no filter.
 23. **Note shapes.** `CarePlanCreate.goals/intervention/evaluation` are untyped (the UI sends lists, as v1 did); `ListAdmissionNoteRead.allergies` is untyped on read; `mobility_assessment_label` and `nutritional_assessment_label` are required strings but come back `null` when not assessed.
@@ -902,3 +902,23 @@ web shows it all with demo data on the local dev server; on staging and live the
 
 Please confirm who can see a ticket: every admin of the facility (what the design shows, with
 tickets by different people), or only its sender.
+
+### Booking an appointment: filter the list of hospitals (23 Dec)
+
+"Where would you like to be seen?" on Book appointment is one long list of every facility, by name.
+It gets harder to use with each facility that joins. `GET /api/auth/facilities/public` can already
+`search` part of the **name** and filter one `type`; a patient mostly looks by **place**. Please add:
+
+1. **`state` and `city` filters** (or `state` and `lga`), e.g. `?state=Lagos&city=Badagry`, matching
+   the values the endpoint returns. Unknown values: an empty list, not a 400.
+2. **`search` over the place too**: name, city and state, so "Ekiti" finds "Lord Is Good · Ado-Ekiti,
+   Ekiti".
+3. **Only places that take bookings.** `bookable=true` (or several types at once,
+   `type=hospital,laboratory,radiology`). Today the web asks for everything and drops pharmacies
+   itself, so they use up places in each page, and only the first 100 facilities are read.
+4. **The places to choose from.** The states and cities that have a bookable facility, with counts, so
+   the filter never offers an empty one.
+5. **Useful next:** `specialization` (hospitals with, say, a cardiologist) and the patient's own
+   hospitals or state first.
+
+All of them should work together and with `page`/`size`, with `count` for the filtered list.

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { drugRowSchema } from "@/features/doctor/lib/schemas";
 
-/** The patient's condition on leaving, as v1 offered it (TODO(api): the API takes any text). */
+/** The patient's condition on leaving: the only values the API takes. */
 export const dischargeConditionLabels = {
   stable: "Stable",
   improved: "Improved",

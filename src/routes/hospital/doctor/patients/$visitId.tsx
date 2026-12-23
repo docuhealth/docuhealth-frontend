@@ -83,12 +83,23 @@ function VisitPage() {
           label: "Handovers",
           content: <PatientHandovers hin={visit.patient.hin} myId={profile.user.id} />,
         },
+        {
+          value: "nursing",
+          label: "Nursing records",
+          // Read only: the nurses write them. The charts of one stay are on Charts.
+          content: (
+            <PatientNotes
+              label="Nursing records"
+              hin={visit.patient.hin}
+              kinds={["vitals", "drug-chart", "care-plan"]}
+            />
+          ),
+        },
         ...(visit.kind === "admission"
           ? [
               {
                 value: "progress",
                 label: "Notes",
-                // TODO(api): doctors can't read care plans or the vitals history yet.
                 content: (
                   <PatientNotes hin={visit.patient.hin} kinds={["progress", "admission", "case"]} />
                 ),

@@ -2,14 +2,22 @@ import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 import { request } from "@/lib/api";
 import { keepPreviousPage } from "@/lib/keep-previous-page";
-import { noteText, personSchema, soapSectionLabels, vitalSignsSchema } from "@/lib/clinical";
+import {
+  durationOf,
+  durationSchema,
+  frequencyOf,
+  noteText,
+  personSchema,
+  soapSectionLabels,
+  vitalSignsSchema,
+} from "@/lib/clinical";
 import { optionalText, text } from "@/lib/staff-profile";
 import { clinicalKeys } from "@/features/clinical/api/queries";
 import { compareTimes } from "@/lib/compare-times";
 
 // A patient's clinical notes, read the same way by the doctor and the nurse: the nursing
 // admission note, the doctor's progress notes, the nurse's case notes and care plans, vital signs,
-// and the encounter notes doctors share with the nurses. Each kind becomes one `Note`, so one
+// the drug chart, and the encounter notes doctors share with the nurses. Each kind becomes one `Note`, so one
 // list shows them all.
 
 /** A note's kinds, as the Notes tab offers them. */
@@ -19,6 +27,7 @@ export const noteKindLabels = {
   case: "Case notes",
   "care-plan": "Care plans",
   vitals: "Vital signs",
+  "drug-chart": "Drug chart",
   shared: "Shared encounter notes",
 } as const;
 export type NoteKind = keyof typeof noteKindLabels;
@@ -261,6 +270,39 @@ const vitalsRecord = z
     };
   });
 
+/** `HospitalDrugRecord`: a medicine on the patient's drug chart. */
+const drugChartEntry = z
+  .object({
+    id: z.number(),
+    created_at: dateTime,
+    staff_info: personSchema,
+    name: text,
+    quantity: z.coerce.number().nullish().catch(null),
+    unit: optionalText,
+    route: optionalText,
+    frequency: optionalText,
+    duration: durationSchema.catch(null),
+    allergies: lines,
+  })
+  .transform((drug): Note => {
+    const dose =
+      drug.quantity == null ? null : [drug.quantity, drug.unit].filter(Boolean).join(" ");
+    return {
+      id: String(drug.id),
+      title: [drug.name || "Medicine", dose].filter(Boolean).join(" · "),
+      at: drug.created_at,
+      by: drug.staff_info,
+      admissionId: null,
+      sections: sections([
+        ["Dose", dose],
+        ["Route", drug.route && sentence(drug.route)],
+        ["Frequency", frequencyOf(drug.frequency)],
+        ["Duration", durationOf(drug.duration)],
+        ["Allergies", drug.allergies],
+      ]),
+    };
+  });
+
 /** `SoapNoteRead`, as a doctor shared it with the nurses. */
 const sharedNote = z
   .object({
@@ -313,6 +355,10 @@ const sources = {
   vitals: {
     url: (hin: string) => `/api/records/patients/${hin}/vital-signs`,
     schema: pageOf(vitalsRecord),
+  },
+  "drug-chart": {
+    url: (hin: string) => `/api/records/patients/${hin}/drug-charts`,
+    schema: pageOf(drugChartEntry),
   },
   shared: {
     url: (hin: string) => `/api/records/patients/${hin}/soap-notes/shared`,

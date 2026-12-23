@@ -187,7 +187,37 @@ function notesOf(hin: string): Notes {
   return made;
 }
 
-function page(rows: Row[], request: Request) {
+/** `HospitalDrugRecord` rows: the nurses' drug chart. */
+const drugChart = (patient: string) => [
+  {
+    id: 1,
+    name: "Ceftriaxone",
+    route: "intravenous",
+    quantity: 1,
+    unit: "g",
+    frequency: "q12h",
+    duration: { value: 5, rate: "days" },
+    allergies: ["Penicillin"],
+    staff_info: heritech,
+    patient,
+    created_at: hoursAgo(4),
+  },
+  {
+    id: 2,
+    name: "Paracetamol",
+    route: "oral",
+    quantity: 500,
+    unit: "mg",
+    frequency: "tds",
+    duration: { value: 3, rate: "days" },
+    allergies: [],
+    staff_info: ibrahim,
+    patient,
+    created_at: hoursAgo(22),
+  },
+];
+
+function page(rows: { created_at: string }[], request: Request) {
   const params = new URL(request.url).searchParams;
   const size = Number(params.get("size") ?? 10);
   const pageNumber = Number(params.get("page") ?? 1);
@@ -501,6 +531,9 @@ export const noteHandlers = [
   }),
   http.get(api("/api/records/patients/:hin/vital-signs"), ({ params, request }) =>
     HttpResponse.json(page(notesOf(String(params.hin)).vitals, request)),
+  ),
+  http.get(api("/api/records/patients/:hin/drug-charts"), ({ params, request }) =>
+    HttpResponse.json(page(drugChart(String(params.hin)), request)),
   ),
   http.post(api("/api/records/patients/:hin/vital-signs"), async ({ params, request }) => {
     const body = (await request.json()) as { admission?: string; vital_signs?: object };
