@@ -22,9 +22,16 @@ function AuthLayoutRoute() {
     select: (match) => match.search.type === "individual",
   });
   const loggingIn = useMatch({ from: "/_auth/login", shouldThrow: false });
+  // The first sign-up step, before anyone has said they're a patient, is for providers too.
+  const choosingType = useMatch({
+    from: "/_auth/register",
+    shouldThrow: false,
+    select: (match) => !match.search.type,
+  });
 
   return (
     <AuthLayout
+      brand={choosingType ? undefined : "My DocuHealth"}
       headerAction={
         (signingUp || loggingIn) && (
           <p className="type-body-sm-tight text-fg-body">

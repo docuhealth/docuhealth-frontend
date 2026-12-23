@@ -5,12 +5,15 @@ import logoUrl from "@/assets/logos/logo.svg";
 
 /**
  * Split screen for every auth page: logo and form on the left, photo on the right (desktop).
- * `headerAction` sits opposite the logo.
+ * `headerAction` sits opposite the logo; `brand` is the name beside it, "My DocuHealth" on the
+ * patient's pages.
  */
 export function AuthLayout({
+  brand = "DocuHealth",
   headerAction,
   children,
 }: {
+  brand?: string;
   headerAction?: ReactNode;
   children: ReactNode;
 }) {
@@ -20,7 +23,7 @@ export function AuthLayout({
         <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <Link to="/" className="flex items-center gap-2">
             <img src={logoUrl} alt="" width={32} height={30} />
-            <span className="type-accent-h2 text-primary">DocuHealth</span>
+            <span className="type-accent-h2 text-primary">{brand}</span>
           </Link>
           {headerAction}
         </header>
