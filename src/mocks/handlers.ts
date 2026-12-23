@@ -26,6 +26,7 @@ import { dhAdminHandlers } from "@/mocks/dh-admin";
 import { doctorHandlers } from "@/mocks/doctor";
 import { doctorOrderHandlers } from "@/mocks/doctor-orders";
 import { hospitalAdminHandlers } from "@/mocks/hospital-admin";
+import { hospitalAdminSupportHandlers } from "@/mocks/hospital-admin-support";
 import { labScientistHandlers } from "@/mocks/lab-scientist";
 import { noteHandlers } from "@/mocks/notes";
 import { nurseHandlers } from "@/mocks/nurse";
@@ -50,6 +51,7 @@ export const handlers: RequestHandler[] = [
   // Before the hospital's plans: a patient's are here.
   ...patientSubscriptionHandlers,
   ...hospitalAdminHandlers,
+  ...hospitalAdminSupportHandlers,
   ...doctorHandlers,
   ...doctorOrderHandlers,
   ...receptionistHandlers,

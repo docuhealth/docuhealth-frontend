@@ -8,6 +8,7 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { LandingContainer } from "@/features/landing/components/landing-container";
 import { SectionHeading } from "@/features/landing/components/section-heading";
+import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_LINK } from "@/lib/support";
 import { cn } from "@/lib/utils";
 import { RevealGroup, RevealItem } from "@/features/landing/components/motion";
 import { liftOnHover } from "@/features/landing/lib/motion";
@@ -16,24 +17,24 @@ const contactChannels = [
   {
     icon: PhoneIcon,
     label: "CALL US",
-    value: "+234 808 198 8860",
+    value: SUPPORT_PHONE,
     description: "Speak to our team about DocuHealth and your Health Identification Number.",
     descriptionClassName: "max-w-80",
     action: {
       label: "Call Now",
-      href: "tel:+2348081988860",
+      href: SUPPORT_PHONE_LINK,
       isLink: false,
     },
   },
   {
     icon: EnvelopeSimpleIcon,
     label: "EMAIL US",
-    value: "support@docuhealthservices.net",
+    value: SUPPORT_EMAIL,
     description: "Send us your questions and we will point you in the right direction.",
     descriptionClassName: "max-w-80",
     action: {
       label: "Email support",
-      href: "mailto:support@docuhealthservices.net",
+      href: `mailto:${SUPPORT_EMAIL}`,
       isLink: false,
     },
   },

@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 /**
  * A dashboard card's table: grey header row with rounded top corners, 12px text throughout.
  * `empty` replaces the rows (e.g. "No patients match …") with the shared empty state when it's
- * given; `loading` shows skeleton rows (as many as `loadingRows`) until the first page arrives;
+ * given (under `emptyTitle`, if any); `loading` shows skeleton rows (as many as `loadingRows`) until the first page arrives;
  * `compact` rows are 52px tall instead of 60px; `plainHeader` drops the grey header for lines
  * above and below it.
  *
@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils";
 export function DashboardTable({
   columns,
   empty,
+  emptyTitle,
   loading = false,
   loadingRows = 5,
   compact,
@@ -43,6 +44,7 @@ export function DashboardTable({
    */
   columns: { label: string; hideLabel?: boolean; header?: ReactNode; className?: string }[];
   empty?: ReactNode;
+  emptyTitle?: string;
   loading?: boolean;
   loadingRows?: number;
   compact?: boolean;
@@ -92,7 +94,7 @@ export function DashboardTable({
           {empty ? (
             <TableRow className="hover:bg-transparent">
               <TableCell colSpan={columns.length} className="py-2! whitespace-normal">
-                <EmptyState compact description={empty} />
+                <EmptyState compact title={emptyTitle} description={empty} />
               </TableCell>
             </TableRow>
           ) : loading ? (

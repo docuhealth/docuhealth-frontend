@@ -2,10 +2,7 @@ import { ChatCircleDotsIcon, EnvelopeSimpleIcon, HeadsetIcon } from "@phosphor-i
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { RecordList } from "@/features/patient/components/patient-ui";
 import { RelatedRow } from "@/features/patient/components/related-row";
-
-// TODO(content): confirm the support line, its hours and the address before launch.
-const SUPPORT_PHONE = "0700 000 0000";
-const SUPPORT_EMAIL = "support@mydocuhealth.ng";
+import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_LINK } from "@/lib/support";
 
 /** "Get in touch": message support (opens the message form), call, or email. */
 export function GetInTouchDialog({
@@ -37,7 +34,7 @@ export function GetInTouchDialog({
             icon={<HeadsetIcon />}
             title="Call support"
             detail={`${SUPPORT_PHONE} · during support hours`}
-            href={`tel:${SUPPORT_PHONE.replace(/\s/g, "")}`}
+            href={SUPPORT_PHONE_LINK}
           />
           <RelatedRow
             icon={<EnvelopeSimpleIcon />}

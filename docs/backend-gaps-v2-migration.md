@@ -794,7 +794,7 @@ All four are wired in the app. Open questions:
    need no change yet.
 7. **Leaving Paystack without paying.** How long does a subscription stay `pending`? The web lets
    the patient choose a plan again meanwhile; please confirm that doesn't charge twice.
-8. **Support address.** The website gives `support@docuhealthservices.net` and the patient's Help
+8. ~~**Support address.**~~ **Settled 23 Dec:** the website's, everywhere. The website gives `support@docuhealthservices.net` and the patient's Help
    page `support@mydocuhealth.ng`. Which one is right? Closed accounts are sent to the first.
 
 ### Found while testing on staging (22 Dec, second batch)
@@ -869,3 +869,36 @@ All four are wired in the app. Open questions:
      `GET /api/radiology/results/pending`. Please clean up `yHcjDbn` too.
    - Please check whether `cH8PI1B` was left by an upload that answered 500 (item 5): it was saved
      without a file about a minute before the one that answered 201.
+
+### Hospital admin's Help & Support (new design, 23 Dec)
+
+The hospital admin now has a Help & Support page: send DocuHealth a support request, follow each
+ticket, talk to support in it, mark it resolved and reopen it. **There is no API for this.** The
+support tickets of PR 299 go the other way: a patient's report to a facility or to DocuHealth. The
+web shows it all with demo data on the local dev server; on staging and live the list is empty and
+"Send request" says it isn't available yet. What it needs:
+
+1. **List the facility's own tickets.** Search by title or ticket number, filter by open/resolved
+   and by date, sort by last update (newest or oldest first), in pages, with the counts for all,
+   open and resolved in the same reply. Each row: number, title, category, urgency
+   (`low`/`medium`/`high`), status (`submitted`/`in_progress`/`resolved`), who sent it, last update,
+   and whether support has replied since the ticket was last opened.
+2. **Create a ticket.** Category, title, description, urgency, an optional file (PNG, JPG or PDF up
+   to 10 MB) and "email me when support replies". Reply with the ticket, including its number.
+   The web's categories: patient records, appointments, lab results, radiology results, staff
+   accounts, wallet, messages, something else. Please confirm or send your list.
+3. **One ticket.** The above plus the description, the sender's role and email, the file (name, size
+   and a link), who last updated it, when it was reviewed, fixed and resolved and by whom, and a
+   one-line note of the fix ("We found a time-zone issue and are rolling out a fix"). Opening it
+   clears "New reply".
+4. **The conversation.** The messages (who, facility or support, when, text, optional file), and an
+   endpoint to add one. The description is the first message.
+5. **Resolve and reopen.** Both from the facility's side; reopening takes a message and puts the
+   ticket back to `in_progress`.
+6. **DocuHealth's side.** The DocuHealth admins need to see these tickets, answer them and move them
+   through the same steps; there is no design for that yet.
+7. **Notices.** An in-app notification (and the email, if asked for) when support replies or
+   resolves a ticket.
+
+Please confirm who can see a ticket: every admin of the facility (what the design shows, with
+tickets by different people), or only its sender.

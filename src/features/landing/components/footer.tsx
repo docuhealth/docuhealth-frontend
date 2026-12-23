@@ -14,6 +14,7 @@ import { LandingLink } from "@/features/landing/components/landing-link";
 import { type LandingHref } from "@/features/landing/lib/href";
 import { Reveal } from "@/features/landing/components/motion";
 import { FooterWordmark } from "@/features/landing/components/footer-wordmark";
+import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_LINK } from "@/lib/support";
 
 const companyLinks: { label: string; href: LandingHref }[] = [
   { label: "About us", href: "/#about" },
@@ -134,16 +135,16 @@ export function Footer() {
                 <p className="type-caption-medium text-footer-accent uppercase">Contact us</p>
                 <div className="mt-5.5 flex flex-col gap-2.5">
                   <a
-                    href="tel:+2348081988860"
+                    href={SUPPORT_PHONE_LINK}
                     className="type-body-sm-regular text-white transition-colors hover:text-white/70"
                   >
-                    +2348081988860
+                    {SUPPORT_PHONE}
                   </a>
                   <a
-                    href="mailto:support@docuhealthservices.net"
+                    href={`mailto:${SUPPORT_EMAIL}`}
                     className="type-body-sm-regular break-all text-white transition-colors hover:text-white/70"
                   >
-                    support@docuhealthservices.net
+                    {SUPPORT_EMAIL}
                   </a>
                 </div>
 

@@ -8,7 +8,7 @@ import { liftOnHover } from "@/features/landing/lib/motion";
 const offices = [
   {
     title: "Head Office, Lagos",
-    address: "[Head office address]",
+    address: "Address coming soon",
   },
   {
     title: "Osun State Branch",

@@ -172,11 +172,11 @@ describe("Help & support", () => {
     const touch = await screen.findByRole("dialog");
     expect(within(touch).getByRole("link", { name: /Call support/ })).toHaveAttribute(
       "href",
-      "tel:07000000000",
+      "tel:+2348081988860",
     );
     expect(within(touch).getByRole("link", { name: /Email/ })).toHaveAttribute(
       "href",
-      "mailto:support@mydocuhealth.ng",
+      "mailto:support@docuhealthservices.net",
     );
     await user.click(within(touch).getByRole("button", { name: /Send us a message/ }));
 

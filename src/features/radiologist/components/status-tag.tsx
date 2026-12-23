@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Tag, type TagTone } from "@/components/dashboard/tag";
 import {
   type ScanRecord,
   scanProgressLabels,
@@ -8,35 +8,12 @@ import {
 } from "@/features/radiologist/api/schemas";
 import { orderStatus } from "@/features/radiologist/lib/stage";
 import { formatShortTimeAgo } from "@/lib/format";
-import { cn } from "@/lib/utils";
-
-const tones = {
-  success: "bg-success-100 text-success-700",
-  warning: "bg-warning-100 text-warning-700",
-  error: "bg-error-100 text-error-700",
-  info: "bg-info-100 text-info-500",
-  neutral: "bg-line text-fg-caption",
-};
-
-/** A short status as a small tinted pill. */
-function Tag({ tone, children }: { tone: keyof typeof tones; children: ReactNode }) {
-  return (
-    <span
-      className={cn(
-        "inline-block rounded-full px-2.5 py-1 type-caption-medium whitespace-nowrap",
-        tones[tone],
-      )}
-    >
-      {children}
-    </span>
-  );
-}
 
 const uploadTones = {
   successful: "success",
   processing: "warning",
   failed: "error",
-} as const satisfies Record<UploadStatus, keyof typeof tones>;
+} as const satisfies Record<UploadStatus, TagTone>;
 
 /** Whether an uploaded result went through. */
 export function UploadStatusTag({ status }: { status: UploadStatus }) {

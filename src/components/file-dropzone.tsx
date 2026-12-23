@@ -1,12 +1,7 @@
 import { FileTextIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type DragEvent } from "react";
+import { formatExactFileSize } from "@/lib/format";
 import { cn } from "@/lib/utils";
-
-function formatSize(bytes: number) {
-  return bytes < 1024 * 1024
-    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
-    : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 /**
  * Drop files on it or click "browse". It only collects files; check type/size/count with the
@@ -174,7 +169,7 @@ export function FileDropzone({
                     fileErrors?.[index] ? "text-destructive" : "text-muted-foreground",
                   )}
                 >
-                  {fileErrors?.[index] ?? formatSize(file.size)}
+                  {fileErrors?.[index] ?? formatExactFileSize(file.size)}
                 </p>
               </div>
               <button
@@ -209,7 +204,7 @@ function FileThumbnail({ file, invalid }: { file: File; invalid: boolean }) {
 
   return (
     <div
-      title={`${file.name} (${formatSize(file.size)})`}
+      title={`${file.name} (${formatExactFileSize(file.size)})`}
       className={cn(
         "grid size-24 place-content-center overflow-hidden rounded-md bg-line",
         invalid && "ring-2 ring-destructive",

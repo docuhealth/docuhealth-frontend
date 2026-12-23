@@ -14,6 +14,11 @@ const tones = {
     icon: "bg-primary text-primary-foreground",
     confirm: "bg-primary/10 text-primary hover:bg-primary/15",
   },
+  // Writing something and sending it: a solid button, the pair at the end of the row.
+  send: {
+    icon: "bg-primary text-primary-foreground",
+    confirm: "",
+  },
 };
 
 // The pair shares the row equally (from a zero basis), but neither gets narrower than its
@@ -78,7 +83,12 @@ export function ConfirmDialog({
           width.
         */}
         <footer className="px-6 pb-6 short:pb-3">
-          <div className="flex flex-wrap-reverse gap-3">
+          <div
+            className={cn(
+              "flex flex-wrap-reverse gap-3",
+              tone === "send" && "sm:justify-end sm:*:grow-0 sm:*:basis-auto",
+            )}
+          >
             <Button variant="outline" className={buttonClass} onClick={onClose}>
               Cancel
             </Button>

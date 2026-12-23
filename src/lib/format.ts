@@ -245,6 +245,13 @@ export function formatFileSize(bytes: number) {
   return `${mb < 10 ? Number(mb.toFixed(1)) : Math.round(mb)} MB`;
 }
 
+/** A file's size to the nearest KB below 1 MB, for one file on its own: "240 KB", "1.2 MB". */
+export function formatExactFileSize(bytes: number) {
+  return bytes < 1024 * 1024
+    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+    : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 /** A count and its noun: "1 visit", "3 visits" (or `many`, e.g. "staff"). */
 export function plural(count: number, one: string, many = `${one}s`) {
   return `${count} ${count === 1 ? one : many}`;
