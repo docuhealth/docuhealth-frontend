@@ -15,6 +15,7 @@ import {
   dependantRelation,
   liveGrants,
   percentileLabel,
+  heldRelationship,
 } from "@/features/patient/lib/family";
 import type { TrendBucket } from "@/features/patient/lib/vitals";
 import { formatDayMonth } from "@/lib/format";
@@ -103,7 +104,11 @@ export function bannerLine(person: ViewedPerson, now = new Date()) {
     return ["Dependent", ageWords(person.dob, now), `HIN ${person.hin}`].join(" · ");
   }
   const { grant } = person;
-  return [grant?.relationship || null, `HIN ${person.hin}`, grant ? accessLine(grant, now) : null]
+  return [
+    grant ? heldRelationship(grant) : null,
+    `HIN ${person.hin}`,
+    grant ? accessLine(grant, now) : null,
+  ]
     .filter(Boolean)
     .join(" · ");
 }

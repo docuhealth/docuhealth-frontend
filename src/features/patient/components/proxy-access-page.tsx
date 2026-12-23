@@ -171,7 +171,7 @@ function ProxyAccess({
           description="Your proxy’s details."
           rows={[
             ["HIN", grant.proxy.hin],
-            ["Relationship", grant.relationship || null],
+            ["What they are to you", grant.relationship || null],
             ["Status", pending ? "Waiting for them to accept" : "Active"],
             [pending ? "Asked" : "Added", formatDay(new Date(grant.createdAt))],
             ["Access", accessLine(grant, now)],

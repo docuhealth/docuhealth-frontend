@@ -86,7 +86,7 @@ describe("Family & proxy", () => {
     expect(screen.getByRole("button", { name: /Add someone you trust/ })).toBeInTheDocument();
     const helping = screen.getByRole("list", { name: "People you help" });
     expect(helping).toHaveTextContent("Grace Adeyemi");
-    expect(helping).toHaveTextContent("Mother · View, Book, Message");
+    expect(helping).toHaveTextContent("You are their child · View, Book, Message");
     expect(within(helping).getByText("Request")).toBeInTheDocument();
   });
 
@@ -325,7 +325,7 @@ describe("Patient home, with a proxy request", () => {
     const panel = screen.getByRole("tabpanel", {
       name: "Grace Adeyemi wants to add you as a proxy",
     });
-    expect(panel).toHaveTextContent("Mother · Request expires in 3 days");
+    expect(panel).toHaveTextContent("You are their child · Request expires in 3 days");
     expect(panel).toHaveTextContent("Book appointments");
     expect(within(panel).getByRole("button", { name: /Review request/ })).toBeInTheDocument();
     // The other tabs are still there.

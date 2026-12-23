@@ -78,7 +78,7 @@ const heldGrant = (powers: string[], overrides: object = {}) => ({
   patient_info: grace,
   proxy_info: me,
   granted_by_info: grace,
-  relationship: "Mother",
+  relationship: "Child",
   powers,
   duration_days: 180,
   status: "accepted",
@@ -143,7 +143,7 @@ describe("Whose record?", () => {
       "true",
     );
     expect(await within(menu).findByRole("menuitem", { name: /Grace Adeyemi/ })).toHaveTextContent(
-      /You help.*Mother · View, Book, Message/,
+      /You help.*You are their child · View, Book, Message/,
     );
     // A request not yet accepted isn't a record they can open.
     expect(within(menu).queryByText(/Bisi/)).not.toBeInTheDocument();
@@ -269,7 +269,9 @@ describe("Acting as a proxy", () => {
     );
     const banner = await screen.findByRole("region", { name: "Whose record" });
     expect(banner).toHaveTextContent("You’re helping Grace Adeyemi");
-    expect(banner).toHaveTextContent("Mother · HIN 55190221 · Access until 1 May 2099");
+    expect(banner).toHaveTextContent(
+      "You are their child · HIN 55190221 · Access until 1 May 2099",
+    );
     expect(await screen.findByText("You’re her proxy")).toBeInTheDocument();
 
     const powers = screen.getByRole("list", { name: "Powers" });

@@ -1,6 +1,5 @@
 import type { CurrentSubscription } from "@/features/patient/api/subscription";
 import { formatNaira } from "@/features/patient/lib/lab-results";
-import { errorCode } from "@/lib/api";
 import { formatDay } from "@/lib/format";
 
 /** "₦2,500 every month". */
@@ -43,6 +42,3 @@ export function subscriptionStatus(current: CurrentSubscription) {
       };
   }
 }
-
-/** The API refused because the patient has no plan. */
-export const needsSubscription = (error: unknown) => errorCode(error) === "subscription_required";

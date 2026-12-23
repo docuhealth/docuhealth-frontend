@@ -3,7 +3,6 @@ import { HttpResponse, http } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { env } from "@/env";
 import { SettingsSubscriptionTab } from "@/features/patient/components/settings-subscription-tab";
-import { VitalSignsPage } from "@/features/patient/components/vital-signs-page";
 import { server } from "@/mocks/node";
 import { renderWithRouter } from "@/test/render";
 
@@ -85,19 +84,5 @@ describe("Subscription", () => {
     renderWithRouter(<SettingsSubscriptionTab />);
     expect(await screen.findByText("Payment failed")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("You keep access until 5 Jan 2027.");
-  });
-
-  it("asks to subscribe where vital signs need a plan", async () => {
-    server.use(
-      http.get(api("/records/vital-signs/mine"), () =>
-        HttpResponse.json({ detail: "No.", code: "subscription_required" }, { status: 403 }),
-      ),
-    );
-    renderWithRouter(<VitalSignsPage />);
-    expect(await screen.findByRole("link", { name: "See plans" })).toHaveAttribute(
-      "href",
-      "/patient/settings?tab=subscription",
-    );
-    expect(screen.queryByText("No vital signs yet")).not.toBeInTheDocument();
   });
 });

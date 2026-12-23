@@ -12,7 +12,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { POWERS, type ProxyGrant, useProxyAction } from "@/features/patient/api/family";
-import { accessLine, powerInfo, pronoun, requestExpiry } from "@/features/patient/lib/family";
+import {
+  accessLine,
+  powerInfo,
+  pronoun,
+  requestExpiry,
+  heldRelationship,
+} from "@/features/patient/lib/family";
 import { getErrorMessage } from "@/lib/api";
 
 /**
@@ -70,7 +76,9 @@ export function ProxyReviewDialog({ grant, onClose }: { grant: ProxyGrant; onClo
             <PersonAvatar name={person.name} src={null} />
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="truncate type-body-sm-medium text-fg-heading">{person.name}</span>
-              <span className="type-caption text-fg-caption">{grant.relationship}</span>
+              {heldRelationship(grant) && (
+                <span className="type-caption text-fg-caption">{heldRelationship(grant)}</span>
+              )}
             </div>
             <DialogClose asChild>
               <Button

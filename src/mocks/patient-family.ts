@@ -89,7 +89,8 @@ function seed() {
     patient_info: grace,
     proxy_info: me,
     granted_by_info: grace,
-    relationship: "Mother",
+    // What the signed-in patient is to her.
+    relationship: "Child",
     powers: ["view", "book", "message"],
     duration_days: 180,
     status: "pending",

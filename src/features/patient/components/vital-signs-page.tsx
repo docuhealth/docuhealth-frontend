@@ -6,8 +6,6 @@ import { ListSkeleton } from "@/components/dashboard/skeletons";
 import { vitalsQuery } from "@/features/patient/api/queries";
 import { PageHeading } from "@/features/patient/components/page-heading";
 import { PatientEmpty } from "@/features/patient/components/patient-empty";
-import { SubscriptionRequired } from "@/features/patient/components/subscription-required";
-import { needsSubscription } from "@/features/patient/lib/subscription";
 import { VitalEarlierReadings } from "@/features/patient/components/vital-earlier-readings";
 import { VitalTile } from "@/features/patient/components/vital-tile";
 import {
@@ -21,7 +19,7 @@ import { formatDay } from "@/lib/format";
 
 /** The newest reading of each vital sign, then earlier readings by day and facility. */
 export function VitalSignsPage() {
-  const { data, isError, error } = useQuery(vitalsQuery());
+  const { data, isError } = useQuery(vitalsQuery());
   const latest = data?.[0];
   // The newest day's readings are the tiles; the rest are earlier.
   const earlier = groupReadings(data ?? []).slice(1);
@@ -41,8 +39,6 @@ export function VitalSignsPage() {
       />
       {!data && !isError ? (
         <ListSkeleton />
-      ) : !data && needsSubscription(error) ? (
-        <SubscriptionRequired />
       ) : !latest ? (
         <PatientEmpty
           icon={<HeartbeatIcon />}

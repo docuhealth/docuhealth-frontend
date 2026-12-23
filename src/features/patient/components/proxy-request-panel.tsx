@@ -13,7 +13,12 @@ import { useState } from "react";
 import { POWERS, type Power, type ProxyGrant } from "@/features/patient/api/family";
 import { ProxyReviewDialog } from "@/features/patient/components/proxy-review-dialog";
 import { Tag } from "@/features/patient/components/tag";
-import { accessLine, powerInfo, requestExpiry } from "@/features/patient/lib/family";
+import {
+  accessLine,
+  powerInfo,
+  requestExpiry,
+  heldRelationship,
+} from "@/features/patient/lib/family";
 
 const icons: Record<Power, Icon> = {
   view: FileTextIcon,
@@ -42,7 +47,7 @@ export function ProxyRequestPanel({ grant }: { grant: ProxyGrant }) {
         <div className="flex min-w-0 flex-1 flex-col">
           <p className="type-title-sm text-fg-heading">{title}</p>
           <p className="type-caption text-fg-caption">
-            {[grant.relationship, requestExpiry(grant, now)].filter(Boolean).join(" · ")}
+            {[heldRelationship(grant), requestExpiry(grant, now)].filter(Boolean).join(" · ")}
           </p>
         </div>
         <Tag tone="brand">Request</Tag>

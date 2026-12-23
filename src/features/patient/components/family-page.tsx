@@ -20,7 +20,13 @@ import { PageHeading } from "@/features/patient/components/page-heading";
 import { RecordList, SectionLabel } from "@/features/patient/components/patient-ui";
 import { ProxyReviewDialog } from "@/features/patient/components/proxy-review-dialog";
 import { Tag } from "@/features/patient/components/tag";
-import { ageShort, familySubtitle, grantLine, liveGrants } from "@/features/patient/lib/family";
+import {
+  ageShort,
+  familySubtitle,
+  grantLine,
+  heldGrantLine,
+  liveGrants,
+} from "@/features/patient/lib/family";
 import { plural } from "@/lib/format";
 
 /**
@@ -169,7 +175,7 @@ export function FamilyPage({ openGrant }: { openGrant?: string }) {
                   <FamilyPersonRow
                     key={grant.id}
                     name={grant.grantedBy.name}
-                    detail={grantLine(grant)}
+                    detail={heldGrantLine(grant)}
                     status={grant.status === "pending" ? <Tag tone="brand">Request</Tag> : null}
                     onOpen={() => setReviewing(grant)}
                   />

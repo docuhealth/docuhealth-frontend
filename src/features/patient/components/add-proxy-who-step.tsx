@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 export type ProxyWho = { hin: string; relationship: string };
 
 /**
- * "Add a Proxy", step 1 of 2: their HIN and how they're related. TODO(api): patients can't look
+ * "Add a Proxy", step 1 of 2: their HIN and what they are to the patient. TODO(api): patients can't look
  * a HIN up, so the HIN is only checked when the request is sent; a 404 brings the patient back
  * here with `notFound`.
  */
@@ -40,7 +40,7 @@ export function AddProxyWhoStep({
       : submitted && digits.length !== HIN_DIGITS
         ? `Enter all ${HIN_DIGITS} digits of their HIN.`
         : null;
-  const relationshipError = submitted && !relationship ? "Choose how you’re related." : null;
+  const relationshipError = submitted && !relationship ? "Choose what they are to you." : null;
 
   return (
     <form
@@ -95,7 +95,7 @@ export function AddProxyWhoStep({
 
         <fieldset className="flex flex-col gap-3" data-invalid={!!relationshipError}>
           <legend className="mb-3 flex items-center gap-1 type-body-sm-medium text-fg-heading">
-            Relationship <RequiredMark />
+            What is this person to you? <RequiredMark />
           </legend>
           <div className="flex flex-wrap gap-2">
             {PROXY_RELATIONSHIPS.map((option) => (

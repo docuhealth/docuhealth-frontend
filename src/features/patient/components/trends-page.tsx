@@ -5,8 +5,6 @@ import { ListSkeleton } from "@/components/dashboard/skeletons";
 import { vitalsQuery } from "@/features/patient/api/queries";
 import { PageHeading } from "@/features/patient/components/page-heading";
 import { PatientEmpty } from "@/features/patient/components/patient-empty";
-import { SubscriptionRequired } from "@/features/patient/components/subscription-required";
-import { needsSubscription } from "@/features/patient/lib/subscription";
 import { TrendLatestCard } from "@/features/patient/components/trend-latest-card";
 import { TrendReadingsCard } from "@/features/patient/components/trend-readings-card";
 import { VitalChips } from "@/features/patient/components/vital-chips";
@@ -16,7 +14,7 @@ const vitalOptions = vitalKeys.map((key) => ({ value: key, label: vitalLabels[ke
 
 /** One vital sign over time: pick it, see its latest reading, chart and readings. */
 export function TrendsPage() {
-  const { data, isError, error } = useQuery(vitalsQuery());
+  const { data, isError } = useQuery(vitalsQuery());
   const [vital, setVital] = useState<VitalKey>("bloodPressure");
   const metric = vitalTrend(data ?? [], vital);
 
@@ -28,8 +26,6 @@ export function TrendsPage() {
       />
       {!data && !isError ? (
         <ListSkeleton />
-      ) : !data && needsSubscription(error) ? (
-        <SubscriptionRequired />
       ) : !data?.length ? (
         <PatientEmpty
           icon={<ChartBarIcon />}

@@ -12,7 +12,7 @@ import { dependantsQuery, heldProxiesQuery } from "@/features/patient/api/family
 import { dependantExtrasQuery } from "@/features/patient/api/pending-family";
 import { ProfileMenuRow } from "@/features/patient/components/profile-menu-row";
 import { Tag } from "@/features/patient/components/tag";
-import { grantLine } from "@/features/patient/lib/family";
+import { heldGrantLine } from "@/features/patient/lib/family";
 import { activeHeldGrants, dependantLine } from "@/features/patient/lib/profiles";
 import type { ActiveProfile } from "@/stores/active-profile-store";
 
@@ -71,7 +71,7 @@ export function WhoseRecordMenu({
           key={grant.id}
           name={grant.patient.name}
           tag={<Tag tone="brand">You help</Tag>}
-          detail={grantLine(grant)}
+          detail={heldGrantLine(grant)}
           current={current.kind === "proxy" && current.grantId === grant.id}
           onSelect={() => onSwitch({ kind: "proxy", grantId: grant.id, hin: grant.patient.hin })}
         />

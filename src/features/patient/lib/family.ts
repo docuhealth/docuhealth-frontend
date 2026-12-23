@@ -74,7 +74,7 @@ export function powerSummary(powers: Power[]) {
     .join(", ");
 }
 
-/** How someone can be related to their proxy, as "Add a Proxy" offers it. */
+/** What a proxy can be to the patient who adds them, as "Add a Proxy" offers it. */
 export const PROXY_RELATIONSHIPS = [
   "Spouse",
   "Parent",
@@ -182,7 +182,21 @@ export function liveGrants(grants: ProxyGrant[], now = new Date()) {
   });
 }
 
-/** "Spouse · View, Book, Pay". */
+/**
+ * On a grant the signed-in patient holds, `relationship` is what *they* are to the person who
+ * gave it (PR 300): "You are their caregiver". Null when it's empty or says nothing ("Other").
+ */
+export function heldRelationship(grant: Pick<ProxyGrant, "relationship">) {
+  const relationship = grant.relationship?.trim().toLowerCase();
+  return relationship && relationship !== "other" ? `You are their ${relationship}` : null;
+}
+
+/** "You are their child · View, Book, Pay", for someone the patient helps. */
+export function heldGrantLine(grant: ProxyGrant) {
+  return [heldRelationship(grant), powerSummary(grant.powers)].filter(Boolean).join(" · ");
+}
+
+/** "Spouse · View, Book, Pay", for the patient's own proxy: what the proxy is to them. */
 export function grantLine(grant: ProxyGrant) {
   return [grant.relationship, powerSummary(grant.powers)].filter(Boolean).join(" · ");
 }

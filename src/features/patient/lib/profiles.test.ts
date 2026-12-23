@@ -38,7 +38,7 @@ const grant = (overrides: Partial<ProxyGrant>): ProxyGrant => ({
   patient: person("55190221", "Grace"),
   proxy: person("1234567890123", "Chinonso", "male"),
   grantedBy: person("55190221", "Grace"),
-  relationship: "Mother",
+  relationship: "Child",
   powers: ["view", "book", "message"],
   durationDays: 180,
   status: "accepted",
@@ -179,7 +179,9 @@ describe("lines", () => {
       [grant({})],
       now,
     ) as ViewedPerson;
-    expect(bannerLine(grace, now)).toBe("Mother · HIN 55190221 · Access until 1 May 2027");
+    expect(bannerLine(grace, now)).toBe(
+      "You are their child · HIN 55190221 · Access until 1 May 2027",
+    );
   });
 
   it("sums up growth and labels ages", () => {
