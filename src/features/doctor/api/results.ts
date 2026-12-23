@@ -7,6 +7,7 @@ import { fullName, optionalText, text } from "@/lib/staff-profile";
 import { doctorKeys } from "@/features/doctor/api/queries";
 import { anyResponseSchema, labResultSchema } from "@/features/doctor/api/schemas";
 import { compareTimes } from "@/lib/compare-times";
+import { currentReport } from "@/lib/scan-report";
 
 // Results the doctor reviews before they count: their lab tests (a result the lab admin has
 // approved waits for them), and scan reports the radiologist has written.
@@ -33,6 +34,8 @@ export type LabReview = {
 export type ScanReview = {
   /** The pending result's sqid, which accept and reject take. */
   id: string;
+  /** Another report on the scan is approved already, so this one can't be reviewed. */
+  done: boolean;
   scan: string;
   patient: { name: string; hin: string };
   orderedBy: string | null;
@@ -94,6 +97,7 @@ const scanReviewPageSchema = z.object({
   results: z.array(
     z
       .object({
+        status: optionalText,
         scan_info: z.object({ name: text }),
         order_info: z.object({
           patient_info: z.object({ hin: z.string(), firstname: text, lastname: text }),
@@ -112,7 +116,8 @@ const scanReviewPageSchema = z.object({
           reported_at: dateTime.nullish().catch(null),
         }),
       })
-      .transform(({ scan_info, order_info, pending_result: result }): ScanReview => ({
+      .transform(({ status, scan_info, order_info, pending_result: result }): ScanReview => ({
+        done: status === "completed",
         id: result.sqid,
         scan: scan_info.name,
         patient: {
@@ -180,7 +185,8 @@ export const scanReviewQuery = (page: number) =>
         url: "/api/radiology/results/pending",
         params: { page, size: REVIEW_PAGE_SIZE },
       });
-      return { total, items: results };
+      const items = results.filter(({ done }) => !done);
+      return { total: total - (results.length - items.length), items };
     },
     placeholderData: keepPreviousData,
   });
@@ -211,8 +217,9 @@ export function useReviewResult() {
         data: decision.approve ? {} : { rejection_reason: decision.reason },
       });
     },
-    // The review lists and the patient's lab results both change.
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: doctorKeys.all }),
+    // The review lists and the patient's results both change. After a refusal too: it was likely
+    // reviewed already, so what's on screen is out of date.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: doctorKeys.all }),
   });
 }
 
@@ -246,7 +253,7 @@ const scanReport = z.object({
   attachments: z.unknown(),
 });
 
-/** `ScanOrderItemRead`: its latest report, if there is one. */
+/** `ScanOrderItemRead`: the report that counts, if there is one. */
 const patientScanPageSchema = z.object({
   results: z.array(
     z
@@ -259,9 +266,7 @@ const patientScanPageSchema = z.object({
         results: z.array(scanReport).nullish(),
       })
       .transform(({ scan_info, order_info, results }) => {
-        const report = [...(results ?? [])].sort((a, b) =>
-          compareTimes(b.created_at, a.created_at),
-        )[0];
+        const report = currentReport(results ?? []);
         if (!report) return null;
         const scan: PatientScan = {
           id: report.sqid,

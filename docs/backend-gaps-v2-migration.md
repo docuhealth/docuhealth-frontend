@@ -848,3 +848,17 @@ All four are wired in the app. Open questions:
    - Please say in the docs that the scan's status doesn't change on upload.
    - Useful to have: a count of scans whose report is waiting for a doctor. The counts put them
      with scans still to be reported.
+
+8. **A scan can end up with two reports, one stuck as pending (please fix).** `POST
+/api/radiology/results` accepts a second report while the first is still waiting for the doctor.
+   On staging, scan item `rvTRIuC` got `cH8PI1B` (08:47:03) and `yHcjDbn` (08:48:23) on 22 Dec. The
+   doctor approved the first; the scan is `completed`, but `yHcjDbn` stays `pending` for ever, and
+   accepting it answers "This scan already has an approved result". The web no longer offers a
+   second upload while one is waiting, and shows the approved report, but two people or an old
+   page can still do it.
+   - Please refuse an upload with a 400 when the scan has a `pending` or `approved` report. After a
+     `rejected` one, a new upload should still be accepted.
+   - When a report is approved, close any other pending one on the same scan, and leave it out of
+     `GET /api/radiology/results/pending`. Please clean up `yHcjDbn` too.
+   - Please check whether `cH8PI1B` was left by an upload that answered 500 (item 5): it was saved
+     without a file about a minute before the one that answered 201.

@@ -77,6 +77,25 @@ describe("the doctor's patient history tabs", () => {
     );
   });
 
+  it("shows the approved report when a second upload is still pending", async () => {
+    // As on staging: the scan is completed, yet its other report can't be reviewed any more.
+    const scan = scanItem(YEMI, "Chest X-ray", "approved", "2026-12-22T07:47:03Z");
+    scan.results.push({
+      ...scan.results[0]!,
+      sqid: "duplicate",
+      status: "pending",
+      created_at: "2026-12-22T07:48:23Z",
+    });
+    server.use(
+      http.get(api("/api/radiology/orders/items"), () =>
+        HttpResponse.json({ count: 1, next: null, previous: null, results: [scan] }),
+      ),
+    );
+    renderWithProviders(<ScanResults hin={YEMI} />);
+    expect(await screen.findByRole("article")).toHaveTextContent("Approved");
+    expect(screen.queryByRole("button", { name: /Approve/ })).not.toBeInTheDocument();
+  });
+
   it("says when the patient has no scan reports", async () => {
     server.use(
       http.get(api("/api/radiology/orders/items"), () =>

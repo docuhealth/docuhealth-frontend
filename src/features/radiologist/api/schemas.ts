@@ -2,7 +2,7 @@ import { z } from "zod";
 import { privateFiles } from "@/lib/private-files";
 import { fullName, optionalText, staffProfileSchema, text } from "@/lib/staff-profile";
 import type { Period } from "@/lib/period";
-import { compareTimes } from "@/lib/compare-times";
+import { currentReport } from "@/lib/scan-report";
 
 const count = z.number().int().nonnegative();
 
@@ -373,7 +373,7 @@ export const scanOrderItemSchema = z
       parts.filter((part) => part.part_type.startsWith(type)).map((part) => part.part_name);
     const timing = new Set(ofType("Rad.Timing"));
     const stage = stageOfStatus[item.status] ?? "pending";
-    const latest = [...item.results].sort((a, b) => compareTimes(b.created_at, a.created_at))[0];
+    const latest = currentReport(item.results);
     const review =
       stage !== "in_progress"
         ? null
