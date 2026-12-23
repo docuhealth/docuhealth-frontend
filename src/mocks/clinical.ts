@@ -151,9 +151,11 @@ export const clinicalHandlers = [
   http.get(api("/api/records/admissions/:sqid/records"), ({ params, request }) =>
     HttpResponse.json(page(recordsOf(String(params.sqid)), request)),
   ),
-  http.get(api("/api/records/check-ins/:sqid/records"), ({ params, request }) =>
-    HttpResponse.json(page(recordsOf(String(params.sqid)).slice(0, 1), request)),
-  ),
+  http.get(api("/api/records/check-ins/:sqid/records"), ({ params, request }) => {
+    // The nurses' own assessments of a check-in are with their queue's mocks.
+    if (new URL(request.url).searchParams.get("record_type") === "nursing_assessment") return;
+    return HttpResponse.json(page(recordsOf(String(params.sqid)).slice(0, 1), request));
+  }),
   http.get(api("/api/records/events/:sqid"), ({ params }) => {
     const drug = Object.values(drugEvents)
       .flat()

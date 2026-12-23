@@ -3,10 +3,12 @@ import { request } from "@/lib/api";
 import {
   type AdmissionPage,
   admissionPageSchema,
+  assessmentEventsSchema,
   countOnlySchema,
   type QueuePage,
   queuePageSchema,
   type QueueTab,
+  type SavedAssessment,
   queueTabLabels,
   type VitalsRequestPage,
   vitalsRequestPageSchema,
@@ -19,6 +21,8 @@ import { compareTimes } from "@/lib/compare-times";
 export const nurseKeys = {
   all: ["nurse"] as const,
   queue: (tab: QueueTab, page: number) => [...nurseKeys.all, "queue", tab, page] as const,
+  savedAssessment: (checkInId: string) =>
+    [...nurseKeys.all, "saved-assessment", checkInId] as const,
   vitalsRequests: (search: string, page: number) =>
     [...nurseKeys.all, "vitals-requests", search, page] as const,
   admissions: (page: number) => [...nurseKeys.all, "admissions", page] as const,
@@ -67,6 +71,29 @@ export const nurseQueueQuery = (tab: QueueTab, page: number) =>
     },
     placeholderData: keepPreviousData,
     refetchInterval: QUEUE_REFRESH,
+  });
+
+/**
+ * The latest assessment recorded for this check-in, null before the first. It's this visit's own:
+ * the queue's `latest_vitals` can be from an earlier one. Always read afresh when the form opens,
+ * and not again while it's open.
+ */
+export const savedAssessmentQuery = (checkInId: string) =>
+  queryOptions({
+    queryKey: nurseKeys.savedAssessment(checkInId),
+    queryFn: async (): Promise<SavedAssessment | null> => {
+      const { results } = await request(assessmentEventsSchema, {
+        url: `/api/records/check-ins/${encodeURIComponent(checkInId)}/records`,
+        params: { record_type: "nursing_assessment", page: 1, size: 100 },
+      });
+      return (
+        results.filter((saved) => saved !== null).sort((a, b) => compareTimes(b.at, a.at))[0] ??
+        null
+      );
+    },
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
 export const VITALS_REQUESTS_PAGE_SIZE = 6;

@@ -1002,3 +1002,18 @@ admin. Still needed or to confirm:
    radiology's `orders/items/counts`, would make it one call.
 6. **Please confirm** whether a report can be resolved straight from `sent`. The web asks for
    "Start review" first.
+
+### Reopening a nursing assessment (testers, 23 Dec)
+
+A reopened check-in now opens the form with what was recorded, read from
+`GET /api/records/check-ins/{sqid}/records?record_type=nursing_assessment` (the latest one). Two
+things only the backend can do:
+
+1. **Correct the saved assessment.** There's no way to change one, so saving again posts a second
+   `nursing-assessment`, and the visit's records and the patient's vital signs show both sets. Please
+   add a `PATCH` for the visit's assessment, or have a second post on the same check-in replace the
+   first (keeping the old one for audit).
+2. **Send on without recording again.** A nurse who only wants to pass the reopened visit to the
+   doctor has to post the same readings a second time. Please add an action that only escalates.
+
+Also, `reserve` on a closed check-in should keep its `triage_priority`; please confirm it does.

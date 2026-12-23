@@ -110,6 +110,41 @@ const checkIns: CheckIn[] = [
   }),
 ];
 
+/** Every assessment recorded, oldest first, as a check-in's records list them. */
+const assessments: { checkIn: string; event: Record<string, unknown> }[] = [];
+
+function recordAssessment(
+  checkInId: string,
+  at: string,
+  body: { triage_priority?: string; notes?: string; vital_signs?: Record<string, unknown> },
+) {
+  const sqid = `${checkInId}-assessment-${assessments.length + 1}`;
+  assessments.push({
+    checkIn: checkInId,
+    event: {
+      sqid,
+      record_type: "nursing_assessment",
+      action: "created",
+      created_at: at,
+      staff_info: me,
+      record: {
+        sqid,
+        triage_priority: body.triage_priority,
+        notes: body.notes ?? null,
+        vital_signs_info: { sqid: `${sqid}-vitals`, created_at: at, ...body.vital_signs },
+        staff_info: me,
+        created_at: at,
+      },
+    },
+  });
+}
+
+recordAssessment("ci-5", minutesAgo(240), {
+  triage_priority: "routine",
+  notes: "Headache since morning",
+  vital_signs: { systolic: 118, diastolic: 76, temp: 36.6, heart_rate: 70, resp_rate: 15 },
+});
+
 /** Which tab each status shows under, as the API files them. */
 function tabOf(status: string) {
   if (status === "pending" || status === "nursing_active" || status === "nursing_idle")
@@ -205,6 +240,7 @@ export const nurseHandlers = [
       if (!entry) return notFound();
       const body = (await request.json()) as {
         triage_priority?: string;
+        notes?: string;
         vital_signs?: Record<string, unknown>;
         escalate?: boolean;
       };
@@ -213,6 +249,7 @@ export const nurseHandlers = [
       }
       const refused = vitalsRefusal(body.vital_signs, "vital_signs");
       if (refused) return refused;
+      recordAssessment(entry.sqid, new Date().toISOString(), body);
       Object.assign(entry, {
         triage_priority: body.triage_priority,
         latest_vitals: {
@@ -226,6 +263,14 @@ export const nurseHandlers = [
       });
       return HttpResponse.json({ sqid: `${entry.sqid}-assessment` }, { status: 201 });
     },
+  ),
+  http.get(api("/api/records/check-ins/:sqid/records"), ({ params, request }) =>
+    HttpResponse.json(
+      page(
+        assessments.filter(({ checkIn }) => checkIn === params.sqid).map(({ event }) => event),
+        request,
+      ),
+    ),
   ),
   http.get(api("/api/records/vital-signs/requests/pending"), ({ request }) =>
     HttpResponse.json(

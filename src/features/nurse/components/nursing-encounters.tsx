@@ -80,6 +80,12 @@ export function NursingEncounters({ me }: { me: Me }) {
             ? `${entry.patient.name}’s visit is reopened and back in Pending.`
             : `${entry.patient.name}’s assessment claimed successfully.`,
         );
+        if (reopening) {
+          // Straight back to what was recorded, with the visit in Pending behind it.
+          setTab("pending");
+          setPage(1);
+          setAssessing(entry);
+        }
       },
       onError: (error) => toast.error(getErrorMessage(error)),
     });

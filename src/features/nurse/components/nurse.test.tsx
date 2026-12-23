@@ -1,6 +1,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
+import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
+import { env } from "@/env";
 import { NurseOverview } from "@/features/nurse/components/nurse-overview";
 import { NursingEncounters } from "@/features/nurse/components/nursing-encounters";
 import { renderWithRouter } from "@/test/render";
@@ -76,6 +78,55 @@ describe("NursingEncounters", () => {
     const row = await rowOf("Musa Bello");
     expect(within(row).getByText("Urgent")).toBeInTheDocument();
     expect(within(row).getByText("Waiting for a doctor")).toBeInTheDocument();
+  });
+
+  it("records and closes, then reopens with what was recorded, to change and send on", async () => {
+    const { user } = renderWithRouter(<NursingEncounters me={me} />);
+    await user.click(within(await rowOf("Adaeze Nwankwo")).getByRole("button", { name: /Assess/ }));
+    let dialog = await screen.findByRole("dialog", { name: "Nursing assessment" });
+    // A first assessment starts blank.
+    expect(await within(dialog).findByLabelText(/Systolic/)).toHaveValue("");
+    expect(within(dialog).queryByText(/This is what was recorded/)).not.toBeInTheDocument();
+    await typeVitals(user, dialog);
+    await user.click(within(dialog).getByRole("radio", { name: "Urgent" }));
+    await user.type(within(dialog).getByLabelText("Notes (optional)"), "Dizzy");
+    await user.click(within(dialog).getByRole("button", { name: "Record and close" }));
+    await screen.findByText("Adaeze Nwankwo’s assessment is recorded and the visit closed.");
+
+    await user.click(screen.getByRole("tab", { name: /Closed/ }));
+    await user.click(within(await rowOf("Adaeze Nwankwo")).getByRole("button", { name: /Reopen/ }));
+    dialog = await screen.findByRole("dialog", { name: "Nursing assessment" });
+    expect(await within(dialog).findByText(/This is what was recorded/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Systolic/)).toHaveValue("120");
+    expect(within(dialog).getByLabelText(/Temperature/)).toHaveValue("36.8");
+    expect(within(dialog).getByLabelText(/Height/)).toHaveValue("");
+    expect(within(dialog).getByRole("radio", { name: "Urgent" })).toBeChecked();
+    expect(within(dialog).getByLabelText("Notes (optional)")).toHaveValue("Dizzy");
+
+    // Closed without saving, it's in Pending and opens with the same.
+    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+    await user.click(within(await rowOf("Adaeze Nwankwo")).getByRole("button", { name: /Assess/ }));
+    dialog = await screen.findByRole("dialog", { name: "Nursing assessment" });
+    const systolic = await within(dialog).findByLabelText(/Systolic/);
+    expect(systolic).toHaveValue("120");
+    await user.clear(systolic);
+    await user.type(systolic, "130");
+    await user.click(within(dialog).getByRole("button", { name: "Send to doctor" }));
+    expect(await screen.findByText("Adaeze Nwankwo is sent to the doctor.")).toBeInTheDocument();
+  });
+
+  it("still opens the form when the earlier assessment can’t be read, and says so", async () => {
+    server.use(
+      http.get(`${env.VITE_API_URL}/api/records/check-ins/:sqid/records`, () =>
+        HttpResponse.json({ detail: "Not allowed." }, { status: 403 }),
+      ),
+    );
+    const { user } = renderWithRouter(<NursingEncounters me={me} />);
+    await user.click(await screen.findByRole("tab", { name: /Closed/ }));
+    await user.click(within(await rowOf("Ruth Etim")).getByRole("button", { name: /Reopen/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Nursing assessment" });
+    expect(await within(dialog).findByText(/couldn’t check for an earlier/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Systolic/)).toHaveValue("");
   });
 });
 

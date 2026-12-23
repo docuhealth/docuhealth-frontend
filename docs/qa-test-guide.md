@@ -225,8 +225,9 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
       notice with **Write admission note**; the Nursing tasks tab shows the same button.
 - [ ] Claiming a task (on Tasks or the patient's page) for a patient with no admission note opens
       that notice instead of only an error, and its button opens the note.
-- [ ] Nursing Encounter: Pending / Sent to doctor / Closed; claim, assess, send to doctor or close,
-      reopen.
+- [ ] Nursing Encounter: Pending / Sent to doctor / Closed; claim, assess, send to doctor or close.
+- [ ] After **Record and close**, **Reopen** (Closed tab) opens the assessment form with the vitals,
+      triage and notes that were recorded; change them, then send to the doctor or close again.
 - [ ] Tasks: claim, record each task type, confirm a medication, release, escalate, mark missed.
 - [ ] Admission's Notes tab: admission note, case notes, care plans, vitals, progress notes.
 - [ ] Vitals with a note (Record vitals, or taking vitals a doctor asked for): the note shows

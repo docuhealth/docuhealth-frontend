@@ -89,6 +89,31 @@ export const requiredVitals: VitalsFormKey[] = ["systolic", "diastolic", "temp"]
 export const formKeysOf = (parameter: VitalParameter): VitalsFormKey[] =>
   parameter === "blood_pressure" ? ["systolic", "diastolic"] : [parameter];
 
+const savedNumber = z.number().nullish().catch(null);
+
+/** Vitals already recorded (`VitalSignsRead`), as the form's boxes, to change them. */
+export const savedVitalsSchema = z
+  .object({
+    systolic: savedNumber,
+    diastolic: savedNumber,
+    temp: savedNumber,
+    heart_rate: savedNumber,
+    resp_rate: savedNumber,
+    spo2: savedNumber,
+    height: savedNumber,
+    weight: savedNumber,
+    pain_score: savedNumber,
+  })
+  .transform(
+    (saved) =>
+      Object.fromEntries(
+        (Object.keys(emptyVitals) as VitalsFormKey[]).map((key) => [
+          key,
+          saved[key] == null ? "" : String(saved[key]),
+        ]),
+      ) as VitalsFormValues,
+  );
+
 /** The form's vitals as `VitalSignsWrite`: numbers as numbers, and nothing for what's left out. */
 export function toVitalSignsWrite(vitals: VitalsFormValues, notes?: string) {
   const number = (value: string) => (value === "" ? undefined : Number(value));

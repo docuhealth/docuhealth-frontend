@@ -8,6 +8,7 @@ import {
 } from "@/lib/clinical";
 import { type PatientSex, sexOf } from "@/lib/patient-record";
 import { fullName, optionalText, text } from "@/lib/staff-profile";
+import { savedVitalsSchema, type VitalsFormValues } from "@/lib/vitals-form";
 
 // The nurse's front line on the real API (docs/api/openapi.json, and staging where the schema is
 // loose): the check-in queue, the doctor's vitals requests, and who's admitted. TODO(api) marks
@@ -51,6 +52,14 @@ export type QueuePage = {
   total: number;
   counts: Record<QueueTab, number>;
   items: QueueEntry[];
+};
+
+/** What was recorded for a check-in, to go on from when it's reopened. */
+export type SavedAssessment = {
+  at: string;
+  vitals: VitalsFormValues;
+  triage: Triage | null;
+  notes: string;
 };
 
 export type VitalsRequest = {
@@ -139,6 +148,33 @@ export const queuePageSchema = z.object({
         claimedBy: entry.claimed_by,
         latestVitals: entry.latest_vitals ?? null,
       })),
+  ),
+});
+
+/** `CheckInRecordEvent` of `nursing_assessment`s (`NursingAssessmentRead`), oldest first. */
+export const assessmentEventsSchema = z.object({
+  results: z.array(
+    z
+      .object({
+        created_at: dateTime,
+        record: z
+          .object({
+            triage_priority: optionalText,
+            notes: optionalText,
+            vital_signs_info: savedVitalsSchema,
+          })
+          .nullish(),
+      })
+      .transform(({ created_at, record }): SavedAssessment | null =>
+        record
+          ? {
+              at: created_at,
+              vitals: record.vital_signs_info,
+              triage: triageOf(record.triage_priority),
+              notes: record.notes ?? "",
+            }
+          : null,
+      ),
   ),
 });
 
