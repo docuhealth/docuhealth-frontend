@@ -61,7 +61,8 @@ mocks on, the dashboards also open without logging in; production builds always 
 `npm run dev:staging` serves the app on port 5180 against the real staging API, with mocks off
 (settings in `.env.staging`). The dev server proxies `/api` to staging, so the `hospital.` and
 `admin.` sections work on `*.localhost` even though staging's CORS doesn't allow those origins.
-Log in with a real staging account. The local URLs, demo logins and how demo mode differs are in
+Log in with a real staging account. Push notifications also need the six `VITE_FIREBASE_*` values:
+get them from the team lead and put them in `.env.staging.local`, which git ignores. The local URLs, demo logins and how demo mode differs are in
 [`docs/local-testing.md`](docs/local-testing.md); QA's checklist for the live test site is
 [`docs/qa-test-guide.md`](docs/qa-test-guide.md).
 

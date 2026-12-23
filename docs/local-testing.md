@@ -87,8 +87,9 @@ shows it as a push arriving while the tab is open: a toast with "View". Pick the
 `docuhealthPush("scan_result_ready")`, `"appointment_confirmed"`, `"new_medical_record"` or
 `"payment_failed"`.
 
-**Real pushes (Firebase).** The staging Firebase project (`docuhealth-staging`) is already set
-in `.env.staging`, so run `npm run dev:staging` in Chrome or Edge, log in as a staging patient,
+**Real pushes (Firebase).** Get the staging Firebase project's six `VITE_FIREBASE_*` values from
+the team lead and put them in `.env.staging.local` (git ignores it; not in `.env`, which
+`.env.staging`'s empty values win over). Then run `npm run dev:staging` in Chrome or Edge, log in as a staging patient,
 then Settings → Notifications → "This browser" → Turn on. The browser asks for permission there,
 never on its own. Pushes then arrive with the tab open (a toast with "View") and with it in the
 background (the service worker is `public/firebase-messaging-sw.js`). The demo server (`npm run
