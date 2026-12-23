@@ -17,3 +17,15 @@ export function pageItems(page: number, pageCount: number): (number | "gap")[] {
     pageCount,
   ];
 }
+
+/**
+ * The pages of `pageItems` that still show where there's no room for them all (a phone): the
+ * first, the last and the current one, with a neighbour when that's the first or last.
+ */
+export function narrowPages(page: number, pageCount: number): Set<number> {
+  if (pageCount <= 4) return new Set(Array.from({ length: pageCount }, (_, index) => index + 1));
+  const pages = new Set([1, page, pageCount]);
+  if (page === 1) pages.add(2);
+  if (page === pageCount) pages.add(pageCount - 1);
+  return pages;
+}

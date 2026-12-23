@@ -901,6 +901,10 @@ web shows it all with demo data on the local dev server; on staging and live the
 7. **Notices.** An in-app notification (and the email, if asked for) when support replies or
    resolves a ticket.
 
+**Every staff role (23 Dec).** The same Help & Support will go to doctors, nurses, lab scientists,
+radiologists, pharmacists and receptionists, so the endpoints must take any staff member, not only
+admins. We suggest staff see only the tickets they sent, and an admin every ticket of the facility.
+
 Please confirm who can see a ticket: every admin of the facility (what the design shows, with
 tickets by different people), or only its sender.
 

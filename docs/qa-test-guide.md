@@ -440,6 +440,8 @@ or Android phone, and Safari on an iPhone.
 
 ## 4. Also check
 
+- [ ] On a phone, in any long list (e.g. Nursing Encounter), both page arrows fit on the screen, and
+      going to the next page takes you to the top of the list.
 - [ ] Phone width (about 375 px): menus, tables and dialogs fit without sideways scrolling.
 - [ ] Add to home screen (Android: Chrome menu → Add to Home screen / Install; iPhone: Share → Add
       to Home Screen): the icon is the DocuHealth logo and it opens without the browser's bars.
