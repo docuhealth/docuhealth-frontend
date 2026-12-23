@@ -844,7 +844,7 @@ All four are wired in the app. Open questions:
 7. **A scan's status after its report is uploaded (please confirm and document).** After a 201 with
    `status: "pending"`, the scan itself stays `image_collected` until the doctor approves the
    report, then becomes `completed`. We read that as intended (the docs say a doctor's order waits
-   for approval), and the web now shows "Awaiting doctor". The upload endpoint doesn't say so.
+   for approval), and the web now shows "With doctor". The upload endpoint doesn't say so.
    - Please say in the docs that the scan's status doesn't change on upload.
    - Useful to have: a count of scans whose report is waiting for a doctor. The counts put them
      with scans still to be reported.

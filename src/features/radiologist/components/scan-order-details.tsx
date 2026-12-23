@@ -352,7 +352,7 @@ function ScanInformation({
         </DetailRow>
         <DetailRow icon={<CalendarIcon />} label="Imaging time & date">
           {imaging ? formatDateCommaTime(imaging) : "Not scheduled yet"}
-          {order.stage === "in_progress" && (
+          {order.stage === "in_progress" && order.review !== "waiting" && (
             <Button
               variant="ghost"
               size="icon"

@@ -65,7 +65,7 @@ describe("UploadResultFlow", () => {
 
     // The page shows what was written, waiting for the doctor: it can't be uploaded again.
     expect(await screen.findByText(/Waiting for the doctor’s approval/)).toBeInTheDocument();
-    expect(screen.getAllByText("Awaiting doctor")).not.toHaveLength(0);
+    expect(screen.getAllByText("With doctor")).not.toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Upload test result" })).not.toBeInTheDocument();
     const impression = await screen.findByRole("region", { name: "Impression" });
     expect(impression).toHaveTextContent("A normal pelvic scan.");

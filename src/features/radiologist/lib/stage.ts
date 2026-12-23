@@ -19,7 +19,7 @@ const stageStatusLabels = {
 
 /** The same, saying when an uploaded report is with the doctor or was sent back. */
 export function orderStatus({ stage, review }: Pick<ScanOrder, "stage" | "review">) {
-  if (review === "waiting") return { label: "Awaiting doctor", tone: "warning" } as const;
+  if (review === "waiting") return { label: "With doctor", tone: "warning" } as const;
   if (review === "sent_back") return { label: "Sent back", tone: "error" } as const;
   return { label: stageStatusLabels[stage], tone: stageTones[stage] };
 }
