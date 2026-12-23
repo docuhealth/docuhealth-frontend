@@ -12,10 +12,12 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { PersonAvatar } from "@/components/dashboard/person-avatar";
 import { InfoRow, ProfileCard } from "@/components/dashboard/profile-card";
+import { RoleBadge } from "@/components/dashboard/role-badge";
 import { Button } from "@/components/ui/button";
 import { ChatAlertsCard } from "@/features/messaging/components/chat-alerts-card";
 import { staffProfileQuery } from "@/features/staff/api/queries";
 import { staffRoleLabels } from "@/lib/staff-profile";
+import { useIsFacilityAdmin } from "@/stores/auth-store";
 import {
   ChangeEmailDialog,
   ChangePasswordDialog,
@@ -31,6 +33,7 @@ const outlineButton = "h-10 gap-2 bg-card px-4 type-body-sm-medium text-fg-headi
 export function StaffSettings() {
   const { data: profile } = useSuspenseQuery(staffProfileQuery());
   const { user, hospital } = profile;
+  const isAdmin = useIsFacilityAdmin();
   const [dialog, setDialog] = useState<"details" | "email" | "password" | null>(null);
   const openOrClose = (which: typeof dialog) => (open: boolean) => setDialog(open ? which : null);
   const role = user.role ? staffRoleLabels[user.role] : "Administrator";
@@ -46,12 +49,14 @@ export function StaffSettings() {
 
       <div className="flex min-w-0 items-center gap-4">
         <PersonAvatar name={user.name} src={null} size="xl" />
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="truncate type-h4">{user.name}</p>
-          <p className="type-body-sm-regular text-fg-caption">
-            {role}
-            {hospital.name && ` · ${hospital.name}`}
-          </p>
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+            <p className="truncate type-h4">{user.name}</p>
+            <RoleBadge staffRole={user.role} size="md" />
+            {/* Someone with a role who also runs the facility has both. */}
+            {isAdmin && user.role && <RoleBadge staffRole="admin" size="md" />}
+          </div>
+          {hospital.name && <p className="type-body-sm-regular text-fg-caption">{hospital.name}</p>}
         </div>
       </div>
 

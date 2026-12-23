@@ -17,6 +17,7 @@ export function ReceptionistTopBar({ profile }: { profile: ReceptionistProfile }
         name: `${user.firstName} ${user.lastName}`,
         email: user.email,
         avatarUrl: user.avatarUrl,
+        role: user.role,
       }}
       unreadNotifications={profile.unreadNotifications}
       back={onPatientProfile ? { to: "/hospital/receptionist", label: "Back to home" } : undefined}

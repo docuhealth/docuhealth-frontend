@@ -11,7 +11,13 @@ import sharingIconUrl from "@/assets/svgs/sharing.svg";
 import { DashboardSidebar, type NavGroup } from "@/components/dashboard/dashboard-sidebar";
 
 /** The nurse dashboard's navigation. */
-export function NurseSidebar({ unreadMessages }: { unreadMessages: number }) {
+export function NurseSidebar({
+  facility,
+  unreadMessages,
+}: {
+  facility: { name: string; logoUrl: string | null };
+  unreadMessages: number;
+}) {
   const groups: NavGroup[] = [
     {
       label: "General",
@@ -45,5 +51,12 @@ export function NurseSidebar({ unreadMessages }: { unreadMessages: number }) {
     },
   ];
 
-  return <DashboardSidebar home="/hospital/nurse" groups={groups} help="/hospital/nurse/help" />;
+  return (
+    <DashboardSidebar
+      home="/hospital/nurse"
+      facility={facility}
+      groups={groups}
+      help="/hospital/nurse/help"
+    />
+  );
 }

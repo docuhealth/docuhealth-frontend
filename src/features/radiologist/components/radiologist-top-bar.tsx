@@ -14,7 +14,12 @@ export function RadiologistTopBar({ profile }: { profile: RadiologistProfile }) 
     <DashboardTopBar
       hospitalName={profile.hospital.name}
       hospitalLogoUrl={profile.hospital.logoUrl}
-      user={{ name: displayName(user), email: user.email, avatarUrl: user.avatarUrl }}
+      user={{
+        name: displayName(user),
+        email: user.email,
+        avatarUrl: user.avatarUrl,
+        role: user.role,
+      }}
       unreadNotifications={profile.unreadNotifications}
       back={
         onScanOrder

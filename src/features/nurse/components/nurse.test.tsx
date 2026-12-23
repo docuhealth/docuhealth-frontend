@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { NurseOverview } from "@/features/nurse/components/nurse-overview";
 import { NursingEncounters } from "@/features/nurse/components/nursing-encounters";
 import { renderWithRouter } from "@/test/render";
+import { server } from "@/mocks/node";
 
 // The mock's queue: Adaeze Nwankwo waiting, Musa Bello claimed by me (Heritech Riel, staff-3),
 // Grace Udo claimed by a colleague, Femi Ade with a doctor, Ruth Etim closed.
@@ -53,13 +54,28 @@ describe("NursingEncounters", () => {
 
     await typeVitals(user, dialog);
     await user.click(within(dialog).getByRole("radio", { name: "Urgent" }));
+    await user.type(within(dialog).getByLabelText("Notes (optional)"), "Fever since Monday");
+    // The notes go with the vitals too, where the doctor reads them.
+    let sent: unknown;
+    server.events.on("request:start", ({ request }) => {
+      if (request.url.includes("/nursing-assessment"))
+        void request
+          .clone()
+          .json()
+          .then((body) => (sent = body));
+    });
     await user.click(within(dialog).getByRole("button", { name: "Send to doctor" }));
     expect(await screen.findByText("Musa Bello is sent to the doctor.")).toBeInTheDocument();
+    server.events.removeAllListeners();
+    expect(sent).toMatchObject({
+      notes: "Fever since Monday",
+      vital_signs: { notes: "Fever since Monday" },
+    });
 
     await user.click(screen.getByRole("tab", { name: /Sent to doctor/ }));
-    const sent = await rowOf("Musa Bello");
-    expect(within(sent).getByText("Urgent")).toBeInTheDocument();
-    expect(within(sent).getByText("Waiting for a doctor")).toBeInTheDocument();
+    const row = await rowOf("Musa Bello");
+    expect(within(row).getByText("Urgent")).toBeInTheDocument();
+    expect(within(row).getByText("Waiting for a doctor")).toBeInTheDocument();
   });
 });
 

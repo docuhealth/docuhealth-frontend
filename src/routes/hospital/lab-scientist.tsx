@@ -22,7 +22,7 @@ function LabLayout() {
   return (
     <SidebarProvider>
       <StaffPushListener />
-      <LabSidebar unreadMessages={unread} />
+      <LabSidebar facility={profile.hospital} unreadMessages={unread} />
       <SidebarInset className="min-w-0 bg-background">
         <LabTopBar profile={profile} />
         <div className="flex-1 p-4 sm:p-8">

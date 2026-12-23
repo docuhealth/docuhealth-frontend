@@ -9,6 +9,7 @@ import {
   FormDialogHeader,
 } from "@/components/dashboard/form-dialog";
 import { VitalsFields } from "@/components/dashboard/vitals-fields";
+import { OptionalMark } from "@/components/optional-mark";
 import { RequiredMark } from "@/components/required-mark";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -31,7 +32,6 @@ import {
   formKeysOf,
   requiredVitals,
   toVitalSignsWrite,
-  type VitalsFormValues,
   vitalsFormSchema,
 } from "@/lib/vitals-form";
 import { z } from "zod";
@@ -357,16 +357,18 @@ function VitalsTaskForm({ task, onDone }: { task: TaskOccurrence; onDone: () => 
       if (!needed.length && first && boxes.every((key) => !vitals[key]))
         context.addIssue({ code: "custom", path: [first], message: "Enter at least one reading" });
     }),
+    notes: z.string().trim().max(1000, "Keep the notes to 1,000 characters"),
   });
-  const form = useForm<{ vitals: VitalsFormValues }>({
+  const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
-    defaultValues: { vitals: emptyVitals },
+    defaultValues: { vitals: emptyVitals, notes: "" },
   });
+  const notesError = form.formState.errors.notes;
 
-  function onSubmit({ vitals }: { vitals: VitalsFormValues }) {
-    const all = toVitalSignsWrite(vitals);
-    // Only what was asked for: the API refuses anything else.
-    const body = Object.fromEntries(boxes.map((key) => [key, all[key]]));
+  function onSubmit({ vitals, notes }: z.infer<typeof schema>) {
+    const all = toVitalSignsWrite(vitals, notes);
+    // Only what was asked for (the API refuses any other reading), and the notes.
+    const body = Object.fromEntries([...boxes, "notes" as const].map((key) => [key, all[key]]));
     record.mutate(
       { id: task.id, record: body },
       {
@@ -392,6 +394,19 @@ function VitalsTaskForm({ task, onDone }: { task: TaskOccurrence; onDone: () => 
         />
         <FormDialogBody>
           <VitalsFields idPrefix="task-vitals" only={asked} />
+          <Field data-invalid={!!notesError}>
+            <FieldLabel htmlFor="task-vitals-notes" className="gap-1">
+              Notes <OptionalMark />
+            </FieldLabel>
+            <Textarea
+              id="task-vitals-notes"
+              placeholder="Anything the doctor should know about these readings"
+              aria-invalid={!!notesError}
+              className="min-h-20 bg-card"
+              {...form.register("notes")}
+            />
+            <FieldError errors={[notesError]} />
+          </Field>
         </FormDialogBody>
         <FormDialogFooter>
           <Button type="submit" loading={record.isPending} className="h-11 px-5 type-heading-sm">
@@ -600,7 +615,7 @@ function DetailField({
   }
   const label = (
     <FieldLabel htmlFor={id} className="gap-1">
-      {field.label} {field.required && <RequiredMark />}
+      {field.label} {field.required ? <RequiredMark /> : <OptionalMark />}
     </FieldLabel>
   );
   const errorText = <FieldError errors={[error ? { message: error } : undefined]} />;

@@ -23,6 +23,7 @@ export function AdminTopBar({ profile }: { profile: HospitalProfile }) {
         name: `${admin.firstName} ${admin.lastName}`,
         email: admin.email,
         avatarUrl: admin.avatarUrl,
+        role: "admin",
       }}
       unreadNotifications={profile.unreadNotifications}
       back={

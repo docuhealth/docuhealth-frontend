@@ -22,7 +22,7 @@ function HospitalAdminLayout() {
   return (
     <SidebarProvider>
       <StaffPushListener />
-      <AdminSidebar unreadMessages={unread} />
+      <AdminSidebar facility={profile} unreadMessages={unread} />
       <SidebarInset className="min-w-0 bg-background">
         <AdminTopBar profile={profile} />
         <div className="flex-1 p-4 sm:p-8">

@@ -15,6 +15,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { FacilityBrand } from "@/components/dashboard/facility-brand";
 import { forgetLists } from "@/lib/list-memory";
 import { useLogOut } from "@/hooks/use-log-out";
 
@@ -49,16 +50,18 @@ function NavIcon({ src }: { src: NavItem["icon"] }) {
 export type NavGroup = { label: string; items: NavItem[] };
 
 /**
- * A hospital dashboard's navigation: the logo (linking `home`), `groups` of links, then Help &
- * Support (`help`) and Log-out. On phones it opens as a sheet.
+ * A dashboard's navigation: the staff's `facility` (its logo and name), or DocuHealth's logo
+ * without one, linking `home`; `groups` of links; then Help & Support (`help`) and Log-out. On phones it opens as a sheet.
  */
 export function DashboardSidebar({
   home,
+  facility,
   groups,
   help,
   footerItems = [],
 }: {
   home: LinkProps["to"];
+  facility?: { name: string; logoUrl: string | null };
   groups: NavGroup[];
   help: LinkProps["to"];
   /** Links at the bottom, above Help & Support (e.g. Settings). */
@@ -104,9 +107,16 @@ export function DashboardSidebar({
   return (
     <Sidebar className="border-r border-line">
       <SidebarHeader className="h-20 justify-center px-6">
-        <Link to={home} className="flex items-center gap-2">
-          <img src={logoUrl} alt="" width={32} height={30} />
-          <span className="type-accent-h2 text-primary">DocuHealth</span>
+        <Link to={home} className="flex min-w-0 items-center gap-2">
+          {/* Its name is empty until the facility has one. */}
+          {facility?.name ? (
+            <FacilityBrand name={facility.name} logoUrl={facility.logoUrl} />
+          ) : (
+            <>
+              <img src={logoUrl} alt="" width={32} height={30} />
+              <span className="type-accent-h2 text-primary">DocuHealth</span>
+            </>
+          )}
         </Link>
       </SidebarHeader>
 

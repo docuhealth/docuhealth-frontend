@@ -24,7 +24,13 @@ export const receptionistProfileSchema = staffProfileSchema.transform(({ user, h
     bannerUrl: hospital.bannerUrl,
     logoUrl: hospital.logoUrl,
   },
-  user: { firstName: user.firstName, lastName: user.lastName, email: user.email, avatarUrl: null },
+  user: {
+    firstName: user.firstName,
+    lastName: user.lastName,
+    email: user.email,
+    role: user.role,
+    avatarUrl: null,
+  },
   unreadNotifications: 0,
 }));
 export type ReceptionistProfile = z.infer<typeof receptionistProfileSchema>;

@@ -47,7 +47,9 @@ export function useNursingAssessment() {
         data: {
           triage_priority: triage,
           notes: notes.trim(),
-          vital_signs: toVitalSignsWrite(vitals),
+          // With the vitals too: "Latest vitals", which the doctor reads, shows theirs, and the
+          // assessment's own are only in the visit's records.
+          vital_signs: toVitalSignsWrite(vitals, notes),
           escalate: sendToDoctor,
         },
       }),

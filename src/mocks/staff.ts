@@ -1,5 +1,6 @@
 import { HttpResponse, http } from "msw";
 import { env } from "@/env";
+import { mockStaffRole } from "@/mocks/auth";
 
 // The pages every staff dashboard shares, faked with the real API's paths and shapes (as staging
 // returns them, snake_case and all), so the app's schemas are exercised against the real format.
@@ -108,7 +109,12 @@ function accountFor(request: Request): StaffAccount {
 /** `GET /api/auth/staff/profile` as the API returns it. */
 function profileOf(account: StaffAccount) {
   return {
-    staff_info: { ...account, is_admin: isAdmin(account.sqid) },
+    staff_info: {
+      ...account,
+      // The role logged in with (nurse@…, lab@…), so each dashboard shows its own.
+      role: mockStaffRole() ?? account.role,
+      is_admin: isAdmin(account.sqid),
+    },
     hospital_info: hospital,
     hospital_theme: hospitalTheme,
   };

@@ -266,7 +266,19 @@ const nursingAssessment = z
         ),
       },
     ),
-    vitalsSection("Vital signs taken with it", assessment.vital_signs_info ?? null),
+    vitalsSection(
+      "Vital signs taken with it",
+      assessment.vital_signs_info
+        ? {
+            ...assessment.vital_signs_info,
+            // The web sends the same notes with both; they're above already.
+            notes:
+              assessment.vital_signs_info.notes === assessment.notes
+                ? null
+                : assessment.vital_signs_info.notes,
+          }
+        : null,
+    ),
   ]);
 
 /** `VitalSignsRead`; one without its time isn't read as vitals. */

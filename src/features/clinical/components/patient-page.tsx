@@ -125,7 +125,7 @@ export function PatientPage({
   );
 }
 
-/** Contact details and the visit, beside the latest vitals and the drugs they're on. */
+/** Contact details and the visit, beside the latest vitals and the drugs they're on, if any. */
 function PatientDetails({ visit, now }: { visit: Visit; now: Date }) {
   const { patient } = visit;
   const { data: info, isError } = useQuery(patientInfoQuery(patient.hin));
@@ -190,12 +190,9 @@ function PatientDetails({ visit, now }: { visit: Visit; now: Date }) {
           )}
         </ProfileCard>
 
-        <ProfileCard title="Ongoing medication" description="Drugs the patient is currently on.">
-          {!info ? (
-            <CardSkeleton lines={3} />
-          ) : info.ongoingDrugs.length === 0 ? (
-            <p className="py-2 type-body-sm-regular text-fg-caption">No ongoing medication.</p>
-          ) : (
+        {/* Only for a patient who is on something. */}
+        {!!info?.ongoingDrugs.length && (
+          <ProfileCard title="Ongoing medication" description="Drugs the patient is currently on.">
             <ul className="flex flex-col divide-y">
               {info.ongoingDrugs.map((drug) => (
                 <li
@@ -213,8 +210,8 @@ function PatientDetails({ visit, now }: { visit: Visit; now: Date }) {
                 </li>
               ))}
             </ul>
-          )}
-        </ProfileCard>
+          </ProfileCard>
+        )}
       </div>
     </div>
   );

@@ -22,7 +22,7 @@ function RadiologistLayout() {
   return (
     <SidebarProvider>
       <StaffPushListener />
-      <RadiologistSidebar unreadMessages={unread} />
+      <RadiologistSidebar facility={profile.hospital} unreadMessages={unread} />
       <SidebarInset className="min-w-0 bg-background">
         <RadiologistTopBar profile={profile} />
         <div className="flex-1 p-4 sm:p-8">

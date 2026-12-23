@@ -16,6 +16,7 @@ import {
 import { PersonCell } from "@/components/dashboard/dashboard-table";
 import { TablePagination } from "@/components/dashboard/table-pagination";
 import { VitalsFields } from "@/components/dashboard/vitals-fields";
+import { OptionalMark } from "@/components/optional-mark";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
@@ -161,7 +162,9 @@ function TakeVitalsForm({ request, onDone }: { request: VitalsRequest; onDone: (
           )}
           <VitalsFields idPrefix="request" />
           <Field data-invalid={!!errors.notes}>
-            <FieldLabel htmlFor="vitalsNotes">Notes</FieldLabel>
+            <FieldLabel htmlFor="vitalsNotes" className="gap-1">
+              Notes <OptionalMark />
+            </FieldLabel>
             <Textarea
               id="vitalsNotes"
               placeholder="Anything the doctor should know about these readings"

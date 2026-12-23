@@ -8,7 +8,13 @@ import sharingIconUrl from "@/assets/svgs/sharing.svg";
 import { DashboardSidebar, type NavGroup } from "@/components/dashboard/dashboard-sidebar";
 
 /** The radiologist dashboard's navigation. */
-export function RadiologistSidebar({ unreadMessages }: { unreadMessages: number }) {
+export function RadiologistSidebar({
+  facility,
+  unreadMessages,
+}: {
+  facility: { name: string; logoUrl: string | null };
+  unreadMessages: number;
+}) {
   const groups: NavGroup[] = [
     {
       label: "General",
@@ -46,6 +52,7 @@ export function RadiologistSidebar({ unreadMessages }: { unreadMessages: number 
   return (
     <DashboardSidebar
       home="/hospital/radiologist"
+      facility={facility}
       groups={groups}
       help="/hospital/radiologist/help"
     />

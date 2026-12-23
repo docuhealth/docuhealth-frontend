@@ -24,6 +24,7 @@ export const pharmacyProfileSchema = staffProfileSchema.transform(({ user, hospi
     firstName: user.firstName,
     lastName: user.lastName,
     email: user.email,
+    role: user.role,
     avatarUrl: null as string | null,
   },
   unreadNotifications: 0,

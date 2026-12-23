@@ -15,7 +15,13 @@ import {
 import { useIsFacilityAdmin } from "@/stores/auth-store";
 
 /** The lab scientist dashboard's navigation. */
-export function LabSidebar({ unreadMessages }: { unreadMessages: number }) {
+export function LabSidebar({
+  facility,
+  unreadMessages,
+}: {
+  facility: { name: string; logoUrl: string | null };
+  unreadMessages: number;
+}) {
   // The lab's admin also sees who downloaded its results.
   const admin = useIsFacilityAdmin();
   const auditLogs: NavItem = {
@@ -71,6 +77,7 @@ export function LabSidebar({ unreadMessages }: { unreadMessages: number }) {
   return (
     <DashboardSidebar
       home="/hospital/lab-scientist"
+      facility={facility}
       groups={groups}
       help="/hospital/lab-scientist/help"
     />

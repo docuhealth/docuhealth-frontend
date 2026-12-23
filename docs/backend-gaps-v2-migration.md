@@ -946,3 +946,14 @@ mobile app) can read it. **Please leave `notes` out of the patient's responses:*
   patient's timeline, visit records and shared records if they carry it.
 
 Staff responses keep it. The doctor's additional notes on a consultation are unchanged.
+
+This now matters for the nursing assessment too: its notes were only sent on the assessment, where
+"Latest vitals" doesn't read them, so testers saw them as lost. From 23 Dec the web sends them in
+`vital_signs.notes` as well.
+
+### Ongoing medication on a patient's page (testers, 23 Dec)
+
+The web hides the "Ongoing medication" card when `GET /api/patients/{hin}/info` sends an empty
+`ongoing_drugs`. **Please confirm** the list leaves out drugs that are `completed` or `stopped` (as
+`status` on `GET /api/pharmacy/patients/drug-records` works them out); if it can hold them, please
+add `status` to each. The endpoint's response also isn't in the schema.

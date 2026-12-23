@@ -8,6 +8,7 @@ import {
   FormDialogHeader,
 } from "@/components/dashboard/form-dialog";
 import { VitalsFields } from "@/components/dashboard/vitals-fields";
+import { OptionalMark } from "@/components/optional-mark";
 import { RequiredMark } from "@/components/required-mark";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
@@ -227,7 +228,9 @@ function AdmissionNoteForm({ target, onDone }: { target: NoteTarget; onDone: () 
           </Field>
 
           <Field>
-            <FieldLabel htmlFor="admissionNote-allergies">Allergies</FieldLabel>
+            <FieldLabel htmlFor="admissionNote-allergies" className="gap-1">
+              Allergies <OptionalMark />
+            </FieldLabel>
             <Textarea
               id="admissionNote-allergies"
               placeholder="e.g. Penicillin"
@@ -247,7 +250,9 @@ function AdmissionNoteForm({ target, onDone }: { target: NoteTarget; onDone: () 
               control={form.control}
               render={({ field }) => (
                 <FieldSet>
-                  <FieldLegend variant="label">{legend}</FieldLegend>
+                  <FieldLegend variant="label" className="flex gap-1">
+                    {legend} <OptionalMark />
+                  </FieldLegend>
                   <RadioGroup
                     name={field.name}
                     value={field.value}
@@ -273,7 +278,9 @@ function AdmissionNoteForm({ target, onDone }: { target: NoteTarget; onDone: () 
 
           <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="admissionNote-fallRisk">Fall risk</FieldLabel>
+              <FieldLabel htmlFor="admissionNote-fallRisk" className="gap-1">
+                Fall risk <OptionalMark />
+              </FieldLabel>
               <Input
                 id="admissionNote-fallRisk"
                 placeholder="e.g. High: unsteady on feet"
@@ -282,7 +289,9 @@ function AdmissionNoteForm({ target, onDone }: { target: NoteTarget; onDone: () 
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="admissionNote-skin">Skin</FieldLabel>
+              <FieldLabel htmlFor="admissionNote-skin" className="gap-1">
+                Skin <OptionalMark />
+              </FieldLabel>
               <Input
                 id="admissionNote-skin"
                 placeholder="e.g. Intact, no pressure areas"
@@ -347,7 +356,9 @@ function RecordVitalsForm({ target, onDone }: { target: NoteTarget; onDone: () =
         <FormDialogBody>
           <VitalsFields idPrefix="recordVitals" />
           <Field>
-            <FieldLabel htmlFor="recordVitals-notes">Notes</FieldLabel>
+            <FieldLabel htmlFor="recordVitals-notes" className="gap-1">
+              Notes <OptionalMark />
+            </FieldLabel>
             <Textarea
               id="recordVitals-notes"
               placeholder="e.g. Taken after the evening dose"

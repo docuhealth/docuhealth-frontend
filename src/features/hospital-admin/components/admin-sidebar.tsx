@@ -11,7 +11,13 @@ import walletIconUrl from "@/assets/svgs/wallet.svg";
 import { DashboardSidebar, type NavGroup } from "@/components/dashboard/dashboard-sidebar";
 
 /** The hospital admin dashboard's navigation. */
-export function AdminSidebar({ unreadMessages }: { unreadMessages: number }) {
+export function AdminSidebar({
+  facility,
+  unreadMessages,
+}: {
+  facility: { name: string; logoUrl: string | null };
+  unreadMessages: number;
+}) {
   const groups: NavGroup[] = [
     {
       label: "General",
@@ -45,5 +51,12 @@ export function AdminSidebar({ unreadMessages }: { unreadMessages: number }) {
     },
   ];
 
-  return <DashboardSidebar home="/hospital/admin" groups={groups} help="/hospital/admin/help" />;
+  return (
+    <DashboardSidebar
+      home="/hospital/admin"
+      facility={facility}
+      groups={groups}
+      help="/hospital/admin/help"
+    />
+  );
 }

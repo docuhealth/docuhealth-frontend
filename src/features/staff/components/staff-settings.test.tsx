@@ -6,9 +6,9 @@ import { renderWithRouter } from "@/test/render";
 describe("StaffSettings", () => {
   it("edits the member's name and phone, which the page then shows", async () => {
     const { user } = renderWithRouter(<StaffSettings />);
-    expect(
-      await screen.findByText("Receptionist · Lagos University Teaching Hospital"),
-    ).toBeInTheDocument();
+    // The role is a badge by the name, and in the details.
+    expect(await screen.findAllByText("Receptionist")).toHaveLength(2);
+    expect(screen.getAllByText("Lagos University Teaching Hospital")).toHaveLength(2);
 
     await user.click(screen.getByRole("button", { name: "Edit" }));
     const dialog = await screen.findByRole("dialog", { name: "Edit personal details" });

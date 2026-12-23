@@ -22,7 +22,7 @@ function PharmacyLayout() {
   return (
     <SidebarProvider>
       <StaffPushListener />
-      <PharmacySidebar unreadMessages={unread} />
+      <PharmacySidebar facility={profile.hospital} unreadMessages={unread} />
       <SidebarInset className="min-w-0 bg-background">
         <PharmacyTopBar profile={profile} />
         <div className="flex-1 p-4 sm:p-8">

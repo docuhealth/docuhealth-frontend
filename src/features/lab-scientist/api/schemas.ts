@@ -20,6 +20,7 @@ export const labProfileSchema = staffProfileSchema.transform(({ user, hospital }
     firstName: user.firstName,
     lastName: user.lastName,
     email: user.email,
+    role: user.role,
     avatarUrl: null as string | null,
   },
   unreadNotifications: 0,

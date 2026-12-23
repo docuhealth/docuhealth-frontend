@@ -1,4 +1,5 @@
 import { type FieldError as FormFieldError, useFormContext, useWatch } from "react-hook-form";
+import { OptionalMark } from "@/components/optional-mark";
 import { RequiredMark } from "@/components/required-mark";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
@@ -46,7 +47,8 @@ const fields: {
  * boxes, systolic over diastolic. BMI is worked out from height and weight as they're typed.
  * `core` marks the two a full set needs (blood pressure and temperature); `only` shows just these,
  * e.g. the vital signs a care task asks for, as the task names them (blood pressure and
- * temperature still the only ones needed).
+ * temperature still the only ones needed). The rest say "(optional)", unless none of the two is
+ * asked for: then one reading is still needed.
  */
 export function VitalsFields({
   core = true,
@@ -64,6 +66,13 @@ export function VitalsFields({
     Partial<Record<VitalsFormKey, FormFieldError>> | undefined;
   const shown = (key: VitalParameter) => !only || only.includes(key);
   const needed = (coreField?: boolean) => (only ? !!coreField : core && !!coreField);
+
+  const mark = (required: boolean) =>
+    required ? (
+      <RequiredMark />
+    ) : !only || only.includes("blood_pressure") || only.includes("temp") ? (
+      <OptionalMark />
+    ) : null;
 
   const box = (key: VitalsFormKey, label: string, placeholder: string, invalid: boolean) => (
     <InputGroupInput
@@ -86,7 +95,7 @@ export function VitalsFields({
       {shown("blood_pressure") && (
         <Field data-invalid={!!pressureError}>
           <FieldLabel htmlFor={`${idPrefix}-systolic`} className="gap-1">
-            Blood pressure {needed(true) && <RequiredMark />}
+            Blood pressure {mark(needed(true))}
           </FieldLabel>
           <InputGroup className="bg-card">
             {box("systolic", "Systolic (top number)", "120", !!errors?.systolic)}
@@ -110,7 +119,7 @@ export function VitalsFields({
           return (
             <Field key={key} data-invalid={!!error}>
               <FieldLabel htmlFor={id} className="gap-1">
-                {label} {required && <RequiredMark />}
+                {label} {mark(required)}
               </FieldLabel>
               <InputGroup className="bg-card">
                 <InputGroupInput

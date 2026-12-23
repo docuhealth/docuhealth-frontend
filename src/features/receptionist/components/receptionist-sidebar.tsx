@@ -9,7 +9,13 @@ import staffIconUrl from "@/assets/svgs/staff.svg";
 import { DashboardSidebar, type NavGroup } from "@/components/dashboard/dashboard-sidebar";
 
 /** The receptionist dashboard's navigation. */
-export function ReceptionistSidebar({ unreadMessages }: { unreadMessages: number }) {
+export function ReceptionistSidebar({
+  facility,
+  unreadMessages,
+}: {
+  facility: { name: string; logoUrl: string | null };
+  unreadMessages: number;
+}) {
   // The design gives receptionists the admin's sections too; trim this once that's settled.
   const groups: NavGroup[] = [
     {
@@ -57,6 +63,7 @@ export function ReceptionistSidebar({ unreadMessages }: { unreadMessages: number
   return (
     <DashboardSidebar
       home="/hospital/receptionist"
+      facility={facility}
       groups={groups}
       help="/hospital/receptionist/help"
     />

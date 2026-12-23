@@ -27,6 +27,7 @@ export function ClinicalTopBar({
         name: `${user.firstName} ${user.lastName}`,
         email: user.email,
         avatarUrl: user.avatarUrl,
+        role: user.role,
       }}
       unreadNotifications={profile.unreadNotifications}
       back={

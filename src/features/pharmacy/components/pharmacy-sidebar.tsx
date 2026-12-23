@@ -8,7 +8,13 @@ import sharingIconUrl from "@/assets/svgs/sharing.svg";
 import { DashboardSidebar, type NavGroup } from "@/components/dashboard/dashboard-sidebar";
 
 /** The pharmacy dashboard's navigation. */
-export function PharmacySidebar({ unreadMessages }: { unreadMessages: number }) {
+export function PharmacySidebar({
+  facility,
+  unreadMessages,
+}: {
+  facility: { name: string; logoUrl: string | null };
+  unreadMessages: number;
+}) {
   const groups: NavGroup[] = [
     {
       label: "General",
@@ -44,6 +50,11 @@ export function PharmacySidebar({ unreadMessages }: { unreadMessages: number }) 
   ];
 
   return (
-    <DashboardSidebar home="/hospital/pharmacy" groups={groups} help="/hospital/pharmacy/help" />
+    <DashboardSidebar
+      home="/hospital/pharmacy"
+      facility={facility}
+      groups={groups}
+      help="/hospital/pharmacy/help"
+    />
   );
 }

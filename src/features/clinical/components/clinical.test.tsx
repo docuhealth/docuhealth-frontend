@@ -50,10 +50,19 @@ describe("PatientPage", () => {
       await screen.findByText("Taken after the evening dose; patient settled."),
     ).toBeInTheDocument();
     expect(screen.getByText("120/80")).toBeInTheDocument();
+    expect(screen.getByText("Ongoing medication")).toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "Visit records" }));
     await user.click(await screen.findByRole("button", { name: /Progress note/ }));
     expect(await screen.findByText("Continue antibiotics; review tomorrow.")).toBeInTheDocument();
+  });
+
+  it("leaves out ongoing medication for a patient on none", async () => {
+    renderWithRouter(<PatientPage list="inpatient" visitId="admission-2" />);
+    expect(
+      await screen.findByText("Taken after the evening dose; patient settled."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Ongoing medication")).not.toBeInTheDocument();
   });
 
   it("reads an admission as it stands now, even once discharged", async () => {

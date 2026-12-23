@@ -22,7 +22,7 @@ function ReceptionistLayout() {
   return (
     <SidebarProvider>
       <StaffPushListener />
-      <ReceptionistSidebar unreadMessages={unread} />
+      <ReceptionistSidebar facility={profile.hospital} unreadMessages={unread} />
       <SidebarInset className="min-w-0 bg-background">
         <ReceptionistTopBar profile={profile} />
         <div className="flex-1 p-4 sm:p-8">

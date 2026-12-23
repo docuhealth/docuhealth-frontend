@@ -566,7 +566,8 @@ export const hospitalAdminHandlers = [
         ...vitals(hoursAgo(2), patient),
         notes: "Taken after the evening dose; patient settled.",
       },
-      ongoing_drugs: [],
+      // Only Yemi Ojo is on something.
+      ongoing_drugs: patient.lastname === "Ojo" ? [paracetamol] : [],
     });
   }),
   http.get(api("/api/hospital-ops/wards/manage"), ({ request }) =>

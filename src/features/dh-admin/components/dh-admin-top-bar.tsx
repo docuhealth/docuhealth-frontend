@@ -11,6 +11,7 @@ export function DhAdminTopBar() {
         name: user?.name ?? "DocuHealth admin",
         email: user?.email ?? "",
         avatarUrl: null,
+        role: "admin",
       }}
       unreadNotifications={0}
       settings="/admin/settings"

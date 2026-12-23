@@ -22,7 +22,7 @@ function NurseLayout() {
   return (
     <SidebarProvider>
       <StaffPushListener />
-      <NurseSidebar unreadMessages={unread} />
+      <NurseSidebar facility={profile.hospital} unreadMessages={unread} />
       <SidebarInset className="min-w-0 bg-background">
         <ClinicalTopBar dashboard="nurse" profile={profile} />
         <div className="flex-1 p-4 sm:p-8">

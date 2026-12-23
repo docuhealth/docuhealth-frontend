@@ -9,6 +9,7 @@ import {
   FormDialogHeader,
 } from "@/components/dashboard/form-dialog";
 import { VitalsFields } from "@/components/dashboard/vitals-fields";
+import { OptionalMark } from "@/components/optional-mark";
 import { RequiredMark } from "@/components/required-mark";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
@@ -117,7 +118,9 @@ function AssessmentForm({ entry, onDone }: { entry: QueueEntry; onDone: () => vo
           />
 
           <Field data-invalid={!!errors.notes}>
-            <FieldLabel htmlFor="assessmentNotes">Notes</FieldLabel>
+            <FieldLabel htmlFor="assessmentNotes" className="gap-1">
+              Notes <OptionalMark />
+            </FieldLabel>
             <Textarea
               id="assessmentNotes"
               placeholder="What the patient came in with, and anything the doctor should know"
