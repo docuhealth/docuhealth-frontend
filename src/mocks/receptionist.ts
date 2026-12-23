@@ -1,5 +1,6 @@
 import { HttpResponse, http } from "msw";
 import { env } from "@/env";
+import { confirmedByLabels } from "@/features/receptionist/api/schemas";
 import { maskContact, missingHomeContact, oneSignupContact } from "@/mocks/auth";
 import { arms, armStaff, colleagues } from "@/mocks/staff";
 import type {
@@ -1070,7 +1071,21 @@ export const receptionistHandlers = [
       dob: string;
       gender: string;
       relationship: string;
+      confirmed_by?: string;
+      confirmed_by_other?: string;
     };
+    if (!body.confirmed_by || !(body.confirmed_by in confirmedByLabels)) {
+      return HttpResponse.json(
+        { confirmed_by: [`"${body.confirmed_by ?? ""}" is not a valid choice.`] },
+        { status: 400 },
+      );
+    }
+    if ((body.confirmed_by === "other") !== !!body.confirmed_by_other) {
+      return HttpResponse.json(
+        { confirmed_by_other: ["Say what confirmed it only when confirmed_by is other."] },
+        { status: 400 },
+      );
+    }
     const hin = String(4_000_000_000_000 + registered.length);
     const sex =
       body.gender === "male" || body.gender === "female" ? body.gender : "prefer_not_to_say";

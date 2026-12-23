@@ -6,8 +6,8 @@ import { isNigerianMobile, NIGERIAN_MOBILE_MESSAGE } from "@/lib/phone";
 import {
   type CancellationReason,
   cancellationReasonLabels,
-  type GuardianVerification,
-  guardianVerificationLabels,
+  type ConfirmedBy,
+  confirmedByLabels,
   type Relationship,
   relationshipLabels,
   type Sex,
@@ -192,29 +192,40 @@ export const childDetailsSchema = z
 export type ChildDetailsInput = z.input<typeof childDetailsSchema>;
 export type ChildDetailsValues = z.output<typeof childDetailsSchema>;
 
-/** "Link guardian and child": how they're related and whether that's been confirmed. */
-export const linkGuardianSchema = z.object({
-  relationship: z
-    .string()
-    .pipe(
-      z.enum(
-        Object.keys(relationshipLabels) as [Relationship, ...Relationship[]],
-        "Select how they're related",
+/** The longest "Other" way of confirming a guardian the API takes. */
+export const CONFIRMED_BY_OTHER_MAX = 100;
+
+/** "Link guardian and child": how they're related and how that was confirmed. */
+export const linkGuardianSchema = z
+  .object({
+    relationship: z
+      .string()
+      .pipe(
+        z.enum(
+          Object.keys(relationshipLabels) as [Relationship, ...Relationship[]],
+          "Select how they're related",
+        ),
       ),
-    ),
-  verification: z
-    .string()
-    .pipe(
-      z.enum(
-        Object.keys(guardianVerificationLabels) as [
-          GuardianVerification,
-          ...GuardianVerification[],
-        ],
-        "Choose a verification status",
+    confirmedBy: z
+      .string()
+      .pipe(
+        z.enum(
+          Object.keys(confirmedByLabels) as [ConfirmedBy, ...ConfirmedBy[]],
+          "Select how you confirmed it",
+        ),
       ),
-    ),
-  primaryContact: z.boolean(),
-  canConsentToTreatment: z.boolean(),
-});
+    confirmedByOther: z.string().trim().max(CONFIRMED_BY_OTHER_MAX),
+    primaryContact: z.boolean(),
+    canConsentToTreatment: z.boolean(),
+  })
+  .superRefine(({ confirmedBy, confirmedByOther }, context) => {
+    if (confirmedBy === "other" && !confirmedByOther) {
+      context.addIssue({
+        code: "custom",
+        path: ["confirmedByOther"],
+        message: "Enter what confirmed it",
+      });
+    }
+  });
 export type LinkGuardianInput = z.input<typeof linkGuardianSchema>;
 export type LinkGuardianValues = z.output<typeof linkGuardianSchema>;

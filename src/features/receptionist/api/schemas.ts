@@ -342,13 +342,30 @@ export const relationshipLabels = {
 } as const;
 export type Relationship = keyof typeof relationshipLabels;
 
-/** Whether the front desk has confirmed the guardian really is responsible for the child. */
-export const guardianVerificationLabels = {
-  pending: "Pending",
-  verified: "Verified",
-  not_verified: "Not verified",
+/** How the front desk confirmed the guardian: the API's fixed `confirmed_by` list (PR 295). */
+export const confirmedByLabels = {
+  birth_certificate: "Birth certificate",
+  attestation_of_birth: "Attestation of birth",
+  hospital_birth_record: "Hospital birth record",
+  antenatal_record: "Antenatal or delivery record",
+  immunisation_card: "Immunisation card",
+  naming_certificate: "Naming or baptism certificate",
+  school_record: "School record",
+  hospital_record: "Existing hospital record",
+  marriage_certificate: "Marriage certificate",
+  adoption_order: "Adoption order",
+  guardianship_order: "Court guardianship order",
+  custody_order: "Court custody order",
+  foster_placement_letter: "Foster placement letter",
+  social_welfare_letter: "Social welfare letter",
+  sworn_affidavit: "Sworn affidavit",
+  parent_consent_letter: "Written consent from a parent",
+  community_leader_letter: "Letter from a community or religious leader",
+  hmo_card: "HMO or NHIA enrolment card",
+  parent_declaration: "Parent’s declaration, no document",
+  other: "Other",
 } as const;
-export type GuardianVerification = keyof typeof guardianVerificationLabels;
+export type ConfirmedBy = keyof typeof confirmedByLabels;
 
 /** A child linked to a guardian: the child (new or existing) and who they're linked to. */
 const dependentLinkedSchema = z.object({

@@ -208,7 +208,7 @@ The batch is wired in the app (single-item lookups, counts, filters, new fields;
 9. ~~**Search by HIN**~~ **Settled 4 Dec (PR 106), wired in the app.** on `GET /api/hospital-ops/appointments` (and a `patient=<hin>` filter), so a profile can show the upcoming appointment. Still open: the 26 Nov handoff says `search` is the patient's name or email only.
 10. **Front-desk patient profile.** A receptionist patient endpoint (or extend `/api/patients/{hin}/details`) with `last_visit {at, department}`, `last_check_in {at, status}`, `upcoming_appointment`, `assigned_doctor`, visit history (check-ins + appointments, with in/out times), `dependants[]` and `proxies[]` (with relationship, dob, gender, last visit), and a photo URL.
 11. **Doctor follow-up requests.** An endpoint for doctors to request a follow-up appointment and for the front desk to list (per patient) and confirm/cancel them. Nothing exists today.
-12. **Link an existing patient as a dependant** (`POST /api/patients/{hin}/dependants` with an existing child HIN), and clarify what `confirmed_by` should contain (enum?).
+12. **Link an existing patient as a dependant** (`POST /api/patients/{hin}/dependants` with an existing child HIN). (`confirmed_by` is settled by PR 295: a fixed list, wired in the app 23 Dec.)
 13. ~~**DOB at desk signup.**~~ Settled by the onboarding guide (24 Nov): `dob` is required, so the registration form now asks for it.
 14. **Coverage values.** API `company` vs UI `nhis`: agree on one list.
 15. `GET /api/records/patients/{hin}/soap-notes/shared` returns **500** for the receptionist (ValueError). Bug report.
@@ -571,12 +571,8 @@ care record (`records/events/{sqid}`), and finishing an old v1 sign-up (`auth/re
 3. **A logged sample time can't be corrected.** `specimen-collection-time` is refused once the
    test is `sample_collected` ("Specimen can only be collected for items in progress"), so the
    lab can log the time once but not fix a mistake. Say if a correction should be allowed.
-4. **Facility sign-up after a refresh.** `facility-applications/verify-email` refuses a second
-   call ("This application is email_verified, not submitted.") and there's no read of where an
-   application is, so the page keeps its progress for the tab and reads the stage from that
-   message. A read (`GET` with `application` and `token`: status, facility type, name, whether the
-   admin's email is verified) would let anyone carry on from any device, and an error `type`
-   would be safer than matching words.
+4. ~~**Facility sign-up after a refresh.**~~ Settled by PR 300, wired in the app 23 Dec: the link
+   can be opened again, and `status` and `parts` say where the application is.
 
 ### Found while wiring the 15 Dec handoff (17 Dec)
 

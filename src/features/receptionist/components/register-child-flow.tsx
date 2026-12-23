@@ -12,7 +12,7 @@ import { DateInput } from "@/components/date-input";
 import { RequiredMark } from "@/components/required-mark";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -26,13 +26,12 @@ import { useLinkDependent } from "@/features/receptionist/api/mutations";
 import { patientLookupQuery } from "@/features/receptionist/api/queries";
 import {
   type DependentLinked,
-  type GuardianVerification,
-  guardianVerificationLabels,
   relationshipLabels,
   sexLabels,
 } from "@/features/receptionist/api/schemas";
 import { NoMatchCard, PatientSearchField } from "@/components/dashboard/patient-search";
 import { PatientSummary } from "@/components/dashboard/patient-summary";
+import { ConfirmedByField } from "@/features/receptionist/components/confirmed-by-field";
 import { RegisterPatientForm } from "@/features/receptionist/components/register-patient-form";
 import { devPrefill } from "@/features/receptionist/lib/dev-prefill";
 import {
@@ -44,9 +43,8 @@ import {
   linkGuardianSchema,
 } from "@/features/receptionist/lib/schemas";
 import { usePatientSearch } from "@/hooks/use-patient-search";
-import { getErrorMessage } from "@/lib/api";
+import { fieldErrorMessage, getErrorMessage } from "@/lib/api";
 import { ADULT_AGE, ageOn, HIN_DIGITS } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 type Guardian = { id: string; name: string; hin: string; phone: string | null };
 
@@ -61,8 +59,6 @@ type Child =
  */
 const STEPS = 7;
 const progressAt = (step: number) => step / STEPS;
-
-const verifications = Object.keys(guardianVerificationLabels) as GuardianVerification[];
 
 /**
  * Registering a child, after "Kid (Dependent)": find (or create) the adult bringing them, find
@@ -460,7 +456,8 @@ function LinkStep({
     resolver: zodResolver(linkGuardianSchema),
     defaultValues: devPrefill?.linkGuardian ?? {
       relationship: "",
-      verification: "",
+      confirmedBy: "",
+      confirmedByOther: "",
       primaryContact: true,
       canConsentToTreatment: true,
     },
@@ -481,7 +478,17 @@ function LinkStep({
               },
         ...values,
       },
-      { onSuccess: onLinked, onError: (error) => toast.error(getErrorMessage(error)) },
+      {
+        onSuccess: onLinked,
+        onError: (error) => {
+          const fields = [
+            ["confirmedBy", fieldErrorMessage(error, "confirmed_by")],
+            ["confirmedByOther", fieldErrorMessage(error, "confirmed_by_other")],
+          ] as const;
+          for (const [name, message] of fields) if (message) form.setError(name, { message });
+          if (!fields.some(([, message]) => message)) toast.error(getErrorMessage(error));
+        },
+      },
     );
   }
 
@@ -534,43 +541,7 @@ function LinkStep({
           )}
         />
 
-        <Controller
-          name="verification"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <FieldSet data-invalid={fieldState.invalid}>
-              <FieldLegend
-                variant="label"
-                className="mb-3 flex items-center gap-1 type-body-sm-medium text-fg-heading"
-              >
-                Verification status <RequiredMark />
-              </FieldLegend>
-              <div className="grid grid-cols-3 gap-3">
-                {verifications.map((value) => (
-                  <label
-                    key={value}
-                    className={cn(
-                      "cursor-pointer rounded-lg border bg-card px-3 py-2.5 text-center type-body-sm-regular text-fg-caption transition-colors hover:text-fg-heading has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
-                      "has-checked:border-primary has-checked:bg-primary/10 has-checked:text-primary",
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name={field.name}
-                      value={value}
-                      checked={field.value === value}
-                      onChange={() => field.onChange(value)}
-                      onBlur={field.onBlur}
-                      className="sr-only"
-                    />
-                    {guardianVerificationLabels[value]}
-                  </label>
-                ))}
-              </div>
-              <FieldError errors={[fieldState.error]} />
-            </FieldSet>
-          )}
-        />
+        <ConfirmedByField control={form.control} />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {(

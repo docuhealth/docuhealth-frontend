@@ -14,8 +14,7 @@ import {
   type DueAppointment,
   dueAppointmentListSchema,
   type DependentLinked,
-  type GuardianVerification,
-  guardianVerificationLabels,
+  type ConfirmedBy,
   patientDetailsSchema,
   type Relationship,
   relationshipLabels,
@@ -381,7 +380,9 @@ export function useLinkDependent() {
       child:
         { id: string } | { firstName: string; lastName: string; dateOfBirth: string; sex: Sex };
       relationship: Relationship;
-      verification: GuardianVerification;
+      confirmedBy: ConfirmedBy;
+      /** What it was, when `confirmedBy` is "other". */
+      confirmedByOther: string;
       primaryContact: boolean;
       canConsentToTreatment: boolean;
     }): Promise<DependentLinked> => {
@@ -397,8 +398,9 @@ export function useLinkDependent() {
           relationship: relationshipLabels[link.relationship],
           is_primary_contact: link.primaryContact,
           can_consent: link.canConsentToTreatment,
-          // TODO(api): `confirmed_by` is free text; the design's verification status stands in.
-          confirmed_by: guardianVerificationLabels[link.verification],
+          confirmed_by: link.confirmedBy,
+          // Refused with any other value.
+          ...(link.confirmedBy === "other" && { confirmed_by_other: link.confirmedByOther }),
         },
       });
       // The reply is the child alone; the guardian's name comes from their record.

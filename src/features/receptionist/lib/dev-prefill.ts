@@ -82,7 +82,8 @@ export const devPrefill = enabled
       } satisfies ChildDetailsInput,
       linkGuardian: {
         relationship: "mother",
-        verification: "verified",
+        confirmedBy: "birth_certificate",
+        confirmedByOther: "",
         primaryContact: true,
         canConsentToTreatment: true,
       } satisfies LinkGuardianInput,

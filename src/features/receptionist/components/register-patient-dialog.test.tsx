@@ -35,7 +35,7 @@ async function findGuardian(user: UserEvent, hin: string) {
 async function linkAs(user: UserEvent, relationship: string) {
   await screen.findByRole("dialog", { name: "Link guardian and child" });
   await choose(user, /Relationship to child/, relationship);
-  await user.click(screen.getByRole("radio", { name: "Verified" }));
+  await choose(user, /How did you confirm it/, "Birth certificate");
   await user.click(screen.getByRole("button", { name: "Continue" }));
 }
 
@@ -65,7 +65,15 @@ describe("RegisterPatientDialog", () => {
     await choose(user, /Gender/, "Male");
     await user.click(screen.getByRole("button", { name: "Register child" }));
 
-    await linkAs(user, "Mother");
+    // The mock refuses a `confirmed_by` that isn't on the API's list, or "Other" with no text.
+    await screen.findByRole("dialog", { name: "Link guardian and child" });
+    await choose(user, /Relationship to child/, "Mother");
+    await choose(user, /How did you confirm it/, "Other");
+    await fill(user, /What confirmed it/, " ");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByText("Enter what confirmed it")).toBeInTheDocument();
+    await fill(user, /What confirmed it/, "Letter from the clinic");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
     const registered = await screen.findByRole("dialog", { name: "Child registered!" });
     expect(registered).toHaveTextContent("Chidi Williams is linked to Adeola Williams.");
     expect(registered).toHaveTextContent(/Kid’s HIN: \d{3}-\d{3}-\d{3}-\d{4}/);
