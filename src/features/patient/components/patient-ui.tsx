@@ -1,7 +1,6 @@
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import type { ReportPrefill } from "@/features/patient/components/support-report-form";
 import { SupportReportDialog } from "@/features/patient/components/support-report-dialog";
 import { cn } from "@/lib/utils";
 
@@ -127,10 +126,11 @@ export function DetailRows({ rows }: { rows: [string, ReactNode][] }) {
 }
 
 /**
- * "Something not right? Report a change": opens "Report incorrect health information", with the
- * record (and its facility) filled in when given.
+ * "Something not right? Report a change": opens "Report incorrect health information".
+ * TODO(api): only what's on the timeline can be reported, so an allergy or a condition can't be
+ * chosen for them.
  */
-export function ReportChange({ prefill }: { prefill?: ReportPrefill }) {
+export function ReportChange() {
   const [open, setOpen] = useState(false);
   return (
     <p className="text-center type-caption text-fg-caption">
@@ -142,7 +142,7 @@ export function ReportChange({ prefill }: { prefill?: ReportPrefill }) {
       >
         Report a change
       </button>
-      <SupportReportDialog kind="incorrect" prefill={prefill} open={open} onOpenChange={setOpen} />
+      <SupportReportDialog kind="incorrect_information" open={open} onOpenChange={setOpen} />
     </p>
   );
 }

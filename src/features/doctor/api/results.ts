@@ -32,10 +32,14 @@ export type LabReview = {
 };
 
 export type ScanReview = {
-  /** The pending result's sqid, which accept and reject take. */
+  /** A waiting report's sqid, which accept and reject take; the ordered scan's, when listing all. */
   id: string;
-  /** Another report on the scan is approved already, so this one can't be reviewed. */
-  done: boolean;
+  /** The scan's status; `completed` once a doctor approved a report on it. */
+  status: string;
+  /** Its report's status, once there is one: `pending`, `approved` or `rejected`. */
+  reportStatus: string | null;
+  /** Why radiology turned the scan down. */
+  rejectionReason: string | null;
   scan: string;
   patient: { name: string; hin: string };
   orderedBy: string | null;
@@ -91,54 +95,110 @@ const labReviewPageSchema = z.object({
   ),
 });
 
+const reportText = {
+  clinical_indication: optionalText,
+  findings: lines,
+  impression: lines,
+  recommendation: lines,
+  extra_comment: optionalText,
+  reporter_name: optionalText,
+  reporter_specialty: optionalText,
+  reported_at: dateTime.nullish().catch(null),
+};
+
+type ReportText = z.output<z.ZodObject<typeof reportText>>;
+
+const reporterOf = (report: ReportText) =>
+  [report.reporter_name, report.reporter_specialty].filter(Boolean).join(", ") || null;
+
+/** What a report says, leaving out what it doesn't. */
+const sectionsOf = (report: ReportText) =>
+  (
+    [
+      ["Clinical indication", report.clinical_indication],
+      ["Findings", report.findings],
+      ["Impression", report.impression],
+      ["Recommendation", report.recommendation],
+      ["Comment", report.extra_comment],
+    ] as const
+  ).flatMap(([label, value]) => (value ? [{ label, text: value }] : []));
+
+/** What the lists of scans share: which scan, for whom, and who asked for it. */
+const orderedScan = {
+  status: text,
+  scan_info: z.object({ name: text }),
+  order_info: z.object({
+    patient_info: z.object({ hin: z.string(), firstname: text, lastname: text }),
+    ordered_by_info: personSchema,
+    created_at: dateTime.nullish().catch(null),
+  }),
+};
+
+const toOrderedScan = ({
+  status,
+  scan_info,
+  order_info,
+}: z.output<z.ZodObject<typeof orderedScan>>) => ({
+  status,
+  scan: scan_info.name,
+  patient: {
+    name: fullName(order_info.patient_info.firstname, order_info.patient_info.lastname),
+    hin: order_info.patient_info.hin,
+  },
+  orderedBy: order_info.ordered_by_info,
+  orderedAt: order_info.created_at ?? null,
+});
+
 /** `ScanOrderItemWithPendingResult`. */
 const scanReviewPageSchema = z.object({
   count,
   results: z.array(
     z
-      .object({
-        status: optionalText,
-        scan_info: z.object({ name: text }),
-        order_info: z.object({
-          patient_info: z.object({ hin: z.string(), firstname: text, lastname: text }),
-          ordered_by_info: personSchema,
-          created_at: dateTime.nullish().catch(null),
-        }),
-        pending_result: z.object({
-          sqid: z.string(),
-          clinical_indication: optionalText,
-          findings: lines,
-          impression: lines,
-          recommendation: lines,
-          extra_comment: optionalText,
-          reporter_name: optionalText,
-          reporter_specialty: optionalText,
-          reported_at: dateTime.nullish().catch(null),
-        }),
-      })
-      .transform(({ status, scan_info, order_info, pending_result: result }): ScanReview => ({
-        done: status === "completed",
-        id: result.sqid,
-        scan: scan_info.name,
-        patient: {
-          name: fullName(order_info.patient_info.firstname, order_info.patient_info.lastname),
-          hin: order_info.patient_info.hin,
-        },
-        orderedBy: order_info.ordered_by_info,
-        orderedAt: order_info.created_at ?? null,
-        reportedAt: result.reported_at ?? null,
-        reporter:
-          [result.reporter_name, result.reporter_specialty].filter(Boolean).join(", ") || null,
-        sections: (
-          [
-            ["Clinical indication", result.clinical_indication],
-            ["Findings", result.findings],
-            ["Impression", result.impression],
-            ["Recommendation", result.recommendation],
-            ["Comment", result.extra_comment],
-          ] as const
-        ).flatMap(([label, value]) => (value ? [{ label, text: value }] : [])),
+      .object({ ...orderedScan, pending_result: z.object({ sqid: z.string(), ...reportText }) })
+      .transform(({ pending_result: report, ...item }): ScanReview => ({
+        ...toOrderedScan(item),
+        id: report.sqid,
+        reportStatus: "pending",
+        rejectionReason: null,
+        reportedAt: report.reported_at ?? null,
+        reporter: reporterOf(report),
+        sections: sectionsOf(report),
       })),
+  ),
+});
+
+/** `ScanResultRead`: a report uploaded for a scan. */
+const scanReport = z.object({
+  sqid: z.string(),
+  ...reportText,
+  status: z.string(),
+  created_at: dateTime,
+  attachments: z.unknown(),
+});
+
+/** `ScanOrderItemRead`: an ordered scan at any stage, with the report that counts, if any. */
+const allScansPageSchema = z.object({
+  count,
+  results: z.array(
+    z
+      .object({
+        ...orderedScan,
+        sqid: z.string(),
+        rejection_reason: optionalText,
+        results: z.array(scanReport).nullish(),
+      })
+      .transform(({ sqid, rejection_reason, results, ...item }): ScanReview => {
+        const report = currentReport(results ?? []);
+        return {
+          ...toOrderedScan(item),
+          id: sqid,
+          reportStatus: report?.status ?? null,
+          rejectionReason: item.status === "rejected" ? rejection_reason : null,
+          reportedAt: report ? (report.reported_at ?? report.created_at) : null,
+          reporter: report ? reporterOf(report) : null,
+          sections: report ? sectionsOf(report) : [],
+        };
+      }),
   ),
 });
 
@@ -147,7 +207,7 @@ export const REVIEW_PAGE_SIZE = 10;
 const reviewKeys = {
   all: [...doctorKeys.all, "review"] as const,
   lab: (show: LabShow, page: number) => [...reviewKeys.all, "lab", show, page] as const,
-  scans: (page: number) => [...reviewKeys.all, "scans", page] as const,
+  scans: (show: ScanShow, page: number) => [...reviewKeys.all, "scans", show, page] as const,
 };
 
 /** Which of the doctor's lab tests to list: those waiting for them, or every one. */
@@ -176,16 +236,43 @@ export const labReviewQuery = (show: LabShow, page: number) =>
     placeholderData: keepPreviousData,
   });
 
-/** Scan reports waiting for the doctor. */
-export const scanReviewQuery = (page: number) =>
+/**
+ * Which scans to list: the reports waiting for the doctor, or every scan ordered in the hospital.
+ * TODO(api): no list of the doctor's own scans, as there is of their lab tests.
+ */
+export const scanShowLabels = {
+  waiting: "Waiting for you",
+  all: "All scans in the hospital",
+} as const;
+export type ScanShow = keyof typeof scanShowLabels;
+
+/**
+ * Scan reports waiting for the doctor, or every scan ordered in the hospital, newest first, with
+ * its report in whatever state.
+ */
+export const scanReviewQuery = (show: ScanShow, page: number) =>
   queryOptions({
-    queryKey: reviewKeys.scans(page),
+    queryKey: reviewKeys.scans(show, page),
     queryFn: async (): Promise<ReviewPage<ScanReview>> => {
+      if (show === "all") {
+        const { count: total, results } = await request(allScansPageSchema, {
+          url: "/api/radiology/orders/items",
+          params: {
+            // It must be told which; "in_progress" covers scans whose images are in.
+            status: "pending,in_progress,completed,rejected",
+            ordering: "-created_at",
+            page,
+            size: REVIEW_PAGE_SIZE,
+          },
+        });
+        return { total, items: results };
+      }
       const { count: total, results } = await request(scanReviewPageSchema, {
         url: "/api/radiology/results/pending",
         params: { page, size: REVIEW_PAGE_SIZE },
       });
-      const items = results.filter(({ done }) => !done);
+      // One whose scan has another, approved report can't be reviewed any more.
+      const items = results.filter(({ status }) => status !== "completed");
       return { total: total - (results.length - items.length), items };
     },
     placeholderData: keepPreviousData,
@@ -238,21 +325,6 @@ export type PatientScan = {
   files: PrivateFile[];
 };
 
-const scanReport = z.object({
-  sqid: z.string(),
-  clinical_indication: optionalText,
-  findings: lines,
-  impression: lines,
-  recommendation: lines,
-  extra_comment: optionalText,
-  reporter_name: optionalText,
-  reporter_specialty: optionalText,
-  reported_at: dateTime.nullish().catch(null),
-  status: z.string(),
-  created_at: dateTime,
-  attachments: z.unknown(),
-});
-
 /** `ScanOrderItemRead`: the report that counts, if there is one. */
 const patientScanPageSchema = z.object({
   results: z.array(
@@ -274,18 +346,9 @@ const patientScanPageSchema = z.object({
           orderedBy: order_info.ordered_by_info,
           orderedAt: order_info.created_at ?? null,
           reportedAt: report.reported_at ?? report.created_at,
-          reporter:
-            [report.reporter_name, report.reporter_specialty].filter(Boolean).join(", ") || null,
+          reporter: reporterOf(report),
           status: report.status,
-          sections: (
-            [
-              ["Clinical indication", report.clinical_indication],
-              ["Findings", report.findings],
-              ["Impression", report.impression],
-              ["Recommendation", report.recommendation],
-              ["Comment", report.extra_comment],
-            ] as const
-          ).flatMap(([label, value]) => (value ? [{ label, text: value }] : [])),
+          sections: sectionsOf(report),
           files: privateFiles(report.attachments, report.sqid),
         };
         return scan;

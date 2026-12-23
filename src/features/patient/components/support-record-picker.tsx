@@ -2,22 +2,25 @@ import { FileTextIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { SearchField } from "@/components/dashboard/search-field";
 import { Button } from "@/components/ui/button";
-import { recordDetail, type ReportableRecord } from "@/features/patient/lib/support";
+import type { ReportableRecord } from "@/features/patient/lib/tickets";
 import { cn } from "@/lib/utils";
 
 /**
  * "Which record?": a card showing the chosen record (or "Choose a record"), which opens a
- * searchable list of the patient's results, imaging, prescriptions and visits.
+ * searchable list of the records on their timeline, and their personal details.
  */
 export function SupportRecordPicker({
   id,
   records,
+  loading,
   value,
   onChange,
   invalid,
 }: {
   id: string;
   records: ReportableRecord[];
+  /** More are still on their way. */
+  loading?: boolean;
   value: string;
   onChange: (id: string) => void;
   invalid?: boolean;
@@ -27,7 +30,7 @@ export function SupportRecordPicker({
   const chosen = records.find((record) => record.id === value);
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const shown = records.filter((record) => {
-    const text = `${record.name} ${recordDetail(record)}`.toLowerCase();
+    const text = `${record.name} ${record.detail}`.toLowerCase();
     return words.every((word) => text.includes(word));
   });
 
@@ -48,7 +51,7 @@ export function SupportRecordPicker({
             {chosen ? chosen.name : "Choose a record"}
           </span>
           <span className="truncate type-caption text-fg-caption">
-            {chosen ? recordDetail(chosen) : "Lab result, prescription, imaging or visit"}
+            {chosen ? chosen.detail : "Lab result, medicine, scan, visit or your details"}
           </span>
         </span>
         <Button
@@ -87,14 +90,18 @@ export function SupportRecordPicker({
                     )}
                   >
                     <span className="type-body-sm-medium text-fg-heading">{record.name}</span>
-                    <span className="type-caption text-fg-caption">{recordDetail(record)}</span>
+                    <span className="type-caption text-fg-caption">{record.detail}</span>
                   </button>
                 </li>
               ))}
             </ul>
           ) : (
             <p className="py-2 type-caption text-fg-caption">
-              {records.length > 0 ? "No records match." : "No records yet."}
+              {loading
+                ? "Loading your records…"
+                : records.length > 0
+                  ? "No records match."
+                  : "No records yet."}
             </p>
           )}
         </div>

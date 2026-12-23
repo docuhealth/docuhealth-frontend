@@ -4,10 +4,9 @@ import { env } from "@/env";
 import { request } from "@/lib/api";
 import { NotAvailableYetError } from "@/lib/not-available";
 
-// TODO(api): help & support. The API has nothing for it: no support messages or tickets, no way
-// for a patient to report wrong information in their record or access they don't recognise, and
-// no list of what they've reported or how far it's got. Attachments can't be uploaded either
-// (only their names are sent here).
+// TODO(api): messages to support and problems with the app. The API's reports
+// (`support-tickets.ts`) don't cover them, and nothing can be added to one once it's sent.
+// Attachments can't be uploaded either (only their names are sent here).
 // On the mock dev server (`npm run dev`) all of this comes from src/mocks/patient-support.ts and
 // sending works there; on staging and live the list is empty and sending fails with "… isn't
 // available yet". When the endpoints land, point these at the real paths.
@@ -32,33 +31,20 @@ const supportKeys = {
   all: ["patient", "pending", "support"] as const,
 };
 
-/**
- * What the patient sent: a message to support, a problem with the app, wrong information in
- * their record, or access to it they don't recognise.
- */
-export const reportKinds = ["message", "problem", "incorrect", "access"] as const;
+/** What the patient sent: a message to support, or a problem with the app. */
+const reportKinds = ["message", "problem"] as const;
 export type ReportKind = (typeof reportKinds)[number];
 
 const reportSchema = z.object({
   id: z.string(),
-  /** "SP-10417" for a message to support, "RP-20481" for a report. */
+  /** "SP-10417" for a message to support, "RP-20317" for a problem. */
   reference: z.string(),
   kind: z.enum(reportKinds),
-  /** "Wrong date on Lipid profile". */
+  /** "Problem with Sign in". */
   title: z.string(),
   sentAt: z.string(),
-  /** What a message is about: "Bills & payments". */
+  /** What a message is about, or where the problem happened: "Bills & payments". */
   topic: z.string().nullable(),
-  /** The record that's wrong: "Lipid profile · 12 Oct". */
-  record: z.string().nullable(),
-  facility: z.string().nullable(),
-  /** What's wrong with the record: "Wrong date". */
-  problem: z.string().nullable(),
-  /** Who saw the record without permission. */
-  who: z.string().nullable(),
-  /** When they saw it. */
-  when: z.string().nullable(),
-  /** What the patient wrote; may be empty where it's optional. */
   message: z.string(),
   /** File names. */
   attachments: z.array(z.string()),
@@ -66,9 +52,9 @@ const reportSchema = z.object({
   device: z.string().nullable(),
   /** What the patient added after sending ("Add more information"). */
   notes: z.array(z.object({ at: z.string(), message: z.string() })),
-  /** Passed to whoever handles it: the facility, the Privacy team, or support picking it up. */
+  /** Support picked it up. */
   forwardedAt: z.string().nullable(),
-  /** The facility or Privacy team has checked it, or support has replied. */
+  /** Support has replied. */
   reviewedAt: z.string().nullable(),
   resolvedAt: z.string().nullable(),
 });
@@ -86,20 +72,8 @@ export const supportReportsQuery = () =>
 /** A new message or report, as the patient filled it in. */
 export type NewReport = Pick<
   SupportReport,
-  | "kind"
-  | "title"
-  | "topic"
-  | "record"
-  | "facility"
-  | "problem"
-  | "who"
-  | "when"
-  | "message"
-  | "device"
-> & {
-  attachments: string[];
-  /** The access-history entry reported, for unexpected access. */ accessId: string | null;
-};
+  "kind" | "title" | "topic" | "message" | "device" | "attachments"
+>;
 
 /** Sends a message or report; resolves to it, with its reference. */
 export function useSendReport() {

@@ -42,6 +42,8 @@ const RECORD_KEYS = new Set([
   "health",
   // Chats and the New message picker (features/messaging): each patient's own.
   "messages",
+  // Reports about the record (api/support-tickets.ts).
+  "support-tickets",
 ]);
 
 /** Drop every record read, so the next person's never shows the last one's. */

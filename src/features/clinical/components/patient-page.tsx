@@ -1,3 +1,5 @@
+import { ScrollPill } from "@/components/dashboard/scroll-pill";
+import { useScrollPill } from "@/hooks/use-scroll-pill";
 import {
   AtIcon,
   BedIcon,
@@ -47,6 +49,7 @@ export function PatientPage({
 }) {
   const { data: visit } = useSuspenseQuery(visitQuery(list, visitId));
   const [tab, setTab] = useState("patient");
+  const { watch, shown } = useScrollPill();
   // When the page opened, for the patient's age.
   const [now] = useState(() => new Date());
   const { patient } = visit;
@@ -91,20 +94,23 @@ export function PatientPage({
 
       <Tabs value={tab} onValueChange={setTab} className="gap-4">
         {/* Tabs big enough to tap, on one line: on a phone the row scrolls sideways. */}
-        <div className="-mx-4 [scrollbar-width:thin] overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          <TabsList className="w-max min-w-full justify-start group-data-horizontal/tabs:h-auto">
-            <TabsTrigger value="patient" className={tabClass}>
-              Patient
-            </TabsTrigger>
-            {extra.map(({ value, label }) => (
-              <TabsTrigger key={value} value={value} className={tabClass}>
-                {label}
+        <div>
+          <div ref={watch} className="-mx-4 no-scrollbar overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <TabsList className="w-max min-w-full justify-start group-data-horizontal/tabs:h-auto">
+              <TabsTrigger value="patient" className={tabClass}>
+                Patient
               </TabsTrigger>
-            ))}
-            <TabsTrigger value="records" className={tabClass}>
-              Visit records
-            </TabsTrigger>
-          </TabsList>
+              {extra.map(({ value, label }) => (
+                <TabsTrigger key={value} value={value} className={tabClass}>
+                  {label}
+                </TabsTrigger>
+              ))}
+              <TabsTrigger value="records" className={tabClass}>
+                Visit records
+              </TabsTrigger>
+            </TabsList>
+          </div>
+          <ScrollPill shown={shown} />
         </div>
 
         <TabsContent value="patient">

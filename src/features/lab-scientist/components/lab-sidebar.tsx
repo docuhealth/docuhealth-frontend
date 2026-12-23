@@ -1,6 +1,7 @@
 import appointmentIconUrl from "@/assets/svgs/appointment.svg";
 import auditIconUrl from "@/assets/svgs/audit.svg";
 import dashboardIconUrl from "@/assets/svgs/dashboard.svg";
+import reportsIconUrl from "@/assets/svgs/documents.svg";
 import healthIconUrl from "@/assets/svgs/health.svg";
 import labResultIconUrl from "@/assets/svgs/lab-result.svg";
 import labIconUrl from "@/assets/svgs/lab.svg";
@@ -22,8 +23,13 @@ export function LabSidebar({
   facility: { name: string; logoUrl: string | null };
   unreadMessages: number;
 }) {
-  // The lab's admin also sees who downloaded its results.
+  // The lab's admin also answers patients' reports and sees who downloaded its results.
   const admin = useIsFacilityAdmin();
+  const patientReports: NavItem = {
+    to: "/hospital/lab-scientist/patient-reports",
+    label: "Patient reports",
+    icon: reportsIconUrl,
+  };
   const auditLogs: NavItem = {
     to: "/hospital/lab-scientist/audit-logs",
     label: "Audit logs",
@@ -62,7 +68,7 @@ export function LabSidebar({
     {
       label: "Management",
       items: [
-        ...(admin ? [auditLogs] : []),
+        ...(admin ? [patientReports, auditLogs] : []),
         { to: "/hospital/lab-scientist/shared", label: "Shared with me", icon: sharingIconUrl },
         {
           to: "/hospital/lab-scientist/personnel",

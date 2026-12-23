@@ -27,6 +27,7 @@ import { canManage } from "@/features/patient/lib/profiles";
 import { slug } from "@/features/patient/lib/results";
 import { useDocuments } from "@/features/patient/lib/use-documents";
 import { useViewedPerson } from "@/features/patient/lib/use-viewed-person";
+import { comingSoon, OTHER_DOWNLOADS, PRINTING } from "@/lib/coming-soon";
 import { plural } from "@/lib/format";
 
 /**
@@ -60,7 +61,12 @@ export function DocumentView({ documentId }: { documentId: string }) {
           <DocumentPaper document={document} onRetry={refetch} />
           <div className="flex flex-col gap-4 print:hidden">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]">
-              {document.url ? (
+              {document.url && !OTHER_DOWNLOADS ? (
+                <Button className="h-11 type-heading-sm" onClick={comingSoon("Downloading")}>
+                  <DownloadSimpleIcon data-icon="inline-start" />
+                  Download
+                </Button>
+              ) : document.url ? (
                 // An uploaded file: open (or save) the file itself.
                 <Button className="h-11 type-heading-sm" asChild>
                   <a href={document.url} target="_blank" rel="noreferrer" download>
@@ -89,7 +95,7 @@ export function DocumentView({ documentId }: { documentId: string }) {
               <Button
                 variant="outline"
                 className="h-11 type-heading-sm"
-                onClick={() => window.print()}
+                onClick={PRINTING ? () => window.print() : comingSoon("Printing")}
               >
                 <PrinterIcon data-icon="inline-start" />
                 Print

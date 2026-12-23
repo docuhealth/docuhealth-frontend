@@ -594,7 +594,8 @@ const stayRecords = new Map([
     ],
   ],
 ]);
-const allRecords = [
+/** Every record on the demo patient's timeline, by its event's sqid. */
+export const recordEvents = [
   ...new Map(
     [...checkInRecords.values(), ...stayRecords.values()]
       .flat()
@@ -630,7 +631,7 @@ const recordsTimeline = (category: string | null, facility: string | null) =>
       : []),
     ...(category === "visits"
       ? []
-      : allRecords
+      : recordEvents
           .filter((event) => category === null || categories[category]!.includes(event.record_type))
           .map((event) => ({
             type: "record",
@@ -659,7 +660,7 @@ const myFacilities = () =>
         state: "Lagos",
         country: "Nigeria",
         last_visit: visits[0]?.time ?? null,
-        records_count: allRecords.filter((event) => event.hospital_info.sqid === hospital.sqid)
+        records_count: recordEvents.filter((event) => event.hospital_info.sqid === hospital.sqid)
           .length,
       };
     })

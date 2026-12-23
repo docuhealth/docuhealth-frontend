@@ -101,6 +101,15 @@ describe("NurseOverview", () => {
     );
   });
 
+  it("lists the care tasks waiting, whatever their kind, each opening the Tasks page", async () => {
+    renderWithRouter(<NurseOverview firstName="Heritech" />);
+    const tasks = await screen.findByRole("list", { name: "Care tasks" });
+    const rows = within(tasks).getAllByRole("link");
+    expect(new Set(rows.map((row) => row.textContent?.split(" · ")[0])).size).toBeGreaterThan(1);
+    for (const row of rows) expect(row).toHaveAttribute("href", "/hospital/nurse/tasks");
+    expect(within(tasks).getAllByText(/Overdue|Due|Upcoming/).length).toBeGreaterThan(0);
+  });
+
   it("lists admitted patients, flagging those without an admission note", async () => {
     renderWithRouter(<NurseOverview firstName="Heritech" />);
     const admitted = await screen.findByRole("list", { name: "Admitted patients" });

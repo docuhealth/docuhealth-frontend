@@ -1,12 +1,22 @@
 import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import type { SupportReport } from "@/features/patient/api/pending-support";
-import { reportCopy } from "@/features/patient/lib/support";
+import { reportCopy, type ReportSummary } from "@/features/patient/lib/support";
+import { ticketCopy } from "@/features/patient/lib/tickets";
 
 /** "Message sent!" (or "Report sent!"): what happens next and the reference to quote. */
-export function SupportSentStep({ report, onView }: { report: SupportReport; onView: () => void }) {
-  const copy = reportCopy[report.kind];
+export function SupportSentStep({
+  report,
+  onView,
+}: {
+  report: Pick<ReportSummary, "kind" | "reference">;
+  onView: () => void;
+}) {
+  const { kind } = report;
+  const copy =
+    kind === "message" || kind === "problem"
+      ? reportCopy[kind]
+      : { sent: "Report sent!", sentDetail: ticketCopy[kind].sentDetail };
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="relative flex flex-col items-center gap-3 px-6 pt-6 text-center">

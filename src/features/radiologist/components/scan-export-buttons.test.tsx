@@ -1,9 +1,9 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { env } from "@/env";
 import { ScanOrderDetails } from "@/features/radiologist/components/scan-order-details";
-import { downloadElementAsPdf, printElement } from "@/lib/export-element";
+import { downloadElementAsPdf } from "@/lib/export-element";
 import { server } from "@/mocks/node";
 import { renderWithRouter } from "@/test/render";
 
@@ -11,7 +11,6 @@ import { renderWithRouter } from "@/test/render";
 vi.mock(import("@/lib/export-element"), async (importOriginal) => ({
   ...(await importOriginal()),
   downloadElementAsPdf: vi.fn(() => Promise.resolve()),
-  printElement: vi.fn(() => Promise.resolve()),
 }));
 
 // The mock's orders: pending 1–20, in progress 21–24, completed 25–56, rejected 57–59. Of the
@@ -71,17 +70,17 @@ describe("Printing and downloading a scan report", () => {
     await waitFor(() => expect(report).not.toBeInTheDocument());
   });
 
-  it("prints a report still awaiting review, and logs it as a download", async () => {
+  it("previews a report still awaiting review; printing is coming soon", async () => {
     const logged = logAudits();
     const { user } = renderWithRouter(<ScanOrderDetails orderId="scan-order-26" />);
 
     await user.click(await screen.findByRole("button", { name: "Print out" }));
+    expect(await screen.findByText("Printing is coming soon.")).toBeInTheDocument();
 
-    expect(printElement).toHaveBeenCalledOnce();
-    const [report, title] = vi.mocked(printElement).mock.calls[0]!;
-    expect(report).toHaveTextContent("Awaiting the doctor’s review");
-    expect(title).toMatch(/^Radiology report · /);
-    await waitFor(() => expect(logged).toEqual(["scan-order-26-result"]));
+    await user.click(screen.getByRole("button", { name: "View original preview" }));
+    const preview = await screen.findByRole("dialog", { name: "Original preview" });
+    expect(within(preview).getByText("Awaiting the doctor’s review")).toBeInTheDocument();
+    expect(logged).toEqual([]);
   });
 
   it("still downloads when the download can't be logged", async () => {

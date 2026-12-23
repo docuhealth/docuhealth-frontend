@@ -2,10 +2,9 @@
 
 From the frontend team, while connecting the v2 dashboards to `https://api-staging.docuhealthservices.net`.
 Each item says what we found, how to check it, and what we need. Items are added as each
-dashboard is connected; the newest are at the bottom. Last updated 19 Dec 2026 (the 16 Dec
-sign-in and account handoff, PR 109, wired after the 15 Dec appointments one, PRs 108 and 110;
-new items under "Sign-in and account handoff (PR 109, 17 Dec)" and "Found while testing
-(19 Dec)", item 7).
+dashboard is connected; the newest are at the bottom. Last updated 23 Dec 2026 (support reports, PR 299,
+and nursing records for doctors, PR 300, are wired; the testers' findings of 23 Dec are the last
+sections).
 
 | #   | Issue                                                                 | Severity                  | Endpoint(s)                           |
 | --- | --------------------------------------------------------------------- | ------------------------- | ------------------------------------- |
@@ -562,8 +561,10 @@ care record (`records/events/{sqid}`), and finishing an old v1 sign-up (`auth/re
 1. **A doctor's own scans.** Lab has `GET /api/lab/doctor-test-order-items` (the tests this doctor
    ordered, any status), which the Results page's "All your lab tests" uses. Scans have nothing
    like it: `radiology/results/pending` is only what waits for the doctor, and
-   `radiology/orders/items` is the whole hospital's (it needs `status`). So the Scan reports tab
-   has no "All your scans" choice. Please add the doctor's own scan items, any status.
+   `radiology/orders/items` is the whole hospital's (it needs `status`). **23 Dec:** the Scan
+   reports tab now has "Waiting for you" and "All scans in the hospital" (from
+   `radiology/orders/items`, saying who ordered each). To make it "All your scans", like lab,
+   please add the doctor's own scan items in any status, e.g. `ordered_by=me` on that list.
 2. **A doctor can't read a patient's vitals.** `GET /api/records/patients/{hin}/vital-signs` is a
    403 for a doctor, so a doctor sees only a visit's latest vitals (with their notes), not the
    history a nurse sees.
@@ -957,3 +958,47 @@ The web hides the "Ongoing medication" card when `GET /api/patients/{hin}/info` 
 `ongoing_drugs`. **Please confirm** the list leaves out drugs that are `completed` or `stopped` (as
 `status` on `GET /api/pharmacy/patients/drug-records` works them out); if it can hold them, please
 add `status` to each. The endpoint's response also isn't in the schema.
+
+### The hospital's logo on lab and scan reports (testers, 23 Dec)
+
+The downloaded report now shows the hospital's logo instead of its initials. The order doesn't carry
+it: `hospital_info` on lab and radiology orders (`FacilityBasicInfo`) has only the sqid, name, email
+and type. The web uses the signed-in staff member's own facility logo when that facility is the
+hospital that ordered. A lab or radiology unit working for another hospital still shows initials.
+**Please add `profile_image` to `hospital_info`** on `GET /api/lab/test-orders…` and
+`GET /api/radiology/orders/items…`. The web already reads it, so nothing changes on our side.
+
+### The date and time of a discharge (testers, 23 Dec)
+
+Testers asked for the discharge date and time to be filled in with the current time, and for staff to
+be able to correct it (a patient who left an hour before the form was written). The field is built on
+the doctor's discharge form and the nurse's discharge checklist, but **neither endpoint takes a
+time**: `DoctorInpatientDischargeForm` and the discharge checklist (`NurseInpatientDischargeForm`)
+have only a read-only `created_at`, and `discharge_date` on the admission is set by the API. Until
+that changes, staff see the time that will be recorded and can't change it, so a correction is never
+silently lost. Please:
+
+1. Take an optional `discharge_date` (ISO, with an offset) on
+   `POST /api/hospital-ops/admissions/{sqid}/doctor-discharge-form` and in the discharge checklist's
+   `execute` body; without it, use the current time as now.
+2. Refuse one in the future or before the admission.
+3. Say which wins as the admission's `discharge_date` when both send one. We suggest the nurse's, as
+   that's when the patient leaves.
+
+### Patients' support reports (PR 299), wired 23 Dec
+
+Wrong information and unexpected access are wired for the patient, the facility's admin and DocuHealth
+admin. Still needed or to confirm:
+
+1. **Contact support, and problems with the app** (payments included) have no endpoint: `kind` only
+   takes `incorrect_information` and `unknown_access`. They run on demo data only.
+2. **Adding to a report** after it's sent (more details or files) isn't possible, so that button is
+   gone; the patient has to withdraw it and send another.
+3. **Allergies, conditions and vaccines** can't be reported: only timeline records can be named. The
+   patient has to describe them under Personal details. Please let `record` name those too.
+4. **Who may withdraw.** A guardian or proxy sees the patient's reports, but nothing says whether they
+   may withdraw this one. Please add `can_withdraw` to each report.
+5. **Counts for the queue.** The admin's tabs ask for each status separately. A `counts` endpoint, as
+   radiology's `orders/items/counts`, would make it one call.
+6. **Please confirm** whether a report can be resolved straight from `sent`. The web asks for
+   "Start review" first.

@@ -27,6 +27,7 @@ import {
   VITALS_REQUESTS_PAGE_SIZE,
   vitalsRequestsQuery,
 } from "@/features/nurse/api/queries";
+import { CareTasksCard } from "@/features/nurse/components/care-tasks-card";
 import type { VitalsRequest } from "@/features/nurse/api/schemas";
 import { type VitalsRequestValues, vitalsRequestSchema } from "@/features/nurse/lib/schemas";
 import { getErrorMessage } from "@/lib/api";
@@ -35,7 +36,7 @@ import { emptyVitals } from "@/lib/vitals-form";
 import { EmptyState } from "@/components/empty-state";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
 
-/** The nurse's home page: vitals the doctors have asked for, and who's admitted. */
+/** The nurse's home page: vitals the doctors have asked for, the care tasks waiting, who's admitted. */
 export function NurseOverview({ firstName }: { firstName: string }) {
   // When the page opened; the greeting doesn't need to tick over while it stays open.
   const [now] = useState(() => new Date());
@@ -46,11 +47,12 @@ export function NurseOverview({ firstName }: { firstName: string }) {
           {greetingFor(now)}, {firstName}!
         </h1>
         <p className="type-body-sm-regular text-fg-caption">
-          Vitals the doctors have asked for, and the patients admitted now.
+          Vitals the doctors have asked for, the care tasks waiting, and the patients admitted now.
         </p>
       </div>
       <div className="grid gap-6 xl:grid-cols-2">
         <VitalsRequestsCard now={now} />
+        <CareTasksCard now={now} />
         <AdmittedCard now={now} />
       </div>
     </div>

@@ -269,6 +269,9 @@ const history: Entry[] = [
   entry(stoppedShare, "share_stopped", at(-274, 16, 45)),
 ].sort((a, b) => b.created_at.localeCompare(a.created_at));
 
+/** One line of the access history, as a report about it carries it. */
+export const accessEntry = (sqid: string) => history.find((each) => each.sqid === sqid) ?? null;
+
 const kinds = [
   { code: "lab_results", label: "Lab results" },
   { code: "radiology_reports", label: "Radiology reports" },

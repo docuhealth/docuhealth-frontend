@@ -1,5 +1,6 @@
-import type { ReactNode, Ref } from "react";
+import type { ReactNode } from "react";
 import logoUrl from "@/assets/logos/logo.svg";
+import { ReportProvider } from "@/components/report-provider";
 import { sexLabel, type TestOrder } from "@/features/lab-scientist/api/schemas";
 import { FlagTag } from "@/features/lab-scientist/components/status-tag";
 import { maskedHin } from "@/features/lab-scientist/lib/names";
@@ -9,7 +10,7 @@ import {
   resultReviewLabels,
   valueFor,
 } from "@/features/lab-scientist/lib/stage";
-import { ageOn, formatDateCommaTime, formatDay, initials } from "@/lib/format";
+import { ageOn, formatDateCommaTime, formatDay } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type Result = NonNullable<TestOrder["result"]>;
@@ -20,16 +21,17 @@ type Result = NonNullable<TestOrder["result"]>;
  * correlation. Laid out for an A4 page, 794px wide; `data-pdf-unit` marks where pages may break.
  */
 export function LabOfficialReport({
-  ref,
   order,
   result,
   issuedAt,
+  logo,
 }: {
-  ref?: Ref<HTMLDivElement>;
   order: TestOrder;
   result: Result;
   /** When it's printed or downloaded, for the patient's age and the footer. */
   issuedAt: Date;
+  /** The hospital's logo as a `data:` URL; its initials show without one. */
+  logo: string | null;
 }) {
   const { patient, provider } = order;
   const ageAndSex = [
@@ -44,20 +46,10 @@ export function LabOfficialReport({
     }));
 
   return (
-    <div ref={ref} className="flex w-full flex-col bg-card type-body text-fg-body">
+    <div className="flex w-full flex-col bg-card type-body text-fg-body">
       <header data-pdf-unit className="flex flex-col gap-5 bg-primary px-8 pt-7 pb-6">
         <div className="flex items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3.5">
-            <span className="grid size-14 shrink-0 place-content-center rounded-2xl bg-card type-h4 text-primary">
-              {initials(provider.name)}
-            </span>
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <p className="type-h3 text-primary-foreground">{provider.name}</p>
-              {provider.email && (
-                <p className="type-caption text-primary-foreground/75">{provider.email}</p>
-              )}
-            </div>
-          </div>
+          <ReportProvider provider={provider} logo={logo} />
           <p className="shrink-0 type-heading-sm text-primary-foreground">Laboratory report</p>
         </div>
         <dl className="grid grid-cols-4 border-t border-primary-foreground/20 pt-5">

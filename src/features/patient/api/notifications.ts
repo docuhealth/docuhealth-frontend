@@ -30,6 +30,8 @@ export const notificationTargets = [
   "condition",
   "blood_group",
   "genotype",
+  /** A report the patient sent, taken into review or resolved: opens the report. */
+  "support_ticket",
 ] as const;
 export type NotificationTarget = (typeof notificationTargets)[number];
 

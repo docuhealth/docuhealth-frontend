@@ -3,12 +3,11 @@ import { env } from "@/env";
 
 const api = (path: string) => `${env.VITE_API_URL}/api/pending/patient/support${path}`;
 
-// TODO(api): demo help & support reports for the patient
-// (src/features/patient/api/pending-support.ts). Only the mock dev server asks for these. A wrong
-// date on a lipid profile (ABC Hospital is checking it), the app freezing on Bills & payments
-// (resolved), access by a doctor at LUTH the patient didn't recognise (resolved by the Privacy
-// team), and a payment that isn't showing (support is looking into it). Sending, and adding more
-// information, change this in memory until the page reloads; a new report is passed on at once.
+// TODO(api): demo messages to support and app problems (src/features/patient/api/pending-support.ts).
+// Only the mock dev server asks for these. A question about adding a parent (support is looking
+// into it) and the app freezing on Bills & payments (resolved). Sending, and adding more
+// information, change this in memory until the page reloads; a new one is passed on at once. The
+// reports the API takes are in src/mocks/support-tickets.ts.
 
 const daysAgo = (days: number, hour = 10, minute = 0) => {
   const date = new Date();
@@ -20,15 +19,10 @@ const daysAgo = (days: number, hour = 10, minute = 0) => {
 type Report = {
   id: string;
   reference: string;
-  kind: "message" | "problem" | "incorrect" | "access";
+  kind: "message" | "problem";
   title: string;
   sentAt: string;
   topic: string | null;
-  record: string | null;
-  facility: string | null;
-  problem: string | null;
-  who: string | null;
-  when: string | null;
   message: string;
   attachments: string[];
   device: string | null;
@@ -40,11 +34,6 @@ type Report = {
 
 const none = {
   topic: null,
-  record: null,
-  facility: null,
-  problem: null,
-  who: null,
-  when: null,
   device: null,
   notes: [],
 };
@@ -55,28 +44,12 @@ const reports: Report[] = [
     id: "sp-10417",
     reference: "SP-10417",
     kind: "message",
-    title: "Payment not showing",
+    title: "Question about Family & proxy",
     sentAt: daysAgo(2, 14, 14),
-    topic: "Bills & payments",
-    message: "I paid my ABC Hospital bill by transfer on Monday but it still shows as outstanding.",
-    attachments: ["receipt.pdf"],
-    forwardedAt: daysAgo(2, 14, 20),
-    reviewedAt: null,
-    resolvedAt: null,
-  },
-  {
-    ...none,
-    id: "rp-20481",
-    reference: "RP-20481",
-    kind: "incorrect",
-    title: "Wrong date on Lipid profile",
-    sentAt: daysAgo(30, 9, 14),
-    record: "Lipid profile · 12 Oct",
-    facility: "ABC Hospital",
-    problem: "Wrong date",
-    message: "The test was done on 3 Aug, not 12 Oct. 12 Oct was my follow-up visit.",
+    topic: "Family & proxy",
+    message: "How do I add my mother, who doesn’t have a phone?",
     attachments: [],
-    forwardedAt: daysAgo(30, 9, 20),
+    forwardedAt: daysAgo(2, 14, 20),
     reviewedAt: null,
     resolvedAt: null,
   },
@@ -95,22 +68,6 @@ const reports: Report[] = [
     reviewedAt: daysAgo(44, 18, 2),
     resolvedAt: daysAgo(42, 9, 30),
   },
-  {
-    ...none,
-    id: "rp-19877",
-    reference: "RP-19877",
-    kind: "access",
-    title: "Unknown access by Dr. John Doe",
-    sentAt: daysAgo(64, 18, 5),
-    facility: "LUTH",
-    who: "Dr. John Doe",
-    when: daysAgo(64, 14, 17),
-    message: "I don’t know Dr. John Doe and I haven’t visited that hospital.",
-    attachments: [],
-    forwardedAt: daysAgo(64, 18, 10),
-    reviewedAt: daysAgo(60, 12, 0),
-    resolvedAt: daysAgo(59, 10, 12),
-  },
 ];
 
 let nextNumber = 10418;
@@ -119,10 +76,10 @@ export const patientSupportHandlers = [
   http.get(api("/reports"), () => HttpResponse.json({ reports })),
 
   http.post(api("/reports"), async ({ request }) => {
-    const { accessId: _accessId, ...body } = (await request.json()) as Omit<
+    const body = (await request.json()) as Omit<
       Report,
       "id" | "reference" | "sentAt" | "forwardedAt" | "reviewedAt" | "resolvedAt" | "notes"
-    > & { accessId: string | null };
+    >;
     const number = nextNumber++;
     const prefix = body.kind === "message" ? "SP" : "RP";
     const now = new Date().toISOString();

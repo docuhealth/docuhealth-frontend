@@ -10,7 +10,7 @@ export function SupportChips({
   onChange,
   invalid,
 }: {
-  options: readonly string[];
+  options: readonly { value: string; label: string }[];
   value: string;
   onChange: (value: string) => void;
   invalid?: boolean;
@@ -18,13 +18,13 @@ export function SupportChips({
   return (
     <div className="flex flex-wrap gap-2">
       {options.map((option) => {
-        const chosen = value === option;
+        const chosen = value === option.value;
         return (
           <button
-            key={option}
+            key={option.value}
             type="button"
             aria-pressed={chosen}
-            onClick={() => onChange(option)}
+            onClick={() => onChange(option.value)}
             className={cn(
               "rounded-full px-3 py-1.5 type-caption-medium ring-1",
               chosen
@@ -33,7 +33,7 @@ export function SupportChips({
               invalid && !chosen && "ring-destructive/60",
             )}
           >
-            {option}
+            {option.label}
           </button>
         );
       })}

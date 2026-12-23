@@ -25,6 +25,7 @@ import {
   TASKS_PAGE_SIZE,
   taskTabLabels,
   timingLabels,
+  timingTones,
   useEscalateTask,
   useTaskAction,
 } from "@/features/nurse/api/tasks";
@@ -39,8 +40,6 @@ const tabs = Object.keys(taskTabLabels) as TaskTab[];
 
 /** A patient whose admission note is missing, with the admission it's for. */
 type AdmittedPatient = { hin: string; name: string; admissionId: string };
-
-const timingTones = { upcoming: "neutral", due: "warning", overdue: "error" } as const;
 
 const statusLabels: Record<
   string,

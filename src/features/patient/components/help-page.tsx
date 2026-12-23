@@ -3,13 +3,13 @@ import {
   HeadsetIcon,
   PhoneIcon,
   QuestionIcon,
+  ReceiptIcon,
   ShieldWarningIcon,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { SearchField } from "@/components/dashboard/search-field";
-import { ListSkeleton } from "@/components/dashboard/skeletons";
-import { type ReportKind, supportReportsQuery } from "@/features/patient/api/pending-support";
+import { ticketOptionsQuery } from "@/features/patient/api/support-tickets";
 import { FaqList } from "@/features/patient/components/faq-list";
 import { GetInTouchDialog } from "@/features/patient/components/get-in-touch-dialog";
 import { HelpReportsList } from "@/features/patient/components/help-reports-list";
@@ -18,16 +18,20 @@ import { RecordList, SectionLabel } from "@/features/patient/components/patient-
 import { RelatedRow } from "@/features/patient/components/related-row";
 import { SupportReportDialog } from "@/features/patient/components/support-report-dialog";
 import { helpArticles, searchArticles } from "@/features/patient/lib/help-articles";
+import { canReport } from "@/features/patient/lib/tickets";
+import { useReports } from "@/features/patient/lib/use-reports";
+import type { TicketKind } from "@/lib/support-tickets";
 
 /**
  * Help & support: search the FAQs, get in touch, report a problem with the app or the record,
- * and the reports sent so far. TODO(api): reports are pending (`pending-support.ts`).
+ * and the reports sent so far. TODO(api): messages to support are pending (`pending-support.ts`).
  */
 export function HelpPage() {
-  const { data, isError } = useQuery(supportReportsQuery());
+  const { reports, isError } = useReports();
+  const { data: options } = useQuery(ticketOptionsQuery());
   const [query, setQuery] = useState("");
   const [inTouch, setInTouch] = useState(false);
-  const [reporting, setReporting] = useState<ReportKind | null>(null);
+  const [reporting, setReporting] = useState<"message" | TicketKind | null>(null);
   const matches = searchArticles(helpArticles, query);
 
   return (
@@ -80,19 +84,31 @@ export function HelpPage() {
             <section className="flex flex-col gap-2">
               <SectionLabel>Your record</SectionLabel>
               <RecordList label="Your record">
-                <RelatedRow
-                  icon={<FlagIcon />}
-                  title="Report incorrect health information"
-                  detail="Something wrong in your record?"
-                  onClick={() => setReporting("incorrect")}
-                />
-                <RelatedRow
-                  icon={<ShieldWarningIcon />}
-                  tone="error"
-                  title="Report unauthorised access"
-                  detail="Someone saw your record who shouldn’t have?"
-                  onClick={() => setReporting("access")}
-                />
+                {canReport(options, "incorrect_information") && (
+                  <RelatedRow
+                    icon={<FlagIcon />}
+                    title="Report incorrect health information"
+                    detail="Something wrong in your record?"
+                    onClick={() => setReporting("incorrect_information")}
+                  />
+                )}
+                {canReport(options, "unknown_access") && (
+                  <RelatedRow
+                    icon={<ShieldWarningIcon />}
+                    tone="error"
+                    title="Report unauthorised access"
+                    detail="Someone saw your record who shouldn’t have?"
+                    onClick={() => setReporting("unknown_access")}
+                  />
+                )}
+                {canReport(options, "payment_not_showing") && (
+                  <RelatedRow
+                    icon={<ReceiptIcon />}
+                    title="Report a missing payment"
+                    detail="You paid, but it still shows as owed?"
+                    onClick={() => setReporting("payment_not_showing")}
+                  />
+                )}
               </RecordList>
             </section>
           </>
@@ -108,11 +124,7 @@ export function HelpPage() {
 
       <section className="flex flex-col gap-2">
         <SectionLabel>Your reports</SectionLabel>
-        {!data && !isError ? (
-          <ListSkeleton />
-        ) : (
-          <HelpReportsList label="Your reports" reports={data?.reports ?? []} />
-        )}
+        <HelpReportsList label="Your reports" reports={reports} isError={isError} />
       </section>
 
       <GetInTouchDialog

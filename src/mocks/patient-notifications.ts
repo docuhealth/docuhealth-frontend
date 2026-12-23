@@ -85,6 +85,14 @@ const events: Record<string, () => Made> = {
     target_type: "soap_note",
     target_id: "soap-note-1",
   }),
+  support_ticket_resolved: () => ({
+    event: "support_ticket_resolved",
+    category: "security",
+    title: "Your report is resolved",
+    body: `${PATIENT}: DocuHealth has answered your report about unexpected access.`,
+    target_type: "support_ticket",
+    target_id: "ticket-access",
+  }),
   payment_failed: () => ({
     event: "payment_failed",
     category: "financial",
@@ -127,6 +135,14 @@ let notifications: Row[] = [
     text: "Your appointment with Dr. Isaac Adeyemi at ABC Hospital is confirmed.",
     target_type: "appointment",
     target_id: "appt-1",
+  }),
+  row("n-report", 60 * 20, {
+    event: "support_ticket_under_review",
+    category: "clinical",
+    title: "Your report is being looked into",
+    text: "ABC Hospital is looking into your report about Lipid profile.",
+    target_type: "support_ticket",
+    target_id: "ticket-lipid",
   }),
   row(
     "n-note",

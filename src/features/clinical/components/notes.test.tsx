@@ -82,7 +82,7 @@ describe("Notes on an admission", () => {
     await user.type(within(dialog).getByLabelText(/Heart rate/), "88");
     await user.type(within(dialog).getByLabelText(/Respiratory rate/), "18");
     await user.type(within(dialog).getByLabelText(/Initial nursing concern/), "Chest pain at rest");
-    await user.type(within(dialog).getByLabelText("Allergies"), "Penicillin\nLatex");
+    await user.type(within(dialog).getByLabelText("Allergies (optional)"), "Penicillin\nLatex");
     await user.click(within(dialog).getByRole("radio", { name: "Walks with help" }));
     await user.click(within(dialog).getByRole("button", { name: "Save admission note" }));
     expect(

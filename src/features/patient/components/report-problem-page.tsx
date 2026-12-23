@@ -1,22 +1,25 @@
-import { BugIcon, EyeIcon, FlagIcon } from "@phosphor-icons/react";
+import { BugIcon, EyeIcon, FlagIcon, ReceiptIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { ListSkeleton } from "@/components/dashboard/skeletons";
-import { type ReportKind, supportReportsQuery } from "@/features/patient/api/pending-support";
+import type { ReportKind } from "@/features/patient/api/pending-support";
+import { ticketOptionsQuery } from "@/features/patient/api/support-tickets";
 import { HelpReportsList } from "@/features/patient/components/help-reports-list";
 import { PageHeading } from "@/features/patient/components/page-heading";
 import { RecordList, SectionLabel } from "@/features/patient/components/patient-ui";
 import { RelatedRow } from "@/features/patient/components/related-row";
 import { SupportReportDialog } from "@/features/patient/components/support-report-dialog";
 import { isProblemReport } from "@/features/patient/lib/support";
+import { canReport } from "@/features/patient/lib/tickets";
+import { useReports } from "@/features/patient/lib/use-reports";
+import type { TicketKind } from "@/lib/support-tickets";
 
 /** The kinds of report this page opens. */
-export type ProblemKind = Exclude<ReportKind, "message">;
+export type ProblemKind = Exclude<ReportKind, "message"> | TicketKind;
 
 /**
- * Report a problem: an app issue, wrong information in the record, or access the patient didn't
- * expect, and every report sent so far. `opened` is the report dialog showing (the route keeps it
+ * Report a problem: an app issue, wrong information in the record, access the patient didn't
+ * expect or a payment that isn't showing (what the API lets them), and every report sent so far. `opened` is the report dialog showing (the route keeps it
  * in the URL, so other pages can link straight to one); `accessId` picks the access to report.
- * TODO(api): reports are pending (`pending-support.ts`).
+ * TODO(api): an app issue is pending (`pending-support.ts`).
  */
 export function ReportProblemPage({
   opened,
@@ -27,8 +30,8 @@ export function ReportProblemPage({
   accessId?: string;
   onOpen: (kind: ProblemKind | null) => void;
 }) {
-  const { data, isError } = useQuery(supportReportsQuery());
-  const reports = (data?.reports ?? []).filter(isProblemReport);
+  const { reports, isError } = useReports();
+  const { data: options } = useQuery(ticketOptionsQuery());
   return (
     <div className="flex flex-col gap-4">
       <PageHeading
@@ -48,28 +51,41 @@ export function ReportProblemPage({
               detail="The app crashes, freezes or shows an error"
               onClick={() => onOpen("problem")}
             />
-            <RelatedRow
-              icon={<FlagIcon />}
-              title="Wrong information in my record"
-              detail="A result, medicine or detail that isn’t right"
-              onClick={() => onOpen("incorrect")}
-            />
-            <RelatedRow
-              icon={<EyeIcon />}
-              tone="error"
-              title="Someone accessed my record"
-              detail="Access you didn’t expect or approve"
-              onClick={() => onOpen("access")}
-            />
+            {canReport(options, "incorrect_information") && (
+              <RelatedRow
+                icon={<FlagIcon />}
+                title="Wrong information in my record"
+                detail="A result, medicine or detail that isn’t right"
+                onClick={() => onOpen("incorrect_information")}
+              />
+            )}
+            {canReport(options, "unknown_access") && (
+              <RelatedRow
+                icon={<EyeIcon />}
+                tone="error"
+                title="Someone accessed my record"
+                detail="Access you didn’t expect or approve"
+                onClick={() => onOpen("unknown_access")}
+              />
+            )}
+            {canReport(options, "payment_not_showing") && (
+              <RelatedRow
+                icon={<ReceiptIcon />}
+                title="A payment isn’t showing"
+                detail="You paid, but it still shows as owed"
+                onClick={() => onOpen("payment_not_showing")}
+              />
+            )}
           </RecordList>
         </section>
         <section className="flex flex-col gap-2">
           <SectionLabel>Report history</SectionLabel>
-          {!data && !isError ? (
-            <ListSkeleton />
-          ) : (
-            <HelpReportsList label="Report history" reports={reports} short />
-          )}
+          <HelpReportsList
+            label="Report history"
+            reports={reports?.filter(isProblemReport)}
+            isError={isError}
+            short
+          />
         </section>
       </div>
       <SupportReportDialog

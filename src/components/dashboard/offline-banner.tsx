@@ -33,9 +33,7 @@ export function OfflineBanner() {
           )}
         >
           <Icon aria-hidden className="size-4 shrink-0" />
-          {online
-            ? "You’re back online."
-            : "You’re offline. This page will catch up when your connection is back."}
+          {online ? "You’re back online." : "You’re offline. We’ll catch up when you’re back."}
         </span>
       )}
     </output>

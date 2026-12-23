@@ -5,8 +5,13 @@ import {
   ReportProblemPage,
 } from "@/features/patient/components/report-problem-page";
 
-/** `?report=app|record|access` opens that report's dialog; `&access=<id>` picks the access. */
-const kinds = { app: "problem", record: "incorrect", access: "access" } as const;
+/** `?report=app|record|access|payment` opens that report's dialog; `&access=<id>` picks the access. */
+const kinds = {
+  app: "problem",
+  record: "incorrect_information",
+  access: "unknown_access",
+  payment: "payment_not_showing",
+} as const;
 type ReportParam = keyof typeof kinds;
 const params = Object.fromEntries(
   Object.entries(kinds).map(([param, kind]) => [kind, param]),
@@ -14,7 +19,7 @@ const params = Object.fromEntries(
 
 export const Route = createFileRoute("/patient/help/report")({
   validateSearch: z.object({
-    report: z.enum(["app", "record", "access"]).optional().catch(undefined),
+    report: z.enum(["app", "record", "access", "payment"]).optional().catch(undefined),
     access: z.string().optional().catch(undefined),
   }),
   component: Page,

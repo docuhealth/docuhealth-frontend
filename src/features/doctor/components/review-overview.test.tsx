@@ -81,6 +81,21 @@ describe("Result review", () => {
     );
   });
 
+  it("lists every scan in the hospital on request, without review buttons", async () => {
+    const { user } = renderWithRouter(<ResultReview />);
+    await user.click(await screen.findByRole("tab", { name: /Scan reports/ }));
+    const show = await screen.findByRole("combobox", { name: "Scans to show" });
+    expect(show).toHaveTextContent("Waiting for you");
+    await user.click(show);
+    await pickOption("All scans in the hospital");
+
+    expect(
+      (await screen.findAllByText("Waiting for radiology", undefined, { timeout: 10_000 })).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Ordered by Dr\. /).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: /^Approve/ })).not.toBeInTheDocument();
+  });
+
   it("shows where each of the doctor's lab results stands, offering review only once approved", async () => {
     const { user } = renderWithRouter(<ResultReview />);
     await user.click(await screen.findByRole("combobox", { name: "Lab tests to show" }));

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { privateFiles } from "@/lib/private-files";
 import { fullName, optionalText, staffProfileSchema, text } from "@/lib/staff-profile";
 import type { Period } from "@/lib/period";
+import type { ReportProvider } from "@/lib/report-logo";
 import { currentReport } from "@/lib/scan-report";
 
 const count = z.number().int().nonnegative();
@@ -17,7 +18,12 @@ function enumOf<T extends Record<string, string>>(labels: T) {
  * message counts yet, so they're 0; the API has no title (e.g. "Dr.") either.
  */
 export const radiologistProfileSchema = staffProfileSchema.transform(({ user, hospital }) => ({
-  hospital: { name: hospital.name, bannerUrl: hospital.bannerUrl, logoUrl: hospital.logoUrl },
+  hospital: {
+    id: hospital.id,
+    name: hospital.name,
+    bannerUrl: hospital.bannerUrl,
+    logoUrl: hospital.logoUrl,
+  },
   user: {
     /** Their staff sqid, e.g. to book appointments with themselves. */
     id: user.id,
@@ -219,7 +225,7 @@ const scanOrderSchema = z.object({
   requestedBy: z.string(),
   requestedAt: z.iso.datetime({ offset: true }),
   /** Where the requesting doctor works. */
-  provider: z.object({ name: z.string(), email: z.email() }),
+  provider: z.custom<ReportProvider>(),
   /** What the doctor wrote on the order. */
   note: z.string().nullable(),
   /** When the radiologist accepted it; `null` while pending or once rejected. */
@@ -348,7 +354,15 @@ export const scanOrderItemSchema = z
     sqid: z.string(),
     order_info: z.object({
       patient_info: patientInfo,
-      hospital_info: z.object({ name: text, email: optionalText }).nullish(),
+      hospital_info: z
+        .object({
+          sqid: optionalText,
+          name: text,
+          email: optionalText,
+          // TODO(api): not sent yet; read for when it is.
+          profile_image: optionalText,
+        })
+        .nullish(),
       ordered_by_info: personInfo,
       created_at: dateTime,
     }),
@@ -400,8 +414,10 @@ export const scanOrderItemSchema = z
       requestedBy: item.order_info.ordered_by_info,
       requestedAt: item.order_info.created_at,
       provider: {
+        id: item.order_info.hospital_info?.sqid ?? null,
         name: item.order_info.hospital_info?.name ?? "",
         email: item.order_info.hospital_info?.email ?? "",
+        logoUrl: item.order_info.hospital_info?.profile_image ?? null,
       },
       note: null, // TODO(api): the doctor's note isn't on the item
       acceptedAt: null, // TODO(api): `accepted_at`

@@ -7,7 +7,6 @@ import { MedicationsPage } from "@/features/patient/components/medications-page"
 import { ScanDetails } from "@/features/patient/components/scan-details";
 import { ScanResultsPage } from "@/features/patient/components/scan-results-page";
 import { ScanViewer } from "@/features/patient/components/scan-viewer";
-import { downloadElementAsPdf } from "@/lib/export-element";
 import { server } from "@/mocks/node";
 import { patientScanListHandler } from "@/mocks/patient-results";
 import { useAuthStore } from "@/stores/auth-store";
@@ -135,7 +134,7 @@ describe("Medications", () => {
     expect(screen.queryByText("Ferrous sulphate 200 mg")).toBeNull();
   });
 
-  it("shows the dispensing info and saves the prescription as a PDF", async () => {
+  it("shows the dispensing info and the prescription, its PDF coming soon", async () => {
     pending.medications = [amlodipine];
     const { user } = renderWithRouter(<MedicationsPage />);
     expect(await screen.findByText("Dr. Adaeze Okafor")).toBeInTheDocument();
@@ -155,10 +154,7 @@ describe("Medications", () => {
     expect(within(dialog).getByText("Take one tablet every morning.")).toBeInTheDocument();
     expect(within(dialog).getByText(/^90 days · ends /)).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Download PDF" }));
-    expect(downloadElementAsPdf).toHaveBeenCalledWith(
-      expect.any(HTMLElement),
-      "amlodipine_10_mg_prescription.pdf",
-    );
+    expect(await screen.findByText("Downloading is coming soon.")).toBeInTheDocument();
   });
 
   it("says when there are none", async () => {

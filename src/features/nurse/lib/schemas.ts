@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { dischargeTimeSchema } from "@/lib/discharge-time";
 import { vitalsFormSchema } from "@/lib/vitals-form";
 import { type Triage, triageLabels } from "@/features/nurse/api/schemas";
 
@@ -78,10 +79,11 @@ const choiceOf = <K extends DischargeChoice>(key: K) =>
   );
 
 /**
- * The nurse's discharge checklist: final vitals, what's been done, the patient's state on
+ * The nurse's discharge checklist: when, final vitals, what's been done, the patient's state on
  * leaving, and what they were taught.
  */
 export const dischargeChecklistSchema = z.object({
+  dischargedAt: dischargeTimeSchema,
   vitals: vitalsFormSchema(),
   checks: z.array(z.enum(Object.keys(dischargeChecks) as [DischargeCheck, ...DischargeCheck[]])),
   condition_on_discharge: choiceOf("condition_on_discharge"),

@@ -21,7 +21,6 @@ import {
   UnarchiveIcon,
   UploadIcon,
   UserIcon,
-  ViewIcon,
 } from "@/components/hugeicons";
 import { DetailRow, OrderCard } from "@/components/dashboard/order-card";
 import {
@@ -32,11 +31,12 @@ import { ScanOrderResult } from "@/features/radiologist/components/scan-order-re
 import { AcceptOrderFlow } from "@/features/radiologist/components/accept-order-flow";
 import { ImagingTimeDialog } from "@/features/radiologist/components/imaging-time-dialog";
 import { RejectOrderFlow } from "@/features/radiologist/components/reject-order-flow";
-import { ReportExportButtons } from "@/features/radiologist/components/report-export-buttons";
+import { ScanExportButtons } from "@/features/radiologist/components/scan-export-buttons";
 import { UploadResultFlow } from "@/features/radiologist/components/upload-result-flow";
 import { maskedHin } from "@/features/radiologist/lib/names";
 import { orderStatus } from "@/features/radiologist/lib/stage";
 import { ageOn, formatDateCommaTime, formatDay, formatTime } from "@/lib/format";
+import { comingSoon } from "@/lib/coming-soon";
 import { cn } from "@/lib/utils";
 
 /**
@@ -187,33 +187,23 @@ function StageButtons({ order, onOpen }: { order: ScanOrder; onOpen: (dialog: Di
       );
     case "completed":
       return (
-        <>
-          <Button
-            variant="outline"
-            className={outlineButton}
-            onClick={notBuilt("The original preview")}
-          >
-            <ViewIcon data-icon="inline-start" className="size-5" />
-            View original preview
-          </Button>
-          <ReportExportButtons
-            order={order}
-            printClassName={outlineButton}
-            downloadClassName={primaryButton}
-          />
-        </>
+        <ScanExportButtons
+          order={order}
+          outlineClassName={outlineButton}
+          primaryClassName={primaryButton}
+        />
       );
     case "rejected":
       return (
         <>
-          <Button variant="outline" className={outlineButton} onClick={notBuilt("Printing")}>
+          <Button variant="outline" className={outlineButton} onClick={comingSoon("Printing")}>
             <PrinterIcon data-icon="inline-start" className="size-5" />
             Print out
           </Button>
           <Button
             variant="outline"
             className={outlineButton}
-            onClick={notBuilt("Downloading the order")}
+            onClick={comingSoon("Downloading a rejected order")}
           >
             <UploadIcon data-icon="inline-start" className="size-5" />
             Download

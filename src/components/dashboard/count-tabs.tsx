@@ -1,18 +1,28 @@
 import type { ComponentProps, ReactNode } from "react";
+import { ScrollPill } from "@/components/dashboard/scroll-pill";
+import { useScrollPill } from "@/hooks/use-scroll-pill";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
-/** A row of `CountTab`s over a full-width divider; a narrow screen scrolls it, with no scrollbar. */
+/**
+ * A row of `CountTab`s over a full-width divider. Where they don't fit (a phone), the row scrolls
+ * sideways, with a small bar under the divider showing there's more and where you are.
+ */
 export function CountTabsList({ className, ...props }: ComponentProps<typeof TabsList>) {
+  const { watch, shown } = useScrollPill();
   return (
-    <TabsList
-      variant="line"
-      className={cn(
-        "no-scrollbar w-full justify-start gap-7 overflow-x-auto rounded-none border-b p-0 group-data-horizontal/tabs:h-auto",
-        className,
-      )}
-      {...props}
-    />
+    <>
+      <TabsList
+        ref={watch}
+        variant="line"
+        className={cn(
+          "no-scrollbar w-full justify-start gap-7 overflow-x-auto rounded-none border-b p-0 group-data-horizontal/tabs:h-auto",
+          className,
+        )}
+        {...props}
+      />
+      <ScrollPill shown={shown} />
+    </>
   );
 }
 

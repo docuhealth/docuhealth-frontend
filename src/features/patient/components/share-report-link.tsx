@@ -19,7 +19,7 @@ export function ShareReportLink({ facility }: { facility?: string }) {
         Don’t recognise someone? Report it
       </button>
       <SupportReportDialog
-        kind="access"
+        kind="unknown_access"
         prefill={facility ? { facility } : undefined}
         open={open}
         onOpenChange={setOpen}

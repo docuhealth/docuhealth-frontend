@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { fullName, optionalText, staffProfileSchema, text } from "@/lib/staff-profile";
 import type { Period } from "@/lib/period";
+import type { ReportProvider } from "@/lib/report-logo";
 
 // The lab dashboard's models (what the screens use), then the real API's shapes and how they
 // become those models. TODO(api) marks what the API doesn't send yet; see
@@ -12,7 +13,12 @@ import type { Period } from "@/lib/period";
  * message counts yet, so they're 0; the API has no title (e.g. "Dr.") either.
  */
 export const labProfileSchema = staffProfileSchema.transform(({ user, hospital }) => ({
-  hospital: { name: hospital.name, bannerUrl: hospital.bannerUrl, logoUrl: hospital.logoUrl },
+  hospital: {
+    id: hospital.id,
+    name: hospital.name,
+    bannerUrl: hospital.bannerUrl,
+    logoUrl: hospital.logoUrl,
+  },
   user: {
     /** Their staff sqid, e.g. to book appointments with themselves. */
     id: user.id,
@@ -176,7 +182,7 @@ export type TestOrder = {
   pregnancyStatus: string | null;
   requestedBy: string;
   requestedAt: string;
-  provider: { name: string; email: string };
+  provider: ReportProvider;
   note: string | null;
   /** TODO(api): `accepted_at`. */
   acceptedAt: string | null;
@@ -318,7 +324,15 @@ export const labOrderSchema = z
   .object({
     sqid: z.string(),
     ordered_by_info: z.object({ firstname: text, lastname: text }).nullish(),
-    hospital_info: z.object({ name: text, email: optionalText }).nullish(),
+    hospital_info: z
+      .object({
+        sqid: optionalText,
+        name: text,
+        email: optionalText,
+        // TODO(api): not sent yet; read for when it is.
+        profile_image: optionalText,
+      })
+      .nullish(),
     patient_info: patientInfo,
     created_at: dateTime,
     note: optionalText,
@@ -375,8 +389,10 @@ export const labOrderSchema = z
         : "",
       requestedAt: order.created_at,
       provider: {
+        id: order.hospital_info?.sqid ?? null,
         name: order.hospital_info?.name ?? "",
         email: order.hospital_info?.email ?? "",
+        logoUrl: order.hospital_info?.profile_image ?? null,
       },
       note: order.note,
       acceptedAt: null,

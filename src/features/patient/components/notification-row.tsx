@@ -5,6 +5,7 @@ import {
   DropIcon,
   FileTextIcon,
   FirstAidIcon,
+  FlagIcon,
   PillIcon,
   ReceiptIcon,
   ScanIcon,
@@ -29,6 +30,7 @@ const looks: Record<NotificationTarget, { icon: ReactNode; tile: string }> = {
   allergy: { icon: <WarningIcon />, tile: "bg-error-100 text-error-500" },
   condition: { icon: <FirstAidIcon />, tile: "bg-success-100 text-success-700" },
   blood_group: { icon: <DropIcon />, tile: "bg-error-100 text-error-500" },
+  support_ticket: { icon: <FlagIcon />, tile: "bg-warning-100 text-warning-700" },
   genotype: { icon: <DnaIcon />, tile: "bg-brand-50 text-primary" },
 };
 

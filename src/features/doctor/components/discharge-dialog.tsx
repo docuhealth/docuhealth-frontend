@@ -10,8 +10,10 @@ import {
   FormDialogFooter,
   FormDialogHeader,
 } from "@/components/dashboard/form-dialog";
+import { DischargeTimeField } from "@/components/dashboard/discharge-time-field";
 import { DateInput } from "@/components/date-input";
 import { RequiredMark } from "@/components/required-mark";
+import { TimeInput } from "@/components/time-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
@@ -69,7 +71,7 @@ export function DischargeDialog({
   );
 }
 
-const summaryNames = dischargeSummaryFields.map(([name]) => name);
+const stepOneNames = ["dischargedAt" as const, ...dischargeSummaryFields.map(([name]) => name)];
 
 function DischargeForm({
   admissionId,
@@ -83,13 +85,13 @@ function DischargeForm({
   onDone: () => void;
 }) {
   const [step, setStep] = useState<1 | 2>(1);
-  // When the form opened: a follow-up can't be booked before today.
+  // When the form opened: the time of discharge to start with, and no follow-up before today.
   const [today] = useState(() => new Date());
   const discharge = useDischargeAdmission();
   const { data: investigations } = useQuery(dischargeInvestigationsQuery(hin));
   const form = useForm<DischargeInput, unknown, DischargeValues>({
     resolver: zodResolver(dischargeSchema),
-    defaultValues: emptyDischarge,
+    defaultValues: emptyDischarge(today),
   });
   const drugs = useFieldArray({ control: form.control, name: "drugs" });
   const followUp = useWatch({ control: form.control, name: "followUp.plan" });
@@ -98,7 +100,7 @@ function DischargeForm({
   const drugsForm = form as unknown as DrugsForm;
 
   async function next() {
-    if (await form.trigger(summaryNames)) setStep(2);
+    if (await form.trigger(stepOneNames)) setStep(2);
   }
 
   function onSubmit(values: DischargeValues) {
@@ -140,22 +142,25 @@ function DischargeForm({
       />
       <FormDialogBody>
         {step === 1 ? (
-          dischargeSummaryFields.map(([name, label, placeholder]) => (
-            <Field key={name} data-invalid={!!errors[name]}>
-              <FieldLabel htmlFor={`discharge-${name}`} className="gap-1">
-                {label} <RequiredMark />
-              </FieldLabel>
-              <Textarea
-                id={`discharge-${name}`}
-                placeholder={placeholder}
-                aria-required
-                aria-invalid={!!errors[name]}
-                className="min-h-16 bg-card"
-                {...form.register(name)}
-              />
-              <FieldError errors={[errors[name]]} />
-            </Field>
-          ))
+          <>
+            <DischargeTimeField control={form.control} />
+            {dischargeSummaryFields.map(([name, label, placeholder]) => (
+              <Field key={name} data-invalid={!!errors[name]}>
+                <FieldLabel htmlFor={`discharge-${name}`} className="gap-1">
+                  {label} <RequiredMark />
+                </FieldLabel>
+                <Textarea
+                  id={`discharge-${name}`}
+                  placeholder={placeholder}
+                  aria-required
+                  aria-invalid={!!errors[name]}
+                  className="min-h-16 bg-card"
+                  {...form.register(name)}
+                />
+                <FieldError errors={[errors[name]]} />
+              </Field>
+            ))}
+          </>
         ) : (
           <>
             <Controller
@@ -305,19 +310,19 @@ function DischargeForm({
                       </Field>
                     )}
                   />
-                  <Field data-invalid={!!errors.followUp?.time}>
-                    <FieldLabel htmlFor="discharge-time" className="gap-1">
-                      Time <RequiredMark />
-                    </FieldLabel>
-                    <Input
-                      id="discharge-time"
-                      type="time"
-                      aria-invalid={!!errors.followUp?.time}
-                      className="bg-card"
-                      {...form.register("followUp.time")}
-                    />
-                    <FieldError errors={[errors.followUp?.time]} />
-                  </Field>
+                  <Controller
+                    name="followUp.time"
+                    control={form.control}
+                    render={({ field, fieldState }) => (
+                      <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel htmlFor="discharge-time" className="gap-1">
+                          Time <RequiredMark />
+                        </FieldLabel>
+                        <TimeInput id="discharge-time" {...field} invalid={fieldState.invalid} />
+                        <FieldError errors={[fieldState.error]} />
+                      </Field>
+                    )}
+                  />
                 </div>
                 <Field>
                   <FieldLabel htmlFor="discharge-instructions">Follow-up instructions</FieldLabel>

@@ -9,6 +9,7 @@ import type { MedicationDetail } from "@/features/patient/api/pending";
 import type { DrugRecord } from "@/features/patient/api/schemas";
 import { PrescriptionSummary } from "@/features/patient/components/prescription-summary";
 import { notYet } from "@/features/patient/lib/not-yet";
+import { comingSoon, OTHER_DOWNLOADS } from "@/lib/coming-soon";
 import { downloadElementAsPdf, pdfFileName } from "@/lib/export-element";
 
 /**
@@ -53,7 +54,12 @@ export function PrescriptionInfo({
           <ShareNetworkIcon data-icon="inline-start" />
           Share
         </Button>
-        <Button className="h-11" disabled={exporting} aria-busy={exporting} onClick={download}>
+        <Button
+          className="h-11"
+          disabled={exporting}
+          aria-busy={exporting}
+          onClick={OTHER_DOWNLOADS ? download : comingSoon("Downloading")}
+        >
           {exporting ? (
             <Spinner data-icon="inline-start" aria-hidden />
           ) : (

@@ -1,7 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { DischargeTimeField } from "@/components/dashboard/discharge-time-field";
 import {
   FormDialogBody,
   FormDialogFooter,
@@ -29,6 +31,7 @@ import {
   dischargeChoices,
 } from "@/features/nurse/lib/schemas";
 import { getErrorMessage } from "@/lib/api";
+import { dischargeTimeOf, dischargeTimeRequest } from "@/lib/discharge-time";
 import { emptyVitals, toVitalSignsWrite } from "@/lib/vitals-form";
 
 const radios = ["condition_on_discharge", "accompanied_by", "mobility_status"] as const;
@@ -48,9 +51,12 @@ export function DischargeChecklistForm({
 }) {
   const record = useRecordTask();
   const queryClient = useQueryClient();
+  // The time of discharge starts as when the form opened.
+  const [now] = useState(() => new Date());
   const form = useForm<DischargeChecklistValues>({
     resolver: zodResolver(dischargeChecklistSchema),
     defaultValues: {
+      dischargedAt: dischargeTimeOf(now),
       vitals: emptyVitals,
       checks: [],
       condition_on_discharge: "stable",
@@ -64,13 +70,14 @@ export function DischargeChecklistForm({
   });
   const { errors } = form.formState;
 
-  function onSubmit({ vitals, checks, ...rest }: DischargeChecklistValues) {
+  function onSubmit({ dischargedAt, vitals, checks, ...rest }: DischargeChecklistValues) {
     record.mutate(
       {
         id: task.id,
         record: {
           admission_id: task.admissionId,
           patient: task.patient.hin,
+          ...dischargeTimeRequest(dischargedAt),
           final_vital_signs: toVitalSignsWrite(vitals),
           ...Object.fromEntries(
             Object.keys(dischargeChecks).map((check) => [check, checks.includes(check as never)]),
@@ -102,6 +109,7 @@ export function DischargeChecklistForm({
           description={`${task.patient.name}’s final vitals and checks before they leave.`}
         />
         <FormDialogBody>
+          <DischargeTimeField control={form.control} />
           <VitalsFields idPrefix="discharge-vitals" />
 
           <Controller

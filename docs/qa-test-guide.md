@@ -206,18 +206,21 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
 - [ ] Request vitals from a nurse.
 - [ ] Notes tab on an admission: progress, admission and case notes; write a progress note.
 - [ ] Results: lab results and scan reports; approve, or reject with a reason.
-- [ ] Discharge (see the journey, step 16). Afterwards, while the patient awaits the nurses'
+- [ ] Discharge (see the journey, step 16). The discharge date and time start as now. Afterwards, while the patient awaits the nurses'
       discharge, the page says so and still offers **New care task** (no more orders).
 - [ ] A patient with nothing to do (checked out, with the nurses, another doctor's) says why
       where the buttons would be.
 - **Known gaps:** charts, care plans and vitals history aren't readable by doctors (the API
   refuses); lab results on the Results page show "Patient —"; patients can't be found by HIN in
-  the lists. Results → Scan reports has no "All your scans" choice like Lab results' "All your lab
-  tests": the API has no list of the scans a doctor ordered.
+  the lists. Results → Scan reports offers "All scans in the hospital" (saying who ordered each), not
+  "All your scans": the API has no list of the scans a doctor ordered. The discharge date and time
+  can only be changed on the demo until the API takes them.
 
 ### Nurse
 
-- [ ] Overview: vitals requests to take, admitted patients without an admission note.
+- [ ] Overview: vitals requests to take; care tasks of every kind waiting (medication, vitals,
+      procedures, discharge checklists…), overdue first, and how many you've claimed; admitted
+      patients without an admission note.
 - [ ] Opening an admitted patient with no admission note (also one awaiting discharge) shows a
       notice with **Write admission note**; the Nursing tasks tab shows the same button.
 - [ ] Claiming a task (on Tasks or the patient's page) for a patient with no admission note opens
@@ -231,7 +234,7 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
       doctor's Latest vitals.
 - [ ] Charts and today's fluid balance.
 - [ ] Appointments: assign an appointment to a doctor.
-- [ ] Discharge checklist (journey, step 17).
+- [ ] Discharge checklist (journey, step 17). The discharge date and time start as now.
 - **Known gaps:** "Shared encounter notes" (Notes tab, and its own tab for outpatients) says they aren't available while the API returns an error;
   the discharge checklist is recorded from the patient's page, not from Tasks.
 
@@ -247,17 +250,21 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
 - [ ] Book an appointment: it shows in the lab's appointments.
 - [ ] Appointments: **Close** shows only on a confirmed appointment with someone booked.
 - [ ] Lab admin only: Awaiting Approval, approve or return results, Audit logs in the sidebar.
-- [ ] A finished order (results ready or approved): **Print** opens the print dialog with the
-      official report; **Download** saves an A4 PDF named `patient_test_hospital.pdf`. The report
-      shows the hospital, the patient (masked HIN, age, sex), each test's values, units, ranges and
-      flags, and the interpretation.
-- [ ] Unfinished orders (pending, in progress, sample collected, rejected) have no Print or
-      Download; an order whose results aren't in yet shows them greyed out with the reason.
-- [ ] Each print or download appears in the lab admin's **Audit logs**.
+- [ ] A finished order (results ready or approved): **View original preview** opens the official
+      report over the page, just as it downloads; **Download** (there or on the page) saves an A4 PDF
+      named `patient_test_hospital.pdf`. The report shows the hospital's logo, the patient (masked
+      HIN, age, sex), each test's values, units, ranges and flags, and the interpretation.
+- [ ] **Print out** says "Printing is coming soon."
+- [ ] Unfinished orders (pending, in progress, sample collected, rejected) can't be downloaded;
+      an order whose results aren't in yet shows the buttons greyed out with the reason.
+- [ ] Each download appears in the lab admin's **Audit logs**; opening the preview doesn't.
+- [ ] On a phone, the tabs scroll sideways, with a small bar under them showing where you are.
+- [ ] Lab admin only: **Patient reports** (see Patient reports below).
 - **Known gaps:** approved and returning-patient figures, date filters, patient lookup by HIN; a
   logged sample time can't be corrected.
-  The report shows the hospital's initials, not its logo, and not who uploaded the result (the
-  API doesn't send either).
+  The report shows initials instead of a logo when the hospital has none, or when the lab is a
+  separate facility from the hospital that ordered (the API doesn't send that hospital's logo). It
+  doesn't say who uploaded the result (the API doesn't send it).
 
 ### Radiologist
 
@@ -265,13 +272,27 @@ with a code, password) and the top bar (name, greeting, log out). Check them onc
 - [ ] Scan orders: four tabs; open an order; accept or reject; imaging time; upload the report.
 - [ ] Schedule and book an appointment.
 - [ ] Appointments: **Close** shows only on a confirmed appointment with someone booked.
-- [ ] A completed scan with a report: **Print** and **Download** (A4 PDF) of the official report:
+- [ ] A completed scan with a report: **View original preview** and **Download** (A4 PDF) of the
+      official report (**Print out** says it's coming soon): the hospital's logo,
       findings, impression, recommendations, who reported it, and the attached files' names. Each
       attached file can also be downloaded on its own.
-- [ ] No Print or Download before the report is in, or when the doctor sent the report back.
-- [ ] Each print or download appears in the hospital admin's **Audit logs** → radiology.
+- [ ] No preview or Download before the report is in, or when the doctor sent the report back.
+- [ ] Each download appears in the hospital admin's **Audit logs** → radiology.
 - **Known gaps:** date filters and sorting, the "New" badge, booking only finds patients who
-  already have a radiology order. The report shows the hospital's initials, not its logo.
+  already have a radiology order. The logo on the report has the same limit as the lab's.
+
+### Patient reports (hospital, lab, radiology and pharmacy admins; DocuHealth admin)
+
+- [ ] Patient → Help & Support → **Report incorrect health information**: pick a record or Personal
+      details, say what's wrong, send. A reference (RP-…) shows, and the report is listed.
+- [ ] Patient → **Report unauthorised access**: pick the access from their history, send.
+- [ ] Sending the same report twice says it's still open, with a link to it.
+- [ ] The facility that added the record sees it under **Patient reports** → New. **Start review**,
+      then **Resolve** with an answer. Reports about access or personal details go to DocuHealth
+      admin's **Patient reports**.
+- [ ] The patient gets a notification each time, which opens the report with the answer.
+- [ ] The patient can **Withdraw** a report until it's resolved.
+- **Known gaps:** "Contact support" and "Report a problem" (with the app) run on demo data only.
 
 ### Pharmacist
 

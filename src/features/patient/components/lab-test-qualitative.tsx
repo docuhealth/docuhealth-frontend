@@ -41,16 +41,8 @@ export function LabTestQualitative({ test }: { test: LabTest }) {
           Something not right? Report it
         </button>
         <SupportReportDialog
-          kind="incorrect"
-          prefill={{
-            record: {
-              id: `lab-${test.id}`,
-              name: test.name,
-              kind: "Lab result",
-              facility: test.facility,
-              at: test.at,
-            },
-          }}
+          kind="incorrect_information"
+          prefill={{ record: { type: "lab_result", id: test.id } }}
           open={reporting}
           onOpenChange={setReporting}
         />

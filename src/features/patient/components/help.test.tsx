@@ -1,6 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { screen, within } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { env } from "@/env";
 import type * as Sharing from "@/features/patient/api/sharing";
 import type { AccessEvent } from "@/features/patient/api/sharing";
 import type * as Pending from "@/features/patient/api/pending-support";
@@ -10,12 +12,13 @@ import { HelpPage } from "@/features/patient/components/help-page";
 import { ReportChange } from "@/features/patient/components/patient-ui";
 import { ReportDetails } from "@/features/patient/components/report-details";
 import { ReportProblemPage } from "@/features/patient/components/report-problem-page";
+import { server } from "@/mocks/node";
 import { useAuthStore } from "@/stores/auth-store";
 import { pickOption, renderWithRouter } from "@/test/render";
 
-// Help & support is TODO(api) and empty off the mock dev server, so reports (and the sharing
-// access history the access report picks from) are handed to the pending queries here, and
-// sending answers with a reference as the mock server would.
+// Messages to support and app problems are TODO(api) and empty off the mock dev server, so they
+// (and the access history a report picks from) are handed to their queries here, and sending
+// answers with a reference as the mock server would. The API's reports come from `tickets`.
 const pending = vi.hoisted(() => ({
   reports: [] as unknown[],
   sent: [] as unknown[],
@@ -45,8 +48,8 @@ vi.mock("@/features/patient/api/pending-support", async (importOriginal) => {
     }),
     useSendReport: () =>
       useMutation({
-        mutationFn: ({ accessId: _accessId, ...report }: NewReport) => {
-          pending.sent.push({ ...report, accessId: _accessId });
+        mutationFn: (report: NewReport) => {
+          pending.sent.push(report);
           const message = report.kind === "message";
           return Promise.resolve({
             ...report,
@@ -70,11 +73,6 @@ const payment: SupportReport = {
   title: "Payment not showing",
   sentAt: "2026-11-03T14:14:00",
   topic: "Bills & payments",
-  record: null,
-  facility: null,
-  problem: null,
-  who: null,
-  when: null,
   message: "I paid my bill on Monday but it still shows as owed.",
   attachments: ["receipt.pdf"],
   device: null,
@@ -84,23 +82,37 @@ const payment: SupportReport = {
   resolvedAt: null,
 };
 
-const lipid: SupportReport = {
-  ...payment,
-  id: "rp-20481",
-  reference: "RP-20481",
-  kind: "incorrect",
-  title: "Wrong date on Lipid profile",
-  sentAt: "2026-11-02T09:14:00",
-  topic: null,
-  record: "Lipid profile · 12 Oct",
-  facility: "ABC Hospital",
-  problem: "Wrong date",
+const api = (path: string) => `${env.VITE_API_URL}/api/support/tickets/mine${path}`;
+
+/** The API's report about a lipid profile: ABC Hospital is checking it. */
+const lipid = {
+  sqid: "tk-lipid",
+  reference: "RP-20481736",
+  kind: "incorrect_information",
+  status: "under_review",
+  problem: "wrong_date",
+  record_label: "Lipid profile",
+  facility_info: { sqid: "hosp-abc", name: "ABC Hospital" },
+  created_at: "2026-11-02T09:14:00",
+  under_review_at: "2026-11-02T11:20:00",
+  resolved_at: null,
+  withdrawn_at: null,
   message: "The test was done on 3 Aug, not 12 Oct.",
+  handler: "facility",
+  about_profile: false,
+  record_info: {
+    sqid: "ev-lipid",
+    record_type: "lab_test_result",
+    created_at: "2026-10-12T10:00:00",
+  },
+  access_entry_info: null,
   attachments: [],
-  forwardedAt: "2026-11-02T09:20:00",
-  reviewedAt: null,
-  resolvedAt: null,
+  resolution_note: "",
 };
+
+/** What the API holds, and what was sent to it. */
+let tickets: Record<string, unknown>[] = [];
+let filed: unknown[] = [];
 
 const froze: SupportReport = {
   ...payment,
@@ -132,6 +144,26 @@ beforeEach(() => {
   pending.reports = [];
   pending.sent = [];
   pending.history = [];
+  tickets = [];
+  filed = [];
+  server.use(
+    http.get(api(""), () => HttpResponse.json({ count: tickets.length, results: tickets })),
+    http.get(api("/:sqid"), ({ params }) => {
+      if (params.sqid === "options") return;
+      const ticket = tickets.find(({ sqid }) => sqid === params.sqid);
+      return ticket
+        ? HttpResponse.json(ticket)
+        : HttpResponse.json({ detail: "Not found." }, { status: 404 });
+    }),
+    http.post(api(""), async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      filed.push(body);
+      return HttpResponse.json(
+        { ...lipid, ...body, sqid: "tk-new", reference: "RP-20482001", status: "sent" },
+        { status: 201 },
+      );
+    }),
+  );
   useAuthStore.getState().setSession({
     accountType: "patient",
     actingAs: [{ as: "self" }],
@@ -147,15 +179,16 @@ beforeEach(() => {
 
 describe("Help & support", () => {
   it("lists the reports sent, with their status", async () => {
-    pending.reports = [payment, lipid, froze];
+    pending.reports = [payment, froze];
+    tickets = [lipid];
     renderWithRouter(<HelpPage />);
     const list = await screen.findByRole("list", { name: "Your reports" });
     const rows = within(list).getAllByRole("link");
     expect(rows[0]).toHaveTextContent("Payment not showingSP-10417 · Sent 3 Nov 2026In progress");
     expect(rows[1]).toHaveTextContent(
-      "Wrong date on Lipid profileRP-20481 · Sent 2 Nov 2026In review",
+      "Wrong date on Lipid profileRP-20481736 · Sent 2 Nov 2026In review",
     );
-    expect(rows[1]).toHaveAttribute("href", "/patient/help/reports/rp-20481");
+    expect(rows[1]).toHaveAttribute("href", "/patient/help/reports/tk-lipid");
     expect(rows[2]).toHaveTextContent("Resolved");
     expect(screen.getByRole("link", { name: /Report a problem/ })).toHaveAttribute(
       "href",
@@ -219,12 +252,15 @@ describe("FAQs & help articles", () => {
 
 describe("Report a problem", () => {
   it("lists past reports, not messages, with their status", async () => {
-    pending.reports = [payment, lipid, froze];
+    pending.reports = [payment, froze];
+    tickets = [lipid];
     renderWithRouter(<ReportProblemPage opened={null} onOpen={() => {}} />);
     const history = await screen.findByRole("list", { name: "Report history" });
     const rows = within(history).getAllByRole("link");
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveTextContent("Wrong date on Lipid profileRP-20481 · Sent 2 NovIn review");
+    expect(rows[0]).toHaveTextContent(
+      "Wrong date on Lipid profileRP-20481736 · Sent 2 NovIn review",
+    );
     expect(rows[1]).toHaveTextContent(
       "App froze on Bills & paymentsRP-20317 · Sent 18 OctResolved",
     );
@@ -234,7 +270,7 @@ describe("Report a problem", () => {
     const onOpen = vi.fn();
     const { user } = renderWithRouter(<ReportProblemPage opened={null} onOpen={onOpen} />);
     await user.click(await screen.findByRole("button", { name: /Someone accessed my record/ }));
-    expect(onOpen).toHaveBeenCalledWith("access");
+    expect(onOpen).toHaveBeenCalledWith("unknown_access");
   });
 
   it("sends an app issue with the device details", async () => {
@@ -261,26 +297,57 @@ describe("Report a problem", () => {
   it("reports access the patient didn't expect, picked from the access history", async () => {
     pending.history = [doeAccess, { ...doeAccess, id: "ev-me", byPatient: true }];
     const { user } = renderWithRouter(
-      <ReportProblemPage opened="access" accessId="ev-1" onOpen={() => {}} />,
+      <ReportProblemPage opened="unknown_access" onOpen={() => {}} />,
     );
     const dialog = await screen.findByRole("dialog", { name: "Unexpected access" });
     await user.click(within(dialog).getByRole("button", { name: "Send report" }));
-    expect(await within(dialog).findByText("Choose what we should do")).toBeInTheDocument();
-    await user.click(within(dialog).getByLabelText(/What should we do/));
-    await pickOption("Stop their access to my record");
+    expect(
+      await within(dialog).findByText("Choose the access you didn’t expect"),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByLabelText(/Which access/));
+    await pickOption("Dr. John Doe · LUTH · 28 Sep, 2:17 PM");
     await user.click(within(dialog).getByRole("button", { name: "Send report" }));
-    expect(await screen.findByRole("dialog", { name: "Report sent!" })).toBeInTheDocument();
-    expect(pending.sent).toEqual([
-      expect.objectContaining({
-        kind: "access",
-        title: "Unknown access by Dr. John Doe",
-        who: "Dr. John Doe",
-        facility: "LUTH",
-        when: "2026-09-28T14:17:00",
-        problem: "Stop their access to my record",
-        accessId: "ev-1",
-      }),
-    ]);
+    expect(await screen.findByRole("dialog", { name: "Report sent!" })).toHaveTextContent(
+      "RP-20482001",
+    );
+    // Only this kind's own fields: the API refuses any other.
+    expect(filed).toEqual([{ kind: "unknown_access", access_entry: "ev-1" }]);
+  });
+
+  it("says when it's been reported already, with a way to that report", async () => {
+    pending.history = [doeAccess];
+    server.use(
+      http.post(api(""), () =>
+        HttpResponse.json(
+          { detail: "You already have an open report.", sqid: "tk-old", reference: "RP-111" },
+          { status: 400 },
+        ),
+      ),
+    );
+    const { user } = renderWithRouter(
+      <ReportProblemPage opened="unknown_access" accessId="ev-1" onOpen={() => {}} />,
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Unexpected access" });
+    await user.click(within(dialog).getByRole("button", { name: "Send report" }));
+    expect(await within(dialog).findByText(/RP-111 is still open/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "View report" })).toBeInTheDocument();
+  });
+
+  it("offers only what the API lets the patient report", async () => {
+    server.use(
+      http.get(api("/options"), () =>
+        HttpResponse.json({
+          kinds: [{ code: "incorrect_information", label: "Wrong information", about: ["record"] }],
+          problems: [],
+        }),
+      ),
+    );
+    renderWithRouter(<ReportProblemPage opened={null} onOpen={() => {}} />);
+    await screen.findByRole("button", { name: /Wrong information in my record/ });
+    await vi.waitFor(() =>
+      expect(screen.queryByRole("button", { name: /payment isn’t showing/ })).toBeNull(),
+    );
+    expect(screen.queryByRole("button", { name: /Someone accessed/ })).toBeNull();
   });
 });
 
@@ -303,9 +370,17 @@ describe("Your report", () => {
     expect(screen.getByRole("button", { name: "Add more information" })).toBeInTheDocument();
   });
 
-  it("sends a wrong record to its facility, and adds more while it's in review", async () => {
-    pending.reports = [lipid];
-    const { user } = renderWithRouter(<ReportDetails reportId="rp-20481" />);
+  it("shows how far the facility has got, and withdraws the report", async () => {
+    tickets = [lipid];
+    let withdrawn = false;
+    server.use(
+      http.post(api("/tk-lipid/withdraw"), () => {
+        withdrawn = true;
+        tickets = [{ ...lipid, status: "withdrawn", withdrawn_at: "2026-11-04T08:00:00" }];
+        return HttpResponse.json(tickets[0]);
+      }),
+    );
+    const { user } = renderWithRouter(<ReportDetails reportId="tk-lipid" />);
     const progress = await screen.findByRole("region", { name: "Progress" });
     expect(
       within(progress)
@@ -313,21 +388,37 @@ describe("Your report", () => {
         .map((step) => step.textContent),
     ).toEqual([
       "Report sent (done)2 Nov, 9:14 AM",
-      "Sent to ABC Hospital (done)2 Nov, 9:20 AM",
-      "Facility is checking your record (now)Usually takes up to 5 working days",
-      "ResolvedWe’ll tell you what changed",
+      "ABC Hospital is looking into it (now)2 Nov, 11:20 AM",
+      "ResolvedWe’ll tell you what they found",
     ]);
-    expect(screen.getByText("In review")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Your report" })).toHaveTextContent(
       "ProblemWrong date",
     );
 
-    // Off the mock server, adding to a report isn't available yet.
-    await user.click(screen.getByRole("button", { name: "Add more information" }));
-    const dialog = await screen.findByRole("dialog", { name: "Add more information" });
-    await user.type(within(dialog).getByLabelText(/What would you like to add/), "It was 3 Aug");
-    await user.click(within(dialog).getByRole("button", { name: "Add to report" }));
-    expect(await screen.findByText(/Adding to a report isn’t available yet/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Withdraw report" }));
+    const confirm = await screen.findByRole("dialog", { name: "Withdraw this report?" });
+    expect(withdrawn).toBe(false);
+    await user.click(within(confirm).getByRole("button", { name: "Withdraw" }));
+    expect(await screen.findByText("RP-20481736 is withdrawn.")).toBeInTheDocument();
+    await vi.waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Withdraw report" })).toBeNull(),
+    );
+  });
+
+  it("shows the answer once it's resolved", async () => {
+    tickets = [
+      {
+        ...lipid,
+        status: "resolved",
+        resolved_at: "2026-11-05T10:00:00",
+        resolution_note: "We corrected the date to 3 August.",
+      },
+    ];
+    renderWithRouter(<ReportDetails reportId="tk-lipid" />);
+    expect(await screen.findByRole("region", { name: "Answer" })).toHaveTextContent(
+      "We corrected the date to 3 August.",
+    );
+    expect(screen.queryByRole("button", { name: "Withdraw report" })).not.toBeInTheDocument();
   });
 
   it("has nothing more to add once resolved", async () => {
@@ -344,37 +435,30 @@ describe("Your report", () => {
 });
 
 describe("Report a change", () => {
-  it("opens Wrong information with the record chosen, and sends it", async () => {
-    const { user } = renderWithRouter(
-      <ReportChange
-        prefill={{
-          record: {
-            id: "lab-1",
-            name: "Lipid profile",
-            kind: "Lab result",
-            facility: "ABC Hospital",
-            at: "2026-10-12T10:00:00",
-          },
-        }}
-      />,
-    );
+  it("reports a record on the timeline, or the patient's own details", async () => {
+    const { user } = renderWithRouter(<ReportChange />);
     await user.click(await screen.findByRole("button", { name: "Report a change" }));
     const dialog = await screen.findByRole("dialog", { name: "Wrong information" });
-    expect(dialog).toHaveTextContent("Lipid profileLab result · ABC Hospital · 12 Oct");
-    expect(within(dialog).getByRole("button", { name: "Change" })).toBeInTheDocument();
-    await user.click(within(dialog).getByRole("button", { name: "Wrong date" }));
     await user.click(within(dialog).getByRole("button", { name: "Send report" }));
-    expect(await screen.findByRole("dialog", { name: "Report sent!" })).toHaveTextContent(
-      "RP-20482",
-    );
-    expect(pending.sent).toEqual([
-      expect.objectContaining({
-        kind: "incorrect",
-        title: "Wrong date on Lipid profile",
-        record: "Lipid profile · 12 Oct",
-        facility: "ABC Hospital",
-        problem: "Wrong date",
-      }),
+    expect(await within(dialog).findByText("Choose the record that’s wrong")).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Choose" }));
+    await user.click(await within(dialog).findByRole("button", { name: /Personal details/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Something else" }));
+    await user.click(within(dialog).getByRole("button", { name: "Send report" }));
+    expect(await within(dialog).findByText("Tell us what’s wrong")).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText(/Tell us more/), "I was born in 1991");
+    await user.click(within(dialog).getByRole("button", { name: "Send report" }));
+
+    expect(await screen.findByRole("dialog", { name: "Report sent!" })).toBeInTheDocument();
+    expect(filed).toEqual([
+      {
+        kind: "incorrect_information",
+        about_profile: true,
+        problem: "other",
+        record_label: "Personal details",
+        message: "I was born in 1991",
+      },
     ]);
   });
 });

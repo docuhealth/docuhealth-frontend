@@ -17,6 +17,7 @@ export const taskTabLabels = {
 export type TaskTab = keyof typeof taskTabLabels;
 
 export const timingLabels = { upcoming: "Upcoming", due: "Due", overdue: "Overdue" } as const;
+export const timingTones = { upcoming: "neutral", due: "warning", overdue: "error" } as const;
 type Timing = keyof typeof timingLabels;
 
 export type TaskOccurrence = {

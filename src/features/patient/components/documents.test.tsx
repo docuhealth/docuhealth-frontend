@@ -213,13 +213,11 @@ describe("A document", () => {
     expect(screen.getByText("1 result is outside the normal range")).toBeInTheDocument();
   });
 
-  it("prints the page", async () => {
+  it("says printing is coming soon", async () => {
     pending.documents = [fbc];
-    const print = vi.spyOn(window, "print").mockImplementation(() => {});
     const { user } = renderWithRouter(<DocumentView documentId="doc-fbc" />);
     await user.click(await screen.findByRole("button", { name: "Print" }));
-    expect(print).toHaveBeenCalled();
-    print.mockRestore();
+    expect(await screen.findByText("Printing is coming soon.")).toBeInTheDocument();
   });
 
   it("shows what a prescription says, without a range note", async () => {
@@ -240,10 +238,8 @@ describe("A document", () => {
       }),
     );
     const { user } = renderWithRouter(<DocumentView documentId="doc-card" />);
-    expect(await screen.findByRole("link", { name: "Download" })).toHaveAttribute(
-      "href",
-      "https://files.example.com/card.pdf",
-    );
+    await user.click(await screen.findByRole("button", { name: "Download" }));
+    expect(await screen.findByText("Downloading is coming soon.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Delete" }));
     const confirm = await screen.findByRole("dialog", { name: "Delete document" });
     expect(deleted).toBe(false);

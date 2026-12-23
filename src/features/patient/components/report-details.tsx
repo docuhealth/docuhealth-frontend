@@ -1,38 +1,39 @@
-import { FlagIcon } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ListSkeleton } from "@/components/dashboard/skeletons";
 import { Button } from "@/components/ui/button";
 import { type SupportReport, supportReportsQuery } from "@/features/patient/api/pending-support";
 import { PageHeading } from "@/features/patient/components/page-heading";
-import { PatientEmpty } from "@/features/patient/components/patient-empty";
 import { ReportAddInfoDialog } from "@/features/patient/components/report-add-info-dialog";
 import { DetailRows, SectionLabel } from "@/features/patient/components/patient-ui";
 import { ReportStatusTag } from "@/features/patient/components/report-status-tag";
 import { ScanProgressSteps } from "@/features/patient/components/scan-progress-steps";
+import { TicketScreen } from "@/features/patient/components/ticket-screen";
 import {
   isProblemReport,
   isResolved,
   reportLine,
   reportRows,
   reportSteps,
+  reportSummary,
 } from "@/features/patient/lib/support";
+import { useOwnQuery } from "@/features/patient/lib/use-own-query";
 
 /**
- * "Your report": what was reported, how far it's got, and what the patient told us, with a way to
- * add more while it's open. Reports go back to Report a problem; messages to Help & support.
+ * "Your report": what was reported, how far it's got, and what the patient told us. A message or
+ * app problem (pending) can have more added while it's open; the rest are the API's
+ * (`TicketScreen`). Reports go back to Report a problem; messages to Help & support.
  */
 export function ReportDetails({ reportId }: { reportId: string }) {
-  const { data, isError } = useQuery(supportReportsQuery());
+  const { data, isError } = useOwnQuery(supportReportsQuery(), { reports: [] });
   const report = data?.reports.find((each) => each.id === reportId);
   return (
     <div className="flex flex-col gap-6">
       <PageHeading
         title="Your report"
         back={
-          report && isProblemReport(report)
-            ? { to: "/patient/help/report", label: "Back to Report a problem" }
-            : { to: "/patient/help", label: "Back to Help & support" }
+          report && !isProblemReport(report)
+            ? { to: "/patient/help", label: "Back to Help & support" }
+            : { to: "/patient/help/report", label: "Back to Report a problem" }
         }
       />
       {!data && !isError ? (
@@ -40,11 +41,7 @@ export function ReportDetails({ reportId }: { reportId: string }) {
       ) : report ? (
         <ReportScreen report={report} />
       ) : (
-        <PatientEmpty
-          icon={<FlagIcon />}
-          title="Report not found"
-          description="Everything you’ve sent is listed on the Help & support page."
-        />
+        <TicketScreen id={reportId} />
       )}
     </div>
   );
@@ -57,7 +54,7 @@ function ReportScreen({ report }: { report: SupportReport }) {
       <header className="flex flex-col gap-1 rounded-xl border bg-card px-4 py-4">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="type-title-sm text-fg-heading">{report.title}</h2>
-          <ReportStatusTag report={report} />
+          <ReportStatusTag status={reportSummary(report).status} />
         </div>
         <p className="type-caption text-fg-caption">{reportLine(report, "withTime")}</p>
       </header>

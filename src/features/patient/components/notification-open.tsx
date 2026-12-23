@@ -19,7 +19,7 @@ import { useAuthStore } from "@/stores/auth-store";
  * the patient is proxy for, it switches to their record first, so the page reads theirs. An
  * appointment opens its page, a prescription the medicines and a failed payment the bills; a
  * result, consultation note, discharge summary, blood group or genotype shows here; an allergy or a
- * condition opens its page. A proxy grant's news opens Family &
+ * condition opens its page, and a report sent to a facility or DocuHealth its page. A proxy grant's news opens Family &
  * proxy on that grant, on the patient's own record: grants are the account's, not a record's.
  */
 export function NotificationOpen({
@@ -71,6 +71,9 @@ export function NotificationOpen({
     return (
       <Navigate to="/patient/health/conditions/$conditionId" params={{ conditionId: id }} replace />
     );
+  }
+  if (target === "support_ticket" && id) {
+    return <Navigate to="/patient/help/reports/$reportId" params={{ reportId: id }} replace />;
   }
   // TODO(api): no patient read for a prescription yet (notifications handoff, section 2).
   if (target === "prescription") return <Navigate to="/patient/health/medications" replace />;

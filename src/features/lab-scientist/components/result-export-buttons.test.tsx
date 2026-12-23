@@ -1,9 +1,9 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { env } from "@/env";
 import { TestOrderDetails } from "@/features/lab-scientist/components/test-order-details";
-import { downloadElementAsPdf, printElement } from "@/lib/export-element";
+import { downloadElementAsPdf } from "@/lib/export-element";
 import { server } from "@/mocks/node";
 import { renderWithRouter } from "@/test/render";
 
@@ -11,7 +11,6 @@ import { renderWithRouter } from "@/test/render";
 vi.mock(import("@/lib/export-element"), async (importOriginal) => ({
   ...(await importOriginal()),
   downloadElementAsPdf: vi.fn(() => Promise.resolve()),
-  printElement: vi.fn(() => Promise.resolve()),
 }));
 
 // The mock's orders: 1–20 pending, 21–24 in progress, 25–56 completed, 57–59 rejected.
@@ -74,17 +73,61 @@ describe("Printing and downloading a test order's results", () => {
     await waitFor(() => expect(report).not.toBeInTheDocument());
   });
 
-  it("prints the official report, and logs it as a download", async () => {
+  it("shows the report over the page before it's downloaded, without logging it", async () => {
     const logged = logAudits();
     const { user } = renderWithRouter(<TestOrderDetails orderId="test-order-31" />);
 
-    await user.click(await screen.findByRole("button", { name: "Print out" }));
+    await user.click(await screen.findByRole("button", { name: "View original preview" }));
 
-    expect(printElement).toHaveBeenCalledOnce();
-    const [report, title] = vi.mocked(printElement).mock.calls[0]!;
-    expect(report).toHaveTextContent("Laboratory report");
-    expect(title).toMatch(/^Lab report · /);
+    const preview = await screen.findByRole("dialog", { name: "Original preview" });
+    expect(preview).toHaveTextContent("Laboratory report");
+    expect(preview).toHaveTextContent("Interpretation");
+    expect(logged).toEqual([]);
+    await user.click(within(preview).getByRole("button", { name: "Download" }));
+    await waitFor(() => expect(downloadElementAsPdf).toHaveBeenCalledOnce());
     await waitFor(() => expect(logged).toEqual(["test-order-31-result"]));
+  });
+
+  it("heads the report with the hospital's logo when it has one", async () => {
+    logAudits();
+    const logo = "https://files.example/logo.png";
+    server.use(
+      http.get(`${env.VITE_API_URL}/api/auth/staff/profile`, () =>
+        HttpResponse.json({
+          staff_info: {
+            sqid: "s1",
+            firstname: "Emeka",
+            lastname: "Obi",
+            role: "lab_scientist",
+            email: "e@example.com",
+            is_active: true,
+          },
+          hospital_info: { name: "LUTH", sqid: "pm9XGQd", type: "hospital" },
+          hospital_theme: { name: "LUTH", profile_image: logo, bg_image: null },
+        }),
+      ),
+      http.get(
+        logo,
+        () =>
+          new HttpResponse(new Uint8Array([1, 2]), { headers: { "Content-Type": "image/png" } }),
+      ),
+    );
+    const { user } = renderWithRouter(<TestOrderDetails orderId="test-order-34" />);
+    await screen.findByRole("button", { name: "View original preview" });
+    await waitFor(async () => {
+      await user.click(screen.getByRole("button", { name: "View original preview" }));
+      const preview = await screen.findByRole("dialog", { name: "Original preview" });
+      // Drawn from its own bytes, so the PDF can have it too.
+      const drawn = preview.querySelector('img[src^="data:image/png"]');
+      if (!drawn) await user.click(within(preview).getByRole("button", { name: "Close" }));
+      expect(drawn).not.toBeNull();
+    });
+  });
+
+  it("says printing is coming soon", async () => {
+    const { user } = renderWithRouter(<TestOrderDetails orderId="test-order-31" />);
+    await user.click(await screen.findByRole("button", { name: "Print out" }));
+    expect(await screen.findByText("Printing is coming soon.")).toBeInTheDocument();
   });
 
   it("still downloads when the download can't be logged", async () => {

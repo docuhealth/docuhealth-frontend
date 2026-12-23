@@ -4,6 +4,7 @@ import { createPortal, flushSync } from "react-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { comingSoon, OTHER_DOWNLOADS } from "@/lib/coming-soon";
 import { downloadElementAsPdf } from "@/lib/export-element";
 
 /**
@@ -38,7 +39,12 @@ export function BillPdfButton({
 
   return (
     <>
-      <Button {...props} disabled={exporting} aria-busy={exporting} onClick={download}>
+      <Button
+        {...props}
+        disabled={exporting}
+        aria-busy={exporting}
+        onClick={OTHER_DOWNLOADS ? download : comingSoon("Downloading")}
+      >
         {exporting ? (
           <Spinner data-icon="inline-start" aria-hidden />
         ) : (

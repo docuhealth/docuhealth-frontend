@@ -1,13 +1,12 @@
 import { FlagIcon } from "@phosphor-icons/react";
 import { useState } from "react";
-import type { ReportPrefill } from "@/features/patient/components/support-report-form";
 import { SupportReportDialog } from "@/features/patient/components/support-report-dialog";
 
 /**
- * "Something not right? Report it", in red: opens "Report incorrect health information", with
- * the record (and its facility) filled in when given.
+ * "Something not right? Report it", in red: opens "Report incorrect health information".
+ * TODO(api): only what's on the timeline can be reported, so a vaccine can't be chosen for them.
  */
-export function VaccineReportLink({ prefill }: { prefill?: ReportPrefill }) {
+export function VaccineReportLink() {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -19,7 +18,7 @@ export function VaccineReportLink({ prefill }: { prefill?: ReportPrefill }) {
         <FlagIcon aria-hidden className="size-4" />
         Something not right? Report it
       </button>
-      <SupportReportDialog kind="incorrect" prefill={prefill} open={open} onOpenChange={setOpen} />
+      <SupportReportDialog kind="incorrect_information" open={open} onOpenChange={setOpen} />
     </>
   );
 }

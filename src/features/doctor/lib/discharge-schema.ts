@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { drugRowSchema } from "@/features/doctor/lib/schemas";
+import { dischargeTimeOf, dischargeTimeSchema } from "@/lib/discharge-time";
 
 /** The patient's condition on leaving: the only values the API takes. */
 export const dischargeConditionLabels = {
@@ -31,11 +32,12 @@ export const dischargeSummaryFields = [
 ] as const;
 
 /**
- * The doctor's discharge form: the stay's summary (step 1), then the condition at discharge,
+ * The doctor's discharge form: when, and the stay's summary (step 1), then the condition at discharge,
  * care instructions, investigations, drugs to take home and the follow-up (step 2). A follow-up
  * needs a date and a time, and one at another clinic its name.
  */
 export const dischargeSchema = z.object({
+  dischargedAt: dischargeTimeSchema,
   chiefComplaint: required("chief complaint"),
   primaryDiagnosis: required("primary diagnosis"),
   secondaryDiagnosis: required("secondary diagnosis"),
@@ -80,7 +82,8 @@ export const dischargeSchema = z.object({
 export type DischargeInput = z.input<typeof dischargeSchema>;
 export type DischargeValues = z.output<typeof dischargeSchema>;
 
-export const emptyDischarge: DischargeInput = {
+export const emptyDischarge = (now: Date): DischargeInput => ({
+  dischargedAt: dischargeTimeOf(now),
   chiefComplaint: "",
   primaryDiagnosis: "",
   secondaryDiagnosis: "",
@@ -94,4 +97,4 @@ export const emptyDischarge: DischargeInput = {
   drugs: [],
   allergies: "",
   followUp: { plan: "here", clinic: "", date: "", time: "", instructions: "" },
-};
+});

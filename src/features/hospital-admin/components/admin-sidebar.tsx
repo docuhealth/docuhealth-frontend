@@ -2,6 +2,7 @@ import appointmentIconUrl from "@/assets/svgs/appointment.svg";
 import auditIconUrl from "@/assets/svgs/audit.svg";
 import bedIconUrl from "@/assets/svgs/bed.svg";
 import dashboardIconUrl from "@/assets/svgs/dashboard.svg";
+import reportsIconUrl from "@/assets/svgs/documents.svg";
 import healthIconUrl from "@/assets/svgs/health.svg";
 import messagesIconUrl from "@/assets/svgs/messages.svg";
 import patientIconUrl from "@/assets/svgs/patient.svg";
@@ -43,6 +44,11 @@ export function AdminSidebar({
       label: "Management",
       items: [
         { to: "/hospital/admin/wards", label: "Ward Mgt.", icon: bedIconUrl },
+        {
+          to: "/hospital/admin/patient-reports",
+          label: "Patient reports",
+          icon: reportsIconUrl,
+        },
         { to: "/hospital/admin/audit-logs", label: "Audit logs", icon: auditIconUrl },
         { to: "/hospital/admin/wallet", label: "Wallet", icon: walletIconUrl },
         { to: "/hospital/admin/personnel", label: "Health personnel", icon: healthIconUrl },

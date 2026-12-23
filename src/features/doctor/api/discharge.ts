@@ -2,6 +2,7 @@ import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query
 import { request } from "@/lib/api";
 import { doctorKeys } from "@/features/doctor/api/queries";
 import { anyResponseSchema, labOrderPageSchema } from "@/features/doctor/api/schemas";
+import { dischargeTimeRequest } from "@/lib/discharge-time";
 import type { DischargeValues } from "@/features/doctor/lib/discharge-schema";
 
 // The doctor's side of an inpatient discharge: the discharge summary. The admission then waits
@@ -80,6 +81,7 @@ export function useDischargeAdmission() {
         url: `/api/hospital-ops/admissions/${encodeURIComponent(admissionId)}/doctor-discharge-form`,
         data: {
           patient: hin,
+          ...dischargeTimeRequest(values.dischargedAt),
           chief_complaint: values.chiefComplaint,
           primary_diagnosis: values.primaryDiagnosis,
           secondary_diagnosis: values.secondaryDiagnosis,
