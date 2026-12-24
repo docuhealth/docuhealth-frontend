@@ -838,6 +838,8 @@ All four are wired in the app. Open questions:
      place to look.
    - Please also check that a failed upload doesn't leave a half-saved report on the scan.
    - To check: upload a report with one image. It should answer 201 with the file in `attachments`.
+   - 23 Dec: still open. You suspect the storage setup on staging; see "Private files and
+     subscriptions" below.
 
 6. **Subscribing crashes for a patient (urgent, 22 Dec).** `POST /api/payments/subscribe` from the
    patient site on staging answers `500 Internal Server Error`, so nobody can start a plan there.
@@ -847,6 +849,7 @@ All four are wired in the app. Open questions:
    - A refusal by Paystack should come back as a 4xx or 502 with a message we can show, not a 500.
    - To check: subscribe as a patient with a verified email. It should answer 201 with an
      `authorization_url`.
+   - 23 Dec: still open, not looked into yet.
 
 7. **A scan's status after its report is uploaded (please confirm and document).** After a 201 with
    `status: "pending"`, the scan itself stays `image_collected` until the doctor approves the
@@ -1129,3 +1132,38 @@ on demo data on the local dev server, and are empty on staging and live. It's th
 1. **Use the new contact address.** The template's last line gave `info@docuhealth.online`; it now gives
    `support@docuhealthservices.net`, the address on the website. Please copy the new
    `emails/hospital-verification/index.html` into the backend, which sends this email.
+
+### Private files and subscriptions: your answers of 23 Dec
+
+Done on the web (24 Dec):
+
+- Deleting an account says "Your plan stops renewing" only when `can_cancel` is true. If the plan
+  can't be read, it says "If you have a paid plan, it ends and isn't refunded".
+- A scan's files are named after the scan, since `filename` is random: "Chest CT · PDF",
+  "Chest CT · Image 2".
+- Only pictures a browser can show are shown as pictures. A DICOM, a video, a TIFF or a HEIC is a file
+  to open.
+- Nothing to remove for plans: the web never had a "subscribe first" message.
+
+Still needed:
+
+1. **File storage (urgent).** Uploads and file links don't work on staging, which is probably also why
+   a scan report with a file answers 500. Please tell us when it's fixed, and add the test files you
+   promised (a picture, a PDF and an MP4 on one scan). **Please check production too, before the
+   launch:** upload a profile picture, and a scan report with a file, and open both.
+2. **Paying for a plan (urgent).** `POST /api/payments/subscribe` answers 500 on staging. Please check
+   production too: the live Paystack key, and that each plan's code exists in the live account.
+3. **Which scan is a shared report for?** `GET /api/records/shared/{share_sqid}` has no `scan_info` on
+   a radiology report, so its files say "Radiology report · PDF". Please add `scan_info.name`, as the
+   patient's own timeline has.
+4. **A link that downloads.** A browser saves a file kept on another address only when the storage
+   answers with `Content-Disposition: attachment`; without it, "Download" just opens the file. Please
+   give each file a second link, `download_url`, signed with that header and a readable name
+   ("Chest CT.pdf").
+5. **File sizes.** `StoredFile` has no `size`, so the radiologist's list can't show one. Support files
+   already have it.
+6. **What can a scan report carry?** The radiologist can attach pictures, PDFs and DICOM files, up to
+   20 of 50 MB each. Please document the types and sizes the API takes, and whether videos are
+   allowed. Browsers send a `.dcm` file as `application/octet-stream`; which `content_type` comes back?
+7. **Facility applications.** Is `filename` random there too? DocuHealth's admins see it when they
+   review an application. If so, please keep the name each file was sent with, as support files do.
