@@ -35,7 +35,13 @@ function scanItem(hin: string, name: string, status: string, reportedAt: string)
         reported_at: reportedAt,
         status,
         created_at: reportedAt,
-        attachments: ["https://files.example/report.pdf"],
+        attachments: [
+          {
+            filename: "k3j9x0q2.pdf",
+            content_type: "application/pdf",
+            url: "https://files.example/k3j9x0q2.pdf",
+          },
+        ],
       },
     ],
   };
@@ -71,9 +77,10 @@ describe("the doctor's patient history tabs", () => {
     expect(cards[1]).toHaveTextContent("Chest X-ray");
     expect(cards[1]).toHaveTextContent("Approved");
     expect(cards[1]).toHaveTextContent("Reported by Dr. Emeka Obi, Radiologist");
-    expect(within(cards[1]!).getByRole("link", { name: "report.pdf" })).toHaveAttribute(
+    // The file's own name is random, so the scan's names it.
+    expect(within(cards[1]!).getByRole("link", { name: "Chest X-ray · PDF" })).toHaveAttribute(
       "href",
-      "https://files.example/report.pdf",
+      "https://files.example/k3j9x0q2.pdf",
     );
   });
 

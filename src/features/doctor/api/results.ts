@@ -349,7 +349,7 @@ const patientScanPageSchema = z.object({
           reporter: reporterOf(report),
           status: report.status,
           sections: sectionsOf(report),
-          files: privateFiles(report.attachments, report.sqid),
+          files: privateFiles(report.attachments, report.sqid, scan_info.name),
         };
         return scan;
       }),

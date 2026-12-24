@@ -23,9 +23,9 @@ export function ScanReportReady({ scan, onRetry }: { scan: ScanView; onRetry: ()
         ) : (
           <>
             {scan.images.length > 0 && <ScanImagesCard scanId={scan.id} images={scan.images} />}
-            {scan.documents.length > 0 && (
+            {scan.otherFiles.length > 0 && (
               <ScanCard title="Files">
-                <PrivateFileList files={scan.documents} onRetry={onRetry} />
+                <PrivateFileList files={scan.otherFiles} onRetry={onRetry} />
               </ScanCard>
             )}
             {report.impression && (

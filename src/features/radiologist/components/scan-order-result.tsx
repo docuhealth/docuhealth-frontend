@@ -1,11 +1,12 @@
-import { FilePdfIcon, ImageIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
+import { FileKindIcon } from "@/components/file-kind-icon";
 import { FileUnavailable } from "@/components/file-unavailable";
 import { Button } from "@/components/ui/button";
 import type { ScanResult } from "@/features/radiologist/api/schemas";
 import { CalendarIcon, ScanIcon, UploadIcon, UserIcon, ViewIcon } from "@/components/hugeicons";
 import { DetailRow, OrderCard } from "@/components/dashboard/order-card";
-import { formatDateCommaTime, formatDay, formatFileSize } from "@/lib/format";
+import { formatDateCommaTime, formatDay } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 /** A completed order's report, its files, and the radiologist's conclusions. */
 export function ScanOrderResult({
@@ -52,11 +53,11 @@ export function ScanOrderResult({
                   <div className="flex min-w-0 flex-1 items-center gap-3">
                     <FileTypeIcon kind={file.kind} />
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <p className="type-body-sm-medium wrap-anywhere text-fg-heading @md:truncate">
+                      <p className="type-body-sm-medium wrap-anywhere text-fg-heading">
                         {file.name}
                       </p>
                       <p className="type-body-sm-regular whitespace-nowrap text-fg-caption">
-                        {formatDay(new Date(file.uploadedAt))} · {formatFileSize(file.sizeBytes)}
+                        {formatDay(new Date(file.uploadedAt))}
                       </p>
                     </div>
                   </div>
@@ -82,7 +83,15 @@ export function ScanOrderResult({
                         variant="outline"
                         className="h-10 gap-2 bg-card px-4 type-body-sm-medium text-fg-heading"
                       >
-                        <a href={file.url} download aria-label={`Download ${file.name}`}>
+                        {/* Browsers only download from our own address: any other file opens, and
+                            in a new tab it doesn't replace this page. */}
+                        <a
+                          href={file.url}
+                          download
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`Download ${file.name}`}
+                        >
                           <UploadIcon className="size-4" />
                           Download
                         </a>
@@ -139,11 +148,17 @@ function FileTypeIcon({ kind }: { kind: ScanResult["files"][number]["kind"] }) {
       aria-hidden
       className="grid size-10 shrink-0 place-content-center rounded-lg bg-success-500 text-white"
     >
-      <ImageIcon weight="fill" className="size-6" />
+      <FileKindIcon kind={kind} weight="fill" className="size-6" />
     </span>
   ) : (
-    <span aria-hidden className="grid size-10 shrink-0 place-content-center text-error-500">
-      <FilePdfIcon weight="fill" className="size-10" />
+    <span
+      aria-hidden
+      className={cn(
+        "grid size-10 shrink-0 place-content-center",
+        kind === "pdf" ? "text-error-500" : "text-primary",
+      )}
+    >
+      <FileKindIcon kind={kind} weight="fill" className="size-10" />
     </span>
   );
 }

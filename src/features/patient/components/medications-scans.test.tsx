@@ -216,6 +216,13 @@ describe("Scan details", () => {
       "href",
       "/patient/health/scans/7-0/viewer?image=2",
     );
+    // What isn't a picture is a file to open, named after the scan.
+    const files = screen.getByRole("region", { name: "Files" });
+    expect(
+      within(files)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["Chest X-ray (PA view) · PDF", "Chest X-ray (PA view) · DICOM"]);
     // The report's text comes as lists; each line shows.
     expect(screen.getByText(/^No acute cardiopulmonary abnormality/)).toBeInTheDocument();
     expect(screen.getByText("No follow-up imaging needed.")).toBeInTheDocument();

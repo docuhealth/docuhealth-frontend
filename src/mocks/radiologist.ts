@@ -3,6 +3,7 @@ import { env } from "@/env";
 import { datesOf, statusesOf } from "@/mocks/filters";
 import type { ScanStage } from "@/features/radiologist/api/schemas";
 import { readMultipart } from "@/mocks/multipart";
+import { storedFile } from "@/mocks/stored-file";
 
 // The radiologist's endpoints, faked with the real API's paths and shapes (`ScanOrderItemRead`,
 // `PatientBasicInfo`; docs/api/openapi.json), so the app's parsers run against the real format.
@@ -88,7 +89,7 @@ type ScanResult = {
   findings: string[];
   impression: string[];
   recommendation: string[];
-  attachments: string[];
+  attachments: ReturnType<typeof storedFile>[];
   extra_comment: string | null;
   reporter_name: string;
   reporter_specialty: string;
@@ -163,7 +164,7 @@ const items: Item[] = (Object.entries(stageAges) as [ScanStage, number[]][]).fla
 );
 
 function reportFor(id: string, scan: string, at: string, status: ScanResult["status"]): ScanResult {
-  const [modality, regions] = scans[scan] ?? ["", []];
+  const regions = scans[scan]?.[1] ?? [];
   return {
     sqid: `${id}-result`,
     clinical_indication:
@@ -174,10 +175,7 @@ function reportFor(id: string, scan: string, at: string, status: ScanResult["sta
     ],
     impression: ["6 mm nodule, likely benign but requiring follow-up."],
     recommendation: ["Follow-up imaging in 6 months to monitor the nodule."],
-    attachments: [
-      `https://files.docuhealth.example/${id}/${encodeURIComponent(`${regions[0]} ${modality} images`)}`,
-      `https://files.docuhealth.example/${id}/${encodeURIComponent("Radiology report (PDF)")}`,
-    ],
+    attachments: [storedFile("png"), storedFile("pdf"), storedFile("dcm")],
     extra_comment: null,
     reporter_name: "Dr. Emeka Obi",
     reporter_specialty: "Radiologist",
@@ -392,10 +390,7 @@ export const radiologistHandlers = [
       recommendation,
       attachments: form
         .fileNames("attachments")
-        .map(
-          (name) =>
-            `https://files.docuhealth.example/${found.item.sqid}/${encodeURIComponent(name)}`,
-        ),
+        .map((name) => storedFile(name.split(".").pop() ?? "")),
       extra_comment: form.get("extra_comment"),
       reporter_name: form.get("reporter_name") ?? "",
       reporter_specialty: form.get("reporter_specialty") ?? "",

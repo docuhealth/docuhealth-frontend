@@ -1,4 +1,4 @@
-import { FilePdfIcon, ImageIcon } from "@phosphor-icons/react";
+import { FileKindIcon } from "@/components/file-kind-icon";
 import { FileUnavailable } from "@/components/file-unavailable";
 import type { PrivateFile } from "@/lib/private-files";
 
@@ -15,10 +15,9 @@ export function PrivateFileList({
   return (
     <ul className="flex flex-wrap gap-2">
       {files.map((file) => {
-        const Icon = file.kind === "pdf" ? FilePdfIcon : ImageIcon;
         const label = (
           <>
-            <Icon className="size-4 shrink-0" aria-hidden />
+            <FileKindIcon kind={file.kind} className="size-4 shrink-0" />
             <span className="min-w-0 wrap-anywhere">{file.name}</span>
           </>
         );

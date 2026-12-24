@@ -142,7 +142,7 @@ const scanItemSchema = z
               .filter(Boolean)
               .join(", ") || null,
           reportedAt: item.result_info.reported_at ?? null,
-          files: privateFiles(item.result_info.attachments, item.sqid),
+          files: privateFiles(item.result_info.attachments, item.sqid, item.scan_info.name),
         }
       : null,
   }));

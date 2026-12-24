@@ -203,7 +203,7 @@ export const reporterSpecialtyLabels = {
 } as const;
 export type ReporterSpecialty = keyof typeof reporterSpecialtyLabels;
 
-const scanFileKindLabels = { images: "Images", pdf: "PDF" } as const;
+const scanFileKindLabels = { images: "Images", pdf: "PDF", file: "File" } as const;
 
 /** One scan order, with everything its page shows. */
 const scanOrderSchema = z.object({
@@ -268,7 +268,6 @@ const scanOrderSchema = z.object({
           id: z.string(),
           name: z.string(),
           kind: enumOf(scanFileKindLabels),
-          sizeBytes: count,
           uploadedAt: z.iso.datetime({ offset: true }),
           /** Null when the API couldn't make a link; it expires after 15 minutes. */
           url: z.url().nullable(),
@@ -440,11 +439,12 @@ export const scanOrderItemSchema = z
               impression: (latest.impression ?? []).join("\n"),
               recommendations: (latest.recommendation ?? []).join("\n"),
               comment: latest.extra_comment,
-              files: privateFiles(latest.attachments, latest.sqid).map((file) => ({
-                ...file,
-                sizeBytes: 0, // TODO(api): file sizes
-                uploadedAt: latest.created_at,
-              })),
+              files: privateFiles(latest.attachments, latest.sqid, item.scan_info.name).map(
+                (file) => ({
+                  ...file, // TODO(api): file sizes
+                  uploadedAt: latest.created_at,
+                }),
+              ),
             }
           : null,
     };

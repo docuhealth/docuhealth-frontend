@@ -29,7 +29,7 @@ export type ScanView = {
   recommendation: string | null;
   /** The approved report's pictures, and any other files with it. Their links expire. */
   images: PrivateFile[];
-  documents: PrivateFile[];
+  otherFiles: PrivateFile[];
   /** When the images were taken, else when it was ordered. */
   scannedAt: string;
   /** The report is out (`ready`), or it's still being worked on (`progress`). */
@@ -85,7 +85,7 @@ export function scanViews(items: ScanItem[], reports: ScanReport[], now = new Da
         report,
         recommendation: item.report?.recommendation ?? null,
         images: item.report?.files.filter((file) => file.kind === "images") ?? [],
-        documents: item.report?.files.filter((file) => file.kind === "pdf") ?? [],
+        otherFiles: item.report?.files.filter((file) => file.kind !== "images") ?? [],
         scannedAt,
         state: ready ? ("ready" as const) : ("progress" as const),
         isNew:
@@ -128,7 +128,7 @@ export function groupByDay(scans: ScanView[], now = new Date()) {
   return groups;
 }
 
-/** A list row's line: where, then the time (today), the images, or "Report only". */
+/** A list row's line: where, then the time (today), the images or other files, or "Report only". */
 export function scanRowDetail(scan: ScanView, now = new Date()) {
   const at = new Date(scan.scannedAt);
   const extra = sameDay(at, now)
@@ -136,7 +136,9 @@ export function scanRowDetail(scan: ScanView, now = new Date()) {
     : scan.state === "ready" && scan.report
       ? scan.images.length
         ? plural(scan.images.length, "image")
-        : "Report only"
+        : scan.otherFiles.length
+          ? plural(scan.otherFiles.length, "file")
+          : "Report only"
       : null;
   return [scan.facility, extra].filter(Boolean).join(" · ");
 }

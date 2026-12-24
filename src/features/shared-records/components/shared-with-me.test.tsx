@@ -101,6 +101,48 @@ describe("Shared with me", () => {
     ).toBeGreaterThan(0);
   });
 
+  it("shows a shared scan report's pictures, and its other files by format", async () => {
+    const file = (filename: string, content_type: string) => ({
+      filename,
+      content_type,
+      url: `https://files.example/${filename}`,
+    });
+    server.use(
+      http.get(api("/api/patients/shares/received"), () =>
+        page([{ ...received, kinds: ["radiology_reports"] }]),
+      ),
+      http.get(api("/api/records/shared/:sqid"), () =>
+        page([
+          {
+            sqid: "scan-1",
+            record_type: "scan_result",
+            created_at: "2026-12-01T10:00:00Z",
+            hospital_info: { name: "ABC Hospital" },
+            record: {
+              findings: ["Clear lung fields"],
+              attachments: [
+                file("k3j9.png", "image/png"),
+                file("x0q2.pdf", "application/pdf"),
+                file("p7r1.mp4", "video/mp4"),
+              ],
+            },
+          },
+        ]),
+      ),
+    );
+    renderWithRouter(<SharedWithMe shareId="share-1" onOpen={() => {}} />);
+    expect(await screen.findByText("Clear lung fields")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Image 1" })).toHaveAttribute(
+      "src",
+      "https://files.example/k3j9.png",
+    );
+    expect(screen.getByRole("link", { name: "Radiology report · PDF" })).toHaveAttribute(
+      "href",
+      "https://files.example/x0q2.pdf",
+    );
+    expect(screen.getByRole("link", { name: "Radiology report · Video" })).toBeInTheDocument();
+  });
+
   it("refuses a wrong code, then opens the record, reading a tab only when it's opened", async () => {
     const { user } = renderWithRouter(<Page />);
     await user.click(await screen.findByRole("button", { name: "Enter access code" }));

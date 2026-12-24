@@ -1,6 +1,6 @@
-import { FilePdfIcon, ImageIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import logoUrl from "@/assets/logos/logo.svg";
+import { FileKindIcon } from "@/components/file-kind-icon";
 import { ReportProvider } from "@/components/report-provider";
 import { type ScanOrder, type ScanResult, sexLabel } from "@/features/radiologist/api/schemas";
 import { maskedHin } from "@/features/radiologist/lib/names";
@@ -104,11 +104,7 @@ export function RadiologyOfficialReport({
                   className="flex items-center gap-3 rounded-xl border px-4 py-2.5"
                 >
                   <span className="grid size-8 shrink-0 place-content-center rounded-lg bg-primary/10 text-primary">
-                    {file.kind === "pdf" ? (
-                      <FilePdfIcon className="size-4" />
-                    ) : (
-                      <ImageIcon className="size-4" />
-                    )}
+                    <FileKindIcon kind={file.kind} className="size-4" />
                   </span>
                   <span className="min-w-0 flex-1 type-body-sm-medium wrap-anywhere text-fg-heading">
                     {file.name}

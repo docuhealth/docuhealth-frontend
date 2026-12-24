@@ -66,10 +66,14 @@ describe("ScanOrderDetails", () => {
     expect(await screen.findByRole("region", { name: "Impression" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Progress" })).not.toBeInTheDocument();
     const files = within(screen.getByRole("list", { name: "Images and documents" }));
-    expect(files.getByText("Radiology report (PDF)", { selector: "p" })).toBeInTheDocument();
-    expect(files.getByRole("link", { name: "Download Radiology report (PDF)" })).toHaveAttribute(
-      "download",
-    );
+    // Named after the scan: the files' own names are random.
+    for (const format of ["Image", "PDF", "DICOM"]) {
+      expect(files.getByText(`Mammogram · ${format}`, { selector: "p" })).toBeInTheDocument();
+    }
+    // A browser opens a file kept elsewhere instead of saving it: not over this page.
+    const download = files.getByRole("link", { name: "Download Mammogram · PDF" });
+    expect(download).toHaveAttribute("download");
+    expect(download).toHaveAttribute("target", "_blank");
     expect(screen.getByText("Dr. Emeka Obi", { selector: "dd" })).toBeInTheDocument();
   });
 

@@ -1,4 +1,5 @@
 import { demoScans } from "@/mocks/demo-scan";
+import { storedFile } from "@/mocks/stored-file";
 import { HttpResponse, http } from "msw";
 import { env } from "@/env";
 
@@ -425,7 +426,7 @@ const recordsOf: Record<string, () => unknown[]> = {
         status: "approved",
         rejection_reason: null,
         created_at: at(-30, 10, 5),
-        attachments: demoScans(2, "Chest X-ray"),
+        attachments: [...demoScans(2, "Chest X-ray"), storedFile("pdf")],
       },
     },
   ],

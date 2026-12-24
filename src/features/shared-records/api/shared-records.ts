@@ -175,7 +175,8 @@ const scanReportSchema = z
     comment: report.extra_comment,
     by: [report.reporter_name, report.reporter_specialty].filter(Boolean).join(", ") || null,
     reportedAt: report.reported_at,
-    files: privateFiles(report.attachments, "file"),
+    // TODO(api): a shared report doesn't say which scan it is.
+    files: privateFiles(report.attachments, "file", "Radiology report"),
   }));
 
 const drugSchema = z

@@ -127,7 +127,7 @@ describe("scanViews", () => {
 });
 
 describe("groupByDay and scanRowDetail", () => {
-  it("groups by day and says the time, images or report only", () => {
+  it("groups by day and says the time, images, other files or report only", () => {
     const views = scanViews(
       [
         scan("today", { ordered: "2026-11-25T09:00:00", captured: "2026-11-25T09:20:00" }),
@@ -150,6 +150,20 @@ describe("groupByDay and scanRowDetail", () => {
             },
           },
         ),
+        scan(
+          "z",
+          { ordered: "2026-06-02T08:00:00", captured: "2026-06-02T09:00:00" },
+          {
+            report: {
+              findings: "Clear.",
+              impression: "Clear.",
+              recommendation: null,
+              reportedBy: null,
+              reportedAt: "2026-06-03T09:00:00",
+              files: [{ id: "file-0", name: "Scan z · DICOM", kind: "file", url: null }],
+            },
+          },
+        ),
       ],
       [record("x")],
       now,
@@ -158,11 +172,13 @@ describe("groupByDay and scanRowDetail", () => {
       "Today",
       "25 Oct, 2026",
       "2 Jul, 2026",
+      "2 Jun, 2026",
     ]);
     expect(views.map((view) => scanRowDetail(view, now))).toEqual([
       "ABC Radiology · 9:20 AM",
       "ABC Radiology · 2 images",
       "ABC Radiology · Report only",
+      "ABC Radiology · 1 file",
     ]);
   });
 

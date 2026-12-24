@@ -1,4 +1,5 @@
 import { demoScans } from "@/mocks/demo-scan";
+import { storedFile } from "@/mocks/stored-file";
 import { HttpResponse, http } from "msw";
 import type { LabReport } from "@/features/patient/api/pending-results";
 import { env } from "@/env";
@@ -318,7 +319,7 @@ const scans = [
       reporter_name: "Dr. Tunde Bello",
       reporter_specialty: "Radiologist",
       reported_at: daysAgo(4, 11),
-      attachments: demoScans(2, "Chest X-ray"),
+      attachments: [...demoScans(2, "Chest X-ray"), storedFile("pdf"), storedFile("dcm")],
     },
   },
   {
@@ -342,7 +343,7 @@ const scans = [
       reporter_name: "Dr. Kemi Lawal",
       reporter_specialty: "Radiologist",
       reported_at: daysAgo(45),
-      attachments: demoScans(6, "Ultrasound"),
+      attachments: [...demoScans(6, "Ultrasound"), storedFile("mp4")],
     },
   },
   {

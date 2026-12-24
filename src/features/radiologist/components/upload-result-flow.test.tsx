@@ -55,6 +55,7 @@ describe("UploadResultFlow", () => {
     await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
     dialog = await screen.findByRole("dialog", { name: "Attachments & comment" });
     expect(within(dialog).getByRole("button", { name: "Remove pelvis.png" })).toBeInTheDocument();
+    const attached = within(dialog).getAllByRole("button", { name: /^Remove / }).length;
 
     await user.click(within(dialog).getByRole("button", { name: /Upload Report/ }));
     confirm = await screen.findByRole("dialog", { name: "Confirm Upload" });
@@ -70,7 +71,8 @@ describe("UploadResultFlow", () => {
     const impression = await screen.findByRole("region", { name: "Impression" });
     expect(impression).toHaveTextContent("A normal pelvic scan.");
     expect(screen.getByText("No free fluid.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Download pelvis.png" })).toBeInTheDocument();
+    // Every file sent is there, named after the scan: the API gives them random names.
+    expect(screen.getAllByRole("link", { name: /^Download .+ · Image/ })).toHaveLength(attached);
     expect(screen.getByText("Dr. Ada Bello", { selector: "dd" })).toBeInTheDocument();
   });
 });
