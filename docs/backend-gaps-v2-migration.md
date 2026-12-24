@@ -1123,3 +1123,9 @@ on demo data on the local dev server, and are empty on staging and live. It's th
 13. **Patients' other questions.** Patients can report unexpected access, a missing payment and wrong
     personal details. There's nothing for a general question or a problem with the app, so the desk
     can't receive those.
+
+### The hospital verification email (24 Dec)
+
+1. **Use the new contact address.** The template's last line gave `info@docuhealth.online`; it now gives
+   `support@docuhealthservices.net`, the address on the website. Please copy the new
+   `emails/hospital-verification/index.html` into the backend, which sends this email.
