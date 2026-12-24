@@ -355,6 +355,56 @@ describe("Settings", () => {
     expect(await screen.findByText("Your account is deleted.")).toBeInTheDocument();
   });
 
+  describe("what deleting the account does to a plan", () => {
+    let reads = 0;
+
+    /** Opens "Delete account" with the API answering this about the plan; gives what's listed. */
+    async function openDelete(reply: Record<string, unknown> | null, status = 200) {
+      reads = 0;
+      server.use(
+        http.get(`${env.VITE_API_URL}/api/payments/subscription`, () => {
+          reads += 1;
+          return HttpResponse.json(reply, { status });
+        }),
+      );
+      const { user } = renderPage();
+      await user.click(await screen.findByRole("button", { name: "Delete account" }));
+      const dialog = await screen.findByRole("dialog", { name: "Delete account" });
+      return within(dialog).getByRole("list", { name: "What happens" });
+    }
+    const plan = (status: string, can_cancel: boolean) => ({
+      status,
+      plan: { name: "Basic", interval: "monthly", price: 1500, features: [] },
+      can_cancel,
+      can_resume: !can_cancel,
+    });
+
+    it("says it stops, with no refund, when it would renew", async () => {
+      const happens = await openDelete(plan("active", true));
+      expect(await within(happens).findByText("Your plan stops renewing")).toBeInTheDocument();
+      expect(happens).toHaveTextContent("there’s no refund for the time left");
+    });
+
+    it("says what would happen to one when it can't be read", async () => {
+      // A 4xx isn't retried, so the test needn't wait.
+      const happens = await openDelete({ detail: "No." }, 403);
+      expect(await within(happens).findByText("Your plan stops renewing")).toBeInTheDocument();
+      expect(happens).toHaveTextContent("If you have a paid plan, it ends and isn’t refunded.");
+    });
+
+    it.each([
+      ["there is none", null],
+      ["it has already stopped renewing", plan("non_renewing", false)],
+    ])("says nothing when %s", async (_, reply) => {
+      const happens = await openDelete(reply);
+      await waitFor(() => expect(reads).toBe(1));
+      // Long enough for the reply to be drawn, were there anything to draw.
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(happens).not.toHaveTextContent("plan");
+      expect(happens).toHaveTextContent("Appointments are cancelled");
+    });
+  });
+
   it("says why an account can't be deleted, and keeps it", async () => {
     server.use(
       http.delete(`${env.VITE_API_URL}/api/patients/delete`, () =>

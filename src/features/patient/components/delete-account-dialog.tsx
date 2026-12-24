@@ -7,6 +7,7 @@ import {
   UserMinusIcon,
   UsersIcon,
 } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FormDialog, FormDialogBody, FormDialogHeader } from "@/components/dashboard/form-dialog";
@@ -17,6 +18,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 import { useDeleteAccount } from "@/features/patient/api/account";
+import { currentSubscriptionQuery } from "@/features/patient/api/subscription";
 import { RecordList } from "@/features/patient/components/patient-ui";
 import { SettingRow } from "@/features/patient/components/setting-row";
 import { WideDialogFooter } from "@/features/patient/components/wide-dialog-footer";
@@ -25,9 +27,10 @@ import { errorCode, fieldErrorMessage, getErrorMessage } from "@/lib/api";
 import { SUPPORT_EMAIL } from "@/lib/support";
 
 /**
- * "Delete account": what happens, the password and "I understand", then
- * `DELETE /api/patients/delete` and back to log in. A wrong password shows on its field; any other
- * refusal (the only guardian of a dependant, a plan that couldn't be stopped) above the button.
+ * "Delete account": what happens (to their plan too, if one would renew), the password and "I
+ * understand", then `DELETE /api/patients/delete` and back to log in. A wrong password shows on
+ * its field; any other refusal (the only guardian of a dependant, a plan that couldn't be
+ * stopped) above the button.
  */
 export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
   const remove = useDeleteAccount();
@@ -35,6 +38,9 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
   const [password, setPassword] = useState("");
   const [understood, setUnderstood] = useState(false);
   const wrongPassword = fieldErrorMessage(remove.error, "password");
+  const plan = useQuery(currentSubscriptionQuery());
+  // It couldn't be read, so they may have one.
+  const planUnknown = plan.isError && plan.data === undefined;
 
   return (
     <FormDialog open onOpenChange={(open) => !open && onClose()}>
@@ -51,12 +57,18 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
             title="Your account is closed for good"
             detail="You can’t sign in again, reopen it, or sign up again with the same details."
           />
-          <SettingRow
-            wrap
-            icon={<CreditCardIcon />}
-            title="Your plan stops renewing"
-            detail="If you have a paid plan, it ends and isn’t refunded."
-          />
+          {(plan.data?.canCancel || planUnknown) && (
+            <SettingRow
+              wrap
+              icon={<CreditCardIcon />}
+              title="Your plan stops renewing"
+              detail={
+                planUnknown
+                  ? "If you have a paid plan, it ends and isn’t refunded."
+                  : "You won’t be charged again, and there’s no refund for the time left."
+              }
+            />
+          )}
           <SettingRow
             wrap
             icon={<CalendarXIcon />}
