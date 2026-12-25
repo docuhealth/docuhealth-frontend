@@ -28,6 +28,13 @@ Object.defineProperty(window, "matchMedia", {
 // jsdom has no elementFromPoint; the verification-code input (input-otp) calls it.
 document.elementFromPoint = () => null;
 
+// Node 22 (CI's) answers `response.blob()` with its own Blob, which jsdom's FileReader refuses; newer
+// ones use the page's. Always make it the page's.
+Response.prototype.blob = async function blob() {
+  const type = this.headers.get("content-type") ?? "";
+  return new Blob([await this.arrayBuffer()], { type });
+};
+
 // jsdom has no ResizeObserver; Radix (e.g. the checkbox) measures elements with it.
 globalThis.ResizeObserver ??= class {
   observe() {}

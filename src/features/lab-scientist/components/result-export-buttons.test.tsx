@@ -88,7 +88,7 @@ describe("Printing and downloading a test order's results", () => {
     await waitFor(() => expect(logged).toEqual(["test-order-31-result"]));
   });
 
-  it("heads the report with the hospital's logo when it has one", { timeout: 20_000 }, async () => {
+  it("heads the report with the hospital's logo when it has one", async () => {
     logAudits();
     const logo = "https://files.example/logo.png";
     server.use(
@@ -114,18 +114,14 @@ describe("Printing and downloading a test order's results", () => {
     );
     const { user } = renderWithRouter(<TestOrderDetails orderId="test-order-34" />);
     await screen.findByRole("button", { name: "View original preview" });
-    // Only once the hospital's profile is in, which can take a while on a busy machine.
-    await waitFor(
-      async () => {
-        await user.click(screen.getByRole("button", { name: "View original preview" }));
-        const preview = await screen.findByRole("dialog", { name: "Original preview" });
-        // Drawn from its own bytes, so the PDF can have it too.
-        const drawn = preview.querySelector('img[src^="data:image/png"]');
-        if (!drawn) await user.click(within(preview).getByRole("button", { name: "Close" }));
-        expect(drawn).not.toBeNull();
-      },
-      { timeout: 10_000 },
-    );
+    await waitFor(async () => {
+      await user.click(screen.getByRole("button", { name: "View original preview" }));
+      const preview = await screen.findByRole("dialog", { name: "Original preview" });
+      // Drawn from its own bytes, so the PDF can have it too.
+      const drawn = preview.querySelector('img[src^="data:image/png"]');
+      if (!drawn) await user.click(within(preview).getByRole("button", { name: "Close" }));
+      expect(drawn).not.toBeNull();
+    });
   });
 
   it("says printing is coming soon", async () => {
