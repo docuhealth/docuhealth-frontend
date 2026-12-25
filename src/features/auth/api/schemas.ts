@@ -1,25 +1,29 @@
 import { z } from "zod";
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
 /**
  * Unwraps the standard DocuHealth API envelope (`{ status, message, data }`) when present,
- * or parses the payload directly when unwrapped.
+ * or parses the payload directly when unwrapped. A `data` that doesn't fit is an error: reading
+ * the envelope as the payload instead would pass as an account with nothing in it.
  */
 function unwrapEnvelope<TSchema extends z.ZodType>(schema: TSchema) {
-  return z
-    .union([
-      z.object({
-        status: z.string().optional(),
-        message: z.string().optional(),
-        data: schema,
-      }),
-      schema,
-    ])
-    .transform((val): z.output<TSchema> => {
-      if (typeof val === "object" && val !== null && "data" in val && val.data !== undefined) {
-        return val.data as z.output<TSchema>;
-      }
-      return val as z.output<TSchema>;
-    });
+  return z.preprocess(
+    (reply) => (isRecord(reply) && isRecord(reply.data) ? reply.data : reply),
+    schema,
+  );
+}
+
+/** The API sends `null` for what it doesn't know: read as not being there. */
+function withoutNulls<TSchema extends z.ZodType>(schema: TSchema) {
+  return z.preprocess(
+    (value) =>
+      isRecord(value)
+        ? Object.fromEntries(Object.entries(value).filter(([, field]) => field !== null))
+        : value,
+    schema,
+  );
 }
 
 const nextStepSchema = z
@@ -31,56 +35,62 @@ const nextStepSchema = z
 /** An id or HIN the API may send as a string or a number; always a string here. */
 const idText = z.union([z.string(), z.number()]).transform(String);
 
-const actingAsContextSchema = z.object({
-  type: z.enum(["self", "facility_staff", "proxy"]).optional(),
-  as: z.enum(["self", "dependant", "proxy"]).optional(),
-  hin: idText.optional(),
-  facility: z
-    .object({
-      id: idText,
-      name: z.string().optional(),
-      type: z.string(),
-    })
-    .optional(),
-  facility_sqid: z.string().optional(),
-  facility_type: z.string().optional(),
-  staff_role: z.string().optional(),
-  role: z.string().optional(),
-  is_admin: z.boolean().optional(),
-  patient_sqid: z.string().optional(),
-});
+const actingAsContextSchema = withoutNulls(
+  z.object({
+    type: z.enum(["self", "facility_staff", "proxy"]).optional(),
+    as: z.enum(["self", "dependant", "proxy"]).optional(),
+    hin: idText.optional(),
+    facility: z
+      .object({
+        id: idText,
+        name: z.string().optional(),
+        type: z.string(),
+      })
+      .optional(),
+    facility_sqid: z.string().optional(),
+    facility_type: z.string().optional(),
+    staff_role: z.string().optional(),
+    role: z.string().optional(),
+    is_admin: z.boolean().optional(),
+    patient_sqid: z.string().optional(),
+  }),
+);
 
-const authUserPayloadSchema = z.object({
-  id: idText.optional(),
-  sqid: z.string().optional(),
-  firstname: z.string().optional(),
-  lastname: z.string().optional(),
-  name: z.string().optional(),
-  email: z.string().nullable().optional(),
-  phone_num: z.string().nullable().optional(),
-  hin: z.union([z.string(), z.number()]).nullable().optional(),
-  role: z.string().optional(),
-});
+const authUserPayloadSchema = withoutNulls(
+  z.object({
+    id: idText.optional(),
+    sqid: z.string().optional(),
+    firstname: z.string().optional(),
+    lastname: z.string().optional(),
+    name: z.string().optional(),
+    email: z.string().nullable().optional(),
+    phone_num: z.string().nullable().optional(),
+    hin: z.union([z.string(), z.number()]).nullable().optional(),
+    role: z.string().optional(),
+  }),
+);
 
 // The session is the httpOnly cookies the reply sets; the body carries no token any more.
-const loginPayloadCoreSchema = z.object({
-  acting_as: z.array(actingAsContextSchema).default([]),
-  next_step: nextStepSchema,
-  hin: z.union([z.string(), z.number()]).optional(),
-  user: authUserPayloadSchema.optional(),
-  /** Who signed in (login and `/me`, 26 Nov). Names are `""` when unknown (a DocuHealth admin,
-   * or a hospital admin before first login): show the email then. */
-  email: z.string().nullish(),
-  firstname: z.string().nullish(),
-  lastname: z.string().nullish(),
-  /** A patient's sign-in phone (`+234…`), and whether each contact was proven with a code (16 Dec
-   * handoff). Patients only. */
-  phone: z.string().nullish(),
-  phone_verified: z.boolean().nullish(),
-  email_verified: z.boolean().nullish(),
-  /** Only on a DocuHealth admin's login (`dhadmin`), which has no `acting_as` or `user`. */
-  role: z.string().optional(),
-});
+const loginPayloadCoreSchema = withoutNulls(
+  z.object({
+    acting_as: z.array(actingAsContextSchema).default([]),
+    next_step: nextStepSchema,
+    hin: z.union([z.string(), z.number()]).optional(),
+    user: authUserPayloadSchema.optional(),
+    /** Who signed in (login and `/me`, 26 Nov). Names are `""` when unknown (a DocuHealth admin,
+     * or a hospital admin before first login): show the email then. */
+    email: z.string().nullish(),
+    firstname: z.string().nullish(),
+    lastname: z.string().nullish(),
+    /** A patient's sign-in phone (`+234…`), and whether each contact was proven with a code (16 Dec
+     * handoff). Patients only. */
+    phone: z.string().nullish(),
+    phone_verified: z.boolean().nullish(),
+    email_verified: z.boolean().nullish(),
+    /** Only on a DocuHealth admin's login (`dhadmin`), which has no `acting_as` or `user`. */
+    role: z.string().optional(),
+  }),
+);
 
 export const loginResponseSchema = unwrapEnvelope(loginPayloadCoreSchema);
 export type LoginResponse = z.infer<typeof loginResponseSchema>;
