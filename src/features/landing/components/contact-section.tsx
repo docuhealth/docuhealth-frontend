@@ -8,7 +8,7 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { LandingContainer } from "@/features/landing/components/landing-container";
 import { SectionHeading } from "@/features/landing/components/section-heading";
-import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_LINK } from "@/lib/support";
+import { ADMIN_EMAIL, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_LINK } from "@/lib/support";
 import { cn } from "@/lib/utils";
 import { RevealGroup, RevealItem } from "@/features/landing/components/motion";
 import { liftOnHover } from "@/features/landing/lib/motion";
@@ -41,7 +41,7 @@ const contactChannels = [
   {
     icon: HandshakeIcon,
     label: "PARTNERSHIPS AND COLLABORATIONS",
-    value: "admin@docuhealthservices.net",
+    value: ADMIN_EMAIL,
     description:
       "For hospitals, clinics, pharmacies and entities that want to partner with DocuHealth.",
     descriptionClassName: undefined,
